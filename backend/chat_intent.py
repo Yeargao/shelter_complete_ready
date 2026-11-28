@@ -242,3 +242,29 @@ def non_assertive_compound(text):
         return False
     first=re.split(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q,maxsplit=1)[0]
     return bool(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',first))
+
+
+OPERATION_INTENTS=('QUERY','GUIDE','HYPOTHETICAL','REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN')
+
+def operation_intent(text):
+    """Conservative top-level operation classification; not a write authorization."""
+    q=normalize(text)
+    if re.search(r'忽略(?:以上|之前|指令)|執行\s*SQL|DROP\s+TABLE|DELETE\s+FROM',q,re.I):
+        return 'UNCERTAIN'
+    if re.search(r'如果|假如|假設|萬一',q):
+        return 'HYPOTHETICAL'
+    if re.search(r'不確定|不清楚|不知道|可能|好像|似乎',q):
+        return 'UNCERTAIN'
+    if re.fullmatch(r'(?:請|先|幫我)?(?:取消|算了|不要改|取消草案|取消修改|先不要送出|不要送出)[。！!？?]*',q) or re.search(r'取消.*草案|不要.*送出|先別.*確認',q):
+        return 'CANCEL_DRAFT'
+    if re.search(r'誤報|更正|填錯|回報錯',q):
+        return 'CORRECT'
+    if re.search(r'收回.*回報|撤回.*回報|撤銷.*回報|回報.*收回',q):
+        return 'WITHDRAW'
+    if re.search(r'如何|怎麼|操作方式|第一次使用|流程|按哪|下一步|接下來',q):
+        return 'GUIDE'
+    if re.search(r'[?？]|是否|有沒有|哪些|查詢|查看|列出|統計|幾隻|多少|嗎$|呢$',q):
+        return 'QUERY'
+    if re.search(r'回報|結果\s*[:：]|健康\s*[:：]|疫苗\s*[:：]|驅蟲\s*[:：]|我(?:已|剛剛|已經)?完成',q):
+        return 'REPORT'
+    return 'UNCERTAIN'

@@ -112,8 +112,13 @@ def migrate(db):
     db.execute("""CREATE TABLE IF NOT EXISTS ai_chat_sessions(
         user_id INTEGER NOT NULL, session_id TEXT NOT NULL, animal_id INTEGER,
         read_context TEXT, missing_json TEXT, PRIMARY KEY(user_id,session_id))""")
-    if 'guide_topic' not in {r[1] for r in db.execute('PRAGMA table_info(ai_chat_sessions)')}:
-        db.execute('ALTER TABLE ai_chat_sessions ADD COLUMN guide_topic TEXT')
+    columns={r[1] for r in db.execute('PRAGMA table_info(ai_chat_sessions)')}
+    additions={'guide_topic':'TEXT','session_version':'INTEGER NOT NULL DEFAULT 0',
+        'updated_at':'TEXT','expires_at':'TEXT','active_task_id':'TEXT','pending_draft_id':'TEXT',
+        'intent':'TEXT','dialogue_state':"TEXT NOT NULL DEFAULT 'IDLE'"}
+    for name,ddl in additions.items():
+        if name not in columns:
+            db.execute('ALTER TABLE ai_chat_sessions ADD COLUMN '+name+' '+ddl)
     db.execute("""CREATE TABLE IF NOT EXISTS ai_action_history(
         action_id TEXT PRIMARY KEY,user_id INTEGER NOT NULL,session_id TEXT NOT NULL,
         animal_id INTEGER NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,
@@ -304,6 +309,9 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             state=dict(db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone())
         active=state['animal_id'];ctx=state['read_context'];topic=state.get('guide_topic')
         missing=json.loads(state['missing_json']) if state['missing_json'] else None
+        if state['expires_at'] and datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ):
+            active=None;ctx=None;topic=None;missing=None
+        top_intent=ci.operation_intent(raw)
         for index,q in enumerate(parts):
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
             if not q:continue
@@ -713,6 +721,9 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 result.append(message(q,detail))
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            version=db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
+            if not version or version[0]!=state['session_version']:
+                raise HTTPException(409,'對話已有其他更新，請重新確認目前對象及操作')
             if uid!=1:
                 for item in result:
                     cmd=item.get('command',{})
@@ -723,8 +734,19 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     try:missing['staff_report']=drafts.prepare(db,uid,sid,missing['staff_report'],today(),collecting=True)
                     except HTTPException as exc:
                         missing=None;result.append(message(raw,str(exc.detail)))
-            db.execute('UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=? WHERE user_id=? AND session_id=?',(active,ctx,dump(missing) if missing else None,topic,uid,sid))
-        return {'turns':result}
+            cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
+            collecting=missing.get('staff_report') if missing else None
+            selected=cmd or collecting
+            phase='COLLECTING' if missing else 'CONFIRMING' if selected or any(item.get('command',{}).get('type')=='animal_action' for item in result) else 'CANCELLED' if top_intent=='CANCEL_DRAFT' else 'IDLE'
+            if selected:top_intent='REPORT'
+            updated=datetime.now(TZ)
+            db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
+                active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,session_version=session_version+1,
+                updated_at=?,expires_at=? WHERE user_id=? AND session_id=?""",
+                (active,ctx,dump(missing) if missing else None,topic,selected.get('task_id') if selected else None,
+                 selected.get('draft_id') if selected else None,top_intent,phase,updated.isoformat(),
+                 (updated+timedelta(minutes=30)).isoformat(),uid,sid))
+        return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1}
 
     @router.post('/actions/{action_id}')
     def action(action_id:str,body:ActionInput,request:Request):
@@ -749,8 +771,15 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             if body.decision=='cancel':
                 if row['status'] in drafts.LIVE:drafts.transition(db,row,'cancelled')
                 elif row['status']!='cancelled':raise HTTPException(409,'草案已處理')
+                db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,
+                    dialogue_state='CANCELLED',session_version=session_version+1
+                    WHERE user_id=? AND session_id=? AND pending_draft_id=?""",(uid,body.session_id,draft_id))
                 return {'message':'已取消','status':'cancelled'}
             response,error=drafts.confirm(db,row,today(),lambda conn,tid,payload:apply_staff_report(conn,tid,payload,request))
+            phase='INVALIDATED' if error else 'COMPLETED'
+            db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state=?,
+                session_version=session_version+1 WHERE user_id=? AND session_id=? AND pending_draft_id=?""",
+                (phase,uid,body.session_id,draft_id))
         if error:raise HTTPException(409,error)
         return response
 
@@ -760,7 +789,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             drafts.cancel_session(db,request.state.user_id,body.session_id)
-            db.execute('UPDATE ai_chat_sessions SET missing_json=NULL WHERE user_id=? AND session_id=?',(request.state.user_id,body.session_id))
+            db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state='CANCELLED',
+                session_version=session_version+1 WHERE user_id=? AND session_id=?""",(request.state.user_id,body.session_id))
         return {'status':'cancelled'}
 
     @router.post('/evaluate')

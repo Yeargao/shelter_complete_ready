@@ -261,5 +261,23 @@ class DraftTests(fixture.DialogueTests):
         self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=self.staff)
         self.no_report()
 
+    def test_dialogue_state_metadata_and_expiry(self):
+        self.send(self.names[0]+' 資料',self.staff)
+        cmd=self.make()
+        with self.main.connect() as db:
+            state=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()
+            self.assertEqual(state['dialogue_state'],'CONFIRMING')
+            self.assertEqual(state['pending_draft_id'],cmd['draft_id'])
+            self.assertGreaterEqual(state['session_version'],2)
+        self.action(cmd)
+        with self.main.connect() as db:
+            state=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()
+            self.assertEqual(state['dialogue_state'],'COMPLETED')
+            self.assertIsNone(state['pending_draft_id'])
+            db.execute("UPDATE ai_chat_sessions SET expires_at='2000-01-01T00:00:00+08:00' WHERE user_id=2 AND session_id=?",(self.session,))
+        self.send('一切正常',self.staff)
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT animal_id FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()[0])
+
 if __name__=='__main__':
     unittest.main()
