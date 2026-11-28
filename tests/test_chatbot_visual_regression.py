@@ -15,8 +15,10 @@ PAGES=[('manager-dashboard','01','/'),('manager-animals','01','/animals'),
 def capture(out):
     out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw:
-        # Keep font antialiasing and rasterization consistent between captures.
-        browser=pw.chromium.launch(args=['--disable-lcd-text','--disable-gpu-rasterization'])
+        # Use software compositing as well as software rasterization. Rounded
+        # edges can differ by one channel value when the compositor varies.
+        browser=pw.chromium.launch(args=['--disable-gpu','--disable-lcd-text',
+                                        '--disable-gpu-rasterization','--force-color-profile=srgb'])
         for label,password,path in PAGES:
             for width,height in [(1280,900),(390,844)]:
                 context=browser.new_context(viewport={'width':width,'height':height},timezone_id='Asia/Taipei',locale='zh-TW',reduced_motion='reduce')
@@ -33,8 +35,8 @@ def capture(out):
                     page.wait_for_load_state('networkidle',timeout=90000)
                     expect(page.locator('main.content')).to_be_visible(timeout=60000)
                     page.evaluate("document.fonts.ready")
-                    page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                     page.add_style_tag(content='.chat-launcher,.chat-dialog{visibility:hidden!important}')
+                    page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                     page.screenshot(path=str(out/f'{label}-{width}.png'),animations='disabled',caret='hide',timeout=60000)
                 finally:context.close()
         browser.close()
