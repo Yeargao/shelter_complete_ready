@@ -1,10 +1,10 @@
-﻿# 開發與中斷恢復規則
+# 開發與中斷恢復規則
 
 只在 `improve/chatbot-shared-migration` 修改、提交、推送。維持 Draft PR #4。禁止修改或推送 main、合併、取消 Draft、Force Push、操作或查詢 Vercel、使用正式資料庫或改動無關功能。保留既有研究文件、回歸測試和門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌和 Artifacts。
 
 ## 恢復順序
 
-每次新 Session、上下文壓縮、Goal 恢復或對話重啟，先讀 MASTER_PLAN.md、PROGRESS.md、CHECKPOINT.md、DECISIONS.md、BLOCKERS.md、TEST_EVIDENCE.md。再執行：
+每次新 Session、上下文壓縮、Goal 恢復或對話重啟，先讀 AGENTS.md、MASTER_PLAN.md、PROGRESS.md、CHECKPOINT.md、BLOCKERS.md。查核實際位置後讀取 stages/ 中當前階段、必要前置階段、DECISIONS.md 和 TEST_EVIDENCE.md。最終驗收時重查八份規格、需求矩陣與可取得原始來源。先執行下列狀態核對：
 
 ```powershell
 git status -sb
