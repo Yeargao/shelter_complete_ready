@@ -10,6 +10,7 @@ def main():
     s=Scenario()
     try:
         s.setUp()
+        s.turns=0
         c={'label':'健康狀態待確認','phrase':'受傷','result':'injured','followup':'優先確認健康狀況'}
         s.configure(c);s.confirm_draft(s.command(c))
         import report_reversal as rev
