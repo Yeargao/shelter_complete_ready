@@ -55,11 +55,12 @@ export default function ResourcePage() {
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
- const adminWithdraw=useMutation({mutationFn:({id,mode,reason}:{id:string;mode:'completion'|'correction';reason:string})=>api.withdrawReport(id,{mode,reason,acknowledge_downstream:true}),onSuccess:async(data)=>{setSelected(undefined);setNotice(data.preserved.length?'已收回，其他有效資料已保留：'+data.preserved.join('、'):'已收回回報，請核對待辦及排程');await refresh();}});
+ const adminWithdraw=useMutation({mutationFn:({id,mode,reason,reviewed}:{id:string;mode:'completion'|'correction';reason:string;reviewed:boolean})=>api.withdrawReport(id,{mode,reason,acknowledge_downstream:reviewed}),onSuccess:async(data)=>{setSelected(undefined);setNotice(data.preserved.length?'已收回，其他有效資料已保留：'+data.preserved.join('、'):'已收回回報，請核對待辦及排程');await refresh();}});
  const reviewReport=(t:WeeklyTask,mode:'completion'|'correction')=>{
-  if(t.withdrawal?.requires_review&&!window.confirm('須確認後續已執行照護不可被取消：'+t.withdrawal.reason))return;
+  const reviewed=Boolean(t.withdrawal?.requires_review);
+  if(reviewed&&!window.confirm('須確認後續已執行照護不可被取消：'+t.withdrawal?.reason))return;
   const reason=window.prompt(mode==='correction'?'確認原回報為誤報，請填寫更正原因':'僅收回完成紀錄，保留醫療資料；請填寫原因');
-  if(reason?.trim())adminWithdraw.mutate({id:t.task_id,mode,reason});
+  if(reason?.trim())adminWithdraw.mutate({id:t.task_id,mode,reason,reviewed});
  };
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const event=useMutation({mutationFn:({id,date}:{id:string;date?:string})=>api.taskEvent(id,date?{event:'delay',earliest:date}:{event:'start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});

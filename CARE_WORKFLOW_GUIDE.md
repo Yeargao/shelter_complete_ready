@@ -112,3 +112,7 @@
 上述25條為業務流程分支，拆成28個獨立回報結果，另驗證重新入所及絕育來源分流。操作規格不是測試語料；保留對話在 `backend/care_dialogue_cases.py`，不得用它作為 Gemini few-shot 範例或生成辨識規則。完整 HTTP 回歸：`python tests/test_care_workflow_dialogue.py`。測試使用隔離 SQLite、關閉 Gemini；真實 Gemini 泛化、UI及實際派工須另驗證。
 
 實作來源：`frontend/src/pages/StaffHome.tsx`、`frontend/src/pages/ResourcePage.tsx`、`frontend/src/pages/AnimalCreate.tsx`、`backend/care_workflow.py`、`backend/weekly_schedule.py`、`backend/report_reversal.py`。
+
+### 已執行後續照護的重新登錄
+
+若管理者確認後收回較早的回報，且後續衍生任務仍有已完成的有效回報，重新登錄原本相同結果屬歷史紀錄補登：沿用已完成衍生任務，不再次執行醫療欄位更新、不重複建立醫療紀錄，也保留原已結案標記。若要修改原疫苗施打日期，須先由管理者核對醫療紀錄；新的實際照護應建立新的任務。管理者只在實際看到並確認審核原因後送出審核確認；若確認前後端狀態改變，後端拒絕未經審核的操作。

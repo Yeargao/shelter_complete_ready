@@ -102,6 +102,26 @@ def retained(db, parent, label, result, due=None):
     return None
 
 
+def completed_replay(db, parent, result):
+    """Historical re-registration after actual downstream care must not replay clinical writes."""
+    retained_roots={r[0] for r in db.execute(
+        'SELECT child_id FROM weekly_retained_dependencies WHERE parent_id=? AND result=?',(parent,result))}
+    if not retained_roots:
+        return None
+    parent_row=db.execute('SELECT animal_id FROM weekly_tasks WHERE task_id=?',(parent,)).fetchone()
+    if not parent_row:
+        return None
+    completed=db.execute("""SELECT t.task_id FROM weekly_tasks t JOIN weekly_reports r ON r.task_id=t.task_id
+        WHERE t.animal_id=? AND t.state='done'""",(parent_row[0],))
+    if not any(root(row[0]) in retained_roots for row in completed):
+        return None
+    archived=db.execute('SELECT payload FROM weekly_report_withdrawals WHERE task_id=? ORDER BY id DESC LIMIT 1',(parent,)).fetchone()
+    if not archived:
+        return None
+    context=json.loads(archived[0])
+    return context if context.get('report',{}).get('result')==result else None
+
+
 def dependencies(db, record):
     task_id=record['task_id']
     roots={r[0] for r in db.execute('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?',(task_id,))}

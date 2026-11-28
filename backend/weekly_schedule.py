@@ -1093,7 +1093,14 @@ def mount(legacy):
             if result not in care.allowed(label):
                 raise HTTPException(422,'回報選項不適用：'+care.outcomes(label))
             before_effects = reversal.snapshot(db,animal_id)
-            if label=='更新疫苗紀錄' and result=='done':
+            historical_replay=reversal.completed_replay(db,task_id,result)
+            if historical_replay and body.administered_date is not None:
+                effects=historical_replay.get('effects')
+                previous=json.loads(effects['after_payload']) if effects else {}
+                if not any(r['administered_date']==body.administered_date.isoformat()
+                           for r in previous.get('vaccination_records',[])):
+                    raise HTTPException(409,'後續任務已完成，若要變更原施打日期，請先由管理者核對醫療紀錄')
+            if not historical_replay and label=='更新疫苗紀錄' and result=='done':
                 dose=body.administered_date
                 if dose is None and not db.execute("SELECT 1 FROM vaccination_records WHERE animal_id=? AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL",(animal_id,)).fetchone():
                     raise HTTPException(422,'缺少可信施打日期；請提供實際施打日期，不可假設為今天')
@@ -1103,16 +1110,16 @@ def mount(legacy):
                     db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,administered_date,next_due_date)
                         VALUES (?,?,?)""",(animal_id,dose.isoformat(),legacy.month_after(dose,12).isoformat()))
                 db.execute("UPDATE animals SET vaccinated='yes' WHERE id=?",(animal_id,))
-            if label in ('更新驅蟲狀態','更新驅蟲紀錄') and result=='done':
+            if not historical_replay and label in ('更新驅蟲狀態','更新驅蟲紀錄') and result=='done':
                 db.execute("UPDATE animals SET dewormed='yes' WHERE id=?",(animal_id,))
-            if label=='更新絕育狀態' and result=='done':
+            if not historical_replay and label=='更新絕育狀態' and result=='done':
                 db.execute("UPDATE animals SET sterilized='yes' WHERE id=?",(animal_id,))
-            if label in ('基礎驅蟲','補做驅蟲') and result == 'done':
+            if not historical_replay and label in ('基礎驅蟲','補做驅蟲') and result == 'done':
                 db.execute("""INSERT OR IGNORE INTO deworming_events
                     (animal_id,intake_date,completed_date) VALUES (?,?,?)""",
                     (animal_id, task['intake_date'], today().isoformat()))
                 db.execute("UPDATE animals SET dewormed='yes' WHERE id=?", (animal_id,))
-            if (label == '確認疫苗紀錄' and result == 'yes') or (label == '疫苗施打' and result == 'done'):
+            if not historical_replay and ((label == '確認疫苗紀錄' and result == 'yes') or (label == '疫苗施打' and result == 'done')):
                 # Confirming a prior injection need not invent an unknown historical date.
                 # Completing an administration task records today's dose unless an explicit date is supplied.
                 dose = body.administered_date or (today() if label == '疫苗施打' else None)
@@ -1128,7 +1135,7 @@ def mount(legacy):
             if result in ('abnormal','worsening'):
                 previous=db.execute('SELECT health_status FROM animals WHERE id=?',(animal_id,)).fetchone()[0]
                 if previous in ('sick','injured','serious'):health_result=previous
-            if health_result in ('healthy','sick','injured','needs_review'):
+            if not historical_replay and health_result in ('healthy','sick','injured','needs_review'):
                 old_status = db.execute('SELECT health_status FROM animals WHERE id=?', (animal_id,)).fetchone()[0]
                 db.execute('UPDATE animals SET health_status=? WHERE id=?', (health_result, animal_id))
                 if old_status != health_result:
@@ -1143,7 +1150,9 @@ def mount(legacy):
                     db.execute('INSERT INTO task_photos VALUES (?,?,?,?,?,?)',
                                (uuid4().hex, task_id, animal_id, staff_id, datetime.now(TAIPEI).isoformat(), key))
             if result in care.ISSUE_RESULTS:
-                db.execute('INSERT INTO weekly_issues(task_id,animal_id,note) VALUES (?,?,?)', (task_id,animal_id,body.note))
+                prior_issue=(historical_replay.get('issue') or {}) if historical_replay else {}
+                db.execute('INSERT INTO weekly_issues(task_id,animal_id,note,resolved_at) VALUES (?,?,?,?)',
+                           (task_id,animal_id,body.note,prior_issue.get('resolved_at')))
             db.execute('INSERT INTO weekly_reports VALUES (?,?,?,?,?)',
                        (task_id, staff_id, result, body.note, datetime.now(TAIPEI).isoformat()))
             db.execute("UPDATE weekly_tasks SET state='done' WHERE task_id=?", (task_id,))
