@@ -20,10 +20,10 @@
 | PM-05 | 唯一需求 ID 及證據狀態 | VERIFIED | E-04，僅涵蓋已取得規格 |
 | PM-06 | 凍結資料與共用 API 台帳 | IMPLEMENTED | MASTER_PLAN.md、TEST_EVIDENCE.md |
 | PM-07 | 延續 Goal 與工作 | IMPLEMENTED | 新 Goal active，第一階段證據保留 |
-| P2-01 | 八類 Intent 與各入口共用分類 | NOT_STARTED | 既有分類器待整合 |
+| P2-01 | 八類 Intent 與各入口共用分類 | TESTING | 共用意圖、正規化、名稱候選與讀取入口資訊 |
 | P2-02 | 八態 FSM、合法轉移、草案決策 | TESTING | E-06，集中 CI 待驗證 |
-| P2-03 | Entity／Slot、多輪、變更、過期與權限 | NOT_STARTED | 既有程式待查 |
-| P2-04 | Session CAS、並行與逐輪正反驗收 | NOT_STARTED | 既有程式待查 |
+| P2-03 | Entity／Slot、多輪、變更、過期與權限 | TESTING | 共用候選詞、保留既有任務、日期、回報槽位與覆核 |
+| P2-04 | Session CAS、並行與逐輪正反驗收 | TESTING | 版本條件更新及真實雙 HTTP 測試 |
 | P3-01 | 三模式與正式業務共用、混合路由及模型安全 | NOT_STARTED | |
 | P3-02 | 逐輪模型遙測及統一離線、Mock、真實介面 | NOT_STARTED | |
 | P4-01 | 實例圖、任務依賴、角色交接與入所期間 | NOT_STARTED | |
@@ -39,4 +39,4 @@
 | F-01 | 最終需求矩陣、精確 SHA 全部 Actions 及 Artifacts | NOT_STARTED | |
 | F-02 | 37 項最終研究報告、重現指令、推送與 Draft | NOT_STARTED | |
 
-目前群組口徑共 34 項，已實作 17／34（50.00%），已驗收 13／34（38.24%），受阻 1／34（2.94%）。各群組使用 MASTER_PLAN.md 及原始 Goal 的條文逐項驗收。
+目前群組口徑共 34 項，已實作 20／34（58.82%），已驗收 13／34（38.24%），受阻 1／34（2.94%）。各群組使用 MASTER_PLAN.md 及原始 Goal 的條文逐項驗收。

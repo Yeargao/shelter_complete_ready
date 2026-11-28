@@ -4,7 +4,6 @@ from zoneinfo import ZoneInfo
 import json
 import re
 import time
-import unicodedata
 from uuid import uuid4
 from chat_page_context import PageContext, contextualize
 from fastapi import APIRouter, HTTPException, Request
@@ -26,8 +25,6 @@ HEALTH={'健康':'healthy','生病':'sick','受傷':'injured','嚴重':'serious'
 TRI={'是':'yes','有':'yes','已接種':'yes','已施打':'yes','已驅蟲':'yes','否':'no','無':'no','未接種':'no','未施打':'no','未驅蟲':'no','待確認':'unknown','未確認':'unknown','未知':'unknown'}
 DISPLAY={**{v:k for k,v in HEALTH.items()},'yes':'是','no':'否','unknown':'未確認'}
 DATE_KEYS={'vaccination_date':'疫苗日期','deworming_date':'驅蟲日期'}
-UNDO=re.compile(r'^(?:請|幫我)?(?:改回來|改回去|復原|撤銷|撤回|還原|取消上次修改)[。！!？?]*$')
-CANCEL=re.compile(r'^(?:算了|取消|不要改|算了不要改|取消修改|取消草案)[。！!]*$')
 QUERY=re.compile(r'[?？]|(?:嗎|呢|如何|什麼|多少|幾隻|幾項|哪隻|哪些|有沒有|是否|何時|哪天|怎麼樣)[。！!\s]*$|^(?:請|幫我)?(?:查詢|查一下|查|查看|想知道|請問|列出|顯示|搜尋|找出|有哪些|哪隻|哪些|統計)')
 FIELD_WORDS=r'健康(?:登錄|狀況|狀態)?|疫苗(?:紀錄|狀態|接種日期|施打日期|日期)?|驅蟲(?:紀錄|狀態|日期)?'
 VALS='|'.join(sorted(set(HEALTH)|set(TRI),key=len,reverse=True))
@@ -41,8 +38,7 @@ def stamp():
     return datetime.now(TZ).isoformat()
 def dump(x):
     return json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))
-def norm(x):
-    return unicodedata.normalize('NFKC',x).strip()
+norm=ci.normalize
 def normalize_date(raw,current):
     v=norm(raw)
     if v in ('今天','昨天','前天'):
@@ -141,14 +137,7 @@ def snapshot(db,aid):
 
 def resolve(db,q,active=None,allow_active=False):
     animals=[dict(r) for r in db.execute('SELECT id,name FROM animals ORDER BY id')]
-    def name_matches(a):
-        name=norm(a['name'] or '').casefold()
-        if not name:return False
-        if re.fullmatch(r'[a-z0-9 ]+',name):
-            return bool(re.search(r'(?<![a-z0-9])'+re.escape(name)+r'(?![a-z0-9])',q.casefold()))
-        return name in q.casefold()
-    named=[a for a in animals if name_matches(a)]
-    named=[a for a in named if not any(a['name']!=b['name'] and a['name'].casefold() in b['name'].casefold() for b in named)]
+    named=ci.match_named_entities(q,animals)
     animal_q=re.sub(r'(?:員工|照顧人員|照護人員)\s*#?\s*\d{1,6}(?!\d)','',q)
     ids=re.findall(r'(?:動物\s*#?|#)\s*(\d{1,18})(?!\d)',animal_q)
     if len(set(ids))>1:raise ValueError('請指定單一動物編號')
@@ -275,13 +264,15 @@ class AgentInput(BaseModel):
     question:str=Field(min_length=1,max_length=500)
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     page_context:PageContext|None=None
+    expected_session_version:int|None=Field(default=None,ge=0)
 class ActionInput(BaseModel):
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     decision:str=Field(pattern=r'^(confirm|cancel)$')
 
 def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_staff_report=None):
     router=APIRouter(prefix='/api/agent')
-    def turn(question,**kwargs):return {'question':question,**kwargs}
+    def turn(question,**kwargs):
+        return {'question':question,'intent':ci.operation_intent(question),**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
     @router.post('/chat')
     def chat(body:AgentInput,request:Request):
@@ -311,6 +302,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             migrate(db)
             db.execute('INSERT OR IGNORE INTO ai_chat_sessions(user_id,session_id) VALUES (?,?)',(uid,sid))
             state=dict(db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone())
+        if body.expected_session_version is not None and body.expected_session_version!=state['session_version']:
+            raise HTTPException(409,'對話版本已更新，請重新核對')
         auth_context=reversal.authorization_context(request.headers.get('Authorization',''))
         active=state['animal_id'];ctx=state['read_context'];topic=state.get('guide_topic')
         missing=json.loads(state['missing_json']) if state['missing_json'] else None
@@ -361,7 +354,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 is_next=bool(next_match and not cd.READ.search(q))
                 phrase=q[:next_match.start()].strip(' ，,。') if is_next else q
                 explicit_report=bool(re.search(r'^回報\s+\S+.*結果\s*[:：]|^(?:請|幫我|我要|我想)?回報\s+[A-Za-z0-9_:-]{12,}$',q))
-                candidate=(not explicit_report and not CANCEL.fullmatch(q) and not UNDO.fullmatch(q) and not reverse_topic(q) and not cd.READ.search(phrase) and not cd.UNCERTAIN.search(phrase)
+                candidate=(not explicit_report and not ci.CANCEL.fullmatch(q) and not ci.UNDO.fullmatch(q) and not reverse_topic(q) and not cd.READ.search(phrase) and not cd.UNCERTAIN.search(phrase)
                            and not (uid==1 and re.search(r'(?:生病|受傷)了(?:之後|以後)?(?:下一步|接下來|該怎麼|要怎麼)',q) and not re.search(r'回報|結果|健康狀態待確認|傷病治療',q))
                            and (is_next or not QUERY.search(q))
                            and not re.search(r'[:：=]|備註|說明|照片|圖片|今天.*日期|明天',phrase))
@@ -460,7 +453,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             selected,code=eligible[0]
                             # Reuse the canonical path and its authorization, date, note and confirmation checks.
                             q=f"回報 {selected['task_id']} 結果：{care.result_title(selected['label'],code)}"
-                if uid!=1 and (CANCEL.fullmatch(q) or re.fullmatch(r'(?:請|幫我|先)?(?:取消(?:尚未送出(?:的)?回報|回報草案|未確認(?:的)?草案)|(?:不要|不用|先別|別)(?:再)?(?:送出|確認)(?:剛剛(?:的)?)?(?:回報|草案)?)[。！!？?]?',q)):
+                if uid!=1 and (ci.CANCEL.fullmatch(q) or re.fullmatch(r'(?:請|幫我|先)?(?:取消(?:尚未送出(?:的)?回報|回報草案|未確認(?:的)?草案)|(?:不要|不用|先別|別)(?:再)?(?:送出|確認)(?:剛剛(?:的)?)?(?:回報|草案)?)[。！!？?]?',q)):
                     cancel_requested=True
                     missing=None;result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
                 # Product guidance and scoped operational answers precede generic keyword routing.
@@ -475,7 +468,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     result.append(turn(q,**response));continue
                 if re.search(r'自訂自動化|工作流程|智慧提醒|(?:建立|設定|新增|自動).*提醒|(?:提醒|通知)我',q):
                     result.append(message(q,'此功能已移除，可直接查詢目前資料或建立照護任務'));continue
-                if UNDO.fullmatch(q) or CANCEL.fullmatch(q):
+                if ci.UNDO.fullmatch(q) or ci.CANCEL.fullmatch(q):
                     if uid!=1:
                         with legacy.connect() as db:
                             cancelled=db.execute("SELECT 1 FROM ai_report_drafts WHERE user_id=? AND session_id=? AND status IN ('collecting','pending')",(uid,sid)).fetchone()
@@ -489,7 +482,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             admin_cancel=True
                             missing=None
                             result.append(message(q,'已取消尚未確認的修改草案'));continue
-                        if CANCEL.fullmatch(q):result.append(message(q,'沒有待確認的草案'));continue
+                        if ci.CANCEL.fullmatch(q):result.append(message(q,'沒有待確認的草案'));continue
                         old=db.execute("SELECT * FROM ai_action_history WHERE user_id=? AND session_id=? AND kind='edit' AND status='applied' ORDER BY completed_at DESC LIMIT 1",(uid,sid)).fetchone()
                         if not old:result.append(message(q,'目前沒有可復原的資料修改'));continue
                         current=snapshot(db,old['animal_id']);previous=json.loads(old['before_data'])
@@ -825,7 +818,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 "SELECT 1 FROM ai_action_history WHERE user_id=? AND session_id=? AND status='pending'",
                 (uid,sid)
             ).fetchone()
-            if cancel_requested or admin_cancel or top_intent=='CANCEL_DRAFT':
+            if cancel_requested or admin_cancel:
+                top_intent='CANCEL_DRAFT'
                 requested_phase=dst.Phase.CANCELLED
             elif missing:
                 requested_phase=dst.Phase.COLLECTING
@@ -849,12 +843,17 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                                            auth_context,sid,state['session_version']+1)
                 item['reversal_preview']={'preview_id':pid,'task_id':spec['task_id'],'mode':spec['mode']}
             updated=datetime.now(TZ)
-            db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
+            updated_rows=db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
                 active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,auth_context=?,session_version=session_version+1,
-                updated_at=?,expires_at=? WHERE user_id=? AND session_id=?""",
+                updated_at=?,expires_at=? WHERE user_id=? AND session_id=? AND session_version=?""",
                 (active,ctx,dump(missing) if missing else None,topic,selected.get('task_id') if selected else choice['task_id'] if choice else None,
                  selected.get('draft_id') if selected else None,top_intent,phase,auth_context,updated.isoformat(),
-                 (updated+timedelta(minutes=30)).isoformat(),uid,sid))
+                 (updated+timedelta(minutes=30)).isoformat(),uid,sid,state['session_version'])).rowcount
+            if updated_rows!=1:
+                raise HTTPException(409,'對話版本已更新，請重新核對')
+        for item in result:
+            if item.get('command',{}).get('type')=='staff_report':
+                item['intent']='REPORT'
         return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1}
 
     @router.post('/actions/{action_id}')
@@ -876,7 +875,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             phase=session['dialogue_state']
             if phase==dst.Phase.CONFIRMING:
                 status=outcome.get('status')
-                if status=='applied':
+                if status=='applied' and not outcome.get('duplicate'):
                     phase=dst.draft_decision(phase,status)
             db.execute('UPDATE ai_chat_sessions SET dialogue_state=?,session_version=session_version+1 WHERE user_id=? AND session_id=?',(phase,uid,body.session_id))
             return outcome

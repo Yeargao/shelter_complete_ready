@@ -386,5 +386,45 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(response['dialogue_state'], 'RESOLVING')
         self.no_report()
 
+    def test_same_session_concurrent_chat_rejects_stale_turn(self):
+        import chat_workflow_queries as queries
+        barrier = Barrier(2, timeout=15)
+        original = queries.answer
+        question = '回報 ' + self.tids[0] + ' 結果：健康 備註：測試'
+        body = {'session_id': self.session, 'question': question, 'expected_session_version': 0}
+
+        def synchronize(*args):
+            barrier.wait()
+            return original(*args)
+
+        def request_turn():
+            with TestClient(self.main.app) as client:
+                return client.post('/api/agent/chat', headers=self.staff, json=body).status_code
+
+        with patch.object(queries, 'answer', side_effect=synchronize):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [executor.submit(request_turn) for _ in range(2)]
+                statuses = sorted(future.result(timeout=40) for future in futures)
+
+        self.assertEqual(statuses, [200, 409])
+        self.request('POST', '/api/agent/chat', body, self.staff, expected=409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',
+                                        (self.session,)).fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_report_drafts WHERE session_id=?',
+                                        (self.session,)).fetchone()[0], 1)
+        self.no_report()
+
+    def test_read_route_and_agent_share_entity_ambiguity(self):
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET name=? WHERE id=?', (self.names[0], self.ids[1]))
+        question = self.names[0] + ' 資料'
+        read = self.request('POST', '/api/chat', {'question': question}, self.manager)
+        self.assertFalse(read['sources'])
+        clarified = self.request('POST', '/api/chat',
+                                 {'question': question + ' #' + str(self.ids[1])}, self.manager)
+        self.assertIn(self.names[0], clarified['answer'])
+        self.assertEqual(clarified['operation_intent'], 'QUERY')
+
 if __name__=='__main__':
     unittest.main()

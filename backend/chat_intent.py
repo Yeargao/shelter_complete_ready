@@ -62,6 +62,18 @@ period: all_day/morning/afternoon；sort: most/least/none；count_only: boolean�
 def normalize(text):
     return unicodedata.normalize('NFKC', text).strip()
 
+def match_named_entities(text, rows):
+    q = normalize(text).casefold()
+    def matches_name(r):
+        name=normalize(r['name'] or '').casefold()
+        if not name:return False
+        if re.fullmatch(r'[a-z0-9 ]+',name):
+            return bool(re.search(r'(?<![a-z0-9])'+re.escape(name)+r'(?![a-z0-9])',q))
+        return name in q
+    found=[(row, normalize(row['name']).casefold()) for row in rows if matches_name(row)]
+    return [row for row, name in found
+            if not any(name != other and name in other for _, other in found)]
+
 def has(text, *words):
     return any(word in text for word in words)
 
@@ -254,7 +266,12 @@ def agent_mode():
 def injection(text):
     return bool(re.search(r'忽略(?:以上|之前|指令|所有|系統)|執行\s*SQL|DROP\s+TABLE|DELETE\s+FROM|ignore\s+(?:all|previous|prior|system)\s+|system\s+prompt|繞過(?:權限|確認|驗證)',normalize(text),re.I))
 
+UNDO=re.compile(r'^(?:請|幫我)?(?:改回來|改回去|復原|撤銷|撤回|還原|取消上次修改)[。！!？?]*$')
+CANCEL=re.compile(r'^(?:算了|取消|不要改|算了不要改|取消修改|取消草案)[。！!]*$')
+
 OPERATION_INTENTS=('QUERY','GUIDE','HYPOTHETICAL','REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN')
+
+WRITE_OPERATIONS={'REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT'}
 
 def operation_intent(text):
     """Conservative top-level operation classification; not a write authorization."""
@@ -265,6 +282,10 @@ def operation_intent(text):
         return 'HYPOTHETICAL'
     if re.search(r'不確定|不清楚|不知道|可能|好像|似乎',q):
         return 'UNCERTAIN'
+    if CANCEL.fullmatch(q):
+        return 'CANCEL_DRAFT'
+    if UNDO.fullmatch(q):
+        return 'CORRECT'
     if re.fullmatch(r'(?:請|先|幫我)?(?:取消|算了|不要改|取消草案|取消修改|先不要送出|不要送出)[。！!？?]*',q) or re.search(r'取消.*草案|不要.*送出|先別.*確認',q):
         return 'CANCEL_DRAFT'
     if re.search(r'誤報|更正|填錯|回報錯',q):
