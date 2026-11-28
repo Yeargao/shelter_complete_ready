@@ -41,6 +41,7 @@ class WeeklyTests(unittest.TestCase):
         self.enterContext(patch.object(main, 'DB', database))
         self.enterContext(patch.object(weekly_schedule, 'datetime', Monday))
         main.init()
+        main.ensure_weekly_schema()
         with main.connect() as db:
             for table in ('assignment_snapshot','animals','staff','task_overrides','generated_tasks',
                           'vaccination_records','deworming_events','task_metadata'):
@@ -103,9 +104,17 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(len(first['days']),7)
         self.assertFalse(any(t['label']=='基礎照護' for t in first['tasks']))
         self.assertEqual(first['tasks'],self.week()['tasks'])
-        deworm = [t for t in first['tasks'] if t['label']=='基礎驅蟲']
+        # An animal with no previous stay must first have its deworming
+        # history checked; direct basic deworming is the readmission rule.
+        checks = [t for t in first['tasks'] if t['label']=='確認驅蟲紀錄']
+        self.assertEqual(len(checks),1)
+        self.assertFalse(any(t['label']=='基礎驅蟲' for t in first['tasks']))
+        check=checks[0]
+        self.place(check['task_id'],1,start='09:00')
+        self.request('POST',f"/api/schedule/tasks/{check['task_id']}/report",{'result':'no'},self.staff)
+        deworm=[t for t in self.week()['tasks'] if t['label']=='基礎驅蟲' and t['state']=='pending']
         self.assertEqual(len(deworm),1)
-        task = deworm[0]
+        task=deworm[0]
         self.place(task['task_id'],1,start='10:00')
         self.request('POST',f"/api/schedule/tasks/{task['task_id']}/report",{'result':'done'},self.staff)
         actual = {t['task_id']:t for t in self.week()['tasks']}
@@ -115,8 +124,11 @@ class WeeklyTests(unittest.TestCase):
         plan = self.request('POST',PREVIEW).json()
         self.assertNotIn(task['task_id'],{c['task_id'] for c in plan['changes']})
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports').fetchone()[0],2)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM animals').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT completed_date FROM deworming_events WHERE animal_id=1').fetchone()[0],MONDAY)
+            self.assertEqual(db.execute('SELECT count(*) FROM weekly_tasks WHERE label="更新驅蟲紀錄" AND state="pending"').fetchone()[0],1)
+            self.assertIsNotNone(db.execute("SELECT 1 FROM consistency_meta WHERE key='checked_at'").fetchone())
 
     def test_assignable_hours_respect_daily_limit_only(self):
         task = self.add('確認驅蟲紀錄')
@@ -573,7 +585,10 @@ class WeeklyTests(unittest.TestCase):
         self.assertIn('沒有可查看',ask('動物 #1 有驅蟲嗎？',self.other)['answer'])
         health = ask('Test 最近的健康狀況？',self.staff)
         self.assertEqual(health['source'],'db')
-        self.assertEqual(health['fallback_reason'],'missing_key')
+        self.assertIsNone(health['fallback_reason']) # factual read does not invoke AI
+        summary=ask('整理 Test 健康狀況',self.staff)
+        self.assertEqual(summary['source'],'db')
+        self.assertEqual(summary['fallback_reason'],'missing_key')
         self.assertIsNotNone(health['context'])
         self.assertIn('沒有具日期',ask('牠有驅蟲嗎？',self.staff,health['context'])['answer'])
         self.assertIn('沒有可查看',ask('牠有驅蟲嗎？',self.login('02'),health['context'])['answer'])
@@ -656,7 +671,12 @@ class WeeklyTests(unittest.TestCase):
         with patch.dict('os.environ',config), patch.object(llm_service,'http_client',side_effect=lambda:
             httpx.Client(transport=httpx.MockTransport(mocked), follow_redirects=False)):
             def ask():
-                return self.request('POST','/api/chat',{'question':'Test 健康狀況？'},self.staff).json()
+                return self.request('POST','/api/chat',{'question':'整理 Test 健康狀況'},self.staff).json()
+            # Ordinary factual reads must not use the transport or quota.
+            direct=self.request('POST','/api/chat',{'question':'Test 健康狀況？'},self.staff).json()
+            self.assertEqual(direct['source'],'db')
+            self.assertIsNone(direct['fallback_reason'])
+            self.assertEqual(mocked.call_count,0)
             first = ask()
             self.assertEqual(first['source'],'gemini')
             sent = mocked.call_args.args[0].content.decode()

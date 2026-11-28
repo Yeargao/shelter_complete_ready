@@ -1345,9 +1345,14 @@ def mount(legacy):
             db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'issue_reopened')",(task['animal_id'],))
         return {'ok':True}
 
-    with legacy.lock, legacy.connect() as db:
-        db.execute('BEGIN IMMEDIATE')
-        migrate(db, import_legacy=False)
+    def ensure_weekly_schema():
+        # Reusable initializer for fresh, isolated databases; no legacy
+        # assignments are imported before the actual staff records are ready.
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            migrate(db, import_legacy=False)
+    legacy.ensure_weekly_schema = ensure_weekly_schema
+    ensure_weekly_schema()
     from shelter_chat import mount as mount_chat
     chat_router=mount_chat(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tasks_for)
     legacy.app.include_router(chat_router)
