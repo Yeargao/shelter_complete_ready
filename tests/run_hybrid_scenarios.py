@@ -19,7 +19,6 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
 from unittest.mock import patch
-import time_machine
 from hybrid_corpus import SPLITS, validate
 from test_agent_live_api import DialogueTests
 
@@ -101,9 +100,12 @@ class Scenario(DialogueTests):
                 JOIN weekly_tasks t ON t.task_id=d.child_id WHERE d.parent_id=?""",(self.tids[0],))]
             self.assertEqual(labels,[c['expected']['child_after_confirmation']] if c['expected']['child_after_confirmation'] else [])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[1],)).fetchone()[0],0)
+    def load_script(self, case):
+        self.case = case
+        self.script = iter(case['turns'])
+
     def execute(self,c):
-        self.case = c
-        self.script = iter(c['turns'])
+        self.load_script(c)
         category,path=c['category'],c['path']
         if category=='readmission':
             endpoint='/api/animals/'+str(self.ids[0])
@@ -219,6 +221,8 @@ def summarize(results):
 
 
 def main():
+    import time_machine
+
     parser=argparse.ArgumentParser()
     parser.add_argument('--output',required=True)
     parser.add_argument('--split',choices=(*SPLITS,'all'),default='all')

@@ -1,6 +1,7 @@
 """Measure the existing real SQLite dry-run preview without mutating live records."""
 import argparse,json,statistics,time,tracemalloc,resource
 from pathlib import Path
+from hybrid_corpus import describe
 from run_hybrid_scenarios import Scenario
 
 def main():
@@ -12,6 +13,8 @@ def main():
         s.setUp()
         s.turns=0
         c={'label':'健康狀態待確認','phrase':'受傷','result':'injured','followup':'優先確認健康狀況'}
+        c.update(category='health', path='confirm')
+        s.load_script({**c, **describe(c)})
         s.configure(c);s.confirm_draft(s.command(c))
         import report_reversal as rev
         with s.main.connect() as db:
