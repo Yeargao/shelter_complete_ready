@@ -241,5 +241,25 @@ class DraftTests(fixture.DialogueTests):
         blocked=self.send('任務阻礙 '+self.tids[0],self.staff)['answer']['answer']
         self.assertIn('已完成',blocked)
 
+    def test_versioned_reversal_preview_rejects_changed_child(self):
+        cmd=self.make('受傷')
+        child=self.action(cmd)['followups'][0]['task_id']
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        plan=self.request('GET',endpoint+'/withdraw-preview?mode=correction')
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='in_progress' WHERE task_id=?",(child,))
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'correction','reason':'測試','acknowledge_downstream':True,'preview_id':plan['preview_id']},expected=409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'in_progress')
+
+    def test_versioned_reversal_preview_owner_and_success(self):
+        self.action(self.make())
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        plan=self.request('GET',endpoint+'/withdraw-preview',headers=self.staff)
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','reason':'測試','preview_id':plan['preview_id']},expected=409)
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=self.staff)
+        self.no_report()
+
 if __name__=='__main__':
     unittest.main()

@@ -5,6 +5,8 @@ reports lack reliable before-images; they may be reviewed but never guessed.
 """
 import json
 import sqlite3
+import hashlib
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import care_workflow as care
 
@@ -17,6 +19,11 @@ def rows(db, sql, args=()):
 
 
 def migrate(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS ai_reversal_previews (
+        preview_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, session_id TEXT,
+        animal_id INTEGER NOT NULL, task_id TEXT NOT NULL, mode TEXT NOT NULL,
+        plan_hash TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)""")
+    db.execute("CREATE INDEX IF NOT EXISTS ai_reversal_previews_owner ON ai_reversal_previews(user_id,task_id)")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_effects (
         task_id TEXT PRIMARY KEY, before_payload TEXT NOT NULL, after_payload TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_dependencies (
@@ -284,6 +291,50 @@ def child_decisions(db,record,groups):
     return decisions
 
 
+def preview_fingerprint(db, animal_id, task_id, sid, today, mode):
+    """Conservative same-animal fingerprint, including version counters and active sources."""
+    tables = {}
+    selectors = {
+        'weekly_tasks': 'animal_id=?',
+        'weekly_issues': 'animal_id=?',
+        'weekly_events': 'animal_id=?',
+        **{table:'task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)'
+           for table in ('weekly_reports','weekly_report_effects','weekly_report_owned_tasks',
+             'weekly_new_tasks','weekly_health_report_baseline','ai_task_versions',
+             'weekly_task_operation_history','weekly_report_withdrawals')},
+        **{table:'parent_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?) OR child_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)'
+           for table in ('weekly_report_dependencies','weekly_retained_dependencies')},
+    }
+    canonical=lambda x:json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+    for table, where in selectors.items():
+        tables[table]=sorted(rows(db,'SELECT * FROM '+table+' WHERE '+where,(animal_id,)*where.count('?')),key=canonical)
+    animal=dict(db.execute('SELECT id,is_active,intake_date FROM animals WHERE id=?',(animal_id,)).fetchone())
+    state={'animal':animal,'clinical':snapshot(db,animal_id),'tables':tables,
+           'task_id':task_id,'staff':sid,'day':today,'mode':mode}
+    for table in MEDICAL_TABLES:
+        state['clinical'][table]=sorted(state['clinical'][table],key=canonical)
+    return hashlib.sha256(canonical(state).encode()).hexdigest()
+
+
+def store_preview(db,uid,animal_id,task_id,mode,plan_hash,session_id=None):
+    created=datetime.now(timezone.utc)
+    pid=uuid4().hex
+    db.execute('DELETE FROM ai_reversal_previews WHERE expires_at<=?',(created.isoformat(),))
+    db.execute("""INSERT INTO ai_reversal_previews
+        (preview_id,user_id,session_id,animal_id,task_id,mode,plan_hash,created_at,expires_at)
+        VALUES (?,?,?,?,?,?,?,?,?)""",(pid,uid,session_id,animal_id,task_id,mode,plan_hash,
+        created.isoformat(),(created+timedelta(minutes=15)).isoformat()))
+    return pid
+
+
+def validate_preview(db,pid,uid,record,sid,today,mode):
+    p=db.execute('SELECT * FROM ai_reversal_previews WHERE preview_id=? AND user_id=?',(pid,uid)).fetchone()
+    if (not p or p['task_id']!=record['task_id'] or p['animal_id']!=record['animal_id']
+        or p['mode']!=mode or datetime.fromisoformat(p['expires_at'])<=datetime.now(timezone.utc)
+        or p['plan_hash']!=preview_fingerprint(db,record['animal_id'],record['task_id'],sid,today,mode)):
+        raise ValueError('逆向操作預覽已失效，請重新核對最新影響')
+
+
 def build_withdrawal_plan(db,record,sid,today,mode='completion'):
     """Read-only preview: simulate correction on a private in-memory snapshot.
     The live database is never written, including when restore_clinical fails.
@@ -302,12 +353,13 @@ def build_withdrawal_plan(db,record,sid,today,mode='completion'):
             AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",(record['task_id'],sid,sid,sid)).fetchone()
         if not r:
             raise ValueError('找不到可收回的本人回報')
+        fingerprint=preview_fingerprint(clone,r['animal_id'],r['task_id'],sid,today,mode)
         policy=status(clone,r,sid,today)
         groups=dependencies(clone,r)
         before=snapshot(clone,r['animal_id'])
         preserved=[]
         if mode=='correction' and not policy['can_correct']:
-            return {'mode':mode,'policy':policy,'blocked':'缺少原始快照或入所期間已變更，請人工核對醫療資料',
+            return {'plan_hash':fingerprint,'mode':mode,'policy':policy,'blocked':'缺少原始快照或入所期間已變更，請人工核對醫療資料',
                     'children':[],'clinical_changes':{},'preserved':list(FIELDS)+list(MEDICAL_TABLES)}
         if mode=='correction':
             preserved=restore_clinical(clone,r)
@@ -326,7 +378,7 @@ def build_withdrawal_plan(db,record,sid,today,mode='completion'):
                     'reason':reason,'assigned':child['staff_id'] is not None,
                     'released_quarters':child['quarters'] if remove and child['staff_id'] is not None else 0})
         cross_day=r['reported_at'][:10]!=today
-        return {'mode':mode,'policy':policy,'blocked':None,'children':children,
+        return {'plan_hash':fingerprint,'mode':mode,'policy':policy,'blocked':None,'children':children,
                 'original_state':'cancelled' if not r['is_active'] else 'pending',
                 'retain_assignment':bool(r['assigned_staff_id'] is not None and (not cross_day or not r['is_active'])),
                 'cross_day':cross_day,'animal_exited':not bool(r['is_active']),

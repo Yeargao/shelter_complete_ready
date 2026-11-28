@@ -1136,6 +1136,27 @@ def mount(legacy):
         mode: str = 'completion'
         reason: str = Field(default='',max_length=2000)
         acknowledge_downstream: bool = False
+        preview_id: str | None = Field(default=None,max_length=64)
+
+    @router.get('/tasks/{task_id}/withdraw-preview')
+    def withdraw_preview(task_id: str, request: Request, mode: str='completion'):
+        if mode not in ('completion','correction'):
+            raise HTTPException(422,'請選擇收回完成回報或誤報更正')
+        with legacy.lock, legacy.connect() as db:
+            sid=staff_identity(db,request)
+            record=db.execute("""SELECT r.*,t.animal_id,a.is_active,t.label FROM weekly_reports r
+                JOIN weekly_tasks t ON t.task_id=r.task_id JOIN animals a ON a.id=t.animal_id
+                WHERE r.task_id=? AND t.state='done' AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",
+                (task_id,sid,sid,sid)).fetchone()
+            if not record:
+                raise HTTPException(404,'找不到可收回的本人回報')
+            try:
+                plan=reversal.build_withdrawal_plan(db,record,sid,today().isoformat(),mode)
+            except ValueError as exc:
+                raise HTTPException(409,str(exc)) from exc
+            db.execute('BEGIN IMMEDIATE')
+            pid=reversal.store_preview(db,request.state.user_id,record['animal_id'],task_id,mode,plan.pop('plan_hash'))
+            return {**plan,'preview_id':pid}
 
     @router.post('/tasks/{task_id}/withdraw-report')
     def withdraw_report(task_id: str, request: Request, body: WithdrawInput | None = None):
@@ -1152,6 +1173,11 @@ def mount(legacy):
                 (task_id,sid,sid,sid)).fetchone()
             if not record:
                 raise HTTPException(404, '找不到可收回的本人回報')
+            if body.preview_id:
+                try:
+                    reversal.validate_preview(db,body.preview_id,request.state.user_id,record,sid,today().isoformat(),body.mode)
+                except ValueError as exc:
+                    raise HTTPException(409,str(exc)) from exc
             policy=reversal.status(db,record,sid,today().isoformat())
             if not policy['allowed']:
                 raise HTTPException(409,policy['reason'] or '此回報不可收回')
