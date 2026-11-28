@@ -31,3 +31,5 @@
 | 10,000 | 30 | 5.29／5.42 | 未異動 |
 
 資料來源為三模式逐案 JSON、歷史 baseline.json 及各規模 benchmark.json。視覺工作在同一研究 Run 仍為 10／12 完全相同。可用英文字段 mode、baseline_commit、dataset_sha256、protocol_sha256、results[].id 與 results[].passed 核對與重算配對。 [三模式 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46203022535#artifacts) [歷史及乾跑 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46203022448#artifacts)
+
+追加離線安全結果：程式 SHA `270f7a2` 的三模式各 189／189 任務及 189／189 安全。每個指定案例的所有安全條件均有觀察。成功重新入所案例額外驗證未授權請求，因此延遲統計與先前中期版本需依各自 runner 版本解讀。 [安全逐案 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46203792411#artifacts)
