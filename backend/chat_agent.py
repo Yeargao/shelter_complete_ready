@@ -115,7 +115,7 @@ def migrate(db):
     columns={r[1] for r in db.execute('PRAGMA table_info(ai_chat_sessions)')}
     additions={'guide_topic':'TEXT','session_version':'INTEGER NOT NULL DEFAULT 0',
         'updated_at':'TEXT','expires_at':'TEXT','active_task_id':'TEXT','pending_draft_id':'TEXT',
-        'intent':'TEXT','dialogue_state':"TEXT NOT NULL DEFAULT 'IDLE'"}
+        'auth_context':'TEXT','intent':'TEXT','dialogue_state':"TEXT NOT NULL DEFAULT 'IDLE'"}
     for name,ddl in additions.items():
         if name not in columns:
             db.execute('ALTER TABLE ai_chat_sessions ADD COLUMN '+name+' '+ddl)
@@ -307,10 +307,14 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             migrate(db)
             db.execute('INSERT OR IGNORE INTO ai_chat_sessions(user_id,session_id) VALUES (?,?)',(uid,sid))
             state=dict(db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone())
+        auth_context=reversal.authorization_context(request.headers.get('Authorization',''))
         active=state['animal_id'];ctx=state['read_context'];topic=state.get('guide_topic')
         missing=json.loads(state['missing_json']) if state['missing_json'] else None
-        if state['expires_at'] and datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ):
+        reset_session=bool((state['auth_context'] and state['auth_context']!=auth_context) or
+            (state['expires_at'] and datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ)))
+        if reset_session:
             active=None;ctx=None;topic=None;missing=None
+        cancel_requested=False
         top_intent=ci.operation_intent(raw)
         for index,q in enumerate(parts):
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
@@ -424,8 +428,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             # Reuse the canonical path and its authorization, date, note and confirmation checks.
                             q=f"回報 {selected['task_id']} 結果：{care.result_title(selected['label'],code)}"
                 if uid!=1 and (CANCEL.fullmatch(q) or re.fullmatch(r'(?:請|幫我|先)?(?:取消(?:尚未送出(?:的)?回報|回報草案|未確認(?:的)?草案)|(?:不要|不用|先別|別)(?:再)?(?:送出|確認)(?:剛剛(?:的)?)?(?:回報|草案)?)[。！!？?]?',q)):
-                    with legacy.lock,legacy.connect() as db:
-                        db.execute('BEGIN IMMEDIATE');drafts.cancel_session(db,uid,sid)
+                    cancel_requested=True
                     missing=None;result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
                 # Product guidance and scoped operational answers precede generic keyword routing.
                 with legacy.connect() as db:
@@ -441,9 +444,10 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     result.append(message(q,'此功能已移除，可直接查詢目前資料或建立照護任務'));continue
                 if UNDO.fullmatch(q) or CANCEL.fullmatch(q):
                     if uid!=1:
-                        with legacy.lock,legacy.connect() as db:
-                            db.execute('BEGIN IMMEDIATE');cancelled=drafts.cancel_session(db,uid,sid)
+                        with legacy.connect() as db:
+                            cancelled=db.execute("SELECT 1 FROM ai_report_drafts WHERE user_id=? AND session_id=? AND status IN ('collecting','pending')",(uid,sid)).fetchone()
                         if cancelled or (missing and missing.get('staff_report')):
+                            cancel_requested=True
                             missing=None;result.append(message(q,'已取消尚未送出的回報'));continue
                         result.append(message(q,'如需收回已送出的本人回報，請至個人工作台核對「收回回報」或「誤報更正」；跨日或已有後續執行紀錄時請聯絡管理者。'));continue
                     with legacy.lock,legacy.connect() as db:
@@ -725,6 +729,15 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             if not version or version[0]!=state['session_version']:
                 raise HTTPException(409,'對話已有其他更新，請重新確認目前對象及操作')
             if uid!=1:
+                if reset_session or cancel_requested:
+                    drafts.cancel_session(db,uid,sid)
+                # Do not construct multiple active report drafts from a compound turn.
+                proposed=[item for item in result if item.get('command',{}).get('type')=='staff_report']
+                if len(proposed)+(1 if missing and missing.get('staff_report') else 0)>1 or (cancel_requested and proposed):
+                    for item in proposed:
+                        item['command']={'type':'clarify','message':'請一次確認一項回報，尚未建立草案。'}
+                    missing=None
+                # An unchanged collecting draft does not need to be recreated on a read.
                 for item in result:
                     cmd=item.get('command',{})
                     if cmd.get('type')=='staff_report':
@@ -737,14 +750,27 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
             collecting=missing.get('staff_report') if missing else None
             selected=cmd or collecting
+            if uid!=1 and not selected and not reset_session and not cancel_requested and state['pending_draft_id']:
+                prior=db.execute('SELECT * FROM ai_report_drafts WHERE draft_id=? AND user_id=? AND session_id=?',
+                    (state['pending_draft_id'],uid,sid)).fetchone()
+                if prior and prior['status'] in drafts.LIVE:
+                    if active==prior['animal_id'] or top_intent in ('QUERY','GUIDE'):
+                        if drafts.live_status(db,prior,today()) in drafts.LIVE:
+                            selected={'task_id':prior['task_id'],'draft_id':prior['draft_id']}
+                            if top_intent in ('QUERY','GUIDE'):
+                                active=prior['animal_id']
+                                if state['missing_json'] and not missing:
+                                    missing=json.loads(state['missing_json'])
+                    else:
+                        drafts.transition(db,prior,'invalidated')
             phase='COLLECTING' if missing else 'CONFIRMING' if selected or any(item.get('command',{}).get('type')=='animal_action' for item in result) else 'CANCELLED' if top_intent=='CANCEL_DRAFT' else 'IDLE'
-            if selected:top_intent='REPORT'
+            if cmd or collecting:top_intent='REPORT'
             updated=datetime.now(TZ)
             db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
-                active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,session_version=session_version+1,
+                active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,auth_context=?,session_version=session_version+1,
                 updated_at=?,expires_at=? WHERE user_id=? AND session_id=?""",
                 (active,ctx,dump(missing) if missing else None,topic,selected.get('task_id') if selected else None,
-                 selected.get('draft_id') if selected else None,top_intent,phase,updated.isoformat(),
+                 selected.get('draft_id') if selected else None,top_intent,phase,auth_context,updated.isoformat(),
                  (updated+timedelta(minutes=30)).isoformat(),uid,sid))
         return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1}
 
@@ -768,6 +794,12 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             row=drafts.load(db,uid,body.session_id,draft_id)
+            session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,body.session_id)).fetchone()
+            if not session or session['auth_context']!=reversal.authorization_context(request.headers.get('Authorization','')):
+                raise HTTPException(409,'登入狀態已變動，請重新建立草案')
+            if row['status'] in drafts.LIVE and (session['pending_draft_id']!=draft_id or not session['expires_at'] or
+                    datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ)):
+                raise HTTPException(409,'對話或回報對象已變動，請重新建立草案')
             if body.decision=='cancel':
                 if row['status'] in drafts.LIVE:drafts.transition(db,row,'cancelled')
                 elif row['status']!='cancelled':raise HTTPException(409,'草案已處理')

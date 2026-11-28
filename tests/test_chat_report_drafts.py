@@ -261,6 +261,50 @@ class DraftTests(fixture.DialogueTests):
         self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=self.staff)
         self.no_report()
 
+    def test_missing_reversal_preview_is_rejected(self):
+        self.action(self.make())
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion'},headers=self.staff,expected=409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+
+    def test_reversal_preview_same_user_new_login_is_rejected(self):
+        self.action(self.make())
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        plan=self.request('GET',endpoint+'/withdraw-preview',headers=self.staff)
+        other_login=self.login('02')
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=other_login,expected=409)
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=self.staff)
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_reversal_previews WHERE preview_id=?',(plan['preview_id'],)).fetchone())
+
+    def test_draft_cannot_confirm_after_new_login(self):
+        cmd=self.make()
+        self.action(cmd,headers=self.login('02'),expected=409)
+        self.no_report()
+        self.action(cmd)
+
+    def test_draft_cannot_confirm_after_session_expiration(self):
+        cmd=self.make()
+        with self.main.connect() as db:
+            db.execute("UPDATE ai_chat_sessions SET expires_at='2000-01-01T00:00:00+08:00' WHERE user_id=2 AND session_id=?",(self.session,))
+        self.action(cmd,expected=409)
+        self.no_report()
+
+    def test_switch_to_new_task_invalidates_previous_draft(self):
+        old=self.make()
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET staff_id=? WHERE task_id=?",(self.sid,self.tids[1]))
+        new=self.send('回報 '+self.tids[1]+' 結果：健康',self.staff)['command']
+        self.assertEqual(new['type'],'staff_report')
+        self.assertEqual(self.status(old),'invalidated')
+        self.action(old,expected=409)
+        self.no_report()
+        self.action(new)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[1],)).fetchone()[0],1)
+
     def test_dialogue_state_metadata_and_expiry(self):
         self.send(self.names[0]+' 資料',self.staff)
         cmd=self.make()

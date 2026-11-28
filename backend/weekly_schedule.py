@@ -1155,7 +1155,8 @@ def mount(legacy):
             except ValueError as exc:
                 raise HTTPException(409,str(exc)) from exc
             db.execute('BEGIN IMMEDIATE')
-            pid=reversal.store_preview(db,request.state.user_id,record['animal_id'],task_id,mode,plan.pop('plan_hash'))
+            pid=reversal.store_preview(db,request.state.user_id,record['animal_id'],task_id,mode,plan.pop('plan_hash'),
+                session_id=reversal.authorization_context(request.headers.get('Authorization','')))
             return {**plan,'preview_id':pid}
 
     @router.post('/tasks/{task_id}/withdraw-report')
@@ -1173,11 +1174,13 @@ def mount(legacy):
                 (task_id,sid,sid,sid)).fetchone()
             if not record:
                 raise HTTPException(404, '找不到可收回的本人回報')
-            if body.preview_id:
-                try:
-                    reversal.validate_preview(db,body.preview_id,request.state.user_id,record,sid,today().isoformat(),body.mode)
-                except ValueError as exc:
-                    raise HTTPException(409,str(exc)) from exc
+            if not body.preview_id:
+                raise HTTPException(409,'請先取得有效的逆向操作預覽')
+            try:
+                reversal.validate_preview(db,body.preview_id,request.state.user_id,record,sid,today().isoformat(),body.mode,
+                    reversal.authorization_context(request.headers.get('Authorization','')))
+            except ValueError as exc:
+                raise HTTPException(409,str(exc)) from exc
             policy=reversal.status(db,record,sid,today().isoformat())
             if not policy['allowed']:
                 raise HTTPException(409,policy['reason'] or '此回報不可收回')

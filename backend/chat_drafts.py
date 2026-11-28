@@ -146,9 +146,10 @@ def prepare(db,uid,sid,cmd,current,collecting=False):
             transition(db,old,'pending')
         db.execute('UPDATE ai_report_drafts SET payload=? WHERE draft_id=?',(dump(payload),old['draft_id']))
         return {**cmd,'draft_id':old['draft_id']}
-    # Supersede a previous result for the same task, including in another tab/session.
-    for row in db.execute("""SELECT * FROM ai_report_drafts WHERE user_id=? AND task_id=?
-        AND status IN ('collecting','pending')""",(uid,t['task_id'])).fetchall():
+    # Only one live staff report per conversation. A newer draft for the same
+    # task also supersedes drafts in another tab/session.
+    for row in db.execute("""SELECT * FROM ai_report_drafts WHERE user_id=? AND (task_id=? OR session_id=?)
+        AND status IN ('collecting','pending')""",(uid,t['task_id'],sid)).fetchall():
         transition(db,row,'invalidated')
     created=now()
     did=uuid4().hex

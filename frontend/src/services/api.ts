@@ -72,7 +72,7 @@ export const api = {
   auditData:(scope:'all'|'health'|'resources'='all',animalId?:number)=>request<{findings:AuditFinding[];model_groups:number;warning:string|null;checked_count:number;checked_at:string|null;initial:boolean}>('/api/ai-tools/quality?'+new URLSearchParams({scope,...(animalId===undefined?{}:{animal_id:String(animalId)})})),
   comparePhotos:(photo:string)=>request<{mode:string;warning:string|null;results:PhotoMatch[];processed:number;skipped:number;remote_skipped:number;limit:number}>('/api/ai-tools/photos',{method:'POST',body:JSON.stringify({photo})}),
   withdrawPreview:(id:string,mode:'completion'|'correction')=>request<{preview_id:string;blocked:string|null;policy:{allowed:boolean;requires_review:boolean;reason:string|null};children:{label:string;action:string;reason:string;released_quarters:number}[];clinical_changes:Record<string,unknown>}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-preview?mode=${mode}`),
-  withdrawReport:(id:string,body:{mode:'completion'|'correction';reason?:string;acknowledge_downstream?:boolean;preview_id?:string}={mode:'completion'})=>request<{ok:boolean;preserved:string[]}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-report`,{method:'POST',body:JSON.stringify(body)}),
+  withdrawReport:(id:string,body:{mode:'completion'|'correction';reason?:string;acknowledge_downstream?:boolean;preview_id:string})=>request<{ok:boolean;preserved:string[]}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-report`,{method:'POST',body:JSON.stringify(body)}),
   chat:(question:string,context:string|null,signal:AbortSignal)=>request<ChatAnswer>('/api/chat',
     {method:'POST',body:JSON.stringify({question,context}),signal}),
   llmUsage:()=>request<LlmUsage>('/api/llm/usage'),

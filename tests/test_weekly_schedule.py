@@ -66,6 +66,15 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(response.status_code,expected,response.text if 'image/' not in response.headers.get('content-type','') else '')
         return response
 
+    def withdraw(self, method, url, payload=None, headers=None, expected=200):
+        """Exercise the official preview + confirmation path, preserving policy assertions."""
+        body=dict(payload or {})
+        if expected!=404:
+            endpoint=url.rstrip('/').removesuffix('/withdraw-report')
+            preview=self.request('GET',endpoint+'/withdraw-preview?mode='+body.get('mode','completion'),headers=headers).json()
+            body['preview_id']=preview['preview_id']
+        return self.request(method,url,body,headers,expected)
+
     def week(self, headers=None):
         return self.request('GET',WEEK,headers=headers).json()
 
@@ -236,7 +245,7 @@ class WeeklyTests(unittest.TestCase):
             db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
                 SELECT 'carry:'||task_id,animal_id,label,skill,priority,quarters,earliest,due
                 FROM weekly_tasks WHERE task_id=?""", (child,))
-        self.request('POST',f'/api/schedule/tasks/{check}/withdraw-report',{'mode':'correction','reason':'誤報'},headers=self.staff)
+        self.withdraw('POST',f'/api/schedule/tasks/{check}/withdraw-report',{'mode':'correction','reason':'誤報'},headers=self.staff)
         for week in (self.week(),self.week()):
             self.assertFalse(any(t['label']=='優先確認健康狀況' for t in week['tasks']))
             self.assertEqual(next(t for t in week['tasks'] if t['task_id']==check)['state'],'pending')
@@ -268,8 +277,8 @@ class WeeklyTests(unittest.TestCase):
         path = f'/api/schedule/tasks/{task}'
         self.request('POST', path+'/report', {'result':'yes'}, self.staff)
 
-        self.request('POST', path+'/withdraw-report', headers=self.other, expected=404)
-        self.request('POST', path+'/withdraw-report/', headers=self.staff)
+        self.withdraw('POST', path+'/withdraw-report', headers=self.other, expected=404)
+        self.withdraw('POST', path+'/withdraw-report/', headers=self.staff)
         reopened = next(t for t in self.week(self.staff)['tasks'] if t['task_id']==task)
         self.assertEqual(reopened['state'], 'pending')
         self.assertIsNone(reopened['report'])
@@ -310,7 +319,7 @@ class WeeklyTests(unittest.TestCase):
         self.place(child,2,start='10:00')
         item=next(t for t in self.week(self.staff)['tasks'] if t['task_id']==task)
         self.assertTrue(item['withdrawal']['allowed'])
-        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?',(child,)).fetchone())
@@ -324,11 +333,11 @@ class WeeklyTests(unittest.TestCase):
         self.place(task,2,start='10:00')
         path=f'/api/schedule/tasks/{task}'
         self.request('POST',path+'/report',{'result':'done'},self.other)
-        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'未實際施打'},self.other)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'未實際施打'},self.other)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM vaccination_records').fetchone()[0],0)
         self.request('POST',path+'/report',{'result':'done'},self.other)
-        self.request('POST',path+'/withdraw-report',{'mode':'completion'},self.other)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion'},self.other)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM vaccination_records').fetchone()[0],1)
 
@@ -352,7 +361,7 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(completion['clinical_changes'],{})
             self.assertEqual(correction['clinical_changes']['health_status']['after'],'healthy')
             self.assertEqual(next(t for t in correction['children'] if t['task_id']==child)['action'],'remove')
-        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?',(child,)).fetchone())
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
@@ -365,12 +374,12 @@ class WeeklyTests(unittest.TestCase):
         self.request('POST',f'/api/schedule/tasks/{one}/report',{'result':'sick'},self.staff)
         self.request('POST',f'/api/schedule/tasks/{two}/report',{'result':'abnormal'},self.other)
         child='followup:'+one
-        self.request('POST',f'/api/schedule/tasks/{one}/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
+        self.withdraw('POST',f'/api/schedule/tasks/{one}/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'pending')
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'sick')
             self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(two,child)).fetchone())
-        self.request('POST',f'/api/schedule/tasks/{two}/withdraw-report',{'mode':'correction','reason':'第二筆也是誤報'},self.other)
+        self.withdraw('POST',f'/api/schedule/tasks/{two}/withdraw-report',{'mode':'correction','reason':'第二筆也是誤報'},self.other)
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?',(child,)).fetchone())
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
@@ -383,9 +392,9 @@ class WeeklyTests(unittest.TestCase):
         child='followup:'+task
         self.place(child,2,start='10:00')
         self.request('POST',f'/api/schedule/tasks/{child}/event',{'event':'start'})
-        self.request('POST',path+'/withdraw-report',{'mode':'completion'},self.staff,409)
-        self.request('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對後續'},expected=409)
-        self.request('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對後續','acknowledge_downstream':True})
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion'},self.staff,409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對後續'},expected=409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對後續','acknowledge_downstream':True})
         self.request('POST',path+'/report',{'result':'injured'},self.staff)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'in_progress')
@@ -400,9 +409,9 @@ class WeeklyTests(unittest.TestCase):
         self.place(child,2,start='10:00')
         self.request('POST',f'/api/schedule/tasks/{child}/report',{'result':'recovered'},self.other)
         self.request('POST',path+'/resolve')
-        self.request('POST',path+'/withdraw-report',{'mode':'completion'},self.staff,409)
-        self.request('POST',path+'/withdraw-report',{'mode':'completion','reason':'重新登錄'},expected=409)
-        self.request('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對實際照護','acknowledge_downstream':True})
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion'},self.staff,409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion','reason':'重新登錄'},expected=409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對實際照護','acknowledge_downstream':True})
         self.request('POST',path+'/report',{'result':'injured'},self.staff)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
@@ -423,9 +432,9 @@ class WeeklyTests(unittest.TestCase):
         self.assertFalse(staff_item['withdrawal']['allowed'])
         self.assertIn('跨日',staff_item['withdrawal']['reason'])
         self.assertIn('結案',staff_item['withdrawal']['reason'])
-        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff,409)
-        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},expected=409)
-        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'核對確認誤報','acknowledge_downstream':True})
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff,409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},expected=409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'核對確認誤報','acknowledge_downstream':True})
         with self.main.connect() as db:
             row=db.execute('SELECT state,staff_id,day,start,locked FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()
             self.assertEqual(tuple(row),('pending',None,None,None,0))
@@ -448,7 +457,7 @@ class WeeklyTests(unittest.TestCase):
                 payload={'result':result}
                 if label=='更新疫苗紀錄':payload['administered_date']=MONDAY
                 self.request('POST',path+'/report',payload,self.staff)
-                withdrawal=self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'測試誤報'},self.staff).json()
+                withdrawal=self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'測試誤報'},self.staff).json()
                 with self.main.connect() as db:
                     self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'pending')
                     self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(task,)).fetchone())

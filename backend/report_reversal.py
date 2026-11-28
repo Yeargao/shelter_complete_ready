@@ -327,12 +327,22 @@ def store_preview(db,uid,animal_id,task_id,mode,plan_hash,session_id=None):
     return pid
 
 
-def validate_preview(db,pid,uid,record,sid,today,mode):
+def authorization_context(authorization):
+    """Bind a preview to the authenticated login without retaining bearer credentials."""
+    return hashlib.sha256(authorization.strip().encode('utf-8')).hexdigest()
+
+
+def validate_preview(db,pid,uid,record,sid,today,mode,session_id):
     p=db.execute('SELECT * FROM ai_reversal_previews WHERE preview_id=? AND user_id=?',(pid,uid)).fetchone()
     if (not p or p['task_id']!=record['task_id'] or p['animal_id']!=record['animal_id']
+        or not session_id or p['session_id']!=session_id
         or p['mode']!=mode or datetime.fromisoformat(p['expires_at'])<=datetime.now(timezone.utc)
         or p['plan_hash']!=preview_fingerprint(db,record['animal_id'],record['task_id'],sid,today,mode)):
         raise ValueError('逆向操作預覽已失效，請重新核對最新影響')
+    # Consumption and the real operation share the same transaction. On any
+    # writer/policy error the deletion rolls back with the rest of the operation.
+    if db.execute('DELETE FROM ai_reversal_previews WHERE preview_id=?',(pid,)).rowcount!=1:
+        raise ValueError('逆向操作預覽已使用')
 
 
 def build_withdrawal_plan(db,record,sid,today,mode='completion'):
