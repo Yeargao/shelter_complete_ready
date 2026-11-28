@@ -5,7 +5,6 @@ are reported, never hidden by masking page content. Diagnostic screenshots retai
 """
 import argparse,json,os
 from pathlib import Path
-from playwright.sync_api import sync_playwright,expect
 from PIL import Image,ImageChops
 
 ORIGIN='http://127.0.0.1:8000'
@@ -13,6 +12,8 @@ PAGES=[('manager-dashboard','01','/'),('manager-animals','01','/animals'),
        ('manager-animal-detail','01','/animals/1'),('manager-resources','01','/resources'),
        ('manager-health','01','/health'),('caregiver-workbench','02','/')]
 def capture(out):
+    from playwright.sync_api import sync_playwright,expect
+
     out.mkdir(parents=True,exist_ok=True)
     with sync_playwright() as pw:
         # Use software compositing as well as software rasterization. Rounded
@@ -37,6 +38,18 @@ def capture(out):
                     page.evaluate("document.fonts.ready")
                     page.add_style_tag(content='.chat-launcher,.chat-dialog{visibility:hidden!important}')
                     page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                    geometry=page.locator('main.content').evaluate("""main =>
+                        [main, ...main.querySelectorAll('*')].flatMap(element => {
+                            const style = getComputedStyle(element);
+                            const rect = element.getBoundingClientRect();
+                            if (!rect.width || !rect.height || style.visibility !== 'visible') return [];
+                            const {x, y, width, height} = rect;
+                            return [{tag: element.tagName, role: element.getAttribute('role'),
+                                x, y, width, height, borderRadius: style.borderRadius,
+                                overflow: style.overflow, transform: style.transform}];
+                        })""")
+                    (out/f'{label}-{width}.geometry.json').write_text(
+                        json.dumps(geometry,indent=2),encoding='utf-8')
                     page.screenshot(path=str(out/f'{label}-{width}.png'),animations='disabled',caret='hide',timeout=60000)
                 finally:context.close()
         browser.close()
@@ -51,8 +64,13 @@ def compare(before,after,out):
             # Count a changed pixel once, rather than counting channels.
             maximum=ImageChops.lighter(ImageChops.lighter(*diff.split()[:2]),diff.split()[2])
             histogram=maximum.histogram()
+            geometry_name=f'{old.stem}.geometry.json'
+            before_geometry,after_geometry=before/geometry_name,after/geometry_name
             rows.append({'page':old.name,'changed_pixels':sum(histogram[1:]),'total_pixels':a.width*a.height,
-                         'ratio':sum(histogram[1:])/(a.width*a.height)})
+                         'ratio':sum(histogram[1:])/(a.width*a.height),
+                         'diff_bounds':maximum.getbbox(),
+                         'geometry_match':(before_geometry.read_bytes()==after_geometry.read_bytes()
+                                           if before_geometry.exists() and after_geometry.exists() else None)})
     assert len(rows)==12,rows
     report={'comparison':'main vs PR; chatbot overlay excluded, no other content masked','pages':rows,
             'exact_matches':sum(x['changed_pixels']==0 for x in rows),'total':len(rows)}
