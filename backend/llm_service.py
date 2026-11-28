@@ -195,8 +195,13 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
     if error:
         return None, error
     # Import transport dependencies only for actual AI calls, not login or usage queries.
-    import httpx
-    from google.genai import errors as genai_errors
+    try:
+        import httpx
+        from google.genai import errors as genai_errors
+    except ImportError:
+        # A missing optional AI dependency must not break local record queries.
+        # No quota is reserved and no external request is attempted.
+        return None, 'sdk_unavailable'
     content = canonical(data)
     maximum = max(1, limit('MAX_OUTPUT_TOKENS', 512))
     estimated = len(canonical([instruction, content, schema]).encode('utf-8')) + 256 + 2048 * len(images)
