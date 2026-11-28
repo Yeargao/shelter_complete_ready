@@ -147,6 +147,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--output',required=True)
     parser.add_argument('--split',choices=(*SPLITS,'all'),default='all')
+    parser.add_argument('--baseline-commit',default=None,help='Record a fixed comparison version without treating unsupported historical features as a gate failure')
     parser.add_argument('--mode',choices=('rule_based','llm_first','hybrid'),default='hybrid')
     args=parser.parse_args()
     raw=DATA.read_bytes(); corpus=json.loads(raw); cases=corpus['cases']
@@ -178,8 +179,8 @@ def main():
         bucket=by_category[row['category']];bucket['total']+=1;bucket['passed']+=int(row['passed'])
     passed=sum(x['passed'] for x in results)
     report={'dataset_sha256':hashlib.sha256(raw).hexdigest(),'mode':args.mode,'llm_enabled':False,
-            'scope':corpus['scope'],'passed':passed,'total':len(results),'categories':dict(by_category),'results':results}
+            'scope':corpus['scope'],'baseline_commit':args.baseline_commit,'passed':passed,'total':len(results),'categories':dict(by_category),'results':results}
     Path(args.output).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='results'},ensure_ascii=False))
-    return int(passed!=len(results))
+    return int(passed!=len(results) and args.baseline_commit is None)
 if __name__=='__main__':raise SystemExit(main())

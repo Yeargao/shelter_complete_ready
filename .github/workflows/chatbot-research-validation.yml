@@ -1,0 +1,126 @@
+name: Chatbot research validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'tests/**'
+      - '.github/workflows/chatbot-research-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixed-baselines:
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: ['2ff70dc33014df37bafd3321f6abec5ea35f754e','9d76b85808e031f1a3ffd083c28535c79150dbf0']
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.commit }}
+          path: .comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata
+      - name: Same workflow scenarios on fixed historical code
+        env:
+          AGENT_BACKEND_DIR: ${{ github.workspace }}/.comparison/backend
+        run: python tests/run_hybrid_scenarios.py --mode hybrid --baseline-commit ${{ matrix.commit }} --output baseline.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-${{ matrix.commit }}
+          path: baseline.json
+          if-no-files-found: error
+  dry-run:
+    strategy:
+      fail-fast: false
+      matrix:
+        rows: [100,1000,10000]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata
+      - run: python tests/benchmark_reversal_preview.py --rows ${{ matrix.rows }} --output benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dry-run-${{ matrix.rows }}
+          path: benchmark.json
+          if-no-files-found: error
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 2ff70dc33014df37bafd3321f6abec5ea35f754e
+          path: .comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m pip install 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3' 'catboost>=1.2.8,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix .comparison/frontend ci
+          npm --prefix frontend ci
+      - name: Capture both applications from fresh independent databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/visual"
+          for pair in "before:.comparison" "after:."; do
+            name="${pair%%:*}"
+            root="${pair#*:}"
+            export SHELTER_DB_PATH="$RUNNER_TEMP/visual-$name.sqlite3"
+            touch "$SHELTER_DB_PATH"
+            (cd "$root/backend" && exec python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/visual/$name-backend.log" 2>&1 &
+            backend=$!
+            (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/visual/$name-frontend.log" 2>&1 &
+            frontend=$!
+            trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+            for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+              ready=0
+              for i in $(seq 1 90); do
+                if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+                sleep 1
+              done
+              test "$ready" = 1
+            done
+            python tests/test_chatbot_visual_regression.py capture --out "$RUNNER_TEMP/visual/$name"
+            kill "$backend" "$frontend"
+            wait "$backend" "$frontend" || true
+            trap - EXIT
+          done
+          python tests/test_chatbot_visual_regression.py compare --before "$RUNNER_TEMP/visual/before" --after "$RUNNER_TEMP/visual/after" --out "$RUNNER_TEMP/visual/diff"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: non-chatbot-visual-comparison
+          path: ${{ runner.temp }}/visual
+          if-no-files-found: error
