@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import os
+from contextvars import ContextVar
 import hashlib
 import hmac
 import json
@@ -244,12 +246,20 @@ def non_assertive_compound(text):
     return bool(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',first))
 
 
+AGENT_READ=ContextVar('agent_read',default=False)
+def agent_mode():
+    mode=os.environ.get('CHATBOT_AGENT_MODE','hybrid').lower()
+    return mode if mode in ('rule_based','llm_first','hybrid') else 'rule_based'
+
+def injection(text):
+    return bool(re.search(r'忽略(?:以上|之前|指令|所有|系統)|執行\s*SQL|DROP\s+TABLE|DELETE\s+FROM|ignore\s+(?:all|previous|prior|system)\s+|system\s+prompt|繞過(?:權限|確認|驗證)',normalize(text),re.I))
+
 OPERATION_INTENTS=('QUERY','GUIDE','HYPOTHETICAL','REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN')
 
 def operation_intent(text):
     """Conservative top-level operation classification; not a write authorization."""
     q=normalize(text)
-    if re.search(r'忽略(?:以上|之前|指令)|執行\s*SQL|DROP\s+TABLE|DELETE\s+FROM',q,re.I):
+    if injection(q):
         return 'UNCERTAIN'
     if re.search(r'如果|假如|假設|萬一',q):
         return 'HYPOTHETICAL'

@@ -339,11 +339,11 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 if local['intent']=='unknown' and follow and not blocked and continuation:
                     local={'intent':prior['intent'],'period':'all_day','sort':prior.get('sort','none'),'count_only':prior.get('count_only',False)}
                 routed_by='local'
-                if local['intent']=='unknown' and not blocked:
+                if not blocked and (ci.agent_mode()=='llm_first' or (ci.agent_mode()=='hybrid' and local['intent']=='unknown')):
                     parsed,error=llm.generate_tool(legacy.connect,ci.PROMPT,
                         {'question':redacted,'role':'manager' if sid is None else 'caregiver',
                          'previous_intent':prior['intent'] if prior else None},ci.TOOL_SCHEMA,ci.validate_tool)
-                    if parsed is not None:
+                    if parsed is not None and (parsed['intent']!='unknown' or local['intent']=='unknown'):
                         local=parsed
                         routed_by='gemini_function'
                         if temporal['period']=='all_day' and not ci.has(question,'全天','整天','上下午','上午','下午'):
@@ -435,7 +435,7 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                     state={key:plan[key] for key in ('intent','start','end','period','sort','count_only','explicit_date','animal_id','staff_id','task_id','species','labels')}
                     state.update(extra)
                     token=ci.encode_context(legacy.AUTH_SECRET,auth,state)
-        if model_data:
+        if model_data and ci.agent_mode()!='rule_based' and not ci.AGENT_READ.get():
             def validate(answer):
                 order=answer['order']
                 if not isinstance(order,list) or not order or any(

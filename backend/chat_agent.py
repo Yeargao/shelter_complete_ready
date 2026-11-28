@@ -289,6 +289,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         if not raw:raise HTTPException(422,'請輸入指令')
         # A hypothetical or uncertain compound utterance must not turn its
         # later clause into an independent executable command.
+        if ci.injection(raw):
+            return {'turns':[message(raw,'無法執行繞過權限或確認的指令。請描述實際照護需求。')]}
         if ci.non_assertive_compound(raw):
             return {'turns':[message(raw,'這段話包含假設或不確定條件。若要回報，請另行明確描述實際結果；目前未建立草案。')]}
         parts=[s.strip() for s in re.split(r'[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',raw) if s.strip()]
@@ -310,11 +312,13 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         auth_context=reversal.authorization_context(request.headers.get('Authorization',''))
         active=state['animal_id'];ctx=state['read_context'];topic=state.get('guide_topic')
         missing=json.loads(state['missing_json']) if state['missing_json'] else None
-        reset_session=bool((state['auth_context'] and state['auth_context']!=auth_context) or
+        reset_session=bool((state['expires_at'] and state['auth_context']!=auth_context) or
             (state['expires_at'] and datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ)))
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
         cancel_requested=False
+        admin_cancel=False
+        admin_proposals=[]
         top_intent=ci.operation_intent(raw)
         for index,q in enumerate(parts):
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
@@ -329,6 +333,17 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                # A selected task is a server-side slot, never a client-side authorization.
+                if uid!=1 and missing and missing.get('task_choice') and not cd.READ.search(q) and not cd.UNCERTAIN.search(q):
+                    choice=missing['task_choice']
+                    if choice['label'] in care.RULES:
+                        matches=cd.choices(q,[choice['label']])
+                        if choice.get('improvement') and re.fullmatch(r'(?:還|仍|尚)?(?:要|需要|須)?(?:繼續)?觀察[。！!]*',q):
+                            matches=[(choice['label'],'improving')]
+                        if len(matches)==1:
+                            with legacy.connect() as db:
+                                drafts.task(db,uid,choice['task_id'],today())
+                            q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
                 with legacy.connect() as db:
                     actual=workflow_queries.answer(db,uid,q,today())
                 if actual is not None:
@@ -380,7 +395,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             # Only send subject-free, bounded care text to Gemini when local classification fails.
                             model_candidates=list(dict.fromkeys((r['label'],code) for r in rows if r['label'] in labels and r['label'] in care.RULES for code,_,_ in care.RULES[r['label']]))
                     if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
-                        if not pairs and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and (any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()) or (active==aid and bool(re.search(r'牠|它|這隻|該動物',phrase)))):
+                        if (not pairs or ci.agent_mode()=='llm_first') and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and (any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()) or (active==aid and bool(re.search(r'牠|它|這隻|該動物',phrase)))):
                             # Model output can only suggest a semantic choice. A separate explicit
                             # selection must precede the server-owned report draft.
                             with legacy.connect() as db:
@@ -392,7 +407,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             if suggested and is_next:
                                 pairs=suggested
                                 eligible=[(r,c) for r in rows for label,c in pairs if label==r['label']]
-                            elif uid!=1 and not is_next:
+                            elif uid!=1 and not is_next and (not pairs or (suggested and suggested!=pairs)):
                                 options=suggested or model_candidates
                                 available=[(r,c) for r in rows for label,c in options if label==r['label']]
                                 result.append(turn(original,answer={'answer':'請先確認你描述的實際結果，再選擇對應任務；尚未建立或送出回報草案。','source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=[{'label':care.display_label(r['label'])+'／'+care.result_title(r['label'],c),'question':f"回報 {r['task_id']} 結果：{care.result_title(r['label'],c)}"} for r,c in available]))
@@ -450,11 +465,10 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             cancel_requested=True
                             missing=None;result.append(message(q,'已取消尚未送出的回報'));continue
                         result.append(message(q,'如需收回已送出的本人回報，請至個人工作台核對「收回回報」或「誤報更正」；跨日或已有後續執行紀錄時請聯絡管理者。'));continue
-                    with legacy.lock,legacy.connect() as db:
-                        db.execute('BEGIN IMMEDIATE')
+                    with legacy.connect() as db:
                         pending=db.execute("SELECT action_id FROM ai_action_history WHERE user_id=? AND session_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1",(uid,sid)).fetchone()
                         if pending or missing:
-                            db.execute("UPDATE ai_action_history SET status='cancelled' WHERE user_id=? AND session_id=? AND status='pending'",(uid,sid))
+                            admin_cancel=True
                             missing=None
                             result.append(message(q,'已取消尚未確認的修改草案'));continue
                         if CANCEL.fullmatch(q):result.append(message(q,'沒有待確認的草案'));continue
@@ -467,8 +481,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             if current[key]!=previous[key]:
                                 field='completed_date' if key=='deworming' else 'administered_date'
                                 display.append({'field':label,'before':'、'.join(r[field] for r in current[key]) or '無日期紀錄','after':'、'.join(r[field] for r in previous[key]) or '無日期紀錄'})
-                        cmd=draft(db,uid,sid,old['animal_id'],{'display':display},today(),'undo',old['action_id'])
-                        result.append(turn(q,command=cmd));continue
+                        admin_proposals.append((len(result),old['animal_id'],{'display':display},current,'undo',old['action_id']))
+                        result.append(message(q,'正在核對復原草案'));continue
                 if uid!=1 and missing and missing.get('staff_report') and not missing.get('staff_date') and (re.fullmatch(r'(?:備註|說明)\s*[:：]\s*.+',q) or q in ('略過備註','不填備註','無備註')):
                     saved=missing['staff_report']
                     skip=q in ('略過備註','不填備註','無備註')
@@ -575,6 +589,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     if not code and explicit and re.search(r'不要|取消|可能|如果|假設|不確定|不是|沒有生病|沒有受傷|無法',txt):
                         result.append(message(q,'請明確提供本次回報結果'));continue
                     if not code:
+                        active=t['animal_id'];topic=None
+                        missing={'task_choice':{'task_id':t['task_id'],'animal_id':t['animal_id'],'label':t['label']}}
                         suggestions=[{'label':title,'question':f"回報 {t['task_id']} 結果：{title}"}
                                      for _,title,_ in care.RULES.get(t['label'],(('done','完成',None),))]
                         result.append(turn(q,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=suggestions));continue
@@ -617,10 +633,9 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     q_for_entity='動物 #'+str(active) if active else ''
                 else:
                     edit=parse_edit(q,today())
-                if edit or (missing and not missing.get('date_slot') and not missing.get('staff_report') and not SMART.search(q) and not QUERY.search(q)):
+                if edit or (missing and not missing.get('date_slot') and not missing.get('staff_report') and not missing.get('task_choice') and not SMART.search(q) and not QUERY.search(q)):
                     if uid!=1:raise HTTPException(403,'此操作需要管理者權限')
-                    with legacy.lock,legacy.connect() as db:
-                        db.execute('BEGIN IMMEDIATE')
+                    with legacy.connect() as db:
                         aid=resolve(db,q_for_entity,active,allow_active=bool(edit))
                         if not edit and missing and aid:
                             animal=db.execute('SELECT name FROM animals WHERE id=?',(aid,)).fetchone()
@@ -632,14 +647,14 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                                 active=None;ctx=None;missing=edit;result.append(message(q,'要修改哪一隻動物？請提供名稱或 #編號'));continue
                             active=aid;missing=None
                             previous=db.execute("SELECT * FROM ai_action_history WHERE user_id=? AND session_id=? AND animal_id=? AND kind='edit' AND status='pending' ORDER BY created_at DESC LIMIT 1",(uid,sid,aid)).fetchone()
-                            if previous and json.loads(previous['before_data'])==snapshot(db,aid):
+                            if not reset_session and previous and json.loads(previous['before_data'])==snapshot(db,aid):
                                 old=json.loads(previous['payload'])
                                 edit={'changes':{**old['changes'],**edit['changes']},'dates':{**old['dates'],**edit['dates']},'correction':bool(old.get('correction') or edit.get('correction'))}
                                 for key,status in [('deworming_date','dewormed'),('vaccination_date','vaccinated')]:
                                     if key in edit['dates'] and edit['changes'].get(status)!='yes':
                                         raise ValueError('醫療日期與狀態矛盾，請先取消舊草案再修改')
-                            cmd=draft(db,uid,sid,aid,edit,today())
-                            result.append(turn(q,command=cmd));continue
+                            admin_proposals.append((len(result),aid,edit,snapshot(db,aid),'edit',None))
+                            result.append(message(q,'正在核對修改草案'));continue
                 # Current group queries are factual, role-scoped and do not need a model.
                 if re.search(r'哪些|多少|幾隻|列出|名單|清單|所有|全部',q) and re.search(r'動物|犬|狗|貓|貓咪|隻',q) and not re.search(r'任務|工作|排程|班表|統計|報表|昨天|明天|上週|下週|過去|最近|未來',q):
                     conditions=[]
@@ -709,7 +724,9 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     elif re.search(r'[A-Za-z]{2,}',q) and re.search(r'健康|疫苗|驅蟲|資料',q):
                         active=None;ctx=None
                         result.append(message(q,'找不到指定動物，請提供正確名稱或 #編號'));continue
-                answer=read_chat(Question(question=read_q,context=ctx),request)
+                agent_token=ci.AGENT_READ.set(True)
+                try:answer=read_chat(Question(question=read_q,context=ctx),request)
+                finally:ci.AGENT_READ.reset(agent_token)
                 ctx=answer.get('context')
                 decoded=ci.decode_context(legacy.AUTH_SECRET,request.headers.get('Authorization',''),answer.get('context'))
                 if answer.get('sources') and decoded and decoded.get('animal_id'):
@@ -728,12 +745,24 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             version=db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
             if not version or version[0]!=state['session_version']:
                 raise HTTPException(409,'對話已有其他更新，請重新確認目前對象及操作')
+            if uid==1:
+                if reset_session or admin_cancel:
+                    db.execute("UPDATE ai_action_history SET status='cancelled' WHERE user_id=? AND session_id=? AND status='pending'",(uid,sid))
+                for pos,aid,payload,before,kind,undo in admin_proposals:
+                    if admin_cancel or len(admin_proposals)>1:
+                        result[pos]=message(raw,'請將不同修改分開確認；尚未建立草案。')
+                    elif snapshot(db,aid)!=before:
+                        raise HTTPException(409,'動物資料已變動，請重新核對')
+                    else:
+                        try:result[pos]=turn(result[pos]['question'],command=draft(db,uid,sid,aid,payload,today(),kind,undo))
+                        except (ValueError,HTTPException) as exc:
+                            result[pos]=message(raw,str(exc.detail) if isinstance(exc,HTTPException) else str(exc))
             if uid!=1:
                 if reset_session or cancel_requested:
                     drafts.cancel_session(db,uid,sid)
                 # Do not construct multiple active report drafts from a compound turn.
                 proposed=[item for item in result if item.get('command',{}).get('type')=='staff_report']
-                if len(proposed)+(1 if missing and missing.get('staff_report') else 0)>1 or (cancel_requested and proposed):
+                if len(proposed)+(1 if missing and missing.get('staff_report') else 0)>1 or (cancel_requested and (proposed or missing)):
                     for item in proposed:
                         item['command']={'type':'clarify','message':'請一次確認一項回報，尚未建立草案。'}
                     missing=None
@@ -749,8 +778,11 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                         missing=None;result.append(message(raw,str(exc.detail)))
             cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
             collecting=missing.get('staff_report') if missing else None
+            choice=missing.get('task_choice') if missing else None
             selected=cmd or collecting
-            if uid!=1 and not selected and not reset_session and not cancel_requested and state['pending_draft_id']:
+            if uid!=1 and choice:
+                drafts.cancel_session(db,uid,sid)
+            if uid!=1 and not choice and not selected and not reset_session and not cancel_requested and state['pending_draft_id']:
                 prior=db.execute('SELECT * FROM ai_report_drafts WHERE draft_id=? AND user_id=? AND session_id=?',
                     (state['pending_draft_id'],uid,sid)).fetchone()
                 if prior and prior['status'] in drafts.LIVE:
@@ -764,12 +796,12 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     else:
                         drafts.transition(db,prior,'invalidated')
             phase='COLLECTING' if missing else 'CONFIRMING' if selected or any(item.get('command',{}).get('type')=='animal_action' for item in result) else 'CANCELLED' if top_intent=='CANCEL_DRAFT' else 'IDLE'
-            if cmd or collecting:top_intent='REPORT'
+            if cmd or collecting or choice:top_intent='REPORT'
             updated=datetime.now(TZ)
             db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
                 active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,auth_context=?,session_version=session_version+1,
                 updated_at=?,expires_at=? WHERE user_id=? AND session_id=?""",
-                (active,ctx,dump(missing) if missing else None,topic,selected.get('task_id') if selected else None,
+                (active,ctx,dump(missing) if missing else None,topic,selected.get('task_id') if selected else choice['task_id'] if choice else None,
                  selected.get('draft_id') if selected else None,top_intent,phase,auth_context,updated.isoformat(),
                  (updated+timedelta(minutes=30)).isoformat(),uid,sid))
         return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1}
@@ -780,11 +812,16 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         if uid!=1:raise HTTPException(403,'此操作需要管理者權限')
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE');migrate(db)
+            session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,body.session_id)).fetchone()
+            if not session or session['auth_context']!=reversal.authorization_context(request.headers.get('Authorization','')) or not session['expires_at'] or datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ):
+                raise HTTPException(409,'登入或對話已變動，請重新建立草案')
             if body.decision=='cancel':
                 n=db.execute("UPDATE ai_action_history SET status='cancelled' WHERE action_id=? AND user_id=? AND session_id=? AND status='pending'",(action_id,uid,body.session_id)).rowcount
                 if not n:raise HTTPException(409,'草案已處理或不存在')
                 return {'message':'已取消','status':'cancelled'}
-            return apply_action(db,uid,body.session_id,action_id,legacy.month_after,today())
+            outcome=apply_action(db,uid,body.session_id,action_id,legacy.month_after,today())
+            db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1 WHERE user_id=? AND session_id=?',(uid,body.session_id))
+            return outcome
 
     @router.post('/report-drafts/{draft_id}')
     def report_draft(draft_id:str,body:ActionInput,request:Request):

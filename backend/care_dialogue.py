@@ -82,7 +82,8 @@ selections 只可使用提供的候選索引，最多一個。其餘意圖一律
 
 def model_choice(connect,text,pairs):
     from llm_service import generate_tool
-    if not pairs:return []
+    from chat_intent import agent_mode
+    if not pairs or agent_mode()=='rule_based':return []
     schema=SemanticClassification.model_json_schema()
     data={'text':text,'candidates':[{'task':care.display_label(label),'result':care.result_title(label,code),'code':code} for label,code in pairs]}
     result,_=generate_tool(connect,PROMPT,data,schema,lambda value:validate_classification(value,pairs),function_name='classify_care_outcome')
