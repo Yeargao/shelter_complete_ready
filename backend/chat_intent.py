@@ -233,3 +233,12 @@ def decode_context(secret, authorization, token):
         return value
     except (ValueError, TypeError, KeyError, UnicodeError, OverflowError):
         return None
+
+
+def non_assertive_compound(text):
+    """Do not split a conditional/uncertain preamble into write-capable clauses."""
+    q=normalize(text)
+    if not re.search(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q):
+        return False
+    first=re.split(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q,maxsplit=1)[0]
+    return bool(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',first))

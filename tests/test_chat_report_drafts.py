@@ -205,5 +205,41 @@ class DraftTests(fixture.DialogueTests):
         r=self.page_send('查詢動物 #'+str(self.ids[1])+' 健康狀況',{'page':'animal_detail','animal_id':self.ids[0]},self.manager)
         self.assertIn(self.names[1],r['answer']['answer'])
 
+    def test_explicit_task_conflicting_unassigned_animal_name(self):
+        r=self.send('回報 '+self.tids[0]+' '+self.names[1]+' 結果：健康',self.staff)
+        self.assertEqual(r['command']['type'],'clarify')
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
+
+    def test_conditional_compound_does_not_create_draft(self):
+        r=self.send('如果牠受傷了怎麼辦；回報 '+self.tids[0]+' 結果：受傷',self.staff)
+        self.assertEqual(r['command']['type'],'clarify')
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
+
+    def test_subjectless_context_outcome(self):
+        self.send(self.names[0]+' 資料',self.staff)
+        r=self.send('一切正常',self.staff)
+        self.assertEqual(r['command']['type'],'staff_report',r)
+        self.assertEqual(r['command']['task_id'],self.tids[0])
+        self.no_report()
+
+    def test_actual_followup_and_source_permissions(self):
+        cmd=self.make('受傷')
+        response=self.action(cmd)
+        child=response['followups'][0]['task_id']
+        reply=self.send('實際後續任務 '+self.tids[0],self.staff)['answer']['answer']
+        self.assertIn('傷病治療',reply)
+        self.assertIn('尚未指派',reply)
+        source=self.send('任務來源 '+child,self.manager)['answer']['answer']
+        self.assertIn('1 筆',source)
+        self.assertIn('健康狀態待確認',source)
+        denied=self.send('任務來源 '+child,self.other)['answer']['answer']
+        self.assertNotIn('健康狀態待確認',denied)
+        blocked=self.send('任務阻礙 '+self.tids[0],self.staff)['answer']['answer']
+        self.assertIn('已完成',blocked)
+
 if __name__=='__main__':
     unittest.main()

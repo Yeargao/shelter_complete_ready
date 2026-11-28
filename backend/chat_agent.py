@@ -10,6 +10,7 @@ from chat_page_context import PageContext, contextualize
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 import chat_intent as ci
+import chat_workflow_queries as workflow_queries
 import care_workflow as care
 import care_dialogue as cd
 import chat_drafts as drafts
@@ -281,6 +282,10 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         uid=request.state.user_id;sid=body.session_id
         raw=norm(body.question)
         if not raw:raise HTTPException(422,'請輸入指令')
+        # A hypothetical or uncertain compound utterance must not turn its
+        # later clause into an independent executable command.
+        if ci.non_assertive_compound(raw):
+            return {'turns':[message(raw,'這段話包含假設或不確定條件。若要回報，請另行明確描述實際結果；目前未建立草案。')]}
         parts=[s.strip() for s in re.split(r'[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',raw) if s.strip()]
         if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
         # Multi-field assignments separated by semicolons remain one atomic edit.
@@ -312,6 +317,11 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                with legacy.connect() as db:
+                    actual=workflow_queries.answer(db,uid,q,today())
+                if actual is not None:
+                    result.append(turn(original,answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}))
+                    continue
                 next_match=cd.NEXT.search(q)
                 is_next=bool(next_match and not cd.READ.search(q))
                 phrase=q[:next_match.start()].strip(' ，,。') if is_next else q
@@ -320,7 +330,10 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                            and not (uid==1 and re.search(r'(?:生病|受傷)了(?:之後|以後)?(?:下一步|接下來|該怎麼|要怎麼)',q) and not re.search(r'回報|結果|健康狀態待確認|傷病治療',q))
                            and (is_next or not QUERY.search(q))
                            and not re.search(r'[:：=]|備註|說明|照片|圖片|今天.*日期|明天',phrase))
-                if candidate and (is_next or any(re.search(p,phrase) for p in cd.GROUP_HINTS.values())
+                # Subject-free local outcome phrases can reuse a verified animal;
+                # arbitrary unknown text or names cannot select the previous animal.
+                contextual_pairs=cd.choices(phrase,list(care.RULES)) if active and uid!=1 and candidate else []
+                if candidate and (is_next or contextual_pairs or any(re.search(p,phrase) for p in cd.GROUP_HINTS.values())
                                   or re.search(r'成功|失敗|完成|正常|沒問題|已更新',phrase)):
                     with legacy.connect() as db:
                         aid=resolve(db,phrase)
@@ -329,6 +342,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             if label in care.RULES and code in {r[0] for r in care.RULES[label]}:
                                 result.append(turn(original,answer={'answer':cd.next_text(label,code),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None}));continue
                         if aid is None and re.search(r'牠|它|這隻|該動物',phrase) and not re.search(r'[A-Za-z0-9]',phrase):
+                            aid=active
+                        if aid is None and contextual_pairs:
                             aid=active
                         animal=db.execute('SELECT id,name,is_active FROM animals WHERE id=?',(aid,)).fetchone() if aid is not None else None
                         if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
@@ -353,7 +368,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             # Only send subject-free, bounded care text to Gemini when local classification fails.
                             model_candidates=list(dict.fromkeys((r['label'],code) for r in rows if r['label'] in labels and r['label'] in care.RULES for code,_,_ in care.RULES[r['label']]))
                     if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
-                        if not pairs and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()):
+                        if not pairs and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and (any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()) or (active==aid and bool(re.search(r'牠|它|這隻|該動物',phrase)))):
                             # Model output can only suggest a semantic choice. A separate explicit
                             # selection must precede the server-owned report draft.
                             with legacy.connect() as db:
@@ -490,6 +505,18 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                                 return bool(re.search(r'(?<![a-z0-9])'+re.escape(name)+r'(?![a-z0-9])',q.casefold()))
                             return name in q.casefold()
                         named=[r for r in own if name_match(r)]
+                        if exact:
+                            # Match the actual subject, including animals not assigned
+                            # to this employee, but never disclose their names.
+                            subject=re.split(r'結果\\s*[:：]|備註\\s*[:：]|說明\\s*[:：]',q,maxsplit=1)[0]
+                            for item in exact:
+                                subject=subject.replace(item['task_id'],'')
+                            try:
+                                stated=resolve(db,subject)
+                            except ValueError:
+                                stated=-1
+                            if stated is not None and any(r['animal_id']!=stated for r in exact):
+                                result.append(message(q,'任務與指定動物不一致，請重新確認'));continue
                         candidates=exact if exact else [r for r in own if r['label'] in q and (str(r['animal_id']) in ids if ids else r in named)]
                         # Allow a contextual pronoun only when it resolves to an assigned animal.
                         if not candidates and not exact and not ids and not named and active and re.search(r'牠|它|這隻|該動物|幫他|幫她',q) and not re.search(r'[A-Za-z]{2,}',q):
