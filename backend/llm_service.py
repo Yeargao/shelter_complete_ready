@@ -50,6 +50,10 @@ def migrate(db):
     db.execute("""CREATE TABLE IF NOT EXISTS llm_attempts (
         id INTEGER PRIMARY KEY, at REAL NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL,
         input_tokens INTEGER NOT NULL, status TEXT NOT NULL)""")
+    columns={r[1] for r in db.execute('PRAGMA table_info(llm_attempts)')}
+    for name in ('estimated_input_tokens','actual_input_tokens','actual_output_tokens','latency_ms'):
+        if name not in columns:
+            db.execute('ALTER TABLE llm_attempts ADD COLUMN '+name+' INTEGER')
     db.execute('CREATE INDEX IF NOT EXISTS llm_attempt_day ON llm_attempts(day, at)')
     db.execute('CREATE INDEX IF NOT EXISTS llm_attempt_time ON llm_attempts(at)')
     db.execute("""CREATE TABLE IF NOT EXISTS llm_events (
@@ -112,8 +116,8 @@ def reserve(connect, kind, tokens, model=None):
         ):
             if exceeds:
                 return None, reason
-        attempt = db.execute('INSERT INTO llm_attempts(at,day,kind,input_tokens,status) VALUES (?,?,?,?,?)',
-                             (now, day_key(now), kind, tokens, 'pending')).lastrowid
+        attempt = db.execute('INSERT INTO llm_attempts(at,day,kind,input_tokens,status,estimated_input_tokens) VALUES (?,?,?,?,?,?)',
+                             (now, day_key(now), kind, tokens, 'pending',tokens)).lastrowid
         return attempt, None
 
 
@@ -213,11 +217,18 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         return None, error
     output, cooldown, tokens = None, 0, estimated
     rejected = False
+    actual_input=actual_output=None
+    started=time.perf_counter()
     try:
         body = gemini_call(instruction, content, schema, maximum, model) if model else gemini_call(instruction, content, schema, maximum)
-        actual = body.get('usageMetadata', {}).get('promptTokenCount')
-        if type(actual) is int and actual > 0:
-            tokens = actual
+        usage=body.get('usageMetadata', {})
+        actual = usage.get('promptTokenCount')
+        if type(actual) is int and actual >= 0:
+            tokens=actual
+            actual_input=actual
+        emitted=usage.get('candidatesTokenCount')
+        if type(emitted) is int and emitted>=0:
+            actual_output=emitted
         candidate = body['candidates'][0]
         if candidate.get('finishReason') != 'STOP':
             raise ValueError('Incomplete response')
@@ -248,8 +259,8 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         error, cooldown = 'invalid_response', 15
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        db.execute('UPDATE llm_attempts SET status=?,input_tokens=? WHERE id=?',
-                   ('rejected' if rejected else 'failed' if error else 'succeeded', tokens, attempt))
+        db.execute('UPDATE llm_attempts SET status=?,input_tokens=?,actual_input_tokens=?,actual_output_tokens=?,latency_ms=? WHERE id=?',
+                   ('rejected' if rejected else 'failed' if error else 'succeeded',tokens,actual_input,actual_output,round((time.perf_counter()-started)*1000),attempt))
         if error:
             db.execute("""INSERT INTO llm_state VALUES (?,?,?) ON CONFLICT(config) DO UPDATE
                 SET until=excluded.until,error=excluded.error WHERE excluded.until>=llm_state.until""",
