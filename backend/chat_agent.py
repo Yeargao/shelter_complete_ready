@@ -266,7 +266,8 @@ def apply_action(db,uid,sid,action_id,month_after,current):
 
 class AgentInput(BaseModel):
     question:str=Field(min_length=1,max_length=500)
-    session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}
+    session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
+    page_context:PageContext|None=None
 class ActionInput(BaseModel):
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     decision:str=Field(pattern=r'^(confirm|cancel)$')
