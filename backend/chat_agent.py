@@ -270,10 +270,13 @@ class ActionInput(BaseModel):
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     decision:str=Field(pattern=r'^(confirm|cancel)$')
 
-def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_staff_report=None):
+def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,check_placement=None):
     router=APIRouter(prefix='/api/agent')
     def turn(question,**kwargs):
-        return {'question':question,'intent':ci.operation_intent(question),**kwargs}
+        intent=ci.operation_intent(question)
+        if intent=='UNCERTAIN':
+            intent=kwargs.get('answer',{}).get('operation_intent',intent)
+        return {'question':question,'intent':intent,**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
     @router.post('/chat')
     @chat_telemetry.measured
@@ -327,9 +330,6 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
             if not q:continue
             try:
-                if uid==1 and populate_tasks and re.fullmatch(r'(?:查看)?待指派照護任務(?:\s+動物\s*#\d+)?[。？?]*',q):
-                    with legacy.lock,legacy.connect() as db:
-                        db.execute('BEGIN IMMEDIATE');populate_tasks(db)
                 if body.page_context:
                     with legacy.connect() as db:
                         q=contextualize(db,uid,q,body.page_context,active,resolve)
@@ -348,9 +348,12 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                                 drafts.task(db,uid,choice['task_id'],today())
                             q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
                 with legacy.connect() as db:
-                    actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context)
+                    db.execute('PRAGMA query_only=ON')
+                    actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context,check_placement)
                 if actual is not None:
-                    result.append(turn(original,answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}))
+                    if len(parts)==1:
+                        top_intent='QUERY'
+                    result.append(turn(original,intent='QUERY',answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}))
                     continue
                 next_match=cd.NEXT.search(q)
                 is_next=bool(next_match and not cd.READ.search(q))
@@ -460,6 +463,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     missing=None;result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
                 # Product guidance and scoped operational answers precede generic keyword routing.
                 with legacy.connect() as db:
+                    db.execute('PRAGMA query_only=ON')
                     guidance=work_guide(db,uid,q,active,today(),resolve,getattr(legacy,'resource_totals',None),topic) if hasattr(legacy,'resource_totals') else None
                 if guidance:
                     response,target=guidance
@@ -754,6 +758,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     active=None;ctx=None;missing=None;topic=None
                     resolving=True
                 result.append(message(q,detail))
+        if top_intent=='UNCERTAIN' and len(result)==1:
+            top_intent=result[0]['intent']
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             version=db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()

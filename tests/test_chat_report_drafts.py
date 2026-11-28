@@ -463,5 +463,39 @@ class DraftTests(fixture.DialogueTests):
                 self.assertIsNone(invalid['semantic_usage']['input_tokens'])
                 self.assertIn(self.names[0], invalid['answer'])
 
+    def test_chat_pool_query_does_not_materialize_tasks(self):
+        def business_rows():
+            with self.main.connect() as db:
+                return {table: [tuple(row) for row in db.execute('SELECT * FROM ' + table)]
+                        for table in ('weekly_tasks', 'weekly_events', 'weekly_reports',
+                                      'weekly_report_dependencies', 'ai_task_versions')}
+        before = business_rows()
+        self.send('待指派照護任務', self.manager)
+        self.assertEqual(business_rows(), before)
+
+    def test_chat_placement_reports_formal_rejection_without_write(self):
+        old_day = (date.fromisoformat(self.day) - timedelta(days=1)).isoformat()
+        msg = self.send(f'核對指派 任務 {self.tids[0]} 員工 #{self.sid} {old_day} 09:00', self.manager)
+        formal = self.request('PATCH', '/api/schedule/tasks/' + self.tids[0] + '/placement',
+                              {'staff_id': self.sid, 'day': old_day, 'start_time': '09:00'}, expected=422)
+        self.assertIn(formal['detail'], msg['answer']['answer'])
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT day FROM weekly_tasks WHERE task_id=?',
+                                        (self.tids[0],)).fetchone()[0], self.day)
+
+    def test_instance_graph_answers_using_current_stay_edges(self):
+        child = self.action(self.make('受傷'))['followups'][0]['task_id']
+        graph = self.send('任務依賴 ' + self.tids[0], self.manager)['answer']['answer']
+        self.assertIn(child, graph)
+        reverse = self.send('前置任務 ' + child, self.manager)['answer']['answer']
+        self.assertIn(self.tids[0], reverse)
+        hidden = self.send('前置任務 ' + child, self.other)['answer']['answer']
+        self.assertNotIn(self.tids[0], hidden)
+        with self.main.connect() as db:
+            tomorrow = (date.fromisoformat(self.day) + timedelta(days=1)).isoformat()
+            db.execute('UPDATE animals SET intake_date=? WHERE id=?', (tomorrow, self.ids[0]))
+        new_stay = self.send('任務依賴 ' + self.tids[0], self.manager)['answer']['answer']
+        self.assertNotIn(child, new_stay)
+
 if __name__=='__main__':
     unittest.main()

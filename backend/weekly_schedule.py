@@ -847,53 +847,69 @@ def mount(legacy):
         locked: bool = True
 
 
+    def placement_task(db, task_id):
+        task = db.execute("""SELECT t.*, a.is_active, a.intake_date FROM weekly_tasks t
+            JOIN animals a ON a.id=t.animal_id WHERE task_id=?""", (task_id,)).fetchone()
+        if not task:
+            raise HTTPException(404, '找不到任務')
+        if task['label'] not in schedule_catalog:
+            raise HTTPException(422, '此任務類型未列入健康行政核對')
+        if not task['is_active']:
+            raise HTTPException(422, '動物已離所')
+        if task['state'] != 'pending' or (task['day'] and task['day'] < today().isoformat()):
+            raise HTTPException(409, '僅可移動尚未執行的任務')
+        return task
+
+    def validate_placement(db, task, body):
+        if body.staff_id is None:
+            if body.day is not None or body.start_time is not None:
+                raise HTTPException(422, '取消指派不可同時指定日期或時間')
+            return None, None
+        task_id=task['task_id']
+        if body.day is None or body.start_time is None or body.day < today():
+            raise HTTPException(422, '請指定今天或未來的日期及開始時間')
+        days = week_days(body.day)
+        day, start = body.day.isoformat(), slot(body.start_time)
+        if day < task['earliest']:
+            raise HTTPException(422, '不可早於任務最早可安排日期')
+        _, shifts = shifts_for(db, days)
+        key = body.staff_id, day
+        shift = shifts.get(key)
+        length = task['quarters']
+        if shift and any(start<hi and start+length>lo for lo,hi in legacy.shift_break_windows(shift)):
+            raise HTTPException(422, '與休息時間重疊')
+        if not shift or not eligible(task, shift, day) or not any(
+            lo <= start and start + length <= hi for lo, hi in windows(shift)
+        ):
+            raise HTTPException(422, '技能、出勤或班表時段不符')
+        assignments = [t for t in tasks_for(db, days) if t['staff_id'] == body.staff_id and
+                       t['task_id'] != task_id and t['day'] in days and t['state'] != 'cancelled']
+        for other in assignments:
+            if other['day'] == day and start < other['start'] + other['quarters'] and other['start'] < start + length:
+                raise HTTPException(409, '該時間與既有任務重疊')
+        if length + sum(t['quarters'] for t in assignments if t['day'] == day) > daily_limit(shift):
+            raise HTTPException(409, '超出每日可用工時')
+        return day, start
+
+    def check_placement(db, task_id, staff_id, day, start_time):
+        task=placement_task(db,task_id)
+        validate_placement(db,task,MoveInput(staff_id=staff_id,day=day,start_time=start_time))
+        return task
+
     @router.patch('/tasks/{task_id}/placement')
     def move(task_id: str, body: MoveInput, request: Request):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
-            task = db.execute("""SELECT t.*, a.is_active, a.intake_date FROM weekly_tasks t
-                JOIN animals a ON a.id=t.animal_id WHERE task_id=?""", (task_id,)).fetchone()
-            if not task:
-                raise HTTPException(404, '找不到任務')
-            if task['label'] not in schedule_catalog:
-                raise HTTPException(422, '此任務類型未列入健康行政核對')
-            if not task['is_active']:
-                raise HTTPException(422, '動物已離所')
-            if task['state'] != 'pending' or (task['day'] and task['day'] < today().isoformat()):
-                raise HTTPException(409, '僅可移動尚未執行的任務')
+            task=placement_task(db,task_id)
+            day,start=validate_placement(db,task,body)
             if body.staff_id is None:
-                if body.day is not None or body.start_time is not None:
-                    raise HTTPException(422, '取消指派不可同時指定日期或時間')
                 if task['staff_id'] is not None:
                     audit_task(db, task, request.state.user_id, 'unassign')
                     db.execute("""UPDATE weekly_tasks SET staff_id=NULL,day=NULL,start=NULL,locked=0,
                         reason='管理者取消指派' WHERE task_id=?""",(task_id,))
                     db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'task_unassigned')",(task['animal_id'],))
                 return {'ok': True}
-            if body.day is None or body.start_time is None or body.day < today():
-                raise HTTPException(422, '請指定今天或未來的日期及開始時間')
-            days = week_days(body.day)
-            day, start = body.day.isoformat(), slot(body.start_time)
-            if day < task['earliest']:
-                raise HTTPException(422, '不可早於任務最早可安排日期')
-            _, shifts = shifts_for(db, days)
-            key = body.staff_id, day
-            shift = shifts.get(key)
-            length = task['quarters']
-            if shift and any(start<hi and start+length>lo for lo,hi in legacy.shift_break_windows(shift)):
-                raise HTTPException(422, '與休息時間重疊')
-            if not shift or not eligible(task, shift, day) or not any(
-                lo <= start and start + length <= hi for lo, hi in windows(shift)
-            ):
-                raise HTTPException(422, '技能、出勤或班表時段不符')
-            assignments = [t for t in tasks_for(db, days) if t['staff_id'] == body.staff_id and
-                           t['task_id'] != task_id and t['day'] in days and t['state'] != 'cancelled']
-            for other in assignments:
-                if other['day'] == day and start < other['start'] + other['quarters'] and other['start'] < start + length:
-                    raise HTTPException(409, '該時間與既有任務重疊')
-            if length + sum(t['quarters'] for t in assignments if t['day'] == day) > daily_limit(shift):
-                raise HTTPException(409, '超出每日可用工時')
             audit_task(db, task, request.state.user_id, 'assign')
             db.execute('UPDATE weekly_tasks SET staff_id=?,day=?,start=?,locked=?,reason=NULL WHERE task_id=?',
                        (body.staff_id, day, start, body.locked, task_id))
@@ -1344,6 +1360,7 @@ def mount(legacy):
     read_chat=next(r.endpoint for r in chat_router.routes if r.path=='/api/chat')
     command=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/command')
     check=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/check')
-    legacy.app.include_router(mount_agent(legacy,read_chat,command,check,populate_tasks=lambda db:populate(db,week_days(today(),rolling=True)),
+    legacy.app.include_router(mount_agent(legacy,read_chat,command,check,
+        check_placement=check_placement,
         apply_staff_report=lambda db,tid,payload,request:report_in_transaction(db,tid,ReportInput(**payload),request)))
     return router

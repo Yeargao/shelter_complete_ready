@@ -1,13 +1,26 @@
 """Read-only, role-scoped queries over recorded task instances, not workflow guesses."""
 import re
+from datetime import date
+from fastapi import HTTPException
+from task_instance_graph import reachable
 import care_workflow as care
 import report_reversal as reversal
 
-REQUEST = re.compile(r'^(?:查詢|查看)?(?:任務來源|實際後續任務|任務阻礙)\s+(?:任務\s*)?([A-Za-z0-9_:-]{1,160})[。?？]*$')
+TOPICS = r'任務來源|實際後續任務|任務阻礙|任務依賴|前置任務|入所期間|任務完成狀態'
+REQUEST = re.compile(rf'^(?:查詢|查看)?(?:{TOPICS})\s+(?:任務\s*)?([A-Za-z0-9_:-]{{1,160}})[。?？]*$')
+PLACEMENT = re.compile(r'^核對指派\s+(?:任務\s*)?([A-Za-z0-9_:-]{1,160})\s+員工\s*#(\d{1,6})\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})[。?？]*$')
 NAMES={'pending':'待辦','in_progress':'進行中','done':'已完成','cancelled':'已取消'}
 
-def answer(db,uid,question,current,active=None,resolve=None,page=None):
+def answer(db,uid,question,current,active=None,resolve=None,page=None,check_placement=None):
     question=question.strip()
+    placement=PLACEMENT.fullmatch(question)
+    if placement and check_placement:
+        if uid!=1:return '只有管理者可核對派工。'
+        try:
+            check_placement(db,placement[1],int(placement[2]),date.fromisoformat(placement[3]),placement[4])
+        except HTTPException as exc:
+            return '指派阻礙：'+str(exc.detail)
+        return '此指派符合目前的正式驗證條件。請至資源配置確認儲存。'
     # The manager's handover queue is based on recorded dependency edges,
     # not a predicted next step or all manually created tasks.
     if re.fullmatch(r'(?:查詢|查看|列出)?(?:目前)?(?:哪些)?(?:衍生任務尚未指派|尚未指派的衍生任務|待指派的衍生任務|待指派衍生任務)[。?？]*',question):
@@ -27,7 +40,7 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None):
     if match:
         tid=match[1]
     else:
-        kind=re.search(r'任務來源|實際後續任務|任務阻礙',question)
+        kind=re.search(TOPICS,question)
         if not kind or not resolve:return None
         aid=resolve(db,question)
         if aid is None and page and page.task_id:
@@ -63,6 +76,31 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None):
         if staff is None or t['staff_id']!=staff:
             return '找不到可查看的指定任務；請核對任務 ID。'
     label=care.display_label(t['label'])
+    if '任務完成狀態' in question:
+        return label+'｜'+NAMES.get(t['state'],t['state'])
+    if '入所期間' in question:
+        return label+'｜本次入所日期：'+(t['intake_date'] or '無紀錄')+'｜'+('在所' if t['is_active'] else '已離所')
+    if '任務依賴' in question or '前置任務' in question:
+        upstream,downstream=reachable(db,t)
+        directions=[('前置',upstream)]
+        if '任務依賴' in question:
+            directions.append(('後續',downstream))
+        lines=[label+'｜本次入所期間的回報依賴']
+        for direction,edges in directions:
+            if not edges:
+                lines.append(direction+'：無已記錄依賴')
+            private=False
+            for edge in edges[:50]:
+                if uid!=1 and (edge['parent_staff']!=staff or edge['child_staff'] not in (staff,None)):
+                    private=True
+                    continue
+                parent=care.display_label(edge['parent_label'])
+                child=care.display_label(edge['child_label'])
+                state=NAMES.get(edge['child_state'],edge['child_state'])
+                lines.append(f"{direction}：{parent} {edge['parent_id']} → {child} {edge['child_id']}（{state}）")
+            if private:lines.append('部分依賴由其他照護人員處理，請由管理者核對。')
+            if len(edges)>50:lines.append('僅顯示前 50 筆依賴。')
+        return '\n'.join(lines)
     if '任務阻礙' in question:
         if not t['is_active']: reason='動物已離所'
         elif t['state']=='cancelled': reason='任務已取消'

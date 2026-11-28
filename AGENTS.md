@@ -25,3 +25,9 @@ gh run list --branch improve/chatbot-shared-migration --limit 20 --json database
 ## 研究保護
 
 遵守 MASTER_PLAN.md 的凍結規格。開發及調參使用開發資料，驗證依規格使用驗證切分，保留集僅供預定的評估。缺少外部盲測或金鑰時如實記錄。任何會使用 Gemini 的 run 或重跑，先依 TEST_EVIDENCE.md 的共用台帳保留上限，再觸發。每次重試也消耗保留額度。台帳不完整或未取得授權額度時保持 Gemini 停用。任何文件、程式、Commit 或 Log 都不得包含金鑰。
+
+## 連續自主開發
+
+繼承已驗收的第一階段，接續目前 Goal 的第二至第七階段與最終驗收。自主分析問題、選擇最貼合原始規格且安全、最小範圍的實作，記錄決策。一般技術選擇、程式修改及階段切換直接執行。測試失敗時讀取日誌、修正及重測，持續完成其他可執行工作。
+
+依既有授權完成 Commit、指定分支正常 Push、Actions 與日誌查核。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步保存 CHECKPOINT.md 和 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 所有 Workflow 累計上限維持 3,000 次與估算 USD 5，失敗最多額外重試 2 次，每次均計入。保留目前 Goal。

@@ -10,6 +10,7 @@ class PageContext(BaseModel):
     animal_id:int|None=Field(default=None,gt=0)
     task_id:str|None=Field(default=None,max_length=200)
     selected_date:date|None=None
+    intake_date:date|None=None
     filters:dict[str,str]=Field(default_factory=dict,max_length=12)
 
 ANIMAL_REF=re.compile(r'^(?:請問|請|幫我|那|所以)?\s*(?:牠|它|這隻(?:動物)?|該動物)')
@@ -34,15 +35,20 @@ def contextualize(db,uid,q,page,active,resolve):
             raise ValueError('目前沒有可查看的動物紀錄或任務')
     if aid is None:
         return q
-    if not db.execute('SELECT 1 FROM animals WHERE id=?',(aid,)).fetchone():
+    animal=db.execute('SELECT is_active,intake_date FROM animals WHERE id=?',(aid,)).fetchone()
+    if not animal:
         raise ValueError('找不到指定動物，請重新選擇頁面')
+    if page.intake_date is not None and page.intake_date.isoformat()!=animal['intake_date']:
+        raise ValueError('頁面的入所期間已變更，請重新選擇')
+    if task_ref and task and page.selected_date is not None and page.selected_date.isoformat()!=task['day']:
+        raise ValueError('頁面任務日期已變更，請重新選擇')
     if uid!=1 and not db.execute("""SELECT 1 FROM weekly_tasks t JOIN weekly_staff_accounts s ON s.staff_id=t.staff_id
         WHERE t.animal_id=? AND s.user_id=? AND t.state!='cancelled'""",(aid,uid)).fetchone():
         raise ValueError('目前沒有可查看的動物紀錄')
     if active is not None and active!=aid:
         raise ValueError('目前頁面與對話的動物不同，請明確指定動物名稱或 #編號')
     if task_ref:
-        if not task or task['state'] not in ('pending','in_progress'):
+        if not animal['is_active'] or not task or task['state'] not in ('pending','in_progress'):
             raise ValueError('請先選擇尚未完成的任務，或提供任務 ID')
         # The canonical report route performs role, date, result and draft checks.
         return '回報 '+task['task_id']+' '+q[task_ref.end():].lstrip()
