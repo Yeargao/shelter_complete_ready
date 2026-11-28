@@ -6,6 +6,7 @@ No Gemini or production endpoints are needed.
 import os
 import sqlite3
 import unittest
+import unicodedata
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -55,12 +56,15 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             expect(page.get_by_role("dialog")).to_be_visible()
 
         def send(page, question):
+            previous_count = page.locator(".chat-turn").count()
             page.get_by_label("輸入問題").fill(question)
             with page.expect_response(lambda r: r.url.endswith("/api/agent/chat") and r.request.method == "POST", timeout=30000) as response:
                 page.get_by_role("button", name="送出", exact=True).click()
             self.assertEqual(response.value.status, 200)
             turn = response.value.json()["turns"][-1]
-            expect(page.locator(".chat-turn").last).to_contain_text(question, timeout=30000)
+            expect(page.locator(".chat-turn")).to_have_count(previous_count + len(response.value.json()["turns"]), timeout=30000)
+            self.assertEqual(unicodedata.normalize("NFKC", turn["question"]), unicodedata.normalize("NFKC", question))
+            expect(page.locator(".chat-turn").last.locator(".chat-question")).to_have_text(turn["question"], timeout=30000)
             return turn, page.locator(".chat-turn").last
 
         def decide(page, card, draft_id, button):

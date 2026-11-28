@@ -1,5 +1,8 @@
 """Real HTTP regression for server-owned drafts on an isolated database."""
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from fastapi.testclient import TestClient
 from datetime import date,timedelta
 from uuid import uuid4
 from unittest.mock import patch
@@ -54,6 +57,64 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],1)
+
+    def simultaneous_decisions(self, cmd, decisions):
+        # Independent HTTP clients, synchronized immediately before POST.
+        gate = Barrier(len(decisions), timeout=15)
+        path = '/api/agent/report-drafts/' + cmd['draft_id']
+        def call(decision):
+            with TestClient(self.main.app) as client:
+                gate.wait()
+                response = client.post(path, headers=self.staff,
+                    json={'session_id':self.session,'decision':decision})
+                return response.status_code, response.json()
+        with ThreadPoolExecutor(max_workers=len(decisions)) as executor:
+            futures = [executor.submit(call, decision) for decision in decisions]
+            return [future.result(timeout=40) for future in futures]
+
+    def test_concurrent_confirmation_single_effect(self):
+        cmd = self.make('受傷')
+        responses = self.simultaneous_decisions(cmd, ['confirm'] * 4)
+        self.assertEqual([code for code, _ in responses], [200] * 4, responses)
+        self.assertTrue(all(data['status']=='applied' for _,data in responses))
+        self.assertEqual(sum(not data['duplicate'] for _,data in responses), 1)
+        self.assertEqual(self.status(cmd), 'applied')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'injured')
+
+    def test_concurrent_cancel_and_confirm_linearizable(self):
+        cmd = self.make('受傷')
+        confirm, cancel = self.simultaneous_decisions(cmd, ['confirm','cancel'])
+        self.assertEqual(sorted([confirm[0],cancel[0]]),[200,409], (confirm,cancel))
+        if confirm[0] == 200:
+            self.assertEqual(self.status(cmd),'applied')
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],1)
+        else:
+            self.assertEqual(self.status(cmd),'cancelled')
+            self.no_report()
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],0)
+                self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'unknown')
+
+    def test_clinical_version_change_even_same_value(self):
+        cmd = self.make()
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET health_status=health_status WHERE id=?',(self.ids[0],))
+        self.action(cmd,expected=409)
+        self.assertEqual(self.status(cmd),'invalidated')
+        self.no_report()
+
+    def test_new_intake_invalidates_old_draft(self):
+        cmd = self.make()
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET intake_date=? WHERE id=?',(self.day,self.ids[0]))
+        self.action(cmd,expected=409)
+        self.assertEqual(self.status(cmd),'invalidated')
+        self.no_report()
 
     def test_wrong_user_session(self):
         cmd=self.make()
