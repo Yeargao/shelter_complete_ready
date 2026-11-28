@@ -314,7 +314,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 candidate=(not explicit_report and not reverse_topic(q) and not cd.READ.search(phrase) and not cd.UNCERTAIN.search(phrase)
                            and not (uid==1 and re.search(r'(?:生病|受傷)了(?:之後|以後)?(?:下一步|接下來|該怎麼|要怎麼)',q) and not re.search(r'回報|結果|健康狀態待確認|傷病治療',q))
                            and (is_next or not QUERY.search(q))
-                           and not re.search(r'[:：=]|備註|說明|照片|圖片|今天.*日期|明天|昨天|前天',phrase))
+                           and not re.search(r'[:：=]|備註|說明|照片|圖片|今天.*日期|明天',phrase))
                 if candidate and (is_next or any(re.search(p,phrase) for p in cd.GROUP_HINTS.values())
                                   or re.search(r'成功|失敗|完成|正常|沒問題|已更新',phrase)):
                     with legacy.connect() as db:
@@ -348,10 +348,23 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             # Only send subject-free, bounded care text to Gemini when local classification fails.
                             model_candidates=list(dict.fromkeys((r['label'],code) for r in rows if r['label'] in labels and r['label'] in care.RULES for code,_,_ in care.RULES[r['label']]))
                     if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
-                        if not pairs and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|要|想|應該|能不能|嗎|呢|[?？]',outcome_text) and any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()):
-                            # Existing quota, configuration and offline fallback gates remain in llm_service.
-                            pairs=cd.model_choice(legacy.connect,outcome_text,model_candidates)
-                            eligible=[(r,c) for r in rows for label,c in pairs if label==r['label']]
+                        if not pairs and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()):
+                            # Model output can only suggest a semantic choice. A separate explicit
+                            # selection must precede the server-owned report draft.
+                            with legacy.connect() as db:
+                                private_names=[r[0] for r in db.execute('SELECT name FROM animals UNION SELECT name FROM staff') if r[0]]
+                            safe_text=outcome_text
+                            for name in sorted(set(private_names),key=len,reverse=True):
+                                safe_text=re.sub(re.escape(name),'',safe_text,flags=re.I)
+                            suggested=cd.model_choice(legacy.connect,safe_text,model_candidates) if safe_text.strip() else []
+                            if suggested and is_next:
+                                pairs=suggested
+                                eligible=[(r,c) for r in rows for label,c in pairs if label==r['label']]
+                            elif uid!=1 and not is_next:
+                                options=suggested or model_candidates
+                                available=[(r,c) for r in rows for label,c in options if label==r['label']]
+                                result.append(turn(original,answer={'answer':'請先確認你描述的實際結果，再選擇對應任務；尚未建立或送出回報草案。','source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=[{'label':care.display_label(r['label'])+'／'+care.result_title(r['label'],c),'question':f"回報 {r['task_id']} 結果：{care.result_title(r['label'],c)}"} for r,c in available]))
+                                continue
                         if pairs:
                             if is_next:
                                 options=list(dict.fromkeys((r['label'],c) for r,c in eligible)) or pairs

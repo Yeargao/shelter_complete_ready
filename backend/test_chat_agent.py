@@ -74,5 +74,26 @@ class SharedMigrationTests(unittest.TestCase):
             self.db.execute("DELETE FROM weekly_reports WHERE task_id='surgery'")
             self.assertFalse(reversal.from_surgery(self.db,'update'))
 
+class SemanticClassificationTests(unittest.TestCase):
+    def test_valid_and_non_report_choices(self):
+        import care_dialogue as cd
+        pairs=[('健康問題追蹤','improving')]
+        self.assertEqual(cd.validate_classification({'intent':'REPORT','selections':[0],'needs_clarification':False},pairs),pairs)
+        for intent in ('QUERY','GUIDE','HYPOTHETICAL','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN'):
+            self.assertEqual(cd.validate_classification({'intent':intent,'selections':[0],'needs_clarification':False},pairs),[])
+        self.assertEqual(cd.validate_classification({'intent':'REPORT','selections':[0],'needs_clarification':True},pairs),[])
+
+    def test_reject_malformed_or_unauthorized_selection(self):
+        import care_dialogue as cd
+        from unittest.mock import patch
+        pairs=[('健康問題追蹤','improving')]
+        base={'intent':'REPORT','selections':[0],'needs_clarification':False}
+        for extra in ({'intent':'OTHER'},{'selections':[1]},{'selections':[True]},{'selections':['0']},{'selections':[0,0]},{'needs_clarification':'false'},{'task_id':'private'}):
+            with self.subTest(extra=extra),self.assertRaises(ValueError):
+                cd.validate_classification({**base,**extra},pairs)
+        for error in ('rate_limited','network_error','invalid_response','disabled'):
+            with patch('llm_service.generate_tool',return_value=(None,error)):
+                self.assertEqual(cd.model_choice(None,'仍須繼續觀察',pairs),[])
+
 if __name__=='__main__':
     unittest.main()
