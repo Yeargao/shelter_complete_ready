@@ -1174,13 +1174,13 @@ def mount(legacy):
                     preserved=reversal.restore_clinical(db,record)
                 except ValueError as error:
                     raise HTTPException(409,str(error)) from error
-            for group in children:
-                if group['started']:
+            for group,decision,_ in reversal.child_decisions(db,record,children):
+                if decision=='retain' and group['started']:
                     # Actual care is not undone; re-reporting the same result
                     # reuses this downstream record instead of creating another.
                     db.execute('INSERT OR IGNORE INTO weekly_retained_dependencies VALUES (?,?,?)',
                                (task_id,group['root'],record['result']))
-                elif group['exclusive'] and not reversal.independent_clinical_source(db,group,record):
+                elif decision=='remove_pending':
                     for child in group['tasks']:
                         if child['state']=='pending':
                             audit_task(db,child,request.state.user_id,'withdraw_derived_task')

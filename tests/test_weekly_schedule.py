@@ -332,6 +332,31 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM vaccination_records').fetchone()[0],1)
 
+    def test_withdrawal_preview_matches_real_correction_and_is_read_only(self):
+        import report_reversal as reversal
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        path=f'/api/schedule/tasks/{task}'
+        self.request('POST',path+'/report',{'result':'injured'},self.staff)
+        child='followup:'+task
+        self.place(child,2,start='10:00')
+        with self.main.connect() as db:
+            record=db.execute("""SELECT r.*,t.animal_id,t.label,a.is_active FROM weekly_reports r
+                JOIN weekly_tasks t ON t.task_id=r.task_id JOIN animals a ON a.id=t.animal_id
+                WHERE r.task_id=?""",(task,)).fetchone()
+            before=list(db.iterdump())
+            day=record['reported_at'][:10]
+            completion=reversal.build_withdrawal_plan(db,record,record['staff_id'],day,'completion')
+            correction=reversal.build_withdrawal_plan(db,record,record['staff_id'],day,'correction')
+            self.assertEqual(before,list(db.iterdump()))
+            self.assertEqual(completion['clinical_changes'],{})
+            self.assertEqual(correction['clinical_changes']['health_status']['after'],'healthy')
+            self.assertEqual(next(t for t in correction['children'] if t['task_id']==child)['action'],'remove')
+        self.request('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?',(child,)).fetchone())
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
+
     def test_shared_dependency_is_not_removed_by_one_withdrawal(self):
         one=self.add('健康狀態待確認')
         two=self.add('術後健康追蹤')

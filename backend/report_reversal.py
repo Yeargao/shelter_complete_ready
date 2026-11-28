@@ -4,6 +4,7 @@ The weekly report transaction is the only writer of report effects. Legacy
 reports lack reliable before-images; they may be reviewed but never guessed.
 """
 import json
+import sqlite3
 from uuid import uuid4
 import care_workflow as care
 
@@ -263,3 +264,73 @@ def restore_clinical(db, record):
                 db.execute('DELETE FROM deworming_events WHERE animal_id=? AND intake_date=? AND completed_date=?',
                            (aid,row['intake_date'],row['completed_date']))
     return sorted(set(preserved))
+
+
+def child_decisions(db,record,groups):
+    """The same decision used by preview and the real withdrawal transaction."""
+    decisions=[]
+    for group in groups:
+        if group['started']:
+            decision,reason='retain','衍生任務已開始或完成，保留實際照護'
+        elif group['uncertain']:
+            decision,reason='retain','舊回報來源不完整，須人工核對'
+        elif not group['exclusive']:
+            decision,reason='retain','另有有效來源、人工建立，或不能確認為本回報專屬'
+        elif independent_clinical_source(db,group,record):
+            decision,reason='retain','醫療資料仍有獨立照護需求'
+        else:
+            decision,reason='remove_pending','僅本回報產生，且沒有其他有效照護需求'
+        decisions.append((group,decision,reason))
+    return decisions
+
+
+def build_withdrawal_plan(db,record,sid,today,mode='completion'):
+    """Read-only preview: simulate correction on a private in-memory snapshot.
+    The live database is never written, including when restore_clinical fails.
+    """
+    if mode not in ('completion','correction'):
+        raise ValueError('請選擇收回完成回報或誤報更正')
+    if db.in_transaction:
+        raise ValueError('請使用獨立唯讀連線產生預覽')
+    clone=sqlite3.connect(':memory:')
+    clone.row_factory=sqlite3.Row
+    try:
+        db.backup(clone)
+        r=clone.execute("""SELECT r.*,t.animal_id,t.label,t.staff_id AS assigned_staff_id,t.day,a.is_active
+            FROM weekly_reports r JOIN weekly_tasks t ON t.task_id=r.task_id
+            JOIN animals a ON a.id=t.animal_id WHERE r.task_id=? AND t.state='done'
+            AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",(record['task_id'],sid,sid,sid)).fetchone()
+        if not r:
+            raise ValueError('找不到可收回的本人回報')
+        policy=status(clone,r,sid,today)
+        groups=dependencies(clone,r)
+        before=snapshot(clone,r['animal_id'])
+        preserved=[]
+        if mode=='correction' and not policy['can_correct']:
+            return {'mode':mode,'policy':policy,'blocked':'缺少原始快照或入所期間已變更，請人工核對醫療資料',
+                    'children':[],'clinical_changes':{},'preserved':list(FIELDS)+list(MEDICAL_TABLES)}
+        if mode=='correction':
+            preserved=restore_clinical(clone,r)
+        after=snapshot(clone,r['animal_id'])
+        changes={f:{'before':before['fields'][f],'after':after['fields'][f]}
+                 for f in FIELDS if before['fields'][f]!=after['fields'][f]}
+        for table in MEDICAL_TABLES:
+            removed=sum(row not in after[table] for row in before[table])
+            if removed:changes[table]={'removed_records':removed}
+        children=[]
+        for group,decision,reason in child_decisions(clone,r,groups):
+            for child in group['tasks']:
+                remove=decision=='remove_pending' and child['state']=='pending'
+                children.append({'task_id':child['task_id'],'label':care.display_label(child['label']),
+                    'state':child['state'],'action':'remove' if remove else 'retain',
+                    'reason':reason,'assigned':child['staff_id'] is not None,
+                    'released_quarters':child['quarters'] if remove and child['staff_id'] is not None else 0})
+        cross_day=r['reported_at'][:10]!=today
+        return {'mode':mode,'policy':policy,'blocked':None,'children':children,
+                'original_state':'cancelled' if not r['is_active'] else 'pending',
+                'retain_assignment':bool(r['assigned_staff_id'] is not None and (not cross_day or not r['is_active'])),
+                'cross_day':cross_day,'animal_exited':not bool(r['is_active']),
+                'clinical_changes':changes,'preserved':preserved,
+                'unchanged_clinical':[f for f in (*FIELDS,*MEDICAL_TABLES) if f not in changes]}
+    finally:
+        clone.close()
