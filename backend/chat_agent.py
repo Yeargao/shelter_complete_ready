@@ -776,10 +776,14 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                     WHERE user_id=? AND session_id=? AND pending_draft_id=?""",(uid,body.session_id,draft_id))
                 return {'message':'已取消','status':'cancelled'}
             response,error=drafts.confirm(db,row,today(),lambda conn,tid,payload:apply_staff_report(conn,tid,payload,request))
-            phase='INVALIDATED' if error else 'COMPLETED'
-            db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state=?,
-                session_version=session_version+1 WHERE user_id=? AND session_id=? AND pending_draft_id=?""",
-                (phase,uid,body.session_id,draft_id))
+            # A premature confirmation of a collecting draft is rejected but
+            # must not destroy the pending slot or prevent the next reply.
+            actual_status=db.execute('SELECT status FROM ai_report_drafts WHERE draft_id=?',(draft_id,)).fetchone()[0]
+            phase={'applied':'COMPLETED','expired':'EXPIRED','invalidated':'INVALIDATED','cancelled':'CANCELLED'}.get(actual_status)
+            if phase:
+                db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state=?,
+                    session_version=session_version+1 WHERE user_id=? AND session_id=? AND pending_draft_id=?""",
+                    (phase,uid,body.session_id,draft_id))
         if error:raise HTTPException(409,error)
         return response
 
