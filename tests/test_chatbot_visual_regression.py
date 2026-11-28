@@ -23,8 +23,14 @@ def capture(out):
                     page=context.new_page();page.goto(ORIGIN)
                     page.get_by_label('密碼').fill(password);page.get_by_role('button',name='登入',exact=True).click()
                     expect(page.get_by_role('button',name='收容所助理')).to_be_visible(timeout=60000)
-                    page.goto(ORIGIN+path,wait_until='networkidle',timeout=90000)
-                    expect(page.locator('main.content')).to_be_visible()
+                    # /health is also an API proxy prefix in Vite; navigate via
+                    # React Router links, exactly as a logged-in user would.
+                    if path=='/health':
+                        page.locator('nav a[href="/health"]').click()
+                    elif path!='/':
+                        page.goto(ORIGIN+path,wait_until='networkidle',timeout=90000)
+                    page.wait_for_load_state('networkidle',timeout=90000)
+                    expect(page.locator('main.content')).to_be_visible(timeout=60000)
                     page.evaluate("document.fonts.ready")
                     page.add_style_tag(content='.chat-launcher,.chat-dialog{visibility:hidden!important}')
                     page.screenshot(path=str(out/f'{label}-{width}.png'),animations='disabled',timeout=60000)
