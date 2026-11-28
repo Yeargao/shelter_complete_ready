@@ -1,6 +1,7 @@
 import {useStored,smartRequest,type Check} from '../components/common/smartState';
 
 import { useEffect, useRef, useState } from 'react';
+import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Placement, type Plan, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
@@ -33,6 +34,7 @@ export default function ResourcePage() {
  const plan=plans[day];
  const setPlan=(value:Plan|undefined)=>setPlans(p=>{const next={...p};if(value)next[day]=value;else delete next[day];return next});
  const [selected,setSelected]=useState<WeeklyTask>();
+ useChatPageContext({page:'resources',selected_date:day,task_id:selected?.task_id,animal_id:selected?.animal_id,filters:{pool:poolTab}});
  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:680px)').matches);
  useEffect(()=>{const media=window.matchMedia('(max-width:680px)');const changed=()=>setMobile(media.matches);
   media.addEventListener('change',changed);return()=>media.removeEventListener('change',changed);},[]);

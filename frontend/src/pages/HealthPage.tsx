@@ -1,6 +1,7 @@
 import {QualityPanel} from '../components/common/SmartPanels';
 import {useStored} from '../components/common/smartState';
 import {useState} from 'react';
+import {useChatPageContext} from '../components/common/chatPageContext';
 import {Link} from 'react-router-dom';
 import {useQuery} from '@tanstack/react-query';
 import {api} from '../services/api';
@@ -13,6 +14,7 @@ export default function HealthPage(){
  const tasks=useQuery({queryKey:['tasks'],queryFn:api.healthTasks});
  const [q,setQ]=useState('');
  const [status,setStatus]=useState<'pending'|'overdue'|'all'|'done'>('pending');
+ useChatPageContext({page:'health',filters:{q:q.slice(0,100),status}});
  const today=taipeiToday();
  const [openGroups,setOpenGroups]=useStored<Record<string,boolean>>('health-open-groups',{});
  const validIds=new Set((animals.data||[]).map(a=>a.id));

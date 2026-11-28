@@ -6,6 +6,7 @@ import {Link,useLocation} from 'react-router-dom';
 import {useStored,executeCommand,type Command,type Report,type Check} from './smartState';
 import {CommandPreview,SmartChart} from './SmartPanels';
 import './ShelterChat.css';
+import {readChatPageContext,type PageContext} from './chatPageContext';
 import {displayTaskLabel,taskChoices} from './taskPresentation';
 
 
@@ -31,7 +32,7 @@ async function agentRequest<T>(path:string,body?:object,signal?:AbortSignal):Pro
 }
 export default function ShelterChat({manager}:{manager:boolean}) {
  const qc=useQueryClient();
- const {pathname}=useLocation();
+ const {pathname,search}=useLocation();
  const animalId=pathname.match(/^\/animals\/(\d+)$/)?.[1];
  const contextualQuestion=animalId?`查詢動物 #${animalId} 的健康狀況`:pathname==='/resources'?'哪些員工還有剩餘工時？':manager?'今天有哪些緊急任務？':'我的下一項任務是什麼？';
  const confirming=useRef(new Set<string>());
@@ -73,7 +74,12 @@ export default function ShelterChat({manager}:{manager:boolean}) {
   const controller=new AbortController();active.current=controller;
   setInput('');setError('');setPending(true);
   try {
-   const response=await agentRequest<{turns:Omit<Turn,'id'>[]}>('/chat',{question,session_id:sessionId},controller.signal);
+   const page:PageContext['page']=animalId?'animal_detail':pathname==='/animals'?'animal_list':pathname==='/resources'&&manager?'resources':pathname==='/health'&&manager?'health':pathname==='/'?(manager?'dashboard':'staff_home'):'other';
+   const hints=readChatPageContext(page);
+   const filters:Record<string,string>={};
+   if(page==='animal_list')for(const key of ['q','species','task','status']){const value=new URLSearchParams(search).get(key);if(value)filters[key]=value.slice(0,100)}
+   const page_context:PageContext={page,...hints,...(animalId?{animal_id:Number(animalId)}:{}),...(page==='animal_list'?{filters}:{})};
+   const response=await agentRequest<{turns:Omit<Turn,'id'>[]}>('/chat',{question,session_id:sessionId,page_context},controller.signal);
    if(active.current!==controller)return;
    setTurns(p=>[...p,...response.turns.map(t=>({...t,id:newId()}))]);
    await syncStatuses();

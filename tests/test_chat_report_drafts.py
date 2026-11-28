@@ -121,5 +121,28 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(self.status(cmd),'pending')
         self.action(cmd)
 
+    def page_send(self,q,page,headers=None):
+        r=self.request('POST','/api/agent/chat',{'question':q,'session_id':self.session,'page_context':page},headers or self.staff)
+        return r['turns'][-1]
+
+    def test_page_task_creates_owned_draft(self):
+        r=self.page_send('回報這項任務 結果：健康',{'page':'staff_home','task_id':self.tids[0],'animal_id':self.ids[0]})
+        self.assertEqual(r['command']['task_id'],self.tids[0])
+        self.no_report()
+        self.action(r['command'])
+
+    def test_page_task_cannot_escalate_permissions(self):
+        r=self.page_send('回報這項任務 結果：健康',{'page':'staff_home','task_id':self.tids[1],'animal_id':self.ids[1]})
+        self.assertEqual(r['command']['type'],'clarify')
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[1],)).fetchone())
+
+    def test_page_animal_disagreement_requires_clarification(self):
+        self.send(self.names[0]+' 資料',self.manager)
+        r=self.page_send('這隻動物健康狀況？',{'page':'animal_detail','animal_id':self.ids[1]},self.manager)
+        self.assertEqual(r['command']['type'],'clarify')
+        r=self.page_send('查詢動物 #'+str(self.ids[1])+' 健康狀況',{'page':'animal_detail','animal_id':self.ids[0]},self.manager)
+        self.assertIn(self.names[1],r['answer']['answer'])
+
 if __name__=='__main__':
     unittest.main()
