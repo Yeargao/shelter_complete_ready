@@ -15,10 +15,28 @@
 | P1-09 | 區分自建與外部盲測來源 | VERIFIED | E-03 |
 | PM-01 | 建立永久開發文件 | VERIFIED | E-04 |
 | PM-02 | Checkpoint 欄位及實際快照 | VERIFIED | E-04 |
-| PM-03 | 事件保存與遠端持久化 | IN_PROGRESS | 首次文件提交與推送待核對 |
+| PM-03 | 事件保存與遠端持久化 | VERIFIED | E-05 |
 | PM-04 | 永久恢復規則 | IMPLEMENTED | AGENTS.md |
 | PM-05 | 唯一需求 ID 及證據狀態 | VERIFIED | E-04，僅涵蓋已取得規格 |
 | PM-06 | 凍結資料與共用 API 台帳 | IMPLEMENTED | MASTER_PLAN.md、TEST_EVIDENCE.md |
-| PM-07 | 延續原 Goal 與工作 | BLOCKED | B-01、B-02 |
+| PM-07 | 延續 Goal 與工作 | IMPLEMENTED | 新 Goal active，第一階段證據保留 |
+| P2-01 | 八類 Intent 與各入口共用分類 | NOT_STARTED | 既有分類器待整合 |
+| P2-02 | 八態 FSM、合法轉移、草案決策 | TESTING | E-06，集中 CI 待驗證 |
+| P2-03 | Entity／Slot、多輪、變更、過期與權限 | NOT_STARTED | 既有程式待查 |
+| P2-04 | Session CAS、並行與逐輪正反驗收 | NOT_STARTED | 既有程式待查 |
+| P3-01 | 三模式與正式業務共用、混合路由及模型安全 | NOT_STARTED | |
+| P3-02 | 逐輪模型遙測及統一離線、Mock、真實介面 | NOT_STARTED | |
+| P4-01 | 實例圖、任務依賴、角色交接與入所期間 | NOT_STARTED | |
+| P4-02 | 正式業務／指派驗證、頁面上下文、唯讀副作用 | NOT_STARTED | |
+| P5-01 | 草案／預覽綁定、原子反向交易與並行 HTTP | NOT_STARTED | |
+| P5-02 | 歷史 Migration、復原及零不安全交易 | NOT_STARTED | |
+| P6-01 | 凍結案例回歸與 E2E、跨角色、視覺／DOM／手機 | NOT_STARTED | |
+| P6-02 | 100／1,000／10,000 規模多層 Dry Run | NOT_STARTED | |
+| P7-01 | 三個 SHA、三模式、公平與原始結果 | NOT_STARTED | |
+| P7-02 | 實驗統計、分類、任務、安全與延遲 | NOT_STARTED | |
+| P7-03 | 付費實驗入口、官方定價、持久化原子限額及實驗 | NOT_STARTED | |
+| P7-04 | 獨立盲測資料與執行 | BLOCKED | B-04 |
+| F-01 | 最終需求矩陣、精確 SHA 全部 Actions 及 Artifacts | NOT_STARTED | |
+| F-02 | 37 項最終研究報告、重現指令、推送與 Draft | NOT_STARTED | |
 
-已知需求共 16 項，已實作 14／16（87.50%），已驗收 12／16（75.00%），受阻 1／16（6.25%）。第二至第七階段及最終驗收的原始條文尚缺；整體需求分母及百分比未定。取得原始條文後加入各項 ID。
+目前群組口徑共 34 項，已實作 17／34（50.00%），已驗收 13／34（38.24%），受阻 1／34（2.94%）。各群組使用 MASTER_PLAN.md 及原始 Goal 的條文逐項驗收。

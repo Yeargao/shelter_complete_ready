@@ -20,3 +20,7 @@
 3. 每次 Workflow rerun 另列 attempt，重新核對並保留上限。跨 Run 各列不得重複入帳。僅保存金鑰是否可用。
 
 - E-04。使用本機 Python 驗證八份文件可讀取、Checkpoint 20 個欄位齊備、16 個已知需求 ID 唯一、兩份凍結 JSON 的 SHA-256 與 MASTER_PLAN.md 一致。此為文件驗證，第一階段正式程式測試仍對應 E-01 至 E-03 的 SHA。
+
+- E-05。GitHub PR #4 確認保持 open／Draft，head 為 2ea30cf40d3008e2afd398a99b5b0dfa37d457ac。Commit API 列出八份文件，Actions 活躍狀態查詢均為 0。純文件提交使用 [skip ci]，沿用 E-01 至 E-03 的程式驗收證據。
+
+- E-06。第二階段 FSM 快速檢查 3 項通過，涵蓋非法完成、唯讀查詢保留草案、同名實體進入 RESOLVING。首次指定錯誤的測試類別名，修正指令後通過。等待集中 CI。既有語意 Pilot 的自動 GitHub Workflow 清空 Gemini 金鑰，待共用累計限額具備後用專用實驗入口。

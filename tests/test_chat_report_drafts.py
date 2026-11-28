@@ -359,5 +359,32 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT animal_id FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()[0])
 
+    def test_illegal_dialogue_transitions_rejected(self):
+        import dialogue_state as dst
+        for previous in ('IDLE', 'RESOLVING', 'COLLECTING', 'CANCELLED', 'INVALIDATED', 'EXPIRED'):
+            with self.subTest(previous=previous), self.assertRaises(ValueError):
+                dst.draft_decision(previous, 'applied')
+        self.assertEqual(dst.draft_decision('CONFIRMING', 'applied'), 'COMPLETED')
+        self.assertEqual(dst.advance_turn('CONFIRMING', 'IDLE', reset='EXPIRED'), 'EXPIRED')
+        self.assertEqual(dst.advance_turn('EXPIRED', 'COLLECTING'), 'COLLECTING')
+
+    def test_read_interruption_retains_confirming_draft(self):
+        cmd = self.make()
+        response = self.request('POST', '/api/agent/chat',
+            {'question': '今天已完成哪些任務？', 'session_id': self.session}, self.staff)
+        self.assertEqual(response['intent'], 'QUERY')
+        self.assertEqual(response['dialogue_state'], 'CONFIRMING')
+        self.no_report()
+        self.action(cmd)
+
+    def test_ambiguous_animals_enter_resolving(self):
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET name=? WHERE id=?', (self.names[0], self.ids[1]))
+        response = self.request('POST', '/api/agent/chat',
+            {'question': self.names[0] + ' 健康：健康', 'session_id': self.session}, self.manager)
+        self.assertEqual(response['intent'], 'REPORT')
+        self.assertEqual(response['dialogue_state'], 'RESOLVING')
+        self.no_report()
+
 if __name__=='__main__':
     unittest.main()

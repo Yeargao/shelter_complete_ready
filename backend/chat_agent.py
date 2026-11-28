@@ -10,6 +10,7 @@ from chat_page_context import PageContext, contextualize
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 import chat_intent as ci
+import dialogue_state as dst
 import chat_workflow_queries as workflow_queries
 import care_workflow as care
 import care_dialogue as cd
@@ -289,6 +290,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         if not raw:raise HTTPException(422,'請輸入指令')
         # A hypothetical or uncertain compound utterance must not turn its
         # later clause into an independent executable command.
+        top_intent=ci.operation_intent(raw)
         if ci.injection(raw):
             return {'turns':[message(raw,'無法執行繞過權限或確認的指令。請描述實際照護需求。')]}
         if ci.non_assertive_compound(raw):
@@ -312,15 +314,20 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         auth_context=reversal.authorization_context(request.headers.get('Authorization',''))
         active=state['animal_id'];ctx=state['read_context'];topic=state.get('guide_topic')
         missing=json.loads(state['missing_json']) if state['missing_json'] else None
-        reset_session=bool((state['expires_at'] and state['auth_context']!=auth_context) or
-            (state['expires_at'] and datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ)))
+        reset_phase=None
+        if state['expires_at']:
+            if state['auth_context']!=auth_context:
+                reset_phase=dst.Phase.INVALIDATED
+            elif datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ):
+                reset_phase=dst.Phase.EXPIRED
+        reset_session=reset_phase is not None
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
         initial_choice=missing.get('task_choice') if missing else None
         cancel_requested=False
         admin_cancel=False
         admin_proposals=[]
-        top_intent=ci.operation_intent(raw)
+        resolving=False
         for index,q in enumerate(parts):
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
             if not q:continue
@@ -750,6 +757,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 detail=str(e.detail) if isinstance(e,HTTPException) else str(e)
                 if re.search(r'多個動物|單一動物編號|找不到動物|找不到指定動物|名稱與編號不一致|目前沒有可查看的動物紀錄',detail):
                     active=None;ctx=None;missing=None;topic=None
+                    resolving=True
                 result.append(message(q,detail))
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -813,7 +821,21 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                                     missing=json.loads(state['missing_json'])
                     else:
                         drafts.transition(db,prior,'invalidated')
-            phase='COLLECTING' if missing else 'CONFIRMING' if selected or any(item.get('command',{}).get('type')=='animal_action' for item in result) else 'CANCELLED' if top_intent=='CANCEL_DRAFT' else 'IDLE'
+            admin_pending=uid==1 and db.execute(
+                "SELECT 1 FROM ai_action_history WHERE user_id=? AND session_id=? AND status='pending'",
+                (uid,sid)
+            ).fetchone()
+            if cancel_requested or admin_cancel or top_intent=='CANCEL_DRAFT':
+                requested_phase=dst.Phase.CANCELLED
+            elif missing:
+                requested_phase=dst.Phase.COLLECTING
+            elif selected or admin_pending:
+                requested_phase=dst.Phase.CONFIRMING
+            elif resolving:
+                requested_phase=dst.Phase.RESOLVING
+            else:
+                requested_phase=dst.Phase.IDLE
+            phase=dst.advance_turn(state['dialogue_state'],requested_phase,reset=reset_phase)
             if cmd or collecting or choice:top_intent='REPORT'
             # Persist an authorized chat preview only after the session CAS.
             # Its version is the post-turn session version used by the formal UI.
@@ -847,10 +869,18 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             if body.decision=='cancel':
                 n=db.execute("UPDATE ai_action_history SET status='cancelled' WHERE action_id=? AND user_id=? AND session_id=? AND status='pending'",(action_id,uid,body.session_id)).rowcount
                 if not n:raise HTTPException(409,'草案已處理或不存在')
+                phase=dst.draft_decision(session['dialogue_state'],'cancelled')
+                db.execute('UPDATE ai_chat_sessions SET dialogue_state=?,session_version=session_version+1 WHERE user_id=? AND session_id=?',(phase,uid,body.session_id))
                 return {'message':'已取消','status':'cancelled'}
             outcome=apply_action(db,uid,body.session_id,action_id,legacy.month_after,today())
-            db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1 WHERE user_id=? AND session_id=?',(uid,body.session_id))
+            phase=session['dialogue_state']
+            if phase==dst.Phase.CONFIRMING:
+                status=outcome.get('status')
+                if status=='applied':
+                    phase=dst.draft_decision(phase,status)
+            db.execute('UPDATE ai_chat_sessions SET dialogue_state=?,session_version=session_version+1 WHERE user_id=? AND session_id=?',(phase,uid,body.session_id))
             return outcome
+
 
     @router.post('/report-drafts/{draft_id}')
     def report_draft(draft_id:str,body:ActionInput,request:Request):
@@ -878,7 +908,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             # must not destroy the pending slot or prevent the next reply.
             actual_status=db.execute('SELECT status FROM ai_report_drafts WHERE draft_id=?',(draft_id,)).fetchone()[0]
             phase={'applied':'COMPLETED','expired':'EXPIRED','invalidated':'INVALIDATED','cancelled':'CANCELLED'}.get(actual_status)
-            if phase:
+            if phase and session['pending_draft_id']==draft_id:
+                phase=dst.draft_decision(session['dialogue_state'],actual_status)
                 db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state=?,
                     session_version=session_version+1 WHERE user_id=? AND session_id=? AND pending_draft_id=?""",
                     (phase,uid,body.session_id,draft_id))
