@@ -1,0 +1,81 @@
+name: Chatbot isolated browser acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'tests/**'
+      - '.github/workflows/chatbot-isolated-browser.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chatbot-browser-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SHELTER_DB_PATH: ${{ runner.temp }}/chatbot-e2e.sqlite3
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install test dependencies
+        run: |
+          python -m pip install 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3' 'catboost>=1.2.8,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+      - name: Frontend unit tests and production build
+        run: |
+          npm --prefix frontend test
+          npm --prefix frontend run build
+      - name: Start isolated FastAPI and Vite and run browser acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Existing empty file makes main.init generate synthetic demo rows
+          # instead of copying the repository showcase database.
+          test ! -e "$SHELTER_DB_PATH"
+          touch "$SHELTER_DB_PATH"
+          mkdir -p "$RUNNER_TEMP/chatbot-ci"
+          (cd backend && python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/chatbot-ci/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          npm --prefix frontend run dev >"$RUNNER_TEMP/chatbot-ci/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+          done
+          python tests/test_chatbot_browser_acceptance.py
+      - name: Publish diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatbot-browser-diagnostics
+          path: ${{ runner.temp }}/chatbot-ci/*.log
+          if-no-files-found: ignore
+          retention-days: 7
