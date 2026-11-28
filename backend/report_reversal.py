@@ -23,6 +23,9 @@ def migrate(db):
         preview_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, session_id TEXT,
         animal_id INTEGER NOT NULL, task_id TEXT NOT NULL, mode TEXT NOT NULL,
         plan_hash TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)""")
+    columns={r[1] for r in db.execute('PRAGMA table_info(ai_reversal_previews)')}
+    for name,kind in (('chat_session_id','TEXT'),('chat_session_version','INTEGER')):
+        if name not in columns:db.execute('ALTER TABLE ai_reversal_previews ADD COLUMN '+name+' '+kind)
     db.execute("CREATE INDEX IF NOT EXISTS ai_reversal_previews_owner ON ai_reversal_previews(user_id,task_id)")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_effects (
         task_id TEXT PRIMARY KEY, before_payload TEXT NOT NULL, after_payload TEXT NOT NULL)""")
@@ -316,14 +319,14 @@ def preview_fingerprint(db, animal_id, task_id, sid, today, mode):
     return hashlib.sha256(canonical(state).encode()).hexdigest()
 
 
-def store_preview(db,uid,animal_id,task_id,mode,plan_hash,session_id=None):
+def store_preview(db,uid,animal_id,task_id,mode,plan_hash,session_id=None,chat_session_id=None,chat_session_version=None):
     created=datetime.now(timezone.utc)
     pid=uuid4().hex
     db.execute('DELETE FROM ai_reversal_previews WHERE expires_at<=?',(created.isoformat(),))
     db.execute("""INSERT INTO ai_reversal_previews
-        (preview_id,user_id,session_id,animal_id,task_id,mode,plan_hash,created_at,expires_at)
-        VALUES (?,?,?,?,?,?,?,?,?)""",(pid,uid,session_id,animal_id,task_id,mode,plan_hash,
-        created.isoformat(),(created+timedelta(minutes=15)).isoformat()))
+        (preview_id,user_id,session_id,animal_id,task_id,mode,plan_hash,created_at,expires_at,chat_session_id,chat_session_version)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",(pid,uid,session_id,animal_id,task_id,mode,plan_hash,
+        created.isoformat(),(created+timedelta(minutes=15)).isoformat(),chat_session_id,chat_session_version))
     return pid
 
 
@@ -332,16 +335,22 @@ def authorization_context(authorization):
     return hashlib.sha256(authorization.strip().encode('utf-8')).hexdigest()
 
 
-def validate_preview(db,pid,uid,record,sid,today,mode,session_id):
+def validate_preview(db,pid,uid,record,sid,today,mode,session_id,consume=True):
     p=db.execute('SELECT * FROM ai_reversal_previews WHERE preview_id=? AND user_id=?',(pid,uid)).fetchone()
     if (not p or p['task_id']!=record['task_id'] or p['animal_id']!=record['animal_id']
         or not session_id or p['session_id']!=session_id
         or p['mode']!=mode or datetime.fromisoformat(p['expires_at'])<=datetime.now(timezone.utc)
         or p['plan_hash']!=preview_fingerprint(db,record['animal_id'],record['task_id'],sid,today,mode)):
         raise ValueError('逆向操作預覽已失效，請重新核對最新影響')
+    if p['chat_session_id'] is not None:
+        session=db.execute('SELECT session_version,auth_context,expires_at FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
+                           (uid,p['chat_session_id'])).fetchone()
+        if (not session or session['session_version']!=p['chat_session_version'] or session['auth_context']!=session_id
+            or not session['expires_at'] or datetime.fromisoformat(session['expires_at'])<=datetime.now(timezone.utc)):
+            raise ValueError('對話版本已變動，請重新核對逆向預覽')
     # Consumption and the real operation share the same transaction. On any
     # writer/policy error the deletion rolls back with the rest of the operation.
-    if db.execute('DELETE FROM ai_reversal_previews WHERE preview_id=?',(pid,)).rowcount!=1:
+    if consume and db.execute('DELETE FROM ai_reversal_previews WHERE preview_id=?',(pid,)).rowcount!=1:
         raise ValueError('逆向操作預覽已使用')
 
 

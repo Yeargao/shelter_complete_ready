@@ -815,6 +815,17 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                         drafts.transition(db,prior,'invalidated')
             phase='COLLECTING' if missing else 'CONFIRMING' if selected or any(item.get('command',{}).get('type')=='animal_action' for item in result) else 'CANCELLED' if top_intent=='CANCEL_DRAFT' else 'IDLE'
             if cmd or collecting or choice:top_intent='REPORT'
+            # Persist an authorized chat preview only after the session CAS.
+            # Its version is the post-turn session version used by the formal UI.
+            for item in result:
+                spec=item.pop('_preview_spec',None)
+                if not spec:continue
+                fingerprint=reversal.preview_fingerprint(db,spec['animal_id'],spec['task_id'],spec['staff_id'],today().isoformat(),spec['mode'])
+                if fingerprint!=spec['plan_hash']:
+                    raise HTTPException(409,'回報或任務已變動，請重新預覽')
+                pid=reversal.store_preview(db,uid,spec['animal_id'],spec['task_id'],spec['mode'],fingerprint,
+                                           auth_context,sid,state['session_version']+1)
+                item['reversal_preview']={'preview_id':pid,'task_id':spec['task_id'],'mode':spec['mode']}
             updated=datetime.now(TZ)
             db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
                 active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,auth_context=?,session_version=session_version+1,
@@ -879,6 +890,10 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         if body.decision!='cancel':raise HTTPException(422,'僅允許取消草案')
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            session=db.execute('SELECT auth_context FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
+                               (request.state.user_id,body.session_id)).fetchone()
+            if session and session['auth_context']!=reversal.authorization_context(request.headers.get('Authorization','')):
+                raise HTTPException(409,'登入狀態已變動')
             drafts.cancel_session(db,request.state.user_id,body.session_id)
             db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state='CANCELLED',
                 session_version=session_version+1 WHERE user_id=? AND session_id=?""",(request.state.user_id,body.session_id))

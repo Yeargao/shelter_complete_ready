@@ -257,6 +257,26 @@ class DraftTests(fixture.DialogueTests):
         blocked=self.send('任務阻礙 '+self.tids[0],self.staff)['answer']['answer']
         self.assertIn('已完成',blocked)
 
+    def test_chat_reversal_preview_reused_by_formal_route(self):
+        self.action(self.make('受傷'))
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        q='預覽動物 #'+str(self.ids[0])+' 收回完成回報 影響 任務 '+self.tids[0]
+        preview=self.send(q,self.staff)['reversal_preview']
+        reused=self.request('GET',endpoint+'/withdraw-preview?preview_id='+preview['preview_id'],headers=self.staff)
+        self.assertEqual(reused['preview_id'],preview['preview_id'])
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':preview['preview_id']},headers=self.staff)
+        self.no_report()
+
+    def test_chat_reversal_preview_invalid_after_dialogue_change(self):
+        self.action(self.make())
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        q='預覽動物 #'+str(self.ids[0])+' 收回完成回報 影響 任務 '+self.tids[0]
+        preview=self.send(q,self.staff)['reversal_preview']
+        self.send('第一次使用',self.staff)
+        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':preview['preview_id']},headers=self.staff,expected=409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+
     def test_versioned_reversal_preview_rejects_changed_child(self):
         cmd=self.make('受傷')
         child=self.action(cmd)['followups'][0]['task_id']

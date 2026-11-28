@@ -213,7 +213,11 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
                     if plan['preserved']:lines.append('版本衝突或後續來源須保留：'+'、'.join(plan['preserved']))
                     if plan['policy']['requires_review']:lines.append('須由管理者核對：'+str(plan['policy']['reason']))
                     if not plan['policy']['allowed']:lines.append('目前角色不能自行執行。')
-                return reply('\n'.join(lines),page,sources=['任務 '+record['task_id']],target=a['id'],topic='withdraw')
+                response,target=reply('\n'.join(lines),page,sources=['任務 '+record['task_id']],target=a['id'],topic='withdraw')
+                if not plan['blocked'] and plan['policy']['allowed']:
+                    response['_preview_spec']={'task_id':record['task_id'],'animal_id':a['id'],'mode':mode,
+                                               'plan_hash':plan['plan_hash'],'staff_id':None if manager else staff}
+                return response,target
             for record in records:
                 policy=reversal.status(db,record,None if manager else staff,current.isoformat())
                 state='須管理者審核' if policy['requires_review'] else '可收回'

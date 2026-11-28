@@ -71,7 +71,13 @@ export const api = {
   compareCarePhotos:(id:number,previous_id:string,current_id:string)=>request<PhotoObservation>(`/api/schedule/animals/${id}/photo-compare`,{method:'POST',body:JSON.stringify({previous_id,current_id})}),
   auditData:(scope:'all'|'health'|'resources'='all',animalId?:number)=>request<{findings:AuditFinding[];model_groups:number;warning:string|null;checked_count:number;checked_at:string|null;initial:boolean}>('/api/ai-tools/quality?'+new URLSearchParams({scope,...(animalId===undefined?{}:{animal_id:String(animalId)})})),
   comparePhotos:(photo:string)=>request<{mode:string;warning:string|null;results:PhotoMatch[];processed:number;skipped:number;remote_skipped:number;limit:number}>('/api/ai-tools/photos',{method:'POST',body:JSON.stringify({photo})}),
-  withdrawPreview:(id:string,mode:'completion'|'correction')=>request<{preview_id:string;blocked:string|null;policy:{allowed:boolean;requires_review:boolean;reason:string|null};children:{label:string;action:string;reason:string;released_quarters:number}[];clinical_changes:Record<string,unknown>}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-preview?mode=${mode}`),
+  withdrawPreview:(id:string,mode:'completion'|'correction')=>{
+    let hint:{task_id:string;mode:string;preview_id:string}|null=null;
+    try{hint=JSON.parse(sessionStorage.getItem('shelter-chat-reversal')||'null')}catch{}
+    const matched=hint?.task_id===id&&hint?.mode===mode;
+    if(matched)sessionStorage.removeItem('shelter-chat-reversal');
+    return request<{preview_id:string;blocked:string|null;policy:{allowed:boolean;requires_review:boolean;reason:string|null};children:{label:string;action:string;reason:string;released_quarters:number}[];clinical_changes:Record<string,unknown>}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-preview?mode=${mode}${matched?'&preview_id='+encodeURIComponent(hint!.preview_id):''}`);
+  },
   withdrawReport:(id:string,body:{mode:'completion'|'correction';reason?:string;acknowledge_downstream?:boolean;preview_id:string})=>request<{ok:boolean;preserved:string[]}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-report`,{method:'POST',body:JSON.stringify(body)}),
   chat:(question:string,context:string|null,signal:AbortSignal)=>request<ChatAnswer>('/api/chat',
     {method:'POST',body:JSON.stringify({question,context}),signal}),

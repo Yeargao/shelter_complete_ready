@@ -1139,7 +1139,7 @@ def mount(legacy):
         preview_id: str | None = Field(default=None,max_length=64)
 
     @router.get('/tasks/{task_id}/withdraw-preview')
-    def withdraw_preview(task_id: str, request: Request, mode: str='completion'):
+    def withdraw_preview(task_id: str, request: Request, mode: str='completion', preview_id: str|None=None):
         if mode not in ('completion','correction'):
             raise HTTPException(422,'請選擇收回完成回報或誤報更正')
         with legacy.lock, legacy.connect() as db:
@@ -1155,8 +1155,14 @@ def mount(legacy):
             except ValueError as exc:
                 raise HTTPException(409,str(exc)) from exc
             db.execute('BEGIN IMMEDIATE')
-            pid=reversal.store_preview(db,request.state.user_id,record['animal_id'],task_id,mode,plan.pop('plan_hash'),
-                session_id=reversal.authorization_context(request.headers.get('Authorization','')))
+            auth=reversal.authorization_context(request.headers.get('Authorization',''))
+            fingerprint=plan.pop('plan_hash')
+            if preview_id:
+                try:reversal.validate_preview(db,preview_id,request.state.user_id,record,sid,today().isoformat(),mode,auth,consume=False)
+                except ValueError as exc:raise HTTPException(409,str(exc)) from exc
+                pid=preview_id
+            else:
+                pid=reversal.store_preview(db,request.state.user_id,record['animal_id'],task_id,mode,fingerprint,session_id=auth)
             return {**plan,'preview_id':pid}
 
     @router.post('/tasks/{task_id}/withdraw-report')
