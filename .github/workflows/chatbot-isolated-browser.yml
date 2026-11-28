@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SHELTER_DB_PATH: ${{ runner.temp }}/chatbot-e2e.sqlite3
       GEMINI_API_KEY: ''
       GOOGLE_API_KEY: ''
       LLM_ENABLED: '0'
@@ -52,6 +51,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export SHELTER_DB_PATH="$RUNNER_TEMP/chatbot-e2e.sqlite3"
           # Existing empty file makes main.init generate synthetic demo rows
           # instead of copying the repository showcase database.
           test ! -e "$SHELTER_DB_PATH"
