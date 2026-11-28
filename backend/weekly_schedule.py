@@ -1001,132 +1001,135 @@ def mount(legacy):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
-            staff_id = staff_identity(db, request)
-            task = db.execute("""SELECT t.*, a.intake_date, a.is_active FROM weekly_tasks t
-                JOIN animals a ON a.id=t.animal_id WHERE task_id=?""", (task_id,)).fetchone()
-            if not task:
-                raise HTTPException(404, '找不到任務')
-            if staff_id is None or staff_id != task['staff_id']:
-                raise HTTPException(403, '只能回報自己的任務')
-            prior=db.execute('SELECT result,note FROM weekly_reports WHERE task_id=?',(task_id,)).fetchone()
-            if prior:
-                if prior['result']!=body.result or prior['note']!=body.note:
-                    raise HTTPException(409,'已有不同回報，請先核對原紀錄')
-                return {'ok': True}
-            if body.expected_day is not None and (task['day']!=body.expected_day.isoformat() or body.expected_day!=today()):
-                raise HTTPException(409,'任務日期已變動，請重新查詢')
-            if db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?', (f'carry:{task_id}',)).fetchone():
-                raise HTTPException(409, '逾期任務已重新入池，請使用新的指派回報')
-            if (not task['is_active'] or not task['day'] or task['day'] > today().isoformat()
-                or (task['reason']=='任務延遲' and task['day']<task['earliest'])
-                or task['state'] not in ('pending','in_progress')):
-                raise HTTPException(409, '此任務目前不可回報')
-            label, result, animal_id = task['label'], body.result, task['animal_id']
-            if label not in schedule_catalog:
-                raise HTTPException(422, '此任務類型已停用')
-            if result not in care.allowed(label):
-                raise HTTPException(422,'回報選項不適用：'+care.outcomes(label))
-            before_effects = reversal.snapshot(db,animal_id)
-            historical_replay=reversal.completed_replay(db,task_id,result)
-            if historical_replay and body.administered_date is not None:
-                effects=historical_replay.get('effects')
-                previous=json.loads(effects['after_payload']) if effects else {}
-                if not any(r['administered_date']==body.administered_date.isoformat()
-                           for r in previous.get('vaccination_records',[])):
-                    raise HTTPException(409,'後續任務已完成，若要變更原施打日期，請先由管理者核對醫療紀錄')
-            if not historical_replay and label=='更新疫苗紀錄' and result=='done':
-                dose=body.administered_date
-                if dose is None and not db.execute("SELECT 1 FROM vaccination_records WHERE animal_id=? AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL",(animal_id,)).fetchone():
-                    raise HTTPException(422,'缺少可信施打日期；請提供實際施打日期，不可假設為今天')
-                if dose is not None:
-                    if dose>today():
-                        raise HTTPException(422,'實際施打日期不可晚於今日')
-                    db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,administered_date,next_due_date)
-                        VALUES (?,?,?)""",(animal_id,dose.isoformat(),legacy.month_after(dose,12).isoformat()))
-                db.execute("UPDATE animals SET vaccinated='yes' WHERE id=?",(animal_id,))
-            if not historical_replay and label in ('更新驅蟲狀態','更新驅蟲紀錄') and result=='done':
-                db.execute("UPDATE animals SET dewormed='yes' WHERE id=?",(animal_id,))
-            if not historical_replay and label=='更新絕育狀態' and result=='done':
-                db.execute("UPDATE animals SET sterilized='yes' WHERE id=?",(animal_id,))
-            if not historical_replay and label in ('基礎驅蟲','補做驅蟲') and result == 'done':
-                db.execute("""INSERT OR IGNORE INTO deworming_events
-                    (animal_id,intake_date,completed_date) VALUES (?,?,?)""",
-                    (animal_id, task['intake_date'], today().isoformat()))
-                db.execute("UPDATE animals SET dewormed='yes' WHERE id=?", (animal_id,))
-            if not historical_replay and ((label == '確認疫苗紀錄' and result == 'yes') or (label == '疫苗施打' and result == 'done')):
-                # Confirming a prior injection need not invent an unknown historical date.
-                # Completing an administration task records today's dose unless an explicit date is supplied.
-                dose = body.administered_date or (today() if label == '疫苗施打' else None)
-                if dose is not None:
-                    if dose > today():
-                        raise HTTPException(422, '實際施打日期不可晚於今日')
-                    if not db.execute("""SELECT 1 FROM vaccination_records
-                        WHERE animal_id=? AND vaccine_type='general' AND administered_date=?""", (animal_id, dose.isoformat())).fetchone():
-                        db.execute("""INSERT INTO vaccination_records (animal_id,administered_date,next_due_date)
-                            VALUES (?,?,?)""", (animal_id, dose.isoformat(), legacy.month_after(dose,12).isoformat()))
-                db.execute("UPDATE animals SET vaccinated='yes' WHERE id=?", (animal_id,))
-            health_result={'recovered':'healthy','abnormal':'needs_review','worsening':'needs_review'}.get(result,result)
-            if result in ('abnormal','worsening'):
-                previous=db.execute('SELECT health_status FROM animals WHERE id=?',(animal_id,)).fetchone()[0]
-                if previous in ('sick','injured','serious'):health_result=previous
-            if not historical_replay and health_result in ('healthy','sick','injured','needs_review'):
-                old_status = db.execute('SELECT health_status FROM animals WHERE id=?', (animal_id,)).fetchone()[0]
-                db.execute('UPDATE animals SET health_status=? WHERE id=?', (health_result, animal_id))
-                if old_status != health_result:
-                    event_id = db.execute('SELECT MAX(id) FROM weekly_events WHERE animal_id=?', (animal_id,)).fetchone()[0]
-                    db.execute('INSERT OR REPLACE INTO weekly_health_report_baseline VALUES (?,?,?)',
-                               (task_id,old_status,event_id))
-            if body.photos:
-                from care_photos import save, validate
-                images = [validate(encoded) for encoded in body.photos]
-                for image in images:
-                    key = save(image)
-                    db.execute('INSERT INTO task_photos VALUES (?,?,?,?,?,?)',
-                               (uuid4().hex, task_id, animal_id, staff_id, datetime.now(TAIPEI).isoformat(), key))
-            if result in care.ISSUE_RESULTS:
-                prior_issue=(historical_replay.get('issue') or {}) if historical_replay else {}
-                db.execute('INSERT INTO weekly_issues(task_id,animal_id,note,resolved_at) VALUES (?,?,?,?)',
-                           (task_id,animal_id,body.note,prior_issue.get('resolved_at')))
-            db.execute('INSERT INTO weekly_reports VALUES (?,?,?,?,?)',
-                       (task_id, staff_id, result, body.note, datetime.now(TAIPEI).isoformat()))
-            db.execute("UPDATE weekly_tasks SET state='done' WHERE task_id=?", (task_id,))
-            surgery_parent=reversal.from_surgery(db,task_id)
-            retry_label=care.next_task(label,result,from_surgery=surgery_parent)
-            if retry_label:
-                existing=db.execute("""SELECT task_id FROM weekly_tasks WHERE animal_id=? AND label=?
-                    AND state IN ('pending','in_progress') AND NOT EXISTS (SELECT 1 FROM weekly_tasks c WHERE c.task_id='carry:'||weekly_tasks.task_id)
-                    ORDER BY earliest,task_id LIMIT 1""",(animal_id,retry_label)).fetchone()
-                retained=reversal.retained(db,task_id,retry_label,result)
+            return report_in_transaction(db,task_id,body,request)
+
+    def report_in_transaction(db, task_id, body, request):
+        staff_id = staff_identity(db, request)
+        task = db.execute("""SELECT t.*, a.intake_date, a.is_active FROM weekly_tasks t
+            JOIN animals a ON a.id=t.animal_id WHERE task_id=?""", (task_id,)).fetchone()
+        if not task:
+            raise HTTPException(404, '找不到任務')
+        if staff_id is None or staff_id != task['staff_id']:
+            raise HTTPException(403, '只能回報自己的任務')
+        prior=db.execute('SELECT result,note FROM weekly_reports WHERE task_id=?',(task_id,)).fetchone()
+        if prior:
+            if prior['result']!=body.result or prior['note']!=body.note:
+                raise HTTPException(409,'已有不同回報，請先核對原紀錄')
+            return {'ok': True}
+        if body.expected_day is not None and (task['day']!=body.expected_day.isoformat() or body.expected_day!=today()):
+            raise HTTPException(409,'任務日期已變動，請重新查詢')
+        if db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?', (f'carry:{task_id}',)).fetchone():
+            raise HTTPException(409, '逾期任務已重新入池，請使用新的指派回報')
+        if (not task['is_active'] or not task['day'] or task['day'] > today().isoformat()
+            or (task['reason']=='任務延遲' and task['day']<task['earliest'])
+            or task['state'] not in ('pending','in_progress')):
+            raise HTTPException(409, '此任務目前不可回報')
+        label, result, animal_id = task['label'], body.result, task['animal_id']
+        if label not in schedule_catalog:
+            raise HTTPException(422, '此任務類型已停用')
+        if result not in care.allowed(label):
+            raise HTTPException(422,'回報選項不適用：'+care.outcomes(label))
+        before_effects = reversal.snapshot(db,animal_id)
+        historical_replay=reversal.completed_replay(db,task_id,result)
+        if historical_replay and body.administered_date is not None:
+            effects=historical_replay.get('effects')
+            previous=json.loads(effects['after_payload']) if effects else {}
+            if not any(r['administered_date']==body.administered_date.isoformat()
+                       for r in previous.get('vaccination_records',[])):
+                raise HTTPException(409,'後續任務已完成，若要變更原施打日期，請先由管理者核對醫療紀錄')
+        if not historical_replay and label=='更新疫苗紀錄' and result=='done':
+            dose=body.administered_date
+            if dose is None and not db.execute("SELECT 1 FROM vaccination_records WHERE animal_id=? AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL",(animal_id,)).fetchone():
+                raise HTTPException(422,'缺少可信施打日期；請提供實際施打日期，不可假設為今天')
+            if dose is not None:
+                if dose>today():
+                    raise HTTPException(422,'實際施打日期不可晚於今日')
+                db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,administered_date,next_due_date)
+                    VALUES (?,?,?)""",(animal_id,dose.isoformat(),legacy.month_after(dose,12).isoformat()))
+            db.execute("UPDATE animals SET vaccinated='yes' WHERE id=?",(animal_id,))
+        if not historical_replay and label in ('更新驅蟲狀態','更新驅蟲紀錄') and result=='done':
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=?",(animal_id,))
+        if not historical_replay and label=='更新絕育狀態' and result=='done':
+            db.execute("UPDATE animals SET sterilized='yes' WHERE id=?",(animal_id,))
+        if not historical_replay and label in ('基礎驅蟲','補做驅蟲') and result == 'done':
+            db.execute("""INSERT OR IGNORE INTO deworming_events
+                (animal_id,intake_date,completed_date) VALUES (?,?,?)""",
+                (animal_id, task['intake_date'], today().isoformat()))
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=?", (animal_id,))
+        if not historical_replay and ((label == '確認疫苗紀錄' and result == 'yes') or (label == '疫苗施打' and result == 'done')):
+            # Confirming a prior injection need not invent an unknown historical date.
+            # Completing an administration task records today's dose unless an explicit date is supplied.
+            dose = body.administered_date or (today() if label == '疫苗施打' else None)
+            if dose is not None:
+                if dose > today():
+                    raise HTTPException(422, '實際施打日期不可晚於今日')
+                if not db.execute("""SELECT 1 FROM vaccination_records
+                    WHERE animal_id=? AND vaccine_type='general' AND administered_date=?""", (animal_id, dose.isoformat())).fetchone():
+                    db.execute("""INSERT INTO vaccination_records (animal_id,administered_date,next_due_date)
+                        VALUES (?,?,?)""", (animal_id, dose.isoformat(), legacy.month_after(dose,12).isoformat()))
+            db.execute("UPDATE animals SET vaccinated='yes' WHERE id=?", (animal_id,))
+        health_result={'recovered':'healthy','abnormal':'needs_review','worsening':'needs_review'}.get(result,result)
+        if result in ('abnormal','worsening'):
+            previous=db.execute('SELECT health_status FROM animals WHERE id=?',(animal_id,)).fetchone()[0]
+            if previous in ('sick','injured','serious'):health_result=previous
+        if not historical_replay and health_result in ('healthy','sick','injured','needs_review'):
+            old_status = db.execute('SELECT health_status FROM animals WHERE id=?', (animal_id,)).fetchone()[0]
+            db.execute('UPDATE animals SET health_status=? WHERE id=?', (health_result, animal_id))
+            if old_status != health_result:
+                event_id = db.execute('SELECT MAX(id) FROM weekly_events WHERE animal_id=?', (animal_id,)).fetchone()[0]
+                db.execute('INSERT OR REPLACE INTO weekly_health_report_baseline VALUES (?,?,?)',
+                           (task_id,old_status,event_id))
+        if body.photos:
+            from care_photos import save, validate
+            images = [validate(encoded) for encoded in body.photos]
+            for image in images:
+                key = save(image)
+                db.execute('INSERT INTO task_photos VALUES (?,?,?,?,?,?)',
+                           (uuid4().hex, task_id, animal_id, staff_id, datetime.now(TAIPEI).isoformat(), key))
+        if result in care.ISSUE_RESULTS:
+            prior_issue=(historical_replay.get('issue') or {}) if historical_replay else {}
+            db.execute('INSERT INTO weekly_issues(task_id,animal_id,note,resolved_at) VALUES (?,?,?,?)',
+                       (task_id,animal_id,body.note,prior_issue.get('resolved_at')))
+        db.execute('INSERT INTO weekly_reports VALUES (?,?,?,?,?)',
+                   (task_id, staff_id, result, body.note, datetime.now(TAIPEI).isoformat()))
+        db.execute("UPDATE weekly_tasks SET state='done' WHERE task_id=?", (task_id,))
+        surgery_parent=reversal.from_surgery(db,task_id)
+        retry_label=care.next_task(label,result,from_surgery=surgery_parent)
+        if retry_label:
+            existing=db.execute("""SELECT task_id FROM weekly_tasks WHERE animal_id=? AND label=?
+                AND state IN ('pending','in_progress') AND NOT EXISTS (SELECT 1 FROM weekly_tasks c WHERE c.task_id='carry:'||weekly_tasks.task_id)
+                ORDER BY earliest,task_id LIMIT 1""",(animal_id,retry_label)).fetchone()
+            retained=reversal.retained(db,task_id,retry_label,result)
+            if retained or existing:
+                reversal.link(db,task_id,retained or existing['task_id'])
+            else:
+                _,skill,hours,urgent=legacy.TASK_CATALOG[retry_label]
+                earliest=today().isoformat()
+                if result in ('failed','defer','improving','not_recovered') and retry_label==label:
+                    earliest=(today()+timedelta(days=1)).isoformat()
+                child_id=reversal.child_id(db,task_id)
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
+                    VALUES (?,?,?,?,?,?,?,?,?)""",(child_id,animal_id,retry_label,skill,
+                    0 if urgent else 3,quarters(hours),earliest,earliest,body.note))
+                reversal.link(db,task_id,child_id,created=True)
+        if label=='更新疫苗紀錄' and result=='done':
+            latest=db.execute("""SELECT next_due_date FROM vaccination_records WHERE animal_id=? AND vaccine_type='general'
+                AND next_due_date IS NOT NULL ORDER BY administered_date DESC,id DESC LIMIT 1""",(animal_id,)).fetchone()
+            if latest:
+                due=latest['next_due_date']
+                _,skill,hours,_=legacy.TASK_CATALOG['疫苗施打']
+                existing=db.execute("SELECT task_id FROM weekly_tasks WHERE animal_id=? AND label='疫苗施打' AND due=? AND state IN ('pending','in_progress')",(animal_id,due)).fetchone()
+                retained=reversal.retained(db,task_id,'疫苗施打',result,due)
                 if retained or existing:
                     reversal.link(db,task_id,retained or existing['task_id'])
                 else:
-                    _,skill,hours,urgent=legacy.TASK_CATALOG[retry_label]
-                    earliest=today().isoformat()
-                    if result in ('failed','defer','improving','not_recovered') and retry_label==label:
-                        earliest=(today()+timedelta(days=1)).isoformat()
                     child_id=reversal.child_id(db,task_id)
-                    db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
-                        VALUES (?,?,?,?,?,?,?,?,?)""",(child_id,animal_id,retry_label,skill,
-                        0 if urgent else 3,quarters(hours),earliest,earliest,body.note))
+                    db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                        VALUES (?,?, '疫苗施打',?,3,?,?,?)""",(child_id,animal_id,skill,quarters(hours),max(due,today().isoformat()),due))
                     reversal.link(db,task_id,child_id,created=True)
-            if label=='更新疫苗紀錄' and result=='done':
-                latest=db.execute("""SELECT next_due_date FROM vaccination_records WHERE animal_id=? AND vaccine_type='general'
-                    AND next_due_date IS NOT NULL ORDER BY administered_date DESC,id DESC LIMIT 1""",(animal_id,)).fetchone()
-                if latest:
-                    due=latest['next_due_date']
-                    _,skill,hours,_=legacy.TASK_CATALOG['疫苗施打']
-                    existing=db.execute("SELECT task_id FROM weekly_tasks WHERE animal_id=? AND label='疫苗施打' AND due=? AND state IN ('pending','in_progress')",(animal_id,due)).fetchone()
-                    retained=reversal.retained(db,task_id,'疫苗施打',result,due)
-                    if retained or existing:
-                        reversal.link(db,task_id,retained or existing['task_id'])
-                    else:
-                        child_id=reversal.child_id(db,task_id)
-                        db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
-                            VALUES (?,?, '疫苗施打',?,3,?,?,?)""",(child_id,animal_id,skill,quarters(hours),max(due,today().isoformat()),due))
-                        reversal.link(db,task_id,child_id,created=True)
-            reversal.save_effects(db,task_id,before_effects,reversal.snapshot(db,animal_id))
-            if label in care.RULES:
-                db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',(animal_id,'task_report'))
+        reversal.save_effects(db,task_id,before_effects,reversal.snapshot(db,animal_id))
+        if label in care.RULES:
+            db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',(animal_id,'task_report'))
         return {'ok': True}
 
     class WithdrawInput(BaseModel):
@@ -1306,5 +1309,6 @@ def mount(legacy):
     read_chat=next(r.endpoint for r in chat_router.routes if r.path=='/api/chat')
     command=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/command')
     check=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/check')
-    legacy.app.include_router(mount_agent(legacy,read_chat,command,check,populate_tasks=lambda db:populate(db,week_days(today(),rolling=True))))
+    legacy.app.include_router(mount_agent(legacy,read_chat,command,check,populate_tasks=lambda db:populate(db,week_days(today(),rolling=True)),
+        apply_staff_report=lambda db,tid,payload,request:report_in_transaction(db,tid,ReportInput(**payload),request)))
     return router

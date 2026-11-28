@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 import chat_intent as ci
 import care_workflow as care
 import care_dialogue as cd
+import chat_drafts as drafts
 from chat_workflows import guide as work_guide, DIRECT_REPORT_TASKS, reverse_topic
 import report_reversal as reversal
 from shelter_chat import Question
@@ -269,7 +270,7 @@ class ActionInput(BaseModel):
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     decision:str=Field(pattern=r'^(confirm|cancel)$')
 
-def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None):
+def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_staff_report=None):
     router=APIRouter(prefix='/api/agent')
     def turn(question,**kwargs):return {'question':question,**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
@@ -381,7 +382,9 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None):
                             selected,code=eligible[0]
                             # Reuse the canonical path and its authorization, date, note and confirmation checks.
                             q=f"回報 {selected['task_id']} 結果：{care.result_title(selected['label'],code)}"
-                if uid!=1 and missing and missing.get('staff_report') and re.fullmatch(r'取消(?:尚未送出(?:的)?回報|回報草案|未確認(?:的)?草案)[。！!？?]?',q):
+                if uid!=1 and (CANCEL.fullmatch(q) or re.fullmatch(r'(?:請|幫我|先)?(?:取消(?:尚未送出(?:的)?回報|回報草案|未確認(?:的)?草案)|(?:不要|不用|先別|別)(?:再)?(?:送出|確認)(?:剛剛(?:的)?)?(?:回報|草案)?)[。！!？?]?',q)):
+                    with legacy.lock,legacy.connect() as db:
+                        db.execute('BEGIN IMMEDIATE');drafts.cancel_session(db,uid,sid)
                     missing=None;result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
                 # Product guidance and scoped operational answers precede generic keyword routing.
                 with legacy.connect() as db:
@@ -397,7 +400,9 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None):
                     result.append(message(q,'此功能已移除，可直接查詢目前資料或建立照護任務'));continue
                 if UNDO.fullmatch(q) or CANCEL.fullmatch(q):
                     if uid!=1:
-                        if missing and missing.get('staff_report'):
+                        with legacy.lock,legacy.connect() as db:
+                            db.execute('BEGIN IMMEDIATE');cancelled=drafts.cancel_session(db,uid,sid)
+                        if cancelled or (missing and missing.get('staff_report')):
                             missing=None;result.append(message(q,'已取消尚未送出的回報'));continue
                         result.append(message(q,'如需收回已送出的本人回報，請至個人工作台核對「收回回報」或「誤報更正」；跨日或已有後續執行紀錄時請聯絡管理者。'));continue
                     with legacy.lock,legacy.connect() as db:
@@ -662,6 +667,17 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None):
                     active=None;ctx=None;missing=None;topic=None
                 result.append(message(q,detail))
         with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if uid!=1:
+                for item in result:
+                    cmd=item.get('command',{})
+                    if cmd.get('type')=='staff_report':
+                        try:item['command']=drafts.prepare(db,uid,sid,cmd,today())
+                        except HTTPException as exc:item['command']={'type':'clarify','message':str(exc.detail)}
+                if missing and missing.get('staff_report'):
+                    try:missing['staff_report']=drafts.prepare(db,uid,sid,missing['staff_report'],today(),collecting=True)
+                    except HTTPException as exc:
+                        missing=None;result.append(message(raw,str(exc.detail)))
             db.execute('UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=? WHERE user_id=? AND session_id=?',(active,ctx,dump(missing) if missing else None,topic,uid,sid))
         return {'turns':result}
 
@@ -676,6 +692,32 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None):
                 if not n:raise HTTPException(409,'草案已處理或不存在')
                 return {'message':'已取消','status':'cancelled'}
             return apply_action(db,uid,body.session_id,action_id,legacy.month_after,today())
+
+    @router.post('/report-drafts/{draft_id}')
+    def report_draft(draft_id:str,body:ActionInput,request:Request):
+        uid=request.state.user_id
+        if uid==1:raise HTTPException(403,'管理者不可代替員工回報')
+        if apply_staff_report is None:raise HTTPException(503,'回報服務尚未初始化')
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row=drafts.load(db,uid,body.session_id,draft_id)
+            if body.decision=='cancel':
+                if row['status'] in drafts.LIVE:drafts.transition(db,row,'cancelled')
+                elif row['status']!='cancelled':raise HTTPException(409,'草案已處理')
+                return {'message':'已取消','status':'cancelled'}
+            response,error=drafts.confirm(db,row,today(),lambda conn,tid,payload:apply_staff_report(conn,tid,payload,request))
+        if error:raise HTTPException(409,error)
+        return response
+
+    @router.post('/report-drafts')
+    def cancel_reports(body:ActionInput,request:Request):
+        if body.decision!='cancel':raise HTTPException(422,'僅允許取消草案')
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            drafts.cancel_session(db,request.state.user_id,body.session_id)
+            db.execute('UPDATE ai_chat_sessions SET missing_json=NULL WHERE user_id=? AND session_id=?',(request.state.user_id,body.session_id))
+        return {'status':'cancelled'}
+
     @router.post('/evaluate')
     def evaluation(request:Request):
         if request.state.user_id!=1:raise HTTPException(403,'此功能限管理者')
@@ -685,5 +727,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None):
     def statuses(session_id:str,request:Request):
         with legacy.lock,legacy.connect() as db:
             migrate(db)
-            return {'actions':[dict(r) for r in db.execute('SELECT action_id,status FROM ai_action_history WHERE user_id=? AND session_id=?',(request.state.user_id,session_id))]}
+            actions=[dict(r) for r in db.execute('SELECT action_id,status FROM ai_action_history WHERE user_id=? AND session_id=?',(request.state.user_id,session_id))]
+            if request.state.user_id!=1:actions.extend(drafts.statuses(db,request.state.user_id,session_id,today()))
+            return {'actions':actions}
     return router

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {MessageCircle, X} from 'lucide-react';
-import {api,type ChatAnswer} from '../../services/api';
+import {type ChatAnswer} from '../../services/api';
 import {useQueryClient} from '@tanstack/react-query';
 import {Link,useLocation} from 'react-router-dom';
 import {useStored,executeCommand,type Command,type Report,type Check} from './smartState';
@@ -22,7 +22,7 @@ const staffQuestions = [
 const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'Gemini AI'};
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
-type StaffReport={type:'staff_report';task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
+type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
 type Turn={links?:{path:string;label:string}[];suggestions?:{label:string;question:string}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 async function agentRequest<T>(path:string,body?:object,signal?:AbortSignal):Promise<T>{
@@ -57,12 +57,12 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  }
 
  async function syncStatuses(){
-  if(!manager)return;
   const r=await agentRequest<{actions:{action_id:string;status:string}[]}>('/actions?session_id='+encodeURIComponent(sessionId));
   const statuses=new Map(r.actions.map(a=>[a.action_id,a.status]));
   setTurns(p=>p.map(t=>{
-   if(t.command?.type!=='animal_action')return t;
-   const status=statuses.get(t.command.action_id);
+   if(t.command?.type!=='animal_action'&&t.command?.type!=='staff_report')return t;
+   const id=t.command.type==='animal_action'?t.command.action_id:t.command.draft_id;
+   const status=id?statuses.get(id):'invalidated';
    return status?{...t,actionStatus:status}:t;
   }));
  }
@@ -89,8 +89,9 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     const r=await agentRequest<{message:string;status:string}>('/actions/'+turn.command.action_id,{session_id:sessionId,decision});
     outcome=r.message;
    }else if(turn.command.type==='staff_report'){
-    if(decision==='cancel')outcome='已取消';
-    else{await api.reportWeekly(turn.command.task_id,{result:turn.command.result,note:turn.command.note,administered_date:turn.command.administered_date,photos:[],expected_day:turn.command.day});outcome='已回報';}
+    if(!turn.command.draft_id)throw Error('舊版草案已失效，請重新描述回報');
+    const r=await agentRequest<{message:string;status:string}>('/report-drafts/'+encodeURIComponent(turn.command.draft_id),{session_id:sessionId,decision});
+    outcome=r.message;
    }else{
     if(decision==='cancel')outcome='已取消';
     else outcome=await executeCommand(turn.command);
@@ -134,7 +135,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
       {t.command&&<article className="chat-answer space-y-2">{t.command.type==='animal_action'?<><strong>{t.command.name} #{t.command.animal_id} · {t.command.kind==='undo'?'復原草案':'資料修改草案'}</strong><table className="data-table"><thead><tr><th>欄位</th><th>修改前</th><th>修改後</th></tr></thead><tbody>{t.command.changes.map((c,i)=><tr key={i}><td>{c.field}</td><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody></table></>:t.command.type==='staff_report'?<><strong>{t.command.name} · {displayTaskLabel(t.command.label)} · {t.command.day}</strong><p>回報結果：{taskChoices[t.command.label]?.find(([value])=>value===(t.command as StaffReport).result)?.[1]??t.command.result}</p>{t.command.note&&<p>備註：{t.command.note}</p>}{t.command.administered_date&&<p>實際施打日期：{t.command.administered_date}</p>}{t.command.next_step&&<p>依規則的後續：{t.command.next_step}{t.command.next_step!=='任務結束'?'（已存在的任務不重複建立；由管理者安排）':''}</p>}{t.applied?.startsWith('已回報')&&<button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>{const c=t.command as StaffReport;void send('我的照護任務回報選項'+(c.animal_id?' 動物 #'+c.animal_id:''));}}>查看這隻動物目前可回報的任務</button>}</>:<CommandPreview command={t.command} onNavigate={()=>dialog.current?.close()}/>}
        {t.report&&<SmartChart report={t.report}/>}
        {t.check&&!t.check.ok&&<div className="text-red-700">{t.check.issues.map(x=><p key={x}>{x}</p>)}</div>}
-       {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||pending||Object.values(actions).some(Boolean)||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
+       {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||pending||Object.values(actions).some(Boolean)||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
       </article>}
       {t.error&&<p role="alert" className="text-red-700">{t.error}</p>}
      </div>)}
@@ -152,7 +153,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     </form>
     <footer>
      {pending&&<button type="button" className="secondary" onClick={()=>{stop();setError('已停止等待，可重新送出問題。');}}>停止等待</button>}
-     <button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>{stop();setTurns([]);setSourceOpen({});setError('');setInput('');setSessionId(newId());}}>清除對話</button>
+     <button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>{void (async()=>{try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});stop();setTurns([]);setSourceOpen({});setError('');setInput('');setSessionId(newId());}catch(e){setError(e instanceof Error?e.message:String(e))}})()}}>清除對話</button>
     </footer>
    </div>
   </dialog>

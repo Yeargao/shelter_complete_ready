@@ -4,6 +4,7 @@ Call inside the caller-owned SQLite transaction, after core animal/staff schema.
 """
 import llm_service
 import report_reversal as reversal
+import chat_drafts
 
 
 def migrate_schema(db):
@@ -75,3 +76,4 @@ def migrate_schema(db):
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_staff_accounts (
         user_id INTEGER PRIMARY KEY, staff_id INTEGER NOT NULL UNIQUE)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_schedule_migrations (migration TEXT PRIMARY KEY)""")
+    chat_drafts.migrate(db)

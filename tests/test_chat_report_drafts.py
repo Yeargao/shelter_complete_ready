@@ -1,0 +1,125 @@
+"""Real HTTP regression for server-owned drafts on an isolated database."""
+import unittest
+from datetime import date,timedelta
+from uuid import uuid4
+from unittest.mock import patch
+import test_agent_live_api as fixture
+
+class DraftTests(fixture.DialogueTests):
+    def make(self,result='健康',session=None):
+        cmd=self.send('回報 '+self.tids[0]+' 結果：'+result+' 備註：現場觀察',self.staff,session)['command']
+        self.assertEqual(cmd['type'],'staff_report',cmd)
+        self.assertIn('draft_id',cmd)
+        return cmd
+
+    def action(self,cmd,decision='confirm',headers=None,session=None,expected=200):
+        return self.request('POST','/api/agent/report-drafts/'+cmd['draft_id'],
+            {'session_id':session or self.session,'decision':decision},headers or self.staff,expected)
+
+    def status(self,cmd):
+        with self.main.connect() as db:
+            return db.execute('SELECT status FROM ai_report_drafts WHERE draft_id=?',(cmd['draft_id'],)).fetchone()[0]
+
+    def no_report(self):
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
+
+    def test_draft_cancel_and_unconfirmed_write(self):
+        cmd=self.make()
+        self.no_report()
+        self.action(cmd,'cancel')
+        self.assertEqual(self.status(cmd),'cancelled')
+        self.action(cmd,expected=409)
+        self.no_report()
+
+    def test_natural_cancel(self):
+        cmd=self.make()
+        self.send('先不要送出剛剛的回報',self.staff)
+        self.action(cmd,expected=409)
+        self.assertEqual(self.status(cmd),'cancelled')
+        self.no_report()
+
+    def test_cross_tab_supersession_and_idempotency(self):
+        old=self.make()
+        other_session=uuid4().hex
+        new=self.make('受傷',other_session)
+        self.assertEqual(self.status(old),'invalidated')
+        self.action(old,expected=409)
+        self.no_report()
+        response=self.action(new,session=other_session)
+        self.assertEqual(response['status'],'applied')
+        self.assertEqual(response['followups'][0]['label'],'傷病治療')
+        self.assertFalse(response['followups'][0]['assigned'])
+        self.assertTrue(self.action(new,session=other_session)['duplicate'])
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],1)
+
+    def test_wrong_user_session(self):
+        cmd=self.make()
+        self.action(cmd,headers=self.other,expected=404)
+        self.action(cmd,headers=self.manager,expected=403)
+        self.action(cmd,session=uuid4().hex,expected=404)
+        self.no_report()
+
+    def test_reassignment_even_back_to_same_employee(self):
+        cmd=self.make()
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.other_sid,self.tids[0]))
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[0]))
+        self.action(cmd,expected=409)
+        self.assertEqual(self.status(cmd),'invalidated')
+        self.no_report()
+
+    def test_animal_exit(self):
+        cmd=self.make()
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET is_active=0 WHERE id=?',(self.ids[0],))
+        self.action(cmd,expected=409)
+        self.no_report()
+
+    def test_changed_date(self):
+        cmd=self.make()
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET day=? WHERE task_id=?',((date.fromisoformat(self.day)+timedelta(days=1)).isoformat(),self.tids[0]))
+        self.action(cmd,expected=409)
+        self.no_report()
+
+    def test_expiration(self):
+        cmd=self.make()
+        with self.main.connect() as db:
+            db.execute("UPDATE ai_report_drafts SET expires_at='2000-01-01T00:00:00+08:00' WHERE draft_id=?",(cmd['draft_id'],))
+        self.action(cmd,expected=409)
+        self.assertEqual(self.status(cmd),'expired')
+        self.no_report()
+
+    def test_writer_failure_rolls_back(self):
+        cmd=self.make('受傷')
+        import report_reversal
+        with patch.object(report_reversal,'save_effects',side_effect=RuntimeError('injected failure')):
+            with self.assertRaises(RuntimeError):
+                self.action(cmd)
+        self.assertEqual(self.status(cmd),'pending')
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'unknown')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],0)
+        self.action(cmd)
+
+    def test_collecting_then_pending_date(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?",(self.tids[0],))
+        first=self.send('回報 '+self.tids[0]+' 結果：已更新',self.staff)
+        self.assertEqual(first['command']['type'],'clarify')
+        with self.main.connect() as db:
+            row=db.execute('SELECT draft_id,status FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone()
+            self.assertEqual(row['status'],'collecting')
+            did=row['draft_id']
+        self.action({'draft_id':did},expected=409)
+        cmd=self.send(self.day,self.staff)['command']
+        self.assertEqual(cmd['draft_id'],did)
+        self.assertEqual(self.status(cmd),'pending')
+        self.action(cmd)
+
+if __name__=='__main__':
+    unittest.main()
