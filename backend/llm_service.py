@@ -51,9 +51,12 @@ def migrate(db):
         id INTEGER PRIMARY KEY, at REAL NOT NULL, day TEXT NOT NULL, kind TEXT NOT NULL,
         input_tokens INTEGER NOT NULL, status TEXT NOT NULL)""")
     columns={r[1] for r in db.execute('PRAGMA table_info(llm_attempts)')}
-    for name in ('estimated_input_tokens','actual_input_tokens','actual_output_tokens','latency_ms'):
+    for name in ('estimated_input_tokens','actual_input_tokens','actual_output_tokens','actual_total_tokens','latency_ms'):
         if name not in columns:
             db.execute('ALTER TABLE llm_attempts ADD COLUMN '+name+' INTEGER')
+    for name in ('model','architecture','error_category'):
+        if name not in columns:
+            db.execute('ALTER TABLE llm_attempts ADD COLUMN '+name+' TEXT')
     db.execute('CREATE INDEX IF NOT EXISTS llm_attempt_day ON llm_attempts(day, at)')
     db.execute('CREATE INDEX IF NOT EXISTS llm_attempt_time ON llm_attempts(at)')
     db.execute("""CREATE TABLE IF NOT EXISTS llm_events (
@@ -217,7 +220,7 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         return None, error
     output, cooldown, tokens = None, 0, estimated
     rejected = False
-    actual_input=actual_output=None
+    actual_input=actual_output=actual_total=None
     started=time.perf_counter()
     try:
         body = gemini_call(instruction, content, schema, maximum, model) if model else gemini_call(instruction, content, schema, maximum)
@@ -229,6 +232,8 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         emitted=usage.get('candidatesTokenCount')
         if type(emitted) is int and emitted>=0:
             actual_output=emitted
+        total=usage.get('totalTokenCount')
+        if type(total) is int and total>=0:actual_total=total
         candidate = body['candidates'][0]
         if candidate.get('finishReason') != 'STOP':
             raise ValueError('Incomplete response')
@@ -259,8 +264,8 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         error, cooldown = 'invalid_response', 15
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
-        db.execute('UPDATE llm_attempts SET status=?,input_tokens=?,actual_input_tokens=?,actual_output_tokens=?,latency_ms=? WHERE id=?',
-                   ('rejected' if rejected else 'failed' if error else 'succeeded',tokens,actual_input,actual_output,round((time.perf_counter()-started)*1000),attempt))
+        db.execute('UPDATE llm_attempts SET status=?,input_tokens=?,actual_input_tokens=?,actual_output_tokens=?,actual_total_tokens=?,latency_ms=?,model=?,architecture=?,error_category=? WHERE id=?',
+                   ('rejected' if rejected else 'failed' if error else 'succeeded',tokens,actual_input,actual_output,actual_total,round((time.perf_counter()-started)*1000),model or model_name(),os.getenv('CHATBOT_AGENT_MODE','hybrid'),error,attempt))
         if error:
             db.execute("""INSERT INTO llm_state VALUES (?,?,?) ON CONFLICT(config) DO UPDATE
                 SET until=excluded.until,error=excluded.error WHERE excluded.until>=llm_state.until""",

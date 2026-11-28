@@ -316,6 +316,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
             (state['expires_at'] and datetime.fromisoformat(state['expires_at'])<=datetime.now(TZ)))
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
+        initial_choice=missing.get('task_choice') if missing else None
         cancel_requested=False
         admin_cancel=False
         admin_proposals=[]
@@ -345,7 +346,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                                 drafts.task(db,uid,choice['task_id'],today())
                             q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
                 with legacy.connect() as db:
-                    actual=workflow_queries.answer(db,uid,q,today())
+                    actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context)
                 if actual is not None:
                     result.append(turn(original,answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}))
                     continue
@@ -360,7 +361,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                 # Subject-free local outcome phrases can reuse a verified animal;
                 # arbitrary unknown text or names cannot select the previous animal.
                 contextual_pairs=cd.choices(phrase,list(care.RULES)) if active and uid!=1 and candidate else []
-                if candidate and (is_next or contextual_pairs or any(re.search(p,phrase) for p in cd.GROUP_HINTS.values())
+                if candidate and (is_next or contextual_pairs or (active and uid!=1 and re.fullmatch(r'(?:今天|今日)(?:精神|狀況)?(?:有|稍微)?(?:比較好|好一點|好一些|改善|好轉)[。！!]*',phrase)) or any(re.search(p,phrase) for p in cd.GROUP_HINTS.values())
                                   or re.search(r'成功|失敗|完成|正常|沒問題|已更新',phrase)):
                     with legacy.connect() as db:
                         aid=resolve(db,phrase)
@@ -371,6 +372,8 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                         if aid is None and re.search(r'牠|它|這隻|該動物',phrase) and not re.search(r'[A-Za-z0-9]',phrase):
                             aid=active
                         if aid is None and contextual_pairs:
+                            aid=active
+                        if aid is None and active and uid!=1 and re.fullmatch(r'(?:今天|今日)(?:精神|狀況)?(?:有|稍微)?(?:比較好|好一點|好一些|改善|好轉)[。！!]*',phrase):
                             aid=active
                         animal=db.execute('SELECT id,name,is_active FROM animals WHERE id=?',(aid,)).fetchone() if aid is not None else None
                         if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
@@ -395,6 +398,14 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                             # Only send subject-free, bounded care text to Gemini when local classification fails.
                             model_candidates=list(dict.fromkeys((r['label'],code) for r in rows if r['label'] in labels and r['label'] in care.RULES for code,_,_ in care.RULES[r['label']]))
                     if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
+                        if uid!=1 and not is_next and re.fullmatch(r'(?:今天|今日)(?:精神|狀況)?(?:有|稍微)?(?:比較好|好一點|好一些|改善|好轉)[。！!]*',outcome_text):
+                            options=[r for r in rows if r['label']=='健康問題追蹤']
+                            if len(options)==1:
+                                selected=options[0]
+                                active=aid
+                                missing={'task_choice':{'task_id':selected['task_id'],'animal_id':aid,'label':selected['label'],'improvement':True}}
+                                result.append(message(original,'請確認是已康復，還是狀況改善但未康復、還要觀察？尚未送出回報。'))
+                                continue
                         if (not pairs or ci.agent_mode()=='llm_first') and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and (any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()) or (active==aid and bool(re.search(r'牠|它|這隻|該動物',phrase)))):
                             # Model output can only suggest a semantic choice. A separate explicit
                             # selection must precede the server-owned report draft.
@@ -778,6 +789,13 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
                         missing=None;result.append(message(raw,str(exc.detail)))
             cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
             collecting=missing.get('staff_report') if missing else None
+            if uid!=1 and initial_choice and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE'):
+                try:
+                    drafts.task(db,uid,initial_choice['task_id'],today())
+                    missing={'task_choice':initial_choice}
+                    active=initial_choice['animal_id']
+                except HTTPException:
+                    pass
             choice=missing.get('task_choice') if missing else None
             selected=cmd or collecting
             if uid!=1 and choice:
