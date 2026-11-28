@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+tests/scenarios/hybrid_workflow_v2.json text eol=lf
+tests/scenarios/hybrid_acceptance_v2.json text eol=lf

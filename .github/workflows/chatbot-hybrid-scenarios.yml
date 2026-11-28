@@ -6,6 +6,8 @@ on:
       - 'backend/**'
       - 'tests/scenarios/**'
       - 'tests/run_hybrid_scenarios.py'
+      - 'tests/hybrid_corpus.py'
+      - 'tests/test_agent_live_api.py'
       - '.github/workflows/chatbot-hybrid-scenarios.yml'
   workflow_dispatch:
 permissions:
@@ -20,10 +22,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
       - name: Run all frozen workflow scenarios without Gemini
         run: python tests/run_hybrid_scenarios.py --mode ${{ matrix.mode }} --output hybrid-scenarios-${{ matrix.mode }}.json
       - uses: actions/upload-artifact@v4
