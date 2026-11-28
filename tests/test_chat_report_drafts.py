@@ -426,5 +426,42 @@ class DraftTests(fixture.DialogueTests):
         self.assertIn(self.names[0], clarified['answer'])
         self.assertEqual(clarified['operation_intent'], 'QUERY')
 
+    def test_semantic_usage_distinguishes_local_mock_and_fallback(self):
+        import os
+        import llm_service
+        body = {'question': self.names[0] + ' 資料'}
+        response = {
+            'modelVersion': 'mock-model-version',
+            'usageMetadata': {'promptTokenCount': 51, 'candidatesTokenCount': 8,
+                              'thoughtsTokenCount': 2, 'totalTokenCount': 61},
+            'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'functionCall': {
+                'name': 'query_shelter',
+                'args': {'intent': 'animal_health', 'period': 'all_day', 'sort': 'none', 'count_only': False},
+            }}]}}],
+        }
+        env = {'LLM_ENABLED': '1', 'LLM_DATA_APPROVED': '1',
+               'GEMINI_API_KEY': 'synthetic-test-placeholder', 'GEMINI_MODEL': llm_service.DEFAULT_MODEL}
+        with patch.dict(os.environ, env), patch.object(llm_service, 'gemini_call', return_value=response) as model:
+            for mode in ('rule_based', 'hybrid'):
+                with patch.dict(os.environ, {'CHATBOT_AGENT_MODE': mode}):
+                    local = self.request('POST', '/api/chat', body, self.manager)
+                    self.assertEqual(local['semantic_usage']['model_calls'], 0)
+                    self.assertIn(self.names[0], local['answer'])
+            with patch.dict(os.environ, {'CHATBOT_AGENT_MODE': 'llm_first'}):
+                mocked = self.request('POST', '/api/chat', body, self.manager)
+                trace = mocked['semantic_usage']
+                self.assertEqual(trace['model_calls'], 1)
+                self.assertEqual((trace['input_tokens'], trace['output_tokens'], trace['total_tokens']), (51, 8, 61))
+                self.assertEqual(trace['attempts'][0]['provider_model_version'], 'mock-model-version')
+                self.assertEqual(trace['attempts'][0]['thinking_tokens'], 2)
+                self.assertIn(self.names[0], mocked['answer'])
+                model.assert_called_once()
+                self.assertNotIn(self.names[0], model.call_args.args[1])
+                model.return_value = {'candidates': []}
+                invalid = self.request('POST', '/api/chat', body, self.manager)
+                self.assertIn('invalid_response', invalid['semantic_usage']['fallback_reasons'])
+                self.assertIsNone(invalid['semantic_usage']['input_tokens'])
+                self.assertIn(self.names[0], invalid['answer'])
+
 if __name__=='__main__':
     unittest.main()

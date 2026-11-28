@@ -9,6 +9,7 @@ from chat_page_context import PageContext, contextualize
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 import chat_intent as ci
+import chat_telemetry
 import dialogue_state as dst
 import chat_workflow_queries as workflow_queries
 import care_workflow as care
@@ -275,6 +276,7 @@ def mount(legacy,read_chat,smart_command,smart_check,populate_tasks=None,apply_s
         return {'question':question,'intent':ci.operation_intent(question),**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
     @router.post('/chat')
+    @chat_telemetry.measured
     def chat(body:AgentInput,request:Request):
         uid=request.state.user_id;sid=body.session_id
         raw=norm(body.question)

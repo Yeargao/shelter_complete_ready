@@ -187,13 +187,19 @@ def generate(connect, kind, instruction, data, schema, validate, images=()):
             break
         if alternate != model_name():
             output, error = _generate(connect, kind, instruction, data, schema, validate, alternate, **image_options)
+    if kind=='chat':
+        from chat_telemetry import observation
+        observation(error)
     return output, error
 
 
 def generate_tool(connect, instruction, data, schema, validate, function_name='query_shelter'):
     """One native function-call attempt, charged against the existing chat budget."""
-    return _generate(connect, 'chat', instruction, data,
-                     {**schema, 'x_function_name': function_name}, validate)
+    from chat_telemetry import observation
+    output, error = _generate(connect, 'chat', instruction, data,
+                             {**schema, 'x_function_name': function_name}, validate)
+    observation(error)
+    return output, error
 
 
 def _generate(connect, kind, instruction, data, schema, validate, model=None, images=()):
@@ -220,11 +226,14 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         return None, error
     output, cooldown, tokens = None, 0, estimated
     rejected = False
-    actual_input=actual_output=actual_total=None
+    actual_input=actual_output=actual_total=thinking=None
+    provider_model=None
     started=time.perf_counter()
     try:
         body = gemini_call(instruction, content, schema, maximum, model) if model else gemini_call(instruction, content, schema, maximum)
+        provider_model=body.get('modelVersion')
         usage=body.get('usageMetadata', {})
+        thinking=usage.get('thoughtsTokenCount')
         actual = usage.get('promptTokenCount')
         if type(actual) is int and actual >= 0:
             tokens=actual
@@ -262,10 +271,19 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
         error, cooldown = 'network_error', 15
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         error, cooldown = 'invalid_response', 15
+    elapsed=round((time.perf_counter()-started)*1000)
+    if kind=='chat':
+        from chat_telemetry import observation
+        observation(error, attempt={
+            'model': model or model_name(), 'provider_model_version': provider_model,
+            'input_tokens': actual_input, 'output_tokens': actual_output, 'total_tokens': actual_total,
+            'thinking_tokens': thinking if type(thinking) is int and thinking >= 0 else None,
+            'estimated_input_tokens': estimated, 'latency_ms': elapsed, 'error_category': error,
+        })
     with connect() as db:
         db.execute('BEGIN IMMEDIATE')
         db.execute('UPDATE llm_attempts SET status=?,input_tokens=?,actual_input_tokens=?,actual_output_tokens=?,actual_total_tokens=?,latency_ms=?,model=?,architecture=?,error_category=? WHERE id=?',
-                   ('rejected' if rejected else 'failed' if error else 'succeeded',tokens,actual_input,actual_output,actual_total,round((time.perf_counter()-started)*1000),model or model_name(),os.getenv('CHATBOT_AGENT_MODE','hybrid'),error,attempt))
+                   ('rejected' if rejected else 'failed' if error else 'succeeded',tokens,actual_input,actual_output,actual_total,elapsed,model or model_name(),os.getenv('CHATBOT_AGENT_MODE','hybrid'),error,attempt))
         if error:
             db.execute("""INSERT INTO llm_state VALUES (?,?,?) ON CONFLICT(config) DO UPDATE
                 SET until=excluded.until,error=excluded.error WHERE excluded.until>=llm_state.until""",

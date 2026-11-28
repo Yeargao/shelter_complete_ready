@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import llm_service as llm
 import chat_intent as ci
+import chat_telemetry
 import chat_queries as cq
 from care_workflow import display_label, result_title
 
@@ -323,7 +324,8 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 # Local routing handles common questions without spending quota.
                 local=ci.local_intent(question,animal=entities['animal_id'] is not None,
                                       staff=entities['staff_id'] is not None,task=entities['task_id'] is not None)
-                blocked=ci.blocked(question) or operation in ci.WRITE_OPERATIONS
+                blocked=(ci.blocked(question) or ci.injection(question) or ci.non_assertive_compound(question)
+                         or operation in ci.WRITE_OPERATIONS)
                 continuation = re.fullmatch(r'(?:那|所以|另外|請問|他|她|牠|它|這隻|這個|該員工|該動物|大後天|大前天|今天|明天|後天|昨天|前天|明日|今日|上午|下午|早上|本週|下週|上週|全天|整天|的|呢|嗎|[\s?？。！!])*',question)
                 if local['intent']=='unknown' and animal_follow and prior and prior.get('animal_id'):
                     local={'intent':'animal_health','period':'all_day','sort':'none','count_only':False}
@@ -455,6 +457,7 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 'queried_at':datetime.now(TAIPEI).isoformat()}
 
     @router.post('/chat')
+    @chat_telemetry.measured
     def ask(body: Question, request: Request):
         question=ci.normalize(body.question)
         # Read-only route remains read-only, including compound inputs.
