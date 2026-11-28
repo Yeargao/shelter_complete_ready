@@ -1,10 +1,16 @@
 name: Reversible care workflow regression
 on:
   push:
-    branches: [improve/reversible-care-workflows]
+    branches: [main, improve/reversible-care-workflows]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'frontend/src/**'
+      - '.github/workflows/reversible-care-regression.yml'
   pull_request:
     branches: [main]
     paths:
+      - 'backend/weekly_schema.py'
       - 'backend/weekly_schedule.py'
       - 'backend/report_reversal.py'
       - 'backend/chat_agent.py'

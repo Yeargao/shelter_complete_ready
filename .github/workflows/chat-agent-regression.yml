@@ -10,6 +10,13 @@ on:
       - 'tests/test_care_workflow_dialogue.py'
       - 'frontend/src/**'
       - '.github/workflows/chat-agent-regression.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'frontend/src/**'
+      - '.github/workflows/chat-agent-regression.yml'
   workflow_dispatch:
 permissions:
   contents: read
