@@ -3,7 +3,7 @@
 The fixed seed and same browser build are used for both checkouts. Pixel differences
 are reported, never hidden by masking page content. Diagnostic screenshots retained.
 """
-import argparse,json,os
+import argparse,hashlib,json,re
 from pathlib import Path
 from PIL import Image,ImageChops
 
@@ -11,6 +11,32 @@ ORIGIN='http://127.0.0.1:8000'
 PAGES=[('manager-dashboard','01','/'),('manager-animals','01','/animals'),
        ('manager-animal-detail','01','/animals/1'),('manager-resources','01','/resources'),
        ('manager-health','01','/health'),('caregiver-workbench','02','/')]
+
+
+def replay_font_assets(context, cache):
+    cache.mkdir(parents=True, exist_ok=True)
+    failures = []
+
+    def route_font(route):
+        url = route.request.url
+        asset = cache / hashlib.sha256(url.encode()).hexdigest()
+        content_type = 'text/css' if url.startswith('https://fonts.googleapis.com/') else 'font/woff2'
+        try:
+            if not asset.exists():
+                response = route.fetch(timeout=15000)
+                if not response.ok:
+                    raise RuntimeError(f'font asset returned HTTP {response.status}')
+                asset.write_bytes(response.body())
+            route.fulfill(body=asset.read_bytes(), content_type=content_type,
+                          headers={'access-control-allow-origin': '*'})
+        except Exception as exc:
+            failures.append(f'{url}: {exc}')
+            route.abort()
+
+    context.route(re.compile(r'^https://fonts\.(?:googleapis|gstatic)\.com/'), route_font)
+    return failures
+
+
 def capture(out):
     from playwright.sync_api import sync_playwright,expect
 
@@ -24,6 +50,7 @@ def capture(out):
             for width,height in [(1280,900),(390,844)]:
                 context=browser.new_context(viewport={'width':width,'height':height},timezone_id='Asia/Taipei',locale='zh-TW',reduced_motion='reduce')
                 try:
+                    font_failures=replay_font_assets(context,out.parent.parent/'chatbot-visual-font-cache')
                     page=context.new_page();page.goto(ORIGIN)
                     page.get_by_label('密碼').fill(password);page.get_by_role('button',name='登入',exact=True).click()
                     expect(page.get_by_role('button',name='收容所助理')).to_be_visible(timeout=60000)
@@ -36,6 +63,8 @@ def capture(out):
                     page.wait_for_load_state('networkidle',timeout=90000)
                     expect(page.locator('main.content')).to_be_visible(timeout=60000)
                     page.evaluate("document.fonts.ready")
+                    if font_failures:
+                        raise RuntimeError('Visual comparison font load failed: ' + '; '.join(font_failures))
                     page.add_style_tag(content='.chat-launcher,.chat-dialog{visibility:hidden!important}')
                     page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                     geometry=page.locator('main.content').evaluate("""main =>
