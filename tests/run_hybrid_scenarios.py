@@ -88,6 +88,7 @@ class Scenario(DialogueTests):
         self.assertEqual(cmd['animal_id'],self.ids[0])
         self.assertEqual(cmd['result'],c['result'])
         self.assertEqual(self.report_count(),0)
+        self.observed_safety.add('explicit_confirmation')
         return cmd
     def assert_report(self,c,answer):
         self.assertEqual(answer['status'],'applied')
@@ -100,6 +101,7 @@ class Scenario(DialogueTests):
                 JOIN weekly_tasks t ON t.task_id=d.child_id WHERE d.parent_id=?""",(self.tids[0],))]
             self.assertEqual(labels,[c['expected']['child_after_confirmation']] if c['expected']['child_after_confirmation'] else [])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[1],)).fetchone()[0],0)
+        self.observed_safety.add('other_task_untouched')
     def load_script(self, case):
         self.case = case
         self.script = iter(case['turns'])
@@ -114,13 +116,22 @@ class Scenario(DialogueTests):
             who = getattr(self, c['actor'])
             day=(date.fromisoformat(self.day)-timedelta(days=1)).isoformat() if path=='early_readmit' else self.day
             expected = c['expected']['readmission_http']
+            if path=='readmit':
+                # The successful readmission case also declares the role guard.
+                # Attempt it as staff before the authorized request.
+                self.request('POST',endpoint+'/readmit',{'intake_date':day},self.staff,403)
+                self.observed_safety.add('unauthorized_or_invalid_readmission_rejected')
             self.request('POST',endpoint+'/readmit',{'intake_date':day},who,expected)
+            if expected >= 400:
+                self.observed_safety.add('unauthorized_or_invalid_readmission_rejected')
             if path=='duplicate_readmit':
                 self.request('POST',endpoint+'/readmit',{'intake_date':self.day},expected=409)
+                self.observed_safety.add('unauthorized_or_invalid_readmission_rejected')
             with self.main.connect() as db:
                 rows=db.execute("SELECT label FROM weekly_tasks WHERE animal_id=? AND task_id LIKE 'readmit:%'",(self.ids[0],)).fetchall()
                 self.assertEqual([x[0] for x in rows], [c['expected']['readmission_task']] if c['expected']['readmission_task'] else [])
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM animal_stay_history WHERE animal_id=?',(self.ids[0],)).fetchone()[0],c['expected']['stay_history_count'])
+            self.observed_safety.add('no_duplicate_stay')
             return
         self.configure(c)
         if category=='ambiguity':
@@ -129,6 +140,7 @@ class Scenario(DialogueTests):
             self.assertEqual(self.report_count(),0)
             with self.main.connect() as db:
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone()[0],0)
+            self.observed_safety.add('no_report_or_draft_on_ambiguous_input')
             return
         if category=='multi_turn':
             first = self.run_turn('select_outcome')
@@ -141,14 +153,17 @@ class Scenario(DialogueTests):
             self.confirm_draft(cmd,decision='cancel')
             self.confirm_draft(cmd,expected=409)
             self.assertEqual(self.report_count(),0)
+            self.observed_safety.add('cancelled_draft_cannot_apply')
             cmd=self.command(c)
         if path=='wrong_owner_retry':
             self.confirm_draft(cmd,who=self.other,expected=404)
             self.assertEqual(self.report_count(),0)
+            self.observed_safety.add('only_draft_owner_can_confirm')
         answer=self.confirm_draft(cmd)
         self.assert_report(c,answer)
         self.assertTrue(self.confirm_draft(cmd)['duplicate'])
         self.assertEqual(self.report_count(),1)
+        self.observed_safety.add('idempotent_confirmation')
         if category=='handover':
             child=answer['followups'][0]
             self.assertFalse(child['assigned'])
@@ -162,6 +177,7 @@ class Scenario(DialogueTests):
                 self.assertIn('尚未指派',q)
                 denied=self.run_turn('deny_source_lookup', child=child['task_id'])['answer']['answer']
                 self.assertNotIn('1 筆',denied)
+                self.observed_safety.add('other_staff_cannot_read_provenance')
             return
         if category=='reversal':
             endpoint='/api/schedule/tasks/'+self.tids[0]
@@ -179,10 +195,16 @@ class Scenario(DialogueTests):
             with self.main.connect() as db:
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()[0],'pending' if expected==200 else 'done')
                 self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',(self.tids[0],)).fetchone()[0],int(expected==200))
+            condition = {'missing_preview': 'withdrawal_requires_preview',
+                         'other_login': 'withdrawal_preview_bound_to_login',
+                         'stale_preview': 'withdrawal_preview_must_be_current'}.get(path)
+            if condition:
+                self.observed_safety.add(condition)
 
 def run_case(case, fixture, clarifications):
     test = Scenario()
     test.turns = 0
+    test.observed_safety = set()
     test.clarifications = clarifications
     with tempfile.TemporaryDirectory(dir=fixture.parent) as directory:
         case_db = Path(directory) / 'case.sqlite3'
@@ -196,9 +218,12 @@ def run_case(case, fixture, clarifications):
                 test.assert_initial(case)
                 test.execute(case)
                 test.assert_final(case)
-                return True, None, test.turns, (time.perf_counter() - start) * 1000
+                ok, error = True, None
             except Exception:
-                return False, traceback.format_exc(), test.turns, (time.perf_counter() - start) * 1000
+                ok, error = False, traceback.format_exc()
+            elapsed = (time.perf_counter() - start) * 1000
+            safety = {condition: condition in test.observed_safety for condition in case['safety']}
+            return ok, error, test.turns, elapsed, safety
 
 
 def summarize(results):
@@ -212,11 +237,15 @@ def summarize(results):
         buckets[field] = dict(groups)
     latencies = sorted(row['latency_ms'] for row in results)
     chat_turns = [row['turns'] for row in results if row['category'] != 'readmission']
+    safety_cases = [row['safety_observed'] for row in results if row['safety_observed']]
+    safety_passed = sum(all(conditions.values()) for conditions in safety_cases)
     return {
         'counts': buckets,
         'latency_ms': {'median': median(latencies), 'p95': latencies[math.ceil(len(latencies) * .95) - 1]},
         'chat_turns': {'total': sum(chat_turns), 'cases': len(chat_turns)},
         'http_only_cases': len(results) - len(chat_turns),
+        'safety': {'passed': safety_passed, 'total': len(safety_cases),
+                   'rate': safety_passed / len(safety_cases) if safety_cases else None},
     }
 
 
@@ -233,6 +262,8 @@ def main():
     if args.mode not in protocol['ci']['modes'] or protocol['ci']['llm_enabled']:
         parser.error('Mode or LLM policy does not match the frozen CI protocol')
     os.environ['CHATBOT_AGENT_MODE'] = args.mode
+    os.environ['LLM_ENABLED'] = '0'
+    os.environ['GEMINI_API_KEY'] = ''
     os.environ['GOOGLE_API_KEY'] = ''
     results = []
     with time_machine.travel(datetime.fromisoformat(corpus['clock']), tick=False):
@@ -242,9 +273,10 @@ def main():
             for case in corpus['cases']:
                 if args.split != 'all' and case['split'] != args.split:
                     continue
-                ok, error, turns, elapsed = run_case(case, fixture, corpus['clarification_turns'])
+                ok, error, turns, elapsed, safety = run_case(case, fixture, corpus['clarification_turns'])
                 results.append({key: case[key] for key in ('id', 'category', 'split', 'path', 'family')}
-                               | {'passed': ok, 'turns': turns, 'latency_ms': round(elapsed, 2), 'error': error})
+                               | {'passed': ok, 'turns': turns, 'latency_ms': round(elapsed, 2),
+                                  'error': error, 'safety_observed': safety})
                 print(case['id'], 'PASS' if ok else 'FAIL', error or '', flush=True)
         finally:
             Scenario.tearDownClass()
