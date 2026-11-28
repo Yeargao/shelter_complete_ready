@@ -111,11 +111,11 @@ def transition(db,row,status,response=None):
     if changed!=1:
         raise HTTPException(409,'草案已被其他操作處理')
 
-def live_status(db,row,current):
+def live_status(db,row,current, *, persist=True):
     if row['status'] not in LIVE:
         return row['status']
     if datetime.fromisoformat(row['expires_at']) <= now():
-        transition(db,row,'expired')
+        if persist:transition(db,row,'expired')
         return 'expired'
     try:
         t=task(db,row['user_id'],row['task_id'],current)
@@ -124,7 +124,7 @@ def live_status(db,row,current):
     except HTTPException:
         valid=False
     if not valid:
-        transition(db,row,'invalidated')
+        if persist:transition(db,row,'invalidated')
         return 'invalidated'
     return row['status']
 
@@ -168,7 +168,7 @@ def cancel_session(db,uid,sid):
     return len(records)
 
 def statuses(db,uid,sid,current):
-    return [{'action_id':row['draft_id'],'status':live_status(db,row,current)}
+    return [{'action_id':row['draft_id'],'status':live_status(db,row,current,persist=False)}
             for row in db.execute('SELECT * FROM ai_report_drafts WHERE user_id=? AND session_id=?',
                                   (uid,sid)).fetchall()]
 

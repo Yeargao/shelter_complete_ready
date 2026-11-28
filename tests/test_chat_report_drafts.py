@@ -497,5 +497,43 @@ class DraftTests(fixture.DialogueTests):
         new_stay = self.send('任務依賴 ' + self.tids[0], self.manager)['answer']['answer']
         self.assertNotIn(child, new_stay)
 
+    def test_concurrent_reversal_preview_has_single_effect(self):
+        self.action(self.make())
+        endpoint = '/api/schedule/tasks/' + self.tids[0]
+        preview = self.request('GET', endpoint + '/withdraw-preview', headers=self.staff)
+        body = {'mode': 'completion', 'preview_id': preview['preview_id']}
+        gate = Barrier(2, timeout=15)
+
+        def withdraw():
+            with TestClient(self.main.app) as client:
+                gate.wait()
+                return client.post(endpoint + '/withdraw-report', json=body, headers=self.staff).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [executor.submit(withdraw) for _ in range(2)]
+            status = sorted(future.result(timeout=40) for future in futures)
+        self.assertEqual(status[0], 200)
+        self.assertIn(status[1], (404, 409))
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
+                                        (self.tids[0],)).fetchone()[0], 1)
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_reversal_previews WHERE preview_id=?',
+                                         (preview['preview_id'],)).fetchone())
+
+    def test_status_checks_expiry_without_mutating_draft(self):
+        cmd = self.make()
+        with self.main.connect() as db:
+            db.execute("UPDATE ai_report_drafts SET expires_at='2000-01-01T00:00:00+08:00' WHERE draft_id=?",
+                       (cmd['draft_id'],))
+        endpoint = '/api/agent/actions?session_id=' + self.session
+        self.request('GET', endpoint, headers=self.login('02'), expected=409)
+        status = self.request('GET', endpoint, headers=self.staff)
+        self.assertIn({'action_id': cmd['draft_id'], 'status': 'expired'}, status['actions'])
+        self.assertEqual(self.status(cmd), 'pending')
+        self.action(cmd, expected=409)
+        self.assertEqual(self.status(cmd), 'expired')
+        self.no_report()
+
 if __name__=='__main__':
     unittest.main()

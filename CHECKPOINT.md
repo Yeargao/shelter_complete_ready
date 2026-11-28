@@ -1,4 +1,4 @@
-﻿# 開發 Checkpoint
+# 開發 Checkpoint
 
 - 最後更新時間：2026-11-29T07:34:11.8383845+08:00
 - 目前階段與子任務：P4-01、P4-02 集中驗收前，第三階段視覺重測。
@@ -20,3 +20,12 @@
 - 外部阻礙：目前未確認 Gemini 金鑰、獨立盲測與原始 18 項 E2E 清單。已獲 USD 5／3,000 次授權，待持久化限額。
 - 剩餘驗收條件：第 2–7 階段及最終驗收依原始條文建立完整清單並取得實測。
 - Gemini 累計 API 呼叫量、Token、估算成本：已核對台帳 0 次、0／0 tokens、0 成本；全歷史總量未知。
+
+補充盤點（遠端基線 a41d90586e2ee271f0b9576e2700b193a256ecea）
+- 本機 HEAD、指定遠端分支和 Draft PR #4 的 head 一致。PR 開啟且仍為 Draft。無執行中或排隊的分支 Actions。
+- 第一階段沿用 E-01 至 E-03。最近六項 Actions 全綠的是 af7c390。最新基線四項成功，Chat agent 回歸和研究視覺失敗，詳見 E-10。
+- 四份未提交檔案：backend/chat_agent.py、backend/chat_drafts.py、backend/test_chat_agent.py、tests/test_chat_report_drafts.py。包含第五階段遷移原子性、唯讀草案狀態及並行反向操作測試。
+- 先處理第四階段唯讀連線回歸。原因已從 Run 日誌和評估 fixture 核對：fixture 重用同一連線，離開 SQLite transaction context 不會還原 query_only。視覺比較另有 15 像素差異。
+- Gemini 已對帳 0 次、0／0 tokens、USD 0。跨歷史總量仍未知。僅以執行成功狀態無法推定 API 用量，維持停用。
+
+?????????????????? 10 ?????????????????? CI??????????????????????

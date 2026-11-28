@@ -1,4 +1,4 @@
-﻿# 需求與驗收進度
+# 需求與驗收進度
 
 狀態限 `NOT_STARTED`、`IN_PROGRESS`、`IMPLEMENTED`、`TESTING`、`VERIFIED`、`FAILED`、`BLOCKED`。標為 VERIFIED 前須連結實際證據。使用同一分母分別計算已實作（IMPLEMENTED／TESTING／VERIFIED）、已驗收（VERIFIED）及受阻（BLOCKED）。FAILED 單列，修正後重新驗證。
 
@@ -40,3 +40,25 @@
 | F-02 | 37 項最終研究報告、重現指令、推送與 Draft | NOT_STARTED | |
 
 目前群組口徑共 34 項，已實作 23／34（67.65%），已驗收 16／34（47.06%），受阻 1／34（2.94%）。各群組使用 MASTER_PLAN.md 及原始 Goal 的條文逐項驗收。
+
+補充盤點（遠端基線 a41d90586e2ee271f0b9576e2700b193a256ecea）
+- 本機 HEAD、指定遠端分支和 Draft PR #4 的 head 一致。PR 開啟且仍為 Draft。無執行中或排隊的分支 Actions。
+- 第一階段沿用 E-01 至 E-03。最近六項 Actions 全綠的是 af7c390。最新基線四項成功，Chat agent 回歸和研究視覺失敗，詳見 E-10。
+- 四份未提交檔案：backend/chat_agent.py、backend/chat_drafts.py、backend/test_chat_agent.py、tests/test_chat_report_drafts.py。包含第五階段遷移原子性、唯讀草案狀態及並行反向操作測試。
+- 先處理第四階段唯讀連線回歸。原因已從 Run 日誌和評估 fixture 核對：fixture 重用同一連線，離開 SQLite transaction context 不會還原 query_only。視覺比較另有 15 像素差異。
+- Gemini 已對帳 0 次、0／0 tokens、USD 0。跨歷史總量仍未知。僅以執行成功狀態無法推定 API 用量，維持停用。
+
+| 階段 | 已實作群組 | 已驗收群組 |
+|---|---:|---:|
+| 1 | 9/9 | 9/9 |
+| 2 | 4/4 | 3/4 |
+| 3 | 1/2 | 0/2 |
+| 4 | 2/2（回歸失敗） | 0/2 |
+| 5 | 2/2（本機實作待驗） | 0/2 |
+| 6 | 2/2（部分驗收內容已實作，視覺失敗） | 0/2 |
+| 7 | 2/4（部分比較已實作，付費與盲測待辦） | 0/4 |
+| 最終 | 0/2 | 0/2 |
+
+此表以既有群組為分母，共 27 組，已驗收 12/27（44.44%）。含文件管理群組為 16/34（47.06%）。原始逐條完整清單尚未定位，因此無法以群組比例代表逐條完成度。
+
+???? SQLite ???????????? 10/10???????? 0??????? SHA ? Actions?

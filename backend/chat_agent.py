@@ -1,4 +1,5 @@
 """Local-first agent: explicit drafts, role-scoped reads and transactional administrative corrections."""
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import json
@@ -107,6 +108,17 @@ def parse_edit(text,current):
     return {'changes':changes,'dates':dates}
 
 def migrate(db):
+    db.execute('SAVEPOINT agent_schema')
+    try:
+        _migrate(db)
+    except Exception:
+        db.execute('ROLLBACK TO agent_schema')
+        db.execute('RELEASE agent_schema')
+        raise
+    db.execute('RELEASE agent_schema')
+
+
+def _migrate(db):
     db.execute("""CREATE TABLE IF NOT EXISTS ai_chat_sessions(
         user_id INTEGER NOT NULL, session_id TEXT NOT NULL, animal_id INTEGER,
         read_context TEXT, missing_json TEXT, PRIMARY KEY(user_id,session_id))""")
@@ -270,7 +282,21 @@ class ActionInput(BaseModel):
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     decision:str=Field(pattern=r'^(confirm|cancel)$')
 
+@contextmanager
+def read_only_connection(connect):
+    with connect() as db:
+        original = db.execute('PRAGMA query_only').fetchone()[0]
+        db.execute('PRAGMA query_only=ON')
+        try:
+            yield db
+        finally:
+            db.execute(f'PRAGMA query_only={original}')
+
+
 def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,check_placement=None):
+    with legacy.lock,legacy.connect() as db:
+        db.execute('BEGIN IMMEDIATE')
+        migrate(db)
     router=APIRouter(prefix='/api/agent')
     def turn(question,**kwargs):
         intent=ci.operation_intent(question)
@@ -347,8 +373,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             with legacy.connect() as db:
                                 drafts.task(db,uid,choice['task_id'],today())
                             q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
-                with legacy.connect() as db:
-                    db.execute('PRAGMA query_only=ON')
+                with read_only_connection(legacy.connect) as db:
                     actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context,check_placement)
                 if actual is not None:
                     if len(parts)==1:
@@ -462,8 +487,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     cancel_requested=True
                     missing=None;result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
                 # Product guidance and scoped operational answers precede generic keyword routing.
-                with legacy.connect() as db:
-                    db.execute('PRAGMA query_only=ON')
+                with read_only_connection(legacy.connect) as db:
                     guidance=work_guide(db,uid,q,active,today(),resolve,getattr(legacy,'resource_totals',None),topic) if hasattr(legacy,'resource_totals') else None
                 if guidance:
                     response,target=guidance
@@ -944,9 +968,16 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         return evaluate()
     @router.get('/actions')
     def statuses(session_id:str,request:Request):
-        with legacy.lock,legacy.connect() as db:
-            migrate(db)
-            actions=[dict(r) for r in db.execute('SELECT action_id,status FROM ai_action_history WHERE user_id=? AND session_id=?',(request.state.user_id,session_id))]
-            if request.state.user_id!=1:actions.extend(drafts.statuses(db,request.state.user_id,session_id,today()))
+        uid=request.state.user_id
+        with read_only_connection(legacy.connect) as db:
+            session=db.execute('SELECT auth_context FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
+                               (uid,session_id)).fetchone()
+            authorization=reversal.authorization_context(request.headers.get('Authorization',''))
+            if session and session['auth_context'] and session['auth_context']!=authorization:
+                raise HTTPException(409,'登入狀態已變動')
+            actions=[dict(r) for r in db.execute(
+                'SELECT action_id,status FROM ai_action_history WHERE user_id=? AND session_id=?',(uid,session_id))]
+            if uid!=1:
+                actions.extend(drafts.statuses(db,uid,session_id,today()))
             return {'actions':actions}
     return router

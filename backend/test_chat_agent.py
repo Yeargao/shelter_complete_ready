@@ -1,3 +1,4 @@
+import sqlite3
 import unittest
 from agent_evaluation import evaluate, fixture
 from weekly_schema import migrate_schema
@@ -54,6 +55,37 @@ class SharedMigrationTests(unittest.TestCase):
             self.assertEqual(before,list(map(tuple,self.db.execute('SELECT * FROM weekly_tasks ORDER BY task_id'))))
             self.assertEqual(reports,list(map(tuple,self.db.execute('SELECT * FROM weekly_reports'))))
             self.assertTrue(reversal.from_surgery(self.db,'followup:old'))
+
+    def test_legacy_agent_migration_is_atomic_and_retryable(self):
+        with self.db:
+            self.db.execute('DROP TABLE ai_chat_sessions')
+            self.db.execute('DROP INDEX ai_history_session')
+            self.db.execute("""CREATE TABLE ai_chat_sessions(
+                user_id INTEGER NOT NULL, session_id TEXT NOT NULL, animal_id INTEGER,
+                read_context TEXT, missing_json TEXT, PRIMARY KEY(user_id,session_id))""")
+            self.db.execute("INSERT INTO ai_chat_sessions VALUES (2,'legacy',1,'prior',NULL)")
+        original = list(map(tuple, self.db.execute('PRAGMA table_info(ai_chat_sessions)')))
+
+        def deny_index(action, name, *_):
+            if action == sqlite3.SQLITE_CREATE_INDEX and name == 'ai_history_session':
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        self.db.set_authorizer(deny_index)
+        try:
+            with self.assertRaises(sqlite3.DatabaseError):
+                agent.migrate(self.db)
+        finally:
+            self.db.set_authorizer(None)
+        self.assertEqual(original, list(map(tuple, self.db.execute('PRAGMA table_info(ai_chat_sessions)'))))
+        for _ in range(2):
+            agent.migrate(self.db)
+        session = self.db.execute('SELECT * FROM ai_chat_sessions').fetchone()
+        self.assertEqual((session['animal_id'], session['read_context'], session['session_version'],
+                          session['dialogue_state']), (1, 'prior', 0, 'IDLE'))
+        self.assertIn('ai_history_session',
+                      {row['name'] for row in self.db.execute('PRAGMA index_list(ai_action_history)')})
+        self.assertEqual(self.db.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
 
     def test_sterilization_provenance_existing_and_multiple_sources(self):
         with self.db:
