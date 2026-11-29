@@ -10,7 +10,7 @@ import sys
 from unittest.mock import patch
 
 from hybrid_corpus import validate
-from research_gemini_budget import AttemptLedger, BudgetDenied, load_allocation
+from research_gemini_budget import AttemptLedger, BudgetDenied, load_allocation, verify_append_only
 from run_hybrid_scenarios import main as scenarios, research_turn
 
 MODEL = 'gemini-3.1-flash-lite'
@@ -23,14 +23,32 @@ PER_CALL = ESTIMATED_INPUT_LIMIT * INPUT_NANODOLLARS + OUTPUT_LIMIT * OUTPUT_NAN
 BRANCH = 'refs/heads/improve/chatbot-shared-migration'
 REPOSITORY = 'Yeargao/shelter_complete_ready'
 MODES = ('rule_based', 'llm_first', 'hybrid')
+LEDGER_PATH = 'research/gemini_budget.json'
 
 
-def authorized(ledger, repetitions):
+def committed_ledger(ledger, revision):
+    if len(revision) != 40 or any(c not in '0123456789abcdef' for c in revision):
+        raise BudgetDenied('missing exact trusted ledger revision')
+    chain = subprocess.check_output(
+        ['git', 'log', '--first-parent', '--reverse', '--format=%H', revision, '--', LEDGER_PATH],
+        text=True).splitlines()
+    previous = None
+    for commit in chain:
+        snapshot = json.loads(subprocess.check_output(['git', 'show', f'{commit}:{LEDGER_PATH}']))
+        if previous is not None:
+            verify_append_only(previous, snapshot)
+        previous = snapshot
+    if previous is None or previous != json.loads(Path(ledger).read_bytes()):
+        raise BudgetDenied('ledger file differs from trusted Git history')
+
+
+def authorized(ledger, revision, repetitions):
     if (os.getenv('GITHUB_ACTIONS') != 'true' or os.getenv('GITHUB_EVENT_NAME') != 'workflow_dispatch'
             or os.getenv('GITHUB_REF') != BRANCH or os.getenv('GITHUB_REPOSITORY') != REPOSITORY):
         raise BudgetDenied('requires trusted manual workflow on the improvement branch')
     if not os.getenv('CHATBOT_TEST_GEMINI_API_KEY'):
         raise BudgetDenied('missing_key')
+    committed_ledger(ledger, revision)
     allocation = load_allocation(ledger, os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'])
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if (allocation.get('code_sha') != sha or allocation['model'] != MODEL
@@ -111,6 +129,7 @@ def provider_factory(allocation, db, repeat):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument('--ledger', required=True)
+    p.add_argument('--ledger-revision', default='')
     p.add_argument('--output', required=True)
     p.add_argument('--repetitions', type=int, choices=(1, 2, 3), default=3)
     p.add_argument('--mode', choices=MODES)
@@ -119,7 +138,7 @@ def main():
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
     try:
-        allocation = authorized(args.ledger, args.repetitions)
+        allocation = authorized(args.ledger, args.ledger_revision, args.repetitions)
     except BudgetDenied as exc:
         (out / 'status.json').write_text(json.dumps({'status': 'blocked', 'reason': str(exc)}), encoding='utf-8')
         return 2
@@ -133,7 +152,8 @@ def main():
     results = []
     for repeat in range(1, args.repetitions + 1):
         for mode in MODES:
-            child = subprocess.run([sys.executable, __file__, '--ledger', args.ledger, '--output', args.output,
+            child = subprocess.run([sys.executable, __file__, '--ledger', args.ledger,
+                                    '--ledger-revision', args.ledger_revision, '--output', args.output,
                                     '--repetitions', str(args.repetitions), '--repeat', str(repeat), '--mode', mode],
                                    check=False)
             results.append({'mode': mode, 'repeat': repeat, 'exit_code': child.returncode})

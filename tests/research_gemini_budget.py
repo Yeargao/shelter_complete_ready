@@ -19,6 +19,21 @@ def unsigned(value):
     return value
 
 
+def verify_append_only(previous, current):
+    old_rows = previous['allocations']
+    rows = current['allocations']
+    if rows[:len(old_rows)] != old_rows:
+        raise BudgetDenied('historical allocations cannot be changed or removed')
+    old_history = previous['history']
+    if old_history['reconciled']:
+        history = current['history']
+        if (not history['reconciled']
+                or unsigned(history['attempts']) < unsigned(old_history['attempts'])
+                or unsigned(history['estimated_nanodollars']) < unsigned(old_history['estimated_nanodollars'])
+                or not set(old_history['sources']) <= set(history['sources'])):
+            raise BudgetDenied('historical totals and sources cannot be reset')
+
+
 def load_allocation(path, run_id, attempt):
     ledger = json.loads(Path(path).read_bytes())
     history = ledger['history']

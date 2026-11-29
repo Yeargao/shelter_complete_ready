@@ -1,3 +1,4 @@
+from copy import deepcopy
 import json
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -5,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Barrier
 
-from research_gemini_budget import AttemptLedger, BudgetDenied, load_allocation
+from research_gemini_budget import AttemptLedger, BudgetDenied, load_allocation, verify_append_only
 
 
 class GeminiBudgetTests(unittest.TestCase):
@@ -59,6 +60,16 @@ class GeminiBudgetTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=5) as pool:
             self.assertEqual(sum(pool.map(try_call, range(5))), 2)
+
+    def test_historical_allocations_cannot_be_replaced_or_reset(self):
+        next_ledger = deepcopy(self.manifest)
+        next_ledger['allocations'].append({**self.entry, 'run_id': 102})
+        verify_append_only(self.manifest, next_ledger)
+        with self.assertRaises(BudgetDenied):
+            verify_append_only(next_ledger, self.manifest)
+        next_ledger['history']['reconciled'] = False
+        with self.assertRaises(BudgetDenied):
+            verify_append_only(self.manifest, next_ledger)
 
     def test_crash_and_retry(self):
         path = self.root / 'claims.sqlite'
