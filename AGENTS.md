@@ -35,3 +35,6 @@ gh run list --branch improve/chatbot-shared-migration --limit 20 --json database
 ## Graphify 索引
 
 讀取 [GRAPHIFY.md](GRAPHIFY.md) 及索引 metadata；優先查詢當前任務的局部索引，再驗證原始碼。圖譜僅作定位，不取代研究規格及測試證據。無索引或過期時直接讀必要原始碼，不能阻擋工作。
+
+## 新計畫分支範圍（2026-11-29）
+本段適用於 `improve/shelter-hybrid-ux-20261129` 的「Shelter 系統架構與使用體驗全面改善計畫」。PR #4/#5 已合併，舊分支與 Draft 限制屬歷史計畫，不適用此新分支。以 main 945d5a3 為基線，先重建並核對 Graphify，再完成後端 Hybrid Agent 與零視覺差異驗收，最後才能進行前端 UI/UX；各階段獨立提交、集中 CI、保存證據。全部通過後方可正常整合 main 並檢查 Vercel 部署。正式資料庫、Force Push、預算重置、降低既有安全及視覺門檻仍禁止；歷史 Gemini 未對帳時禁用付費研究。不可將舊 SHA 的 CI 視為新驗收。
