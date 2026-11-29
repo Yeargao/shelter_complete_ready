@@ -282,6 +282,8 @@ def operation_intent(text):
         return 'HYPOTHETICAL'
     if re.search(r'不確定|不清楚|不知道|可能|好像|似乎',q):
         return 'UNCERTAIN'
+    if re.search(r'結果\s*[:：]\s*(?:不是|不是說|並非)',q):
+        return 'UNCERTAIN'
     if CANCEL.fullmatch(q):
         return 'CANCEL_DRAFT'
     if UNDO.fullmatch(q):

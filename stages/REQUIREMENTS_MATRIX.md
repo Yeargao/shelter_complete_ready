@@ -38,3 +38,37 @@ ID 沿用進度文件中的 27 個研究群組及 7 個持久化管理群組。�
 | PM-05 | [跨階段管理](../MASTER_PLAN.md) | stages/、MASTER_PLAN.md、BLOCKERS.md | 獨立階段規格、原始需求、依賴及證據矩陣，找不到的原文明列缺失 | IN_PROGRESS | E-13 |
 | PM-06 | [跨階段管理](../MASTER_PLAN.md) | MASTER_PLAN.md、TEST_EVIDENCE.md | 凍結資料及跨 Run 台帳，保護密鑰、預算與資料 | IN_PROGRESS | E-01、E-12；原子額度仍待驗 |
 | PM-07 | [跨階段管理](../MASTER_PLAN.md) | CHECKPOINT.md、PROGRESS.md | 接續原 Goal、從最早可做的未完成項自主推進，保留指定分支與 Draft | IN_PROGRESS | E-12；進行中 |
+
+## 剩餘規格逐項查核
+
+來源為 [完整剩餘規格](../SHELTER_REMAINING_REQUIREMENTS.md)。下表狀態表示整條要求，部分實作不列為 VERIFIED。最終結論須以同一最終程式 SHA 查核。既有群組則保留歷史狀態與證據。
+
+| ID | 實作／資料 | 測試及當前證據 | 狀態／缺失 |
+|---|---|---|---|
+| R2-01 | chat_intent、chat_agent、shelter_chat | E-08、46228309722 三模式各 189 | TESTING，入口事件統一及八類逐輪覆核 |
+| R2-02 | dialogue_state、chat_agent | E-08 的草案套件與轉移、重新登入、唯讀插入 | TESTING，完整非法轉移及頁面覆核 |
+| R2-03 | chat_agent、chat_page_context、chat_drafts | 同名、角色、短回答與 CAS HTTP；候選序號補兩例 | TESTING |
+| R2-04 | chat_agent、chat_drafts | 真雙 HTTP CAS、並行確認取消、舊版本 | TESTING，最終 SHA 待驗 |
+| R3-01 | chat_agent、care_dialogue、shelter_chat、llm_service | 三離線模式與 provider Mock 分列 | TESTING，正式模式受阻 |
+| R3-02 | care_dialogue、chat_intent | 既有模式分支及 mock；候選、語用、原因待逐類對齊 | TESTING |
+| R3-03 | care_dialogue、llm_service、chat_telemetry | 合法候選、假 transport、錯誤降級及去識別 | TESTING，完整 mock 降級覆核 |
+| R3-04 | chat_telemetry、scenario runner、analyze_chatbot_experiment | 46228309722 逐輪報告；標籤與實際未知保留 | TESTING，真實層受阻 |
+| R4-01 | task_instance_graph、chat_workflow_queries | 實際邊、禁止跨角色與跨入所；E-20 圖基準 | TESTING |
+| R4-02 | weekly_schedule、chat_agent、chat_workflow_queries | 共用指派 HTTP、查詢快照 | TESTING，多重阻礙覆核 |
+| R4-03 | chat_page_context、chat_workflow_queries、正式指派 | E2E-09、10、16 待重測 | TESTING |
+| R4-04 | care_workflow、weekly_schedule、scenario runner | E-17 安全與任務、角色整合及 E2E | TESTING |
+| R5-01 | chat_drafts、chat_agent | 草案同步 CAS、錯誤回滾、過期與會話 | TESTING |
+| R5-02 | report_reversal、weekly_schedule | 正式預覽、失效及並行一次效應；E-20 無業務寫入 | TESTING |
+| R5-03 | report_reversal | E-20 多來源與已完成保留；正式撤回與更正 | TESTING |
+| R5-04 | tests/test_chat_report_drafts.py | 真並行 HTTP、多角色、過期及拒絕 | TESTING，全部錯誤條件待核對 |
+| R5-05 | weekly_schema、test_historical_agent_upgrade.py | 既有原子 Migration；新兩歷史 SHA 真 API 等待 CI | TESTING |
+| R6-01 | 六個 Actions、凍結 runner | 46228309722 離線；外部獨立資料待提供 | TESTING，外部泛化受阻 |
+| R6-02 | tests/test_chatbot_browser_acceptance.py | 46228309624 17／21；E2E-09／10／12／16 失敗；視覺 46228309716 通過 | TESTING，四項修正待重驗 |
+| R6-03 | tests/benchmark_reversal_preview.py | E-20 同一 SHA 六份各 30 次、整庫 SHA 不變 | VERIFIED at 499fcd7，最終重驗 |
+| R7-01 | run_hybrid_scenarios、研究 workflow | 三歷史版本／三架構分列，E-17、E-20；配對 | TESTING，真實層受阻 |
+| R7-02 | analyze_chatbot_experiment、逐輪原始報表 | 46228309722；逐輪標籤覆蓋、完整不確定性、可用率待核對 | TESTING |
+| R7-03 | research/gemini_budget.json、研究 runner、受控 workflow | 46227739902 預算契約；本機拒絕非受控執行 | BLOCKED，歷史與可用資源未對帳 |
+| F-01 | scripts/run_chatbot_research.ps1 | 會核對六個 Run 與 Artifacts，最終 SHA 尚未驗收 | IN_PROGRESS |
+| F-02 | FINAL_REPORT.md | 37 項已建，最終證據待補 | IN_PROGRESS |
+
+E2E 逐項真實結果以 [第二輪 log](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46228309624) 為準。E2E-01–08、11、13–15、17–18 與補充修正、重新入所、既有兩角色案例成功；09、10、12、16 未通過該輪。

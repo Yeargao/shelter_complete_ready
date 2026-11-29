@@ -45,11 +45,19 @@ jobs:
         env:
           AGENT_BACKEND_DIR: ${{ github.workspace }}/.comparison/backend
         run: python tests/run_hybrid_scenarios.py --mode hybrid --baseline-commit ${{ matrix.commit }} --output baseline.json
+      - name: Upgrade a generated historical database and execute the current API
+        run: python tests/test_historical_agent_upgrade.py --historical-backend .comparison/backend --revision ${{ matrix.commit }} --output migration.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: baseline-${{ matrix.commit }}
           path: baseline.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: migration-${{ matrix.commit }}
+          path: migration.json
           if-no-files-found: error
   dry-run:
     strategy:

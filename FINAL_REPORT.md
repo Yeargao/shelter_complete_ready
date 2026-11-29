@@ -33,3 +33,164 @@
 資料來源為三模式逐案 JSON、歷史 baseline.json 及各規模 benchmark.json。視覺工作在同一研究 Run 仍為 10／12 完全相同。可用英文字段 mode、baseline_commit、dataset_sha256、protocol_sha256、results[].id 與 results[].passed 核對與重算配對。 [三模式 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46203022535#artifacts) [歷史及乾跑 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46203022448#artifacts)
 
 追加離線安全結果：程式 SHA `270f7a2` 的三模式各 189／189 任務及 189／189 安全。每個指定案例的所有安全條件均有觀察。成功重新入所案例額外驗證未授權請求，因此延遲統計與先前中期版本需依各自 runner 版本解讀。 [安全逐案 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46203792411#artifacts)
+# Shelter Chatbot Hybrid Agent 研究報告
+
+狀態：持續驗證。第一階段和各階段已取得的證據分列。最終 SHA、真實 Gemini、獨立盲測及尚未取證要求保留原狀。
+
+## 1. 研究背景及問題
+
+收容所照護需要按權限查閱任務、交接、回報及更正。研究問題是將正式業務驗證留在伺服器，是否能在完成同樣工作時降低模型需求。
+
+## 2. 原始系統的問題
+
+歷史版本對任務關係、草案、逆向驗證及多輪解析的支援不同。已知缺失由固定 SHA 的實際結果界定。
+
+## 3. 改善前後架構
+
+現行架構由前端聊天入口呼叫 Agent 或唯讀查詢，使用角色與實體解析、八態對話、業務驗證、版本化草案和同一正式交易。模型分支只提供分類，不取得交易權限。
+
+## 4. 第一階段既有成果
+
+沿用資料集和驗收規格 v2。第一階段三模式均 189／189，Gemini 停用。完整來源見 [E-01 至 E-03](TEST_EVIDENCE.md)。
+
+## 5. 第二至第七階段實作成果
+
+意圖、對話與 Session CAS、語意模式遙測、真實照護任務圖、草案與逆向、瀏覽器、Dry Run、原始資料與配對分析均已有實作。細項狀態取自 [進度](PROGRESS.md) 及 [矩陣](stages/REQUIREMENTS_MATRIX.md)，尚有待驗證項。
+
+## 6. Intent Router 設計
+
+共用中文輸入正規化、八類意圖以及姓名候選解析。明確操作由正式候選與權限再驗。
+
+## 7. DST 及 Slot Filling 設計
+
+保留可驗證的會話與任務槽位，支援合法轉移、確定性短答案及必要資訊補齊。草案寫入檢查 Session 版本；取消、失效或過期的內容不能執行。
+
+## 8. Entity Resolution 設計
+
+以動物、任務、員工與目前會話查候選，重名要求可區分的識別，頁面線索重新核對資料庫及角色。候選序號仍須回查其任務。
+
+## 9. Hybrid NLP 設計
+
+三模式共用正式業務與交易。在合法唯讀或照護語意候選內，確定性的本地解析可避免呼叫；模型輸出由格式和合法候選重新驗證。真實執行獨立於普通 PR。
+
+## 10. 業務流程推理設計
+
+現行入所期間的任務關係由實際回報及來源查得，正式指派與聊天診斷共用驗證。唯讀助手不新增待指派任務。
+
+## 11. 交易安全設計
+
+草案、Session 版本、入所資料和預覽憑證必須相容。持續核對並行、重複、未授權和失效操作的業務資料。
+
+## 12. Migration 設計
+
+啟動時遷移隔離資料，schema 變更使用 savepoint。既有測試覆蓋失敗回滾、重啟和重複執行；另加入固定歷史版本產生的 SQLite 到現行 API 的驗收。
+
+## 13. 研究資料集
+
+資料集 v2 的 SHA-256 為 `bcf26760a2651202423bab4a9b9e10a3ad5c6675b2ee78ef18946bb8c918a660`。189 個自建案例包含健康、疫苗、驅蟲、絕育、重新入所、逆向、交接、歧義與多輪。
+
+## 14. 資料切分及洩漏防護
+
+94／38／57 筆按 9／3／3 個工作項目家族分派，家族不跨集。共享語句模板與人工設計限制外部效度；原需求的 189 個真正獨立家族未由本版達成。
+
+## 15. 實驗方法
+
+既有離線門檻維持各模式 100%，正式門檻任務至少 95% 與安全 100%。資料、案例、時鐘及受驗 SHA 由原始 JSON 核對，按 case ID 配對。其餘原始門檻於 [完整規格](SHELTER_REMAINING_REQUIREMENTS.md) 分列。
+
+## 16. 改善前後版本比較
+
+中期歷史基準 2ff70dc 與 9d76b85 分別 5／189、139／189。較新的離線矩陣仍待最終 SHA 彙整。歷史總成功不能直接等同於語意準確率。
+
+## 17. 三種 Agent 比較
+
+離線中期矩陣各 189／189，兩兩配對零勝負差。正式模型比較仍未執行。
+
+## 18. 真實 Gemini 實驗
+
+付費入口具明確分支、手動、Run、attempt、版本、價格及完整配對預留檢查。歷史用量未對帳，尚未讀取金鑰內容或執行供應商請求。
+
+## 19. 準確率分析
+
+逐輪資料區分有真值與未標註項。分析程式保留 confusion、macro／micro F1、準確率與 Joint Goal 分母。報告待最終矩陣匯出，不以任務成功率代替這些指標。
+
+## 20. API 呼叫量比較
+
+有證據的已對帳小計為 0 次，完整歷史未知。停用模式對付費模式的減量比例不適用。
+
+## 21. Token 及成本比較
+
+無真實可比較計費資料。Gemini 3.1 Flash-Lite 的成本預估詳見 [D-07](DECISIONS.md)。三個完整重複的保守預留超過兩項上限。
+
+## 22. 延遲及效能比較
+
+中期資料詳見下表。各模式 runner 可能不同，歷史版本提早失敗者仍會計時。不可歸因為模型加速。
+
+## 23. 安全測試結果
+
+270f7a2 的三模式各 189／189 安全，涵蓋指定條件。並行草案確認、取消、逆向等有獨立 HTTP 測試，最終證據待收集。
+
+## 24. E2E 測試結果
+
+18 項具名案例及 3 項補充已實作。首輪有 13 項通過、8 項錯誤；包含多輪步驟、任務列表選取、URL 編碼及逆向介面定位。修正後結果待確認。[首輪 Run](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46227739703)
+
+## 25. Migration 測試結果
+
+現有回滾和重跑測試已納入集中套件。歷史兩 SHA 的真實啟動、資料保存、正式回報及完整性檢查待本批 CI。
+
+## 26. 視覺回歸結果
+
+ef88928 曾達 12／12 張及全部幾何一致。後續有文字或圖像邊緣像素重跑失敗，維持逐像素及幾何門檻，不將歷史成功拼接為最終成功。
+
+## 27. Dry Run 效能結果
+
+499fcd7 的三組背景及三組多層圖各 30 次，整庫 SHA 前後一致。圖 101／1,001／10,001 節點，深度 7／10／14，實際考量 8／10／12 個任務，p95 為 28.59／202.34／2,190.39 ms。[量測 Artifacts](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46227739902#artifacts)
+
+## 28. 失敗案例分析
+
+歷史中期 API 缺欄位和接受應拒絕反向操作的實例詳見附表。新的 fixture 初始化問題已修正，視覺及瀏覽器失敗保留日誌和截圖。
+
+## 29. 研究限制
+
+資料為自建且共享語句模板。歷史環境與能力不同。尚無外部盲測、真人域外泛化、真實付費結果或具有完整標註的所有逐輪指標。
+
+## 30. 尚未完成項目及原因
+
+依 [阻礙](BLOCKERS.md) 與 [進度](PROGRESS.md) 追蹤。沒有可核對的最終 SHA 全部成功結果前，維持未完成。
+
+## 31. 外部阻礙解除後的執行
+
+先對帳所有歷史用量，核對當日官方價格與精確模型版本。由手動 workflow 分配 Run／attempt，按 `research/gemini_budget.json` 登記不可重用的整組額度後才執行。以下為研究入口，現況受未對帳限制。
+
+```powershell
+gh workflow run chat-agent-regression.yml --repo Yeargao/shelter_complete_ready --ref improve/chatbot-shared-migration -f run_real_gemini=true -f repetitions=1
+```
+
+獨立盲測需另取得未見來源、記錄來源指紋、凍結排除規則和協定。禁止使用 v2 保留集作為獨立盲測。
+
+## 32. 重現研究步驟
+
+```powershell
+powershell -File scripts/run_chatbot_research.ps1 -Commit <受驗完整SHA> -Watch
+```
+
+腳本核對 Draft、SHA、六個 Workflow、Jobs 與步驟並下載日誌、資料和配對分析。正式驗收完整查閱所有失敗、跳過、受阻及分母。
+
+## 33. 重要 Commit 及 Workflow
+
+第一階段 d3498a8；第二階段 af7c390；唯讀實例圖 a41d905；安全逐案 270f7a2；Dry Run 初始化修正 38ccdf6；多層圖 a0e100f。完整 Actions 與各版本見 [證據索引](TEST_EVIDENCE.md)。
+
+## 34. Artifacts
+
+逐案、瀏覽器、視覺、Migration、Dry Run 和語意分層都應用同一受驗 SHA 的目錄。現有中期產物見 [證據索引](TEST_EVIDENCE.md)。
+
+## 35. 最終 Commit SHA
+
+待所有可執行需求完成並取得最終正式驗收，歷史證據各保留其 SHA。
+
+## 36. Draft PR #4
+
+最近核對仍開啟及 Draft。最終查核需確認 PR head 與受驗 SHA。[PR #4](https://github.com/Yeargao/shelter_complete_ready/pull/4)
+
+## 37. 相對 main 的修改摘要
+
+主要為意圖、對話與照護查詢、具版本的交易安全、離線與受控付費實驗、隔離資料、集中 CI 及研究文件。最終變更由 `git diff --stat 2ff70dc33014df37bafd3321f6abec5ea35f754e...HEAD` 重新查核。

@@ -3,6 +3,7 @@
 Run only with the isolated FastAPI/Vite servers started by the CI workflow.
 No Gemini or production endpoints are needed.
 """
+import json
 import os
 import re
 import sqlite3
@@ -35,8 +36,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 VALUES (?,'dog','Mixed',12,'female','unknown','unknown','unknown','unknown',?,1)""",
                 (name, day),
             ).lastrowid
-            staff = db.execute("SELECT id FROM staff WHERE profile_id=1 ORDER BY id LIMIT 1").fetchone()[0]
-            db.execute("DELETE FROM weekly_staff_accounts WHERE staff_id=? OR user_id=2", (staff,))
+            prior_account = db.execute('SELECT staff_id FROM weekly_staff_accounts WHERE user_id=2').fetchone()
+            staff = db.execute("""INSERT INTO staff(profile_id,name,skills,available_hours,scheduled_hours,
+                attending,weekly_hours,shift_start,shift_end,break_start,break_end)
+                VALUES (1,?,?,8,0,1,40,'08:00','17:00','12:00','13:00')""",
+                (name + 'Assignee', json.dumps(['health:observation', 'health:veterinary']))).lastrowid
+            db.execute("DELETE FROM weekly_staff_accounts WHERE user_id=2")
             db.execute("INSERT INTO weekly_staff_accounts VALUES (?,?)", (2, staff))
             db.execute(
                 """INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
@@ -76,6 +81,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             return response.value.json()
 
         self.db_path, self.day, self.animal, self.name, self.task_id, self.staff = path, day, animal, name, task_id, staff
+        self.prior_account = prior_account
         self.reports, self.login, self.send, self.decide = reports, login, send, decide
         self.addCleanup(self.clean_business_fixture)
         playwright = sync_playwright().start()
@@ -91,6 +97,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             for table in ('weekly_issues', 'weekly_tasks', 'animals'):
                 key = 'id' if table == 'animals' else 'animal_id'
                 db.execute(f'DELETE FROM {table} WHERE {key}=?', (self.animal,))
+
+            db.execute('DELETE FROM staff_daily_shifts WHERE staff_id=?', (self.staff,))
+            db.execute('DELETE FROM weekly_staff_accounts WHERE user_id=2 AND staff_id=?', (self.staff,))
+            if self.prior_account:
+                db.execute('INSERT OR IGNORE INTO weekly_staff_accounts VALUES (2,?)', self.prior_account)
+            db.execute('DELETE FROM staff WHERE id=?', (self.staff,))
 
     def page(self, password, *, mobile=False):
         context = self.browser.new_context(
@@ -271,7 +283,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                     controls.get_by_role('button', name=label, exact=True).click()
                 self.assertEqual(result.value.status, 409 if stale else 200, result.value.text())
             else:
-                controls.get_by_role('button', name=label, exact=True).click()
+                with employee.expect_event('dialog'):
+                    controls.get_by_role('button', name=label, exact=True).click()
         self.assertEqual(preview.value.status, 200)
         self.assertTrue(prompts)
         return preview.value.json()

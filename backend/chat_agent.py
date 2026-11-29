@@ -366,12 +366,26 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 if uid!=1 and missing and missing.get('task_choice') and not cd.READ.search(q) and not cd.UNCERTAIN.search(q):
                     choice=missing['task_choice']
                     if choice['label'] in care.RULES:
-                        matches=cd.choices(q,[choice['label']])
+                        numeric=re.fullmatch(r'(?:第\s*)?([0-9]{1,2})(?:\s*(?:項|個))?',q)
+                        if numeric:
+                            options=care.RULES[choice['label']]
+                            n=int(numeric[1])
+                            if not 1<=n<=len(options):
+                                result.append(message(original,'候選編號無效，請重新選擇實際結果。'))
+                                continue
+                            matches=[(choice['label'],options[n-1][0])]
+                        else:
+                            matches=cd.choices(q,[choice['label']])
                         if choice.get('improvement') and re.fullmatch(r'(?:還|仍|尚)?(?:要|需要|須)?(?:繼續)?觀察[。！!]*',q):
                             matches=[(choice['label'],'improving')]
                         if len(matches)==1:
-                            with legacy.connect() as db:
-                                drafts.task(db,uid,choice['task_id'],today())
+                            try:
+                                with legacy.connect() as db:
+                                    drafts.task(db,uid,choice['task_id'],today())
+                            except HTTPException:
+                                missing=None
+                                active=None
+                                raise
                             q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
                 with read_only_connection(legacy.connect) as db:
                     actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context,check_placement)
@@ -565,13 +579,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             WHERE t.staff_id=? AND t.day=? AND t.state IN ('pending','in_progress') AND a.is_active=1""",(account[0],today().isoformat()))]
                         ids=re.findall(r'#\s*(\d{1,18})(?!\d)',q)
                         exact=[r for r in own if re.search(r'(?<![A-Za-z0-9_:-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:-])',q)]
-                        def name_match(r):
-                            name=r['name'].casefold()
-                            if not name:return False
-                            if re.fullmatch(r'[a-z0-9 ]+',name):
-                                return bool(re.search(r'(?<![a-z0-9])'+re.escape(name)+r'(?![a-z0-9])',q.casefold()))
-                            return name in q.casefold()
-                        named=[r for r in own if name_match(r)]
+                        named=ci.match_named_entities(q,own)
                         if exact:
                             # Match the actual subject, including animals not assigned
                             # to this employee, but never disclose their names.
@@ -632,8 +640,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     if not code:
                         active=t['animal_id'];topic=None
                         missing={'task_choice':{'task_id':t['task_id'],'animal_id':t['animal_id'],'label':t['label']}}
-                        suggestions=[{'label':title,'question':f"回報 {t['task_id']} 結果：{title}"}
-                                     for _,title,_ in care.RULES.get(t['label'],(('done','完成',None),))]
+                        suggestions=[{'label':f'{index}. {title}','question':f"回報 {t['task_id']} 結果：{title}"}
+                                     for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
                         result.append(turn(q,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=suggestions));continue
                     cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],
                          'result':code,'note':note[1].strip() if note else '', 'administered_date':dose.isoformat() if dose else None,
