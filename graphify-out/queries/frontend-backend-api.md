@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `ada0488922e1fe36f397e9e51c71eba0a19a04e5`
+Source SHA: `ef44d37640bad38e0ba62832027b785f8073b4e5`
 
-Matched 112 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,7 +10,9 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
 - fetch-depth — `.github/workflows/chat-agent-regression.yml:L46`
 - fetch-depth — `.github/workflows/document-consistency.yml:L17`
+- fetch-depth — `.github/workflows/graphify-index.yml:L36`
 - react-router-dom — `frontend/package.json:L15`
+- validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L565`
 - .test_literal_endpoint() — `tests/test_document_sync.py:L106`
@@ -39,8 +41,6 @@ Static extraction only; verify all edges against source.
 - create_animal() — `backend/main.py:L310`
 - create_profile() — `backend/main.py:L469`
 - delete_profile() — `backend/main.py:L482`
-- demo_reset_a() — `backend/main.py:L1075`
-- demo_snapshot() — `backend/main.py:L1065`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -67,8 +67,6 @@ Static extraction only; verify all edges against source.
 - main.py → create_animal() (contains; EXTRACTED)
 - main.py → create_profile() (contains; EXTRACTED)
 - main.py → delete_profile() (contains; EXTRACTED)
-- main.py → demo_reset_a() (contains; EXTRACTED)
-- main.py → demo_snapshot() (contains; EXTRACTED)
 - add_staff() → connect() (calls; EXTRACTED)
 - analyze_animal_photo() → connect() (indirect_call; INFERRED)
 - animal_deworming() → connect() (calls; EXTRACTED)
@@ -83,6 +81,8 @@ Static extraction only; verify all edges against source.
 - build_tasks() → connect() (calls; EXTRACTED)
 - change_task() → connect() (calls; EXTRACTED)
 - create_animal() → AnimalInput (references; EXTRACTED)
+- create_animal() → connect() (calls; EXTRACTED)
+- create_profile() → connect() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L6, L96 (2 matches)
