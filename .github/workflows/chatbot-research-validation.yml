@@ -57,11 +57,14 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata
       - run: python tests/benchmark_reversal_preview.py --rows ${{ matrix.rows }} --output benchmark.json
+      - run: python tests/benchmark_reversal_preview.py --rows ${{ matrix.rows }} --graph --output graph-benchmark.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: dry-run-${{ matrix.rows }}
-          path: benchmark.json
+          path: |
+            benchmark.json
+            graph-benchmark.json
           if-no-files-found: error
   visual:
     runs-on: ubuntu-latest

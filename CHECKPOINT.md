@@ -50,3 +50,5 @@ ef88928 已推送，OPEN／Draft 已核對。新 Run 46203863755（研究）、4
 - 本機與 Draft PR #4 head：dcf7aeec32969ac3c3d005b96d0269241c417b6d。研究 Run 46203863755 的三個 Dry Run job 失敗、歷史與視覺成功；視覺 Artifact 15286657431。
 - R6-03／P6-02：共用 Scenario.setUp 初始化安全觀察；基準執行凍結的受傷確認案例及安全斷言，本機 100 筆 30 次重現通過。修改 benchmark、scenario runner、進度證據；下一步 git push origin HEAD:refs/heads/improve/chatbot-shared-migration，監控正式三組及補多層圖。
 - Gemini：已核對小計 0 次、0／0 tokens、USD 0。歷史總量未知；付費入口保持停用。
+
+- 38ccdf6bf022e8d3ba48fcc125d5b72c4ee19857 已推送。研究 46227235994、瀏覽器 46227236081 已啟動；另四項 CI 已成功。R6-03 加入 100／1,000／10,000 真實任務與回報關係圖，100 節點本機快速重現 30／30，直接影響 8 項、保留 2、移除 6、釋放 2 刻，整庫指紋不變。下一步提交圖形基準，正式驗證兩類規模。
