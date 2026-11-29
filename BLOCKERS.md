@@ -20,3 +20,7 @@
 - N-B02 PARTIAL：遠端 GitHub Actions 已完成六項既有驗收，無法直接 clone／本機瀏覽器限制仍存在。
 - N-B03 OPEN：N2 實作尚不完整（非外部授權問題）。全功能 Registry、一般 temporal/slot/entity/DST fallback、300 新語意情境、聊天元件專用視覺驗收、完整 N2 指標仍待實作及測試；未達 N2 gate 不得進 N3。不以六項 CI success 取代新要求。
 - B-03 仍 OPEN：歷史 Gemini 用量未對帳；真實付費 job skipped，未知成本/Token 不填零。
+
+## 2026-11-29 接續更新
+- N-B03 PARTIAL：N2 的比較照護及唯讀時間 fallback、300候選、180開發集 HTTP 已有實際證據；新開發集 intent accuracy 129/235、Macro-F1 .5970、case exact 71/180。需繼續完整解析／Registry／entity／context／slot／時間驗收、review/freeze及 validation/held_out、聊天外觀比較，不得用 CI success 或未測指標代替。B-03 付費研究仍 OPEN。
+- N-B04 OPEN：本次 connector 無完整逐任務讀取與模型 Token 遙測；record CLI 已提供 caller-reported ledger，僅保存可核對範圍及未知 null；尚無同一任務前後的 Token／tool-call／耗時配對比較，不宣稱節省比例。
