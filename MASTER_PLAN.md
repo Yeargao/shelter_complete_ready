@@ -137,3 +137,6 @@ Gemini 累計上限 3,000 次、估算 USD 5。每次失敗最多額外重試 2 
 Document sync requirements and strict gate: [contract](stages/DOCUMENT_SYNC.md).
 
 - Document sync current contract: stages/DOCUMENT_SYNC.md. Complete remaining scope, review coverage and paired workload measurement before claiming full document lifecycle acceptance; original N2/N3/NF requirements unchanged.
+
+
+- Latest N2/D-E07 increment: runtime OpenAPI/function contract snapshots, stronger history/lifecycle protection, eight high-level chat registry entries with only two existing model schemas, safe pending-slot resume and bounded observation improvement. Nine workflows passed on 2e70a6fd1383fe923070b869433e510342f409a9; strict document gate remains incomplete, N2 full semantic scope and metrics/freeze/chatbot visual remain required. No changes to original acceptance thresholds.

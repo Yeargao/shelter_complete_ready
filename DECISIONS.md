@@ -36,3 +36,6 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 - Pending review receipts are distinct from content certification; draft iteration can proceed only with a version-bound acknowledgement. Fresh audit reuses existing Graphify build. No new paid API or graph publisher.
 
 - N2: unify actual service-branch selection and model allowlist in existing registry; no parallel business implementation; keep model suggestions separate from drafts and confirmation. Hypothetical interruptions preserve verified pending reports.
+
+
+- D/N2 continuation: pending receipt binds source fingerprint and document blob, cannot certify CURRENT. Runtime contract comes from actual isolated FastAPI OpenAPI and registry, not inferred static docs. Registry is linked to server authorization and actual service evidence; model may propose only permitted candidates. Preserve existing care aliases, narrow new observation route to explicit 好轉; retain original date regression and add separate natural-language date case. Intermediate syntax/regression failures retained in N-E06; no gate weakened.
