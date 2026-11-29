@@ -122,3 +122,11 @@ P7-02 的離線安全分項在 270f7a2 的三模式各 189／189（E-17）。正
 
 
 E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FINAL_REPORT.md。Graphify 新圖已隨最新程式建置：129 檔、1699 節點、4195 邊。受驗 a6ec55a；圖譜 3bb92c3。下一步從 B-03/04/06/07 及矩陣尚未逐條驗收要求接續。不可重複使用保留集調參。
+
+## 新計畫 2026-11-29（與舊 P1–P7 獨立）
+| ID | 階段 | 狀態 | 證據 |
+|---|---|---|---|
+| N1 | Graphify 核對、重建、定位 | IN_PROGRESS | main 945d5a3；compare a6ec55a...945d5a3；N-B01/N-B02 |
+| N2 | Hybrid Agent 完整解析及 300 筆自然語言驗收；零視覺變更 | NOT_STARTED | N1 gate |
+| N3 | 兩角色實際瀏覽器、UI/UX、響應式與無障礙改善 | NOT_STARTED | N2 gate |
+| NF | 同 SHA 全套驗收、正常整合 main、部署檢查 | NOT_STARTED | N1/N2/N3 gates |
