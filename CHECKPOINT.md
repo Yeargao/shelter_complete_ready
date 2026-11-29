@@ -99,3 +99,11 @@ ef88928 已推送，OPEN／Draft 已核對。新 Run 46203863755（研究）、4
 - 外部條件：Gemini 歷史總量未對帳、獨立盲測未提供、29章完整逐字原文仍缺、189獨立語意家族未具備。不得重置帳本或冒充實驗。
 
 - 2a195f315e8d094a92d467b019697cba1a58bd6d：六個集中 Actions 46233164186／46233164193／46233164214／46233164205／46233164188／46233164244 成功，Graphify 46233158571 成功、圖譜提交 357bd77d。Intent F1 92.82% 未達，開發集意圖無錯。基於 R2-01/R2-02 程式檢查新建非保留集開發例：保留回報槽位的唯讀插入、操作教學分類。待新 SHA 集中 CI。真實 API 仍未對帳，不啟動。
+
+
+## 2026-11-29：Shelter 系統架構與使用體驗全面改善（新計畫）
+- 本次基線 main：`945d5a3b35774aa838f5cf11b941126c80eaa969`，PR #4、#5 均已合併；不改寫舊分支或舊研究證據。
+- 改善分支：`improve/shelter-hybrid-ux-20261129`。本次依新指令分三階段；未通過第二階段不得開始第三階段；全部驗收後方可整合 main。
+- 第一階段進行中：Graphify metadata `a6ec55aa731776417fe92f188235db0c5e38db4d`，與基線差 6 commits，含 backend/chat_agent.py、backend/agent_evaluation.py、frontend/src/pages/AgentEvaluation.tsx 等程式變更；必須重建索引。七份局部查詢已定位，但過期，不據以修改程式。
+- 目前執行環境無 GitHub DNS／gh CLI，GitHub connector 可讀取及建立分支；原 Graphify workflow 限舊分支。先更新分支適用範圍並檢查實際新索引，再開始第二階段。尚未執行新測試或付費 Gemini，無正式 DB 操作。
+- 歷史 E-28 六項 Actions success 對應 a6ec55a，不能作為新計畫驗收。基線 GitHub Vercel status success，非新成果。
