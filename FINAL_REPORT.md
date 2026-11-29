@@ -230,3 +230,9 @@ powershell -File scripts/run_chatbot_research.ps1 -Commit <受驗完整SHA> -Wat
 - [Graphify Artifact](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233639114/artifacts/15298219090)：129 檔、1699 節點、4195 邊，SHA-256 `31cb081e519c205caf026461b8a82ec564327e259c8280e567773472a948d3b1`，上游固定 5d962d2，無 LLM。
 
 仍不可宣告完整原始 Goal 已全部完成：B-03 全歷史 API 用量未對帳，real-gemini skipped；B-04 外部獨立盲測未取得；B-06 最早 29 章逐字來源未恢復；B-07 v2 僅 15 家族，不符合原始 189 個獨立家族。其餘逐項尚缺的覆蓋須對原始條款核對，不得以總體 CI success 取代。未降低門檻、未更改 v2、未用付費 API、未操作 Vercel／正式 DB／main。
+
+## 新計畫（2026-11-29）獨立驗收狀態
+- 基線：main 945d5a3b35774aa838f5cf11b941126c80eaa969；PR #4/#5 已合併，既有 Vercel 狀態成功。
+- 第一階段：已核對 metadata 及七局部索引，與基線差六個 commit 且有程式改動，重建待驗證。
+- 第二及第三階段：尚未開始，不宣稱任何新解析、資料集、畫面、實驗或測試已完成。
+- 新計畫證據與阻礙：CHECKPOINT、PROGRESS、TEST_EVIDENCE、BLOCKERS 的 N- 條目。歷史報告不覆蓋、不重新宣稱為本計畫證據。
