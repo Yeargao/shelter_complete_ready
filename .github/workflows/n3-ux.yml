@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+      - 'backend/requirements.txt'
       - 'tests/capture_n3_ux.py'
       - 'tests/compare_n3_ux.py'
       - 'tests/n3_interaction_cost.py'
@@ -24,6 +25,8 @@ jobs:
       SHELTER_REQUIRE_OBJECT_STORAGE: '0'
       SHELTER_MODEL_MODE: demo
       VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,7 +43,7 @@ jobs:
         with:
           node-version: '22'
       - run: |
-          python -m pip install 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3' 'catboost>=1.2.8,<2'
+          python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
           python -m playwright install --with-deps chromium
           npm --prefix .comparison/frontend ci
           npm --prefix frontend ci

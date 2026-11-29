@@ -94,7 +94,8 @@ def capture(out):
                     expect(page.locator('main.content')).to_be_visible(timeout=60000)
                     if label=='manager-model-evaluation':
                         expect(page.get_by_role('heading',name='模型評估')).to_be_visible(timeout=90000)
-                        page.get_by_text('載入 Stage 2 測試結果中…',exact=True).wait_for(state='hidden',timeout=90000)
+                        page.get_by_text('載入 Stage 2 測試結果中…',exact=True).wait_for(state='hidden',timeout=120000)
+                        expect(page.get_by_role('heading',name='離所競爭風險模型')).to_be_visible(timeout=120000)
                     page.evaluate('document.fonts.ready')
                     if fonts:
                         raise RuntimeError('Font capture failed: ' + '; '.join(fonts))

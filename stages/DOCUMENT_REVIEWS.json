@@ -9,8 +9,8 @@
     "sync": {
       "status": "pending",
       "source_fingerprint": "6ea60f1f2711b5b0db242eab4caae8cf4d20d0d8001f53c57fe20144731d0113",
-      "document_blob": "9eff98b523f84c9f4d78cc286a10fa4ce3c2d031",
-      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
+      "document_blob": "adc808b2f937448b78ae5f5eb44b95edbf140143",
+      "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
     },
     "semantic": {
       "status": "pending",
@@ -20,9 +20,9 @@
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "8f5cd404f20f9a0ca8c4ef8616e977f56e85d680a60e8e83b48d899dc0f2a5c3",
-      "document_blob": "2e5ebe143d3984b6b417ef5766a5ed60e99b5eaf",
-      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
+      "source_fingerprint": "66e7ed44994cd3d1a6fcaa57af7e9377c5d6f4a045e2d251736e0f8df7370453",
+      "document_blob": "1f42bc648e636486fa9201dae477dd9577da4d2e",
+      "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
     }
   },
   "coverage": {},

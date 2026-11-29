@@ -34,3 +34,5 @@ N3-03 adds chat, form, camera and evaluation authorities and automated axe diagn
 N3 paired scripted interaction-cost test now belongs to N3 source mapping; no claim of real user evaluation.
 
 N3 evidence now includes 320px supplemental reflow, login and a dedicated disposable caregiver task fixture. Actual results, not the planned number, control acceptance.
+
+N3 workflow now installs the declared backend requirements rather than a partial list to exercise the real evaluation page. Model and business logic unchanged.

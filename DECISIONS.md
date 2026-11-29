@@ -49,3 +49,5 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 - N3-03: preserve business/API enums, explicit retry and confirmation, no paid calls. Axe pinned and diagnostic, new serious/critical rule types disallowed; full manual criteria still require actual evidence.
 
 - N3: add 320px and login supplementary evidence; seed isolated visual caregiver fixture for nonempty task state, no changes to frozen research data. Preserve actual accessible-name assertion by role-based locator. Footer contrast fixed from measured baseline. N2 remains unverified.
+
+- N3: use existing backend requirements for the N3 visual runner, not synthetic model metrics. Assert actual loaded evaluation state; bound numerical threads only in CI.

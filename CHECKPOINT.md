@@ -30,6 +30,8 @@
 
 - N3-03 supplement: correct browser combobox locator (ARIA snapshot confirmed localized control); audit-derived sidebar contrast, actual login and caregiver fixture, 320px extra reflow. New exact SHA CI required.
 
+- N3-03 evaluation env fix: Stage2 endpoint 500 in prior paired artifact due missing LightGBM in CI, confirmed backend requirements already declare it. Install existing requirements in N3 workflow, assert actual evaluation section. b2027de browser 27/27 success (46258396210), 9 workflows success, responsive 46258396176 awaiting result. N3 not yet final accepted.
+
 ---
 
 # Historical checkpoint snapshots
