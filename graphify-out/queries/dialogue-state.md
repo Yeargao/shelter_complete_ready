@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `b5dcdb7396ccb404d882769b4a6454bbc967bc58`
+Source SHA: `e3d4ae3e4a8b1f958a0c3f6e15d3c703a2e90c17`
 
-Matched 40 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 42 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,7 +13,9 @@ Static extraction only; verify all edges against source.
 - find_slot() — `backend/main.py:L819`
 - eligible_slot() — `backend/main.py:L1005`
 - slot() — `backend/weekly_schedule.py:L78`
+- @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L38`
+- @radix-ui/react-slot — `frontend/package.json:L20`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L188`
 - .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L484`
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L464`
@@ -39,8 +41,6 @@ Static extraction only; verify all edges against source.
 - validate_payload() — `backend/chat_drafts.py:L81`
 - contextualize() — `backend/chat_page_context.py:L36`
 - page_task() — `backend/chat_page_context.py:L19`
-- PageContext — `backend/chat_page_context.py:L7`
-- Untrusted UI hints. Never use a page hint as an authorization grant. — `backend/chat_page_context.py:L1`
 
 ## Edges
 - chat_drafts.py → cancel_session() (contains; EXTRACTED)
