@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `0f67b46cbbf5471de07ae12a1f208460ab2c2b35`
+Source SHA: `b2027ded35708e7b1c8b5ed1c6b49ebe85b2e7e4`
 
 Matched 21 nodes; showing 21 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -74,7 +74,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (6 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
-- frontend/src/index.css — L3, L11, L19, L22 (19 matches)
+- frontend/src/index.css — L3, L11, L19, L22 (20 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (15 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (16 matches)
