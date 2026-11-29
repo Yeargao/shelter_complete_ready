@@ -1,11 +1,12 @@
 # interaction-events
 
-Source SHA: `ef44d37640bad38e0ba62832027b785f8073b4e5`
+Source SHA: `2d9a9c71c98b400339f48c9d5744fdd95603a73c`
 
-Matched 17 nodes; showing 17 nodes and up to 40 adjacent edges.
+Matched 18 nodes; showing 18 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
+- handled() — `backend/chat_agent.py:L313`
 - confirm() — `backend/chat_drafts.py:L175`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L132`
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L95`
@@ -17,7 +18,7 @@ Static extraction only; verify all edges against source.
 - .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L236`
 - .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L521`
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L527`
-- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L643`
+- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L708`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L191`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L381`
 - .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L396`
@@ -25,6 +26,8 @@ Static extraction only; verify all edges against source.
 - Exercise the official preview + confirmation path, preserving policy assertions. — `tests/test_weekly_schedule.py:L70`
 
 ## Edges
+- chat() → handled() (contains; EXTRACTED)
+- handled() → record_function() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
 - chat_drafts.py → confirm() (contains; EXTRACTED)
 - confirm() → display_label() (calls; EXTRACTED)
@@ -63,8 +66,6 @@ Static extraction only; verify all edges against source.
 - .test_concurrent_confirmation_single_effect() → .make() (calls; EXTRACTED)
 - .test_concurrent_confirmation_single_effect() → .simultaneous_decisions() (calls; EXTRACTED)
 - .test_concurrent_confirmation_single_effect() → .status() (calls; EXTRACTED)
-- .test_draft_cancel_and_unconfirmed_write() → .action() (calls; EXTRACTED)
-- .test_draft_cancel_and_unconfirmed_write() → .make() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L78, L81, L95 (3 matches)

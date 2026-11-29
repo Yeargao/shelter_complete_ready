@@ -1,8 +1,8 @@
 # intent-router
 
-Source SHA: `ef44d37640bad38e0ba62832027b785f8073b4e5`
+Source SHA: `2d9a9c71c98b400339f48c9d5744fdd95603a73c`
 
-Matched 86 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,13 +20,14 @@ Static extraction only; verify all edges against source.
 - migrate() — `backend/chat_agent.py:L111`
 - _migrate() — `backend/chat_agent.py:L122`
 - mount() — `backend/chat_agent.py:L297`
-- action() — `backend/chat_agent.py:L1031`
-- cancel_reports() — `backend/chat_agent.py:L1090`
+- action() — `backend/chat_agent.py:L1083`
+- cancel_reports() — `backend/chat_agent.py:L1142`
 - chat() — `backend/chat_agent.py:L310`
-- evaluation() — `backend/chat_agent.py:L1104`
+- handled() — `backend/chat_agent.py:L313`
+- evaluation() — `backend/chat_agent.py:L1156`
 - message() — `backend/chat_agent.py:L307`
-- report_draft() — `backend/chat_agent.py:L1056`
-- statuses() — `backend/chat_agent.py:L1109`
+- report_draft() — `backend/chat_agent.py:L1108`
+- statuses() — `backend/chat_agent.py:L1161`
 - turn() — `backend/chat_agent.py:L302`
 - normalize_date() — `backend/chat_agent.py:L45`
 - parse_edit() — `backend/chat_agent.py:L67`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - stamp() — `backend/chat_agent.py:L40`
 - today() — `backend/chat_agent.py:L38`
 - agent_mode() — `backend/chat_intent.py:L263`
-- blocked() — `backend/chat_intent.py:L163`
 
 ## Edges
 - chat_agent.py → ActionInput (contains; EXTRACTED)

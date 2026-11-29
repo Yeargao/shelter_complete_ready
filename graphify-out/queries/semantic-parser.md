@@ -1,8 +1,8 @@
 # semantic-parser
 
-Source SHA: `ef44d37640bad38e0ba62832027b785f8073b4e5`
+Source SHA: `2d9a9c71c98b400339f48c9d5744fdd95603a73c`
 
-Matched 52 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 57 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,7 +10,7 @@ Static extraction only; verify all edges against source.
 - care_dialogue_cases.py — `backend/care_dialogue_cases.py:L1`
 - chat_intent.py — `backend/chat_intent.py:L1`
 - chat_semantic.py — `backend/chat_semantic.py:L1`
-- SemanticSelection — `backend/chat_semantic.py:L45`
+- SemanticSelection — `backend/chat_semantic.py:L126`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
 - matching_labels() — `backend/care_dialogue.py:L37`
