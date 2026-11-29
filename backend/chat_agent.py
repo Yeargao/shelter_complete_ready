@@ -348,6 +348,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         reset_session=reset_phase is not None
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
+        initial_collecting=missing.get('staff_report') if missing else None
         initial_choice=missing.get('task_choice') if missing else None
         initial_candidates=missing.get('task_candidates') if missing else None
         cancel_requested=False
@@ -930,7 +931,12 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             else:
                 requested_phase=dst.Phase.IDLE
             phase=dst.advance_turn(state['dialogue_state'],requested_phase,reset=reset_phase)
-            if cmd or collecting or choice:top_intent='REPORT'
+            # A retained collection slot is state, not the current user's intent.
+            new_report_context = ((collecting and collecting != initial_collecting)
+                                  or (choice and choice != initial_choice)
+                                  or (candidate_menu and candidate_menu != initial_candidates))
+            if cmd or (top_intent == 'UNCERTAIN' and new_report_context):
+                top_intent='REPORT'
             # Persist an authorized chat preview only after the session CAS.
             # Its version is the post-turn session version used by the formal UI.
             for item in result:
@@ -954,6 +960,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         for item in result:
             if item.get('command',{}).get('type')=='staff_report':
                 item['intent']='REPORT'
+        if len(result)==1 and (cancel_requested or admin_cancel or
+                (top_intent=='REPORT' and new_report_context)):
+            result[0]['intent']=top_intent
         return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1}
 
     @router.post('/actions/{action_id}')

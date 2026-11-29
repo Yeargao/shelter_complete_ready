@@ -14,3 +14,5 @@
 - D-07。2026-11-29 查 Gemini 3.1 Flash-Lite Standard 官價：每百萬文字輸入 USD 0.25、輸出含 thinking USD 1.50。保守估 3,000 輸入＋512 輸出、每輪最多一嘗試；一／二／三完整配對預留分別 1,332／2,664／3,996 次，USD 2.021976／4.043952／6.065928。三次超雙上限。無已對帳歷史時所有組皆禁止，真正估計上限由 Git 按受驗 SHA、Run、attempt 綁定預留，未花用或失聯額度不回收。https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite
 
 - D-08。付費 workflow 用中途只讀同步的指定分支 Git SHA 保存配置，驗證同一 ledger 每份既有 allocation 在後續 Git 文件均保留且內容相同，不接受歷史用量或來源重置。真實工作在普通 PR skipped，未知額度仍保持拒絕。
+
+- D-09。Graphify 僅分析已提交白名單程式，固定上游 SHA；生成物以 source_sha 追蹤，不取代規格或 CI。新統計分開離線、Mock、real 層與標註、安全分母。不查看 v2 保留集逐案錯誤來調參；新開發回歸取自 R2 契約與程式檢查，不修改凍結資料及門檻。

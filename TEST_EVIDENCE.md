@@ -63,3 +63,5 @@
 
 - E-25：a8397fb 六項集中 Workflow 全成功：Agent 46230164597（current 134 tests，歷史失敗非現行；real-gemini skipped）、照護 46230164575（34 regression）、情境 46230164618（三模式各189/189）、瀏覽器 46230164581（21/21）、研究 46230164642（12/12 pixels/geometry、兩歷史 DB 升級、三規模及複雜圖、5 預算契約）、Pilot/Mock 46230164563（三模式各189/189）。無真實 Gemini。
 - E-26：Graphify 46232696901 build/publish success，來源 b57ab9ba59e53321000938a91cb71c106d50c33b，生成提交 93fdd0edf650c23e1f26306e55cf154a8fb0695e。graph hash 633d487d273c18535a4dcca35059b577acf8e2686de529b2d3148b8324007443，128 檔、1657 nodes、4115 edges；純靜態定位。b57ab9b 六項集中 Actions 46232700047、46232700055、46232700104、46232700079、46232700158、46232700053 success。
+
+- E-27。2a195f315e8d094a92d467b019697cba1a58bd6d 六個集中 Actions 46233164186、46233164193、46233164214、46233164205、46233164188、46233164244 全成功。離線配對 job 141253413319、Mock 配對 141253425281、歷史配對 141253443448 均 success；三組各 189/189 任務及安全，Intent Macro-F1=0.9282296650717703（低於 .95），274/288 輪有意圖標註，192/288 結果及動物/任務槽位，212/288 DST。離線 0 calls，Mock llm_first 10、hybrid/rule_based 0（不可當真實費用）；真實 job skipped。六個分析單元測試成功。Graphify 46233158571 build/publish success。

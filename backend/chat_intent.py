@@ -301,6 +301,9 @@ def operation_intent(text):
         return 'UNCERTAIN'
     if re.search(r'結果\s*[:：]\s*(?:不是|不是說|並非)',q):
         return 'UNCERTAIN'
+    # Explicit how-to questions are guidance, not executable write requests.
+    if re.search(r'(?:如何|怎麼|要怎樣|該怎樣|按哪(?:個|裡)?)(?:才能|才可以|可以|去)?(?:撤回|收回|撤銷|更正|修正|取消|回報|確認)', q):
+        return 'GUIDE'
     if CANCEL.fullmatch(q):
         return 'CANCEL_DRAFT'
     if UNDO.fullmatch(q):

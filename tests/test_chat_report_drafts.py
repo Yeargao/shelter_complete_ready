@@ -443,6 +443,57 @@ class DraftTests(fixture.DialogueTests):
             with self.subTest(intent=expected):
                 self.assertEqual(operation_intent(sentence), expected)
 
+    def test_read_interruption_does_not_reclassify_retained_outcome_slot(self):
+        def chat(question):
+            return self.request('POST', '/api/agent/chat',
+                {'question': question, 'session_id': self.session}, self.staff)
+        opening = chat('回報 ' + self.tids[0])
+        self.assertEqual(opening['dialogue_state'], 'COLLECTING')
+        read = chat('今天已完成哪些任務？')
+        self.assertEqual(read['intent'], 'QUERY')
+        self.assertEqual(read['turns'][-1]['intent'], 'QUERY')
+        self.assertEqual(read['dialogue_state'], 'COLLECTING')
+        self.no_report()
+        next_turn = chat('1')
+        self.assertEqual(next_turn['intent'], 'REPORT')
+        self.assertEqual(next_turn['turns'][-1]['intent'], 'REPORT')
+        self.assertEqual(next_turn['turns'][-1]['command']['task_id'], self.tids[0])
+        self.no_report()
+
+    def test_read_interruption_keeps_collecting_date_and_query_intent(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?", (self.tids[0],))
+        def chat(question):
+            return self.request('POST', '/api/agent/chat',
+                {'question': question, 'session_id': self.session}, self.staff)
+        opening = chat('回報 ' + self.tids[0] + ' 結果：已更新')
+        self.assertEqual(opening['dialogue_state'], 'COLLECTING')
+        with self.main.connect() as db:
+            before = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
+                                      (self.tids[0],)).fetchone())
+        read = chat('今天已完成哪些任務？')
+        self.assertEqual(read['intent'], 'QUERY')
+        self.assertEqual(read['dialogue_state'], 'COLLECTING')
+        with self.main.connect() as db:
+            after = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
+                                     (self.tids[0],)).fetchone())
+        self.assertEqual(before, after)
+        pending = chat(self.day)
+        self.assertEqual(pending['intent'], 'REPORT')
+        self.assertEqual(pending['turns'][-1]['command']['draft_id'], before[0])
+        self.no_report()
+
+    def test_how_to_write_operations_remain_guidance(self):
+        from chat_intent import operation_event
+        # New development examples, not derived from held-out cases.
+        for phrase in ('請問如何撤回回報？', '怎麼更正剛才的回報？',
+                       '如何取消草案？', '要怎樣確認回報？'):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(operation_event(phrase).intent, 'GUIDE')
+        self.assertEqual(operation_event('撤回回報').intent, 'WITHDRAW')
+        self.assertEqual(operation_event('誤報更正').intent, 'CORRECT')
+        self.assertEqual(operation_event('如果需要撤回回報').intent, 'HYPOTHETICAL')
+
     def test_illegal_dialogue_transitions_rejected(self):
         import dialogue_state as dst
         for previous in ('IDLE', 'RESOLVING', 'COLLECTING', 'CANCELLED', 'INVALIDATED', 'EXPIRED'):
