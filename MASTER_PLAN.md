@@ -121,3 +121,9 @@ Gemini 累計上限 3,000 次、估算 USD 5。每次失敗最多額外重試 2 
 保留 `Yeargao/shelter_complete_ready` 的 `improve/chatbot-shared-migration` 與 Draft PR #4。不更動 main、不強制推送、不合併、不取消 Draft、不操作或查詢 Vercel、不接正式資料庫、不更動無關功能。不得降低凍結門檻、改用保留資料調參、虛構證據或將部分完成記為全部完成。任何檔案、提交及 Log 不得保留 API Key、GitHub Token 或其他密鑰。
 
 [需求追蹤矩陣](stages/REQUIREMENTS_MATRIX.md) 是可定位的規格、程式與測試索引。[進度](PROGRESS.md) 是群組狀態與分母。[Checkpoint](CHECKPOINT.md) 為接續位置。[決策](DECISIONS.md)、[阻礙](BLOCKERS.md)、[測試證據](TEST_EVIDENCE.md) 保存變更依據、缺失及實際結果。
+
+## 新計畫：2026-11-29 系統架構與使用體驗全面改善
+- N1：基線 main 945d5a3；查核所有永久文件、索引、程式差異，使用既有固定版本 Graphify code-only 重建、核對來源，再以局部查詢定位。
+- N2：本地優先；不完整或矛盾語意交 Gemini 解析意圖／合法功能／slots／實體線索／時間用途／否定與不確定範圍／上下文，嚴格 schema 及 Python 角色、實體、日期、業務、交易驗證。保留 189 凍結案例，新增至少 300 按語意家族切分的自然語言情境（50/30/30/30/30/30/30/30/20/20）。驗收真實 HTTP、Mock/離線、CAS、Migration、E2E、API budget，並保留逐像素與 DOM 幾何門檻，涵蓋聊天與其他頁面；不得變更前端視覺。統計 intent accuracy/macro F1、function accuracy、slot F1、entity、joint goal、temporal、task、clarification、unnecessary clarification、安全、路由、用量、成本、P50/P95，分離實驗層與缺失值。Rufus 比較句須實際定位日期錯誤根因及安全處理。
+- N3：N2 獨立 commit、測試與視覺零差異通過後，兩角色以瀏覽器實測；各頁先基準後修改。保留語意色彩、業務、安全；Design System、UI/UX/IxD/HCI/IA、WCAG 2.2 AA 目標、手機點選派工與桌面拖曳；360/390/768/1024/1280/1440 寬度，截圖、幾何、無障礙、操作成本、性能及完整回歸。第三階段建立獨立視覺基準，不追溯降低第二階段門檻。
+- NF：各階段獨立追蹤，Graphify 最終更新，實際 SHA/Run/log/artifact、無敏感資訊、無正式 DB、合併前核對 main、正常合併、Vercel 狀態。所有阻礙如實記錄；無法執行不得宣稱通過。
