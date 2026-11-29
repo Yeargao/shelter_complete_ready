@@ -1,6 +1,6 @@
 # intent-router
 
-Source SHA: `2a195f315e8d094a92d467b019697cba1a58bd6d`
+Source SHA: `a6ec55aa731776417fe92f188235db0c5e38db4d`
 
 Matched 84 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,13 +20,13 @@ Static extraction only; verify all edges against source.
 - migrate() — `backend/chat_agent.py:L110`
 - _migrate() — `backend/chat_agent.py:L121`
 - mount() — `backend/chat_agent.py:L296`
-- action() — `backend/chat_agent.py:L960`
-- cancel_reports() — `backend/chat_agent.py:L1019`
+- action() — `backend/chat_agent.py:L969`
+- cancel_reports() — `backend/chat_agent.py:L1028`
 - chat() — `backend/chat_agent.py:L309`
-- evaluation() — `backend/chat_agent.py:L1033`
+- evaluation() — `backend/chat_agent.py:L1042`
 - message() — `backend/chat_agent.py:L306`
-- report_draft() — `backend/chat_agent.py:L985`
-- statuses() — `backend/chat_agent.py:L1038`
+- report_draft() — `backend/chat_agent.py:L994`
+- statuses() — `backend/chat_agent.py:L1047`
 - turn() — `backend/chat_agent.py:L301`
 - normalize_date() — `backend/chat_agent.py:L44`
 - parse_edit() — `backend/chat_agent.py:L66`

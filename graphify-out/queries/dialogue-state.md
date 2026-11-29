@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `2a195f315e8d094a92d467b019697cba1a58bd6d`
+Source SHA: `a6ec55aa731776417fe92f188235db0c5e38db4d`
 
-Matched 39 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 40 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -17,7 +17,8 @@ Static extraction only; verify all edges against source.
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L114`
 - .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L410`
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L390`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L473`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L446`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L524`
 - .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L188`
 - .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L645`
 - clinical_hash() — `backend/chat_drafts.py:L75`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - page_task() — `backend/chat_page_context.py:L19`
 - PageContext — `backend/chat_page_context.py:L7`
 - Untrusted UI hints. Never use a page hint as an authorization grant. — `backend/chat_page_context.py:L1`
-- advance_turn() — `backend/dialogue_state.py:L36`
 
 ## Edges
 - chat_drafts.py → cancel_session() (contains; EXTRACTED)
