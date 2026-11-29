@@ -1,0 +1,110 @@
+{
+  "bootstrap_source": "0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62",
+  "groups": [
+    {
+      "id": "semantic",
+      "document": "stages/N2_SEMANTIC_ARCHITECTURE.md",
+      "sources": [
+        "backend/chat_semantic.py",
+        "backend/chat_agent.py",
+        "backend/chat_intent.py",
+        "backend/shelter_chat.py",
+        "backend/dialogue_state.py",
+        "backend/chat_drafts.py",
+        "backend/chat_queries.py",
+        "backend/chat_workflows.py",
+        "backend/chat_workflow_queries.py",
+        "backend/smart_tools.py",
+        "frontend/src/*",
+        "frontend/package.json",
+        "frontend/tests/*"
+      ],
+      "authorities": [
+        "backend/chat_semantic.py",
+        "backend/chat_agent.py",
+        "backend/dialogue_state.py",
+        "frontend/package.json"
+      ],
+      "tests": [
+        "tests/test_chat_report_drafts.py",
+        "tests/test_chat_workflows.py",
+        "tests/test_chatbot_browser_acceptance.py"
+      ]
+    },
+    {
+      "id": "care",
+      "document": "CARE_WORKFLOW_GUIDE.md",
+      "sources": [
+        "backend/care_workflow*.py",
+        "backend/report_reversal.py",
+        "backend/chat_drafts.py",
+        "backend/chat_workflows.py",
+        "backend/weekly_schema.py",
+        "backend/main.py"
+      ],
+      "authorities": [
+        "backend/care_workflow.py",
+        "backend/report_reversal.py"
+      ],
+      "tests": [
+        "tests/test_care_workflow_dialogue.py"
+      ]
+    },
+    {
+      "id": "retrieval",
+      "document": "GRAPHIFY.md",
+      "sources": [
+        "scripts/graphify_retrieval.py",
+        "scripts/build_graphify_index.py",
+        ".github/workflows/graphify-index.yml"
+      ],
+      "authorities": [
+        "scripts/graphify_retrieval.py",
+        ".github/workflows/graphify-index.yml"
+      ],
+      "tests": [
+        "tests/test_graphify_retrieval.py"
+      ]
+    },
+    {
+      "id": "research",
+      "document": "stages/07_EXPERIMENT.md",
+      "sources": [
+        "tests/run*experiment.py",
+        "tests/analyze_chatbot_experiment.py",
+        "tests/research_gemini_budget.py",
+        "research/gemini_budget.json",
+        "tests/scenarios/hybrid_*v2.json"
+      ],
+      "authorities": [
+        "tests/research_gemini_budget.py",
+        "tests/scenarios/hybrid_acceptance_v2.json"
+      ],
+      "tests": [],
+      "critical": true
+    }
+  ],
+  "immutable": [
+    "tests/scenarios/hybrid_workflow_v1.json",
+    "tests/scenarios/hybrid_workflow_v2.json",
+    "tests/scenarios/hybrid_acceptance_v2.json",
+    "tests/scenarios/evaluation_seed.sqlite3"
+  ],
+  "protected": [
+    "research/*",
+    "models/*",
+    "stage2_training/*",
+    "backend/*migration*",
+    "backend/weekly_schema.py",
+    "TEST_EVIDENCE.md",
+    "SHELTER_REMAINING_REQUIREMENTS.md",
+    "stages/0*.md"
+  ],
+  "generated": [
+    "graphify-out/*"
+  ],
+  "historical": [
+    "tests/scenarios/hybrid_workflow_v1.json",
+    "SHELTER_REMAINING_REQUIREMENTS.md"
+  ]
+}

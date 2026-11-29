@@ -26,3 +26,7 @@
 - N-D05：各 improve/** 分支獨立 concurrency；main 只建 Artifact，不自動寫 main。publish 在遠端 source fingerprint 一致時以最新 tip 作父提交，正常 push；不覆蓋競爭提交。清除過時生成 Markdown、移除 repo 重複 HTML（Artifact 保留），保留 graph.json／歷史研究及預算。
 - N-D06：唯讀日期 fallback 只選伺服器擷取的 literal candidates；Python 驗日期、連續範圍、查詢意圖與角色。單次語意工具後不再呼叫模型選查詢；非法日期或殘留敏感輸入拒絕。原查詢工具及其他 Gemini 功能不重寫。
 - N-D07：300候選自建、51家族分割，未凍結；僅開發集 baseline，缺少 function/slot 觀測不得補猜。保留原 v2 及既有驗收。N2 未滿足，不進入 N3 或合併 main。
+
+
+## 2026-11-29 Document synchronization increment
+- Initial lifecycle registry, explicit review receipts, relative link/duplicate detection, protected-file check and deterministic PR gate submitted for testing. Scope and remaining gaps: [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md). N2 remains incomplete; N3/NF not started. No paid calls, frozen data, production DB or frontend changes. CI evidence pending; not an acceptance claim.

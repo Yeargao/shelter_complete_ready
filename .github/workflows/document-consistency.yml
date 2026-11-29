@@ -1,0 +1,36 @@
+name: Document consistency
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consistency:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Lifecycle contract tests
+        run: python -m unittest discover -s tests -p test_document_sync.py -v
+      - name: Audit and reproducibility
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          python scripts/document_sync.py --base "$BASE" --output "$RUNNER_TEMP/document-registry.json"
+          python scripts/document_sync.py --base "$BASE" --output "$RUNNER_TEMP/document-registry-repeat.json"
+          cmp "$RUNNER_TEMP/document-registry.json" "$RUNNER_TEMP/document-registry-repeat.json"
+          python scripts/document_sync.py --base "$BASE" --output "$RUNNER_TEMP/document-registry.json" --check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: document-registry-${{ github.sha }}
+          path: ${{ runner.temp }}/document-registry.json
+          if-no-files-found: error

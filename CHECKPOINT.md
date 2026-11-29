@@ -1,4 +1,14 @@
-# 開發 Checkpoint
+# Active Checkpoint (2026-11-29)
+
+- Current branch: `improve/shelter-hybrid-ux-20261129`, Draft PR #6; base main `945d5a3b35774aa838f5cf11b941126c80eaa969`.
+- N1 implemented; document synchronization initial implementation submitted for CI; N2 incomplete (N-E05); N3/NF not started. No frontend changes, paid Gemini or main merge.
+- Last verified program SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`; incoming tip `7079dd64fcab6ac4c6a64304334e1e41b403b7d3`. Compare only documents/generated graph. New changes require new tests.
+- Next: read Document consistency and Graphify Actions for the new commit; inspect registry artifact, resolve actual link/impact failures, complete missing synchronization features in stages/DOCUMENT_SYNC.md, then N2 (registry, multi-intent/DST, metrics, freeze and visual gate). Historical Gemini budget still unreconciled; paid entry disabled.
+- Local clone failed DNS in current container; remote connector used. No local full-suite claims. All previous checkpoint text below is historical, not current commands.
+
+---
+
+# Historical checkpoint snapshots
 
 - 最後更新：2026-11-29，E-28 集中 CI 已結束。
 - 目前階段：第七階段、最終驗收；現行程式離線及 Mock 驗收成功，原始研究仍有外部阻礙及未取得完整證據的條款。

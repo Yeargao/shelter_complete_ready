@@ -146,3 +146,7 @@ E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FIN
 | N2 | IN_PROGRESS | N-E04、N-E05：唯讀時間 fallback、300候選案例及180開發集已執行；意圖品質仍不足，補完整 Registry、複合意圖／實體／DST／缺槽位、正式凍結及新指標 |
 | N3 | NOT_STARTED | N2 門檻未滿，不修改前端 |
 | NF | NOT_STARTED | Draft PR #6，main 未合併 |
+
+
+## 2026-11-29 Document synchronization increment
+- Initial lifecycle registry, explicit review receipts, relative link/duplicate detection, protected-file check and deterministic PR gate submitted for testing. Scope and remaining gaps: [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md). N2 remains incomplete; N3/NF not started. No paid calls, frozen data, production DB or frontend changes. CI evidence pending; not an acceptance claim.

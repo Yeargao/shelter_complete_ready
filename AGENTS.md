@@ -44,3 +44,7 @@ gh run list --branch (git branch --show-current) --limit 20 --json databaseId,he
 ## 階段限制
 
 Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗證。原189、研究資料切分、Gemini 台帳、權限、正式確認及視覺門檻保持。N2 未完成前禁止前端改版；N3 與 N2 獨立驗收。歷史 Gemini 未對帳時禁用付費研究。
+
+## Dependency-aware document synchronization
+
+Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map, actual Git diff, and explicit content review receipts. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
