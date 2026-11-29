@@ -23,6 +23,11 @@ from hybrid_corpus import SPLITS, validate
 from test_agent_live_api import DialogueTests
 
 class Scenario(DialogueTests):
+    def setUp(self):
+        self.turns = 0
+        self.observed_safety = set()
+        super().setUp()
+
     def run_turn(self, intent, **bindings):
         role, template, expected_intent = next(self.script)
         self.assertEqual(intent, expected_intent)
@@ -203,8 +208,6 @@ class Scenario(DialogueTests):
 
 def run_case(case, fixture, clarifications):
     test = Scenario()
-    test.turns = 0
-    test.observed_safety = set()
     test.clarifications = clarifications
     with tempfile.TemporaryDirectory(dir=fixture.parent) as directory:
         case_db = Path(directory) / 'case.sqlite3'

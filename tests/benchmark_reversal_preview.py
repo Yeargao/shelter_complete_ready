@@ -1,7 +1,7 @@
 """Measure the existing real SQLite dry-run preview without mutating live records."""
 import argparse,json,statistics,time,tracemalloc,resource
 from pathlib import Path
-from hybrid_corpus import describe
+from hybrid_corpus import validate
 from run_hybrid_scenarios import Scenario
 
 def main():
@@ -11,11 +11,16 @@ def main():
     s=Scenario()
     try:
         s.setUp()
-        s.turns=0
-        c={'label':'健康狀態待確認','phrase':'受傷','result':'injured','followup':'優先確認健康狀況'}
-        c.update(category='health', path='confirm')
-        s.load_script({**c, **describe(c)})
-        s.configure(c);s.confirm_draft(s.command(c))
+        corpus, _, _, _ = validate()
+        case = next(case for case in corpus['cases']
+                    if case['category'] == 'health' and case['path'] == 'confirm'
+                    and case['result'] == 'injured')
+        s.clarifications = corpus['clarification_turns']
+        s.assert_initial(case)
+        s.execute(case)
+        s.assert_final(case)
+        missing_safety = set(case['safety']) - s.observed_safety
+        assert not missing_safety, missing_safety
         import report_reversal as rev
         with s.main.connect() as db:
             db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,state)
