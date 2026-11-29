@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `02a01e74c65f4598127207fb3999d91ef98de2e2`
+Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
 
 Matched 18 nodes; showing 18 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,8 +20,8 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L547`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L751`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L191`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L381`
-- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L396`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L433`
+- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L448`
 - .test_preview_and_confirmed_reset_preserve_business_data() — `tests/test_task_demo_reset.py:L16`
 - Exercise the official preview + confirmation path, preserving policy assertions. — `tests/test_weekly_schedule.py:L70`
 
@@ -82,5 +82,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalList.tsx — L12 (1 matches)
 - frontend/src/pages/EvaluationPage.tsx — L30 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L25, L26 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L134, L136, L140, L142 (44 matches)
-- frontend/src/pages/StaffHome.tsx — L106, L114, L115, L117 (28 matches)
+- frontend/src/pages/ResourcePage.tsx — L146, L148, L152, L154 (45 matches)
+- frontend/src/pages/StaffHome.tsx — L109, L117, L118, L120 (28 matches)

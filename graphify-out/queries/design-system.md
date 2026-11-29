@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `02a01e74c65f4598127207fb3999d91ef98de2e2`
+Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
 
 Matched 4 nodes; showing 4 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -46,12 +46,12 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
 - frontend/src/index.css — L3, L5, L12, L16 (14 matches)
 - frontend/src/mobile.css — L9, L10, L12, L13 (17 matches)
-- frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (34 matches)
-- frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (34 matches)
+- frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (38 matches)
+- frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (35 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (11 matches)
 - frontend/src/services/api.ts — L66 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L96, L100 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)
 - frontend/src/pages/AnimalList.tsx — L12 (1 matches)
-- frontend/src/pages/StaffHome.tsx — L139 (1 matches)
+- frontend/src/pages/StaffHome.tsx — L142 (1 matches)

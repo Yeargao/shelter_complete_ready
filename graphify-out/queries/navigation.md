@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `02a01e74c65f4598127207fb3999d91ef98de2e2`
+Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
 
 Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -91,4 +91,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalList.tsx — L12 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L15 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L32 (1 matches)
-- frontend/src/pages/StaffHome.tsx — L40, L41, L119, L128 (5 matches)
+- frontend/src/pages/StaffHome.tsx — L42, L43, L122, L131 (5 matches)

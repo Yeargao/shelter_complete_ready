@@ -1,8 +1,8 @@
 # responsive-design
 
-Source SHA: `02a01e74c65f4598127207fb3999d91ef98de2e2`
+Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
 
-Matched 20 nodes; showing 20 nodes and up to 40 adjacent edges.
+Matched 21 nodes; showing 21 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,7 +13,8 @@ Static extraction only; verify all edges against source.
 - frontend_src_mobile — `:?`
 - responsive-baseline — `.github/workflows/n3-ux.yml:L13`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L381`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L433`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L241`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
@@ -75,8 +76,8 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
 - frontend/src/index.css — L3, L11, L19, L22 (13 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
-- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (13 matches)
-- frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (15 matches)
+- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (15 matches)
+- frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (16 matches)
 - frontend/src/ux.css — L11, L12, L14 (3 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L33, L63, L80 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
@@ -85,4 +86,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/Dashboard.tsx — L10 (1 matches)
 - frontend/src/pages/EvaluationPage.tsx — L34, L110, L114, L119 (5 matches)
 - frontend/src/pages/ResourcePage.tsx — L38, L39 (2 matches)
-- frontend/src/pages/StaffHome.tsx — L182, L183 (2 matches)
+- frontend/src/pages/StaffHome.tsx — L185, L186 (2 matches)
