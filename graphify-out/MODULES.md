@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `61283409755486e6a7232df342640280ad323a45`
+Source SHA: `e4c46c8f2fadc502fb409d00221cb45d4dbc2d94`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -112,6 +112,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
 - [tests/hybrid_corpus.py](modules/9c9d5d52258181d3.md) — Regression or research test code.
+- [tests/natural_language_corpus.py](modules/5c339bc0e7cbbe36.md) — Regression or research test code.
 - [tests/research_gemini_budget.py](modules/4c96ef7b25810c76.md) — Regression or research test code.
 - [tests/run_chatbot_semantic_pilot.py](modules/fd6e49604b736499.md) — Regression or research test code.
 - [tests/run_hybrid_scenarios.py](modules/63fd83853ee61b4a.md) — Regression or research test code.
