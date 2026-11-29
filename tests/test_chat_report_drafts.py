@@ -42,6 +42,26 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
 
+    def test_explicit_improvement_without_comparison_is_suggestion_only(self):
+        import chat_semantic as semantic
+        for phrase in ('沒有好轉，但還沒完全好', '沒好轉，還沒康復',
+                       '未必有好轉，但還沒康復', '有好轉，但已完全康復'):
+            self.assertIsNone(semantic.local_comparison(phrase), phrase)
+        self.assertEqual(semantic.local_comparison('有好轉，但是還沒完全好'), ('improving', False))
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))
+        with patch('llm_service.generate_tool') as mocked:
+            result = self.send(self.names[0] + ' 有好轉，但是還沒完全好。', self.staff)
+            mocked.assert_not_called()
+        self.assertEqual(result['intent'], 'REPORT', result)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertEqual(len(result['suggestions']), 1)
+        self.assertIn(self.tids[0], result['suggestions'][0]['question'])
+        self.assertIn('未康復', result['suggestions'][0]['label'])
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
+
     def test_mixed_observation_without_matching_task_is_not_created(self):
         result = self.send(self.names[0] + ' 今天比昨天好一點，不過仍未完全康復，可能要再觀察幾天。', self.staff)
         self.assertEqual(result['command']['type'], 'clarify')
@@ -663,6 +683,29 @@ class DraftTests(fixture.DialogueTests):
         self.no_report()
 
     def test_read_interruption_keeps_collecting_date_and_query_intent(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?", (self.tids[0],))
+        def chat(question):
+            return self.request('POST', '/api/agent/chat',
+                {'question': question, 'session_id': self.session}, self.staff)
+        opening = chat('回報 ' + self.tids[0] + ' 結果：已更新')
+        self.assertEqual(opening['dialogue_state'], 'COLLECTING')
+        with self.main.connect() as db:
+            before = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
+                                      (self.tids[0],)).fetchone())
+        read = chat('今天已完成哪些任務？')
+        self.assertEqual(read['intent'], 'QUERY')
+        self.assertEqual(read['dialogue_state'], 'COLLECTING')
+        with self.main.connect() as db:
+            after = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
+                                     (self.tids[0],)).fetchone())
+        self.assertEqual(before, after)
+        pending = chat(self.day)
+        self.assertEqual(pending['intent'], 'REPORT')
+        self.assertEqual(pending['turns'][-1]['command']['draft_id'], before[0])
+        self.no_report()
+
+    def test_read_interruption_resumes_natural_date_slot(self):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?", (self.tids[0],))
         def chat(question):

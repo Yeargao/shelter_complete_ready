@@ -14,9 +14,9 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "19c28f7f72d07361a2f5542fb5ce66dba327fb37751933eaf14d87211aa98ad8",
-      "document_blob": "67d4534a96e60aeccfe82b8a2095734d06bbf39d",
-      "reason": "N2 registry and pending-slot increment documented; full semantic content and frontend acceptance review remains outstanding."
+      "source_fingerprint": "4569b9fb15ef18411dc7ac0399028bd9e3c264966046908cc82868b5927c43c4",
+      "document_blob": "11af9bc8ad219a965c346993645733ffa3ddb856",
+      "reason": "N2 explicit improvement and independent date-slot regression; complete semantic and frontend acceptance remains pending."
     }
   },
   "coverage": {},
