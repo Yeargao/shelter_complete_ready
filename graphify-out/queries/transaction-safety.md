@@ -1,6 +1,6 @@
 # transaction-safety
 
-Source SHA: `a6ec55aa731776417fe92f188235db0c5e38db4d`
+Source SHA: `d4efaf007e42909a4a025a71bedecb9514cbf70c`
 
 Matched 76 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -19,9 +19,9 @@ Static extraction only; verify all edges against source.
 - dashboard_forecast() — `backend/occupancy_dashboard.py:L41`
 - Dashboard-only forecast adapter. Does not change resource or Stage 2 APIs.… — `backend/occupancy_dashboard.py:L1`
 - resource_forecast() — `backend/stage2_service.py:L305`
-- SharedMigrationTests — `backend/test_chat_agent.py:L15`
-- .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L28`
-- .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L59`
+- SharedMigrationTests — `backend/test_chat_agent.py:L42`
+- .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L55`
+- .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L86`
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L1351`
 - Forecast — `frontend/src/types/index.ts:L49`
 - ForecastPoint — `frontend/src/types/index.ts:L42`
@@ -73,6 +73,7 @@ Static extraction only; verify all edges against source.
 - .test_all_active_animals_get_conditioned_30_day_forecast() → resource_forecast() (calls; INFERRED)
 - .test_forecast_uses_database_and_real_metrics() → resource_forecast() (calls; INFERRED)
 - agent_evaluation.py → weekly_schema.py (imports_from; EXTRACTED)
+- _workflow_evaluation() → run_case() (calls; INFERRED)
 - Optional AI tools; no dependency on the shelter's forecasting models. → ai_tools.py (rationale_for; EXTRACTED)
 - chat_agent.py → chat_drafts.py (imports; EXTRACTED)
 - chat_agent.py → report_reversal.py (imports; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - chat() → prepare() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
 - report_draft() → load() (calls; EXTRACTED)
-- chat_drafts.py → care_workflow.py (imports; EXTRACTED)
