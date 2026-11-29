@@ -103,6 +103,20 @@ class DocumentSyncTest(unittest.TestCase):
         report["pending"] = []
         self.assertEqual(sync.final_errors(report), [])
 
+    def test_literal_endpoint(self):
+        content = "@app.get('/api/animals')\ndef animals():\n    pass\n"
+        self.assertIsNone(sync.check_reference({"endpoint": "/api/animals", "method": "GET"}, content))
+        self.assertIn("not found", sync.check_reference({"endpoint": "/api/animals", "method": "POST"}, content))
+
+    def test_coverage_and_protected_review_required(self):
+        report = {"graphify": {"status": "fresh"}, "pending": [],
+                  "unmapped_changed_source": ["a"], "graph_impact": {"truncated": True},
+                  "protected_review": [{"reviewed": False}]}
+        self.assertEqual(len(sync.final_errors(report)), 2)
+        report["coverage_reviewed"] = True
+        report["protected_review"][0]["reviewed"] = True
+        self.assertEqual(sync.final_errors(report), [])
+
 
 if __name__ == "__main__":
     unittest.main()

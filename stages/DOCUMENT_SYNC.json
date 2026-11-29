@@ -69,6 +69,18 @@
       ],
       "tests": [
         "tests/test_care_workflow_dialogue.py"
+      ],
+      "references": [
+        {
+          "path": "backend/main.py",
+          "endpoint": "/api/animals",
+          "method": "GET"
+        },
+        {
+          "path": "backend/main.py",
+          "endpoint": "/api/animals/{id}/stays",
+          "method": "GET"
+        }
       ]
     },
     {

@@ -194,10 +194,24 @@ def graph_impacts(index, changed, groups, max_nodes=60, depth=2):
 
 def check_reference(reference, content):
     """Check explicitly registered Python definitions and optional line anchors."""
+    syntax = ast.parse(content)
+    if "endpoint" in reference:
+        method = reference["method"].lower()
+        path = reference["endpoint"]
+        for node in ast.walk(syntax):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            for decorator in node.decorator_list:
+                if (isinstance(decorator, ast.Call) and isinstance(decorator.func, ast.Attribute)
+                        and decorator.func.attr == method and decorator.args
+                        and isinstance(decorator.args[0], ast.Constant)
+                        and decorator.args[0].value == path):
+                    return None
+        return "registered literal endpoint not found: " + method.upper() + " " + path
     if "symbol" not in reference:
         return None
     symbol = reference["symbol"]
-    nodes = [n for n in ast.walk(ast.parse(content)) if isinstance(
+    nodes = [n for n in ast.walk(syntax) if isinstance(
         n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.name == symbol]
     if not nodes:
         return "symbol not found: " + symbol
@@ -233,12 +247,11 @@ def final_errors(report):
         errors.append("final acceptance requires fresh Graphify")
     if report["pending"]:
         errors.append("final acceptance requires all managed documents reviewed")
-    if report["unmapped_changed_source"]:
-        errors.append("final acceptance requires changed-source coverage review")
     impacts = report.get("graph_impact", {})
-    if impacts.get("truncated") or impacts.get("missing_module_pages"):
-        errors.append("final acceptance requires unresolved Graphify impact review")
-    if report.get("protected_review"):
+    if (report["unmapped_changed_source"] or impacts.get("truncated")
+            or impacts.get("missing_module_pages") or impacts.get("possible_impacts")) and not report.get("coverage_reviewed"):
+        errors.append("final acceptance requires changed-source and Graphify impact coverage review")
+    if any(not item.get("reviewed") for item in report.get("protected_review", [])):
         errors.append("final acceptance requires protected change review")
     return errors
 
@@ -248,7 +261,8 @@ def audit(revision, base, index=None, allow_prior_index=False, expected_branch=N
     base = git("rev-parse", base + "^{commit}").decode().strip()
     rows = tree(revision)
     policy = json.loads(blob(revision, POLICY, rows))
-    receipts = json.loads(blob(revision, RECEIPTS, rows))
+    reviews = json.loads(blob(revision, RECEIPTS, rows))
+    receipts = reviews.get("documents", {})
     baseline = tree(policy["bootstrap_source"])
     comparison = tree(base)
     report = evaluate(revision, base, policy, receipts, rows, baseline, comparison)
@@ -302,7 +316,54 @@ def audit(revision, base, index=None, allow_prior_index=False, expected_branch=N
                         entry["state"] = "CURRENT"
     else:
         report["graphify"] = {"status": "not_checked"}
+    # Explicit coverage/protection/lifecycle attestations are bound to the exact
+    # relevant contents. No receipt is created automatically by running audit.
+    coverage = {"unmapped": {p: rows.get(p, comparison.get(p))[2] for p in report["unmapped_changed_source"]},
+                "graph_source": report["graphify"].get("source_fingerprint"),
+                "impact": report.get("graph_impact", {})}
+    report["coverage_fingerprint"] = digest(coverage)
+    receipt = reviews.get("coverage", {})
+    report["coverage_reviewed"] = (receipt.get("fingerprint") == report["coverage_fingerprint"]
+                                   and bool(receipt.get("reason", "").strip()))
+    for item in report["protected_review"]:
+        receipt = reviews.get("protected", {}).get(item["path"], {})
+        item["reviewed"] = (receipt.get("old_blob") == item["old_blob"]
+                            and receipt.get("new_blob") == item["new_blob"]
+                            and bool(receipt.get("reason", "").strip()))
+    entries = {entry["path"]: entry for entry in report["files"]}
+    for path, receipt in reviews.get("lifecycle", {}).items():
+        entry = entries.get(path)
+        state = receipt.get("state")
+        replacement = receipt.get("replacement")
+        if (entry is None or receipt.get("blob") != entry["blob"]
+                or state not in ("REDUNDANT", "DEPRECATED", "ARCHIVED")
+                or not receipt.get("reason", "").strip()
+                or (replacement is not None and (replacement == path or replacement not in entries))
+                or entry["protection"] == "PROTECTED"):
+            report["errors"].append("invalid lifecycle review: " + path)
+        else:
+            entry["state"] = state
+            entry["replacement"] = replacement
+            entry["lifecycle_review"] = receipt
     return report
+
+
+def render_summary(report):
+    lines = ["# Document impact report", "", "Revision: " + report["revision"],
+             "Graphify: " + report["graphify"]["status"], ""]
+    lines.append("## Pending managed documentation")
+    for item in report["pending"]:
+        lines.append("- " + item["id"] + ": " + item["state"] + " — " + item["document"])
+        for path in item["changed_sources"]:
+            lines.append("  - changed: " + path)
+    lines.extend(["", "## Review and consistency", "- Coverage fingerprint: " + report["coverage_fingerprint"],
+                  "- Coverage reviewed: " + str(report["coverage_reviewed"]),
+                  "- Unmapped changed sources: " + str(len(report["unmapped_changed_source"])),
+                  "- Exact duplicate candidates: " + str(len(report["duplicate_candidates"])),
+                  "- Confirmed reference/link errors: " + str(len(report["invalid_references"]) + len(report["invalid_links"])),
+                  "- Gate errors: " + str(len(report["errors"]))])
+    lines.extend("- " + error for error in report["errors"])
+    return "\n".join(lines) + "\n"
 
 
 def main():
@@ -312,6 +373,7 @@ def main():
     parser.add_argument("--index", type=Path)
     parser.add_argument("--allow-prior-index", action="store_true", help="use verified prior snapshot for impact leads, not freshness acceptance")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--summary", type=Path)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--final", action="store_true", help="strict final documentation gate")
     parser.add_argument("--expected-branch")
@@ -321,7 +383,9 @@ def main():
     if args.final:
         report["errors"].extend(final_errors(report))
     args.output.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references", "active_state", "protected_review")}, ensure_ascii=False, indent=2))
+    if args.summary:
+        args.summary.write_text(render_summary(report), encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references", "active_state", "protected_review", "coverage_fingerprint", "coverage_reviewed")}, ensure_ascii=False, indent=2))
     if "graph_impact" in report:
         print(json.dumps({"graph_impact": report["graph_impact"]}, ensure_ascii=False, indent=2))
     return 1 if (args.check or args.final) and report["errors"] else 0

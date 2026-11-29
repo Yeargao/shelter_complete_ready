@@ -27,10 +27,11 @@ jobs:
           HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json"
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry-repeat.json"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --summary "$RUNNER_TEMP/document-impact.md"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry-repeat.json" --summary "$RUNNER_TEMP/document-impact-repeat.md"
           cmp "$RUNNER_TEMP/document-registry.json" "$RUNNER_TEMP/document-registry-repeat.json"
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --check
+          cmp "$RUNNER_TEMP/document-impact.md" "$RUNNER_TEMP/document-impact-repeat.md"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --summary "$RUNNER_TEMP/document-impact.md" --check
       - name: Strict gate for non-draft PR
         if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
         env:
@@ -42,5 +43,7 @@ jobs:
         if: always()
         with:
           name: document-registry-${{ github.sha }}
-          path: ${{ runner.temp }}/document-registry.json
+          path: |
+            ${{ runner.temp }}/document-registry.json
+            ${{ runner.temp }}/document-impact.md
           if-no-files-found: error
