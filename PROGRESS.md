@@ -138,3 +138,11 @@ E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FIN
 | N2 | IN_PROGRESS | N-E03：第一批受限結構化照護解析、五項新增回歸；全六項既有 CI success；完整 Registry／自然語言300／query temporal fallback／聊天逐像素與完整新指標仍缺 |
 | N3 | NOT_STARTED | N2 門檻未滿，未修改前端 |
 | NF | NOT_STARTED | Draft PR #6；未合併 main，未部署新版本 |
+
+## 2026-11-29 接續：Graphify-first 強化及 N2 開發集
+| ID | 狀態 | 證據／下一步 |
+|---|---|---|
+| N1/Retrieval | DONE（工具、索引及CI機制）；量測持續 | N-G01；來源指紋、16 topic、module pages、有界 query/read、record ledger；下一任務記錄完整量測 |
+| N2 | IN_PROGRESS | N-E04、N-E05：唯讀時間 fallback、300候選案例及180開發集已執行；意圖品質仍不足，補完整 Registry、複合意圖／實體／DST／缺槽位、正式凍結及新指標 |
+| N3 | NOT_STARTED | N2 門檻未滿，不修改前端 |
+| NF | NOT_STARTED | Draft PR #6，main 未合併 |
