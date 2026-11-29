@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `2d9a9c71c98b400339f48c9d5744fdd95603a73c`
+Source SHA: `8c63bfdf71df01bee31979672cadc38e6c3e3eb9`
 
-Matched 44 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 45 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -17,13 +17,14 @@ Static extraction only; verify all edges against source.
 - @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L38`
 - @radix-ui/react-slot — `frontend/package.json:L20`
-- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L628`
-- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L251`
-- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L547`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L527`
-- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L583`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L726`
-- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L325`
+- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L648`
+- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L271`
+- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L567`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L547`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L603`
+- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L708`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L769`
+- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L345`
 - .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L645`
 - clinical_hash() — `backend/chat_drafts.py:L75`
 - confirm() — `backend/chat_drafts.py:L175`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - statuses() — `backend/chat_drafts.py:L170`
 - task() — `backend/chat_drafts.py:L55`
 - transition() — `backend/chat_drafts.py:L103`
-- validate_payload() — `backend/chat_drafts.py:L81`
 
 ## Edges
 - chat_drafts.py → cancel_session() (contains; EXTRACTED)
@@ -56,13 +56,11 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → statuses() (contains; EXTRACTED)
 - chat_drafts.py → task() (contains; EXTRACTED)
 - chat_drafts.py → transition() (contains; EXTRACTED)
-- chat_drafts.py → validate_payload() (contains; EXTRACTED)
 - cancel_session() → transition() (calls; EXTRACTED)
 - clinical_hash() → dump() (indirect_call; INFERRED)
 - confirm() → live_status() (calls; EXTRACTED)
 - confirm() → task() (calls; EXTRACTED)
 - confirm() → transition() (calls; EXTRACTED)
-- confirm() → validate_payload() (calls; EXTRACTED)
 - live_status() → clinical_hash() (calls; EXTRACTED)
 - live_status() → now() (calls; EXTRACTED)
 - live_status() → task() (calls; EXTRACTED)
@@ -74,7 +72,6 @@ Static extraction only; verify all edges against source.
 - prepare() → now() (calls; EXTRACTED)
 - prepare() → task() (calls; EXTRACTED)
 - prepare() → transition() (calls; EXTRACTED)
-- prepare() → validate_payload() (calls; EXTRACTED)
 - Server-owned staff report drafts. All writes require caller-owned transactions. → chat_drafts.py (rationale_for; EXTRACTED)
 - Persist a validated server-generated command, never client-submitted data. → prepare() (rationale_for; EXTRACTED)
 - Validate again and apply through the single weekly report writer. Return an… → confirm() (rationale_for; EXTRACTED)
@@ -83,3 +80,6 @@ Static extraction only; verify all edges against source.
 - transition() → now() (calls; EXTRACTED)
 - eligible_slot() → find_slot() (calls; EXTRACTED)
 - @radix-ui/react-slot@^1.1.0 → @radix-ui/react-slot (declares; EXTRACTED)
+- chat_agent.py → chat_drafts.py (imports; EXTRACTED)
+- chat_agent.py → chat_page_context.py (imports_from; EXTRACTED)
+- chat_agent.py → dialogue_state.py (imports; EXTRACTED)

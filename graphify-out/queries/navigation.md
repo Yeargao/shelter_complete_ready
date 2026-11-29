@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `2d9a9c71c98b400339f48c9d5744fdd95603a73c`
+Source SHA: `8c63bfdf71df01bee31979672cadc38e6c3e3eb9`
 
 Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -9,7 +9,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
 - react-router-dom — `frontend/package.json:L15`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L565`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L585`
 - login() — `frontend/src/App.tsx:L45`
 - login() — `backend/main.py:L60`
 - LoginInput — `backend/main.py:L42`
@@ -18,10 +18,10 @@ Static extraction only; verify all edges against source.
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .login() — `tests/test_agent_live_api.py:L25`
 - .test_removed_routes() — `tests/test_agent_live_api.py:L144`
-- .test_chat_reversal_preview_reused_by_formal_route() — `tests/test_chat_report_drafts.py:L463`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L521`
-- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L755`
-- .test_reversal_preview_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L510`
+- .test_chat_reversal_preview_reused_by_formal_route() — `tests/test_chat_report_drafts.py:L483`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L541`
+- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L798`
+- .test_reversal_preview_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L530`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L69`
 - login() — `tests/test_chatbot_browser_acceptance.py:L57`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L153`

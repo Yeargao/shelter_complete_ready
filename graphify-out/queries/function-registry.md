@@ -1,6 +1,6 @@
 # function-registry
 
-Source SHA: `2d9a9c71c98b400339f48c9d5744fdd95603a73c`
+Source SHA: `8c63bfdf71df01bee31979672cadc38e6c3e3eb9`
 
 Matched 110 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -21,12 +21,12 @@ Static extraction only; verify all edges against source.
 - Execute validated chat query plans against the existing read-only schedule… — `backend/chat_queries.py:L1`
 - All identifiers are resolved locally and rechecked by the caller; scope again… — `backend/chat_queries.py:L50`
 - staff_metrics() — `backend/chat_queries.py:L25`
-- IndexedTimeRole — `backend/chat_semantic.py:L232`
-- literal_time() — `backend/chat_semantic.py:L248`
+- IndexedTimeRole — `backend/chat_semantic.py:L235`
+- literal_time() — `backend/chat_semantic.py:L251`
 - local_comparison() — `backend/chat_semantic.py:L153`
-- model_query_time() — `backend/chat_semantic.py:L348`
-- model_selection() — `backend/chat_semantic.py:L199`
-- QueryTimeSelection — `backend/chat_semantic.py:L237`
+- model_query_time() — `backend/chat_semantic.py:L351`
+- model_selection() — `backend/chat_semantic.py:L202`
+- QueryTimeSelection — `backend/chat_semantic.py:L240`
 - Bounded semantic fallback for care observations, before generic date routing.… — `backend/chat_semantic.py:L1`
 - Attach provenance only at a service branch that actually ran. — `backend/chat_semantic.py:L100`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L108`
@@ -34,11 +34,11 @@ Static extraction only; verify all edges against source.
 - record_function() — `backend/chat_semantic.py:L99`
 - resolve_function() — `backend/chat_semantic.py:L88`
 - resume_outcome_text() — `backend/chat_semantic.py:L107`
-- safe_text() — `backend/chat_semantic.py:L189`
+- safe_text() — `backend/chat_semantic.py:L192`
 - SemanticSelection — `backend/chat_semantic.py:L126`
-- time_candidates() — `backend/chat_semantic.py:L269`
+- time_candidates() — `backend/chat_semantic.py:L272`
 - TimeRole — `backend/chat_semantic.py:L121`
-- validate_query_time() — `backend/chat_semantic.py:L290`
+- validate_query_time() — `backend/chat_semantic.py:L293`
 - validate_selection() — `backend/chat_semantic.py:L136`
 - care_task_steps() — `backend/chat_workflows.py:L30`
 
