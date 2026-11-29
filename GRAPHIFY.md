@@ -31,7 +31,7 @@ metadata 的 source_sha 是實際建圖 commit；source_fingerprint 是白名單
 | API 介接 | frontend-backend-api |
 | 瀏覽器與畫面 | browser-acceptance |
 
-每模組頁提供用途類別、入口／符號／行號、跨模組靜態邊、修改注意事項與測試線索；並非經人工完整認證的行為契約。缺少靜態邊或測試不表示沒有依賴或測試。優先讀路徑、行號所需片段，所有重要判斷核對原始碼。禁止無理由遍歷全 repo、將 graph.json 整體送進 AI 或省略必要驗證。
+每模組頁提供用途類別、入口／符號／行號、跨模組靜態邊、修改注意事項與測試線索；前端專題另有 CSS、JSX 事件、路由及 API 的有界 lexical source locations（不是 graph edges）；並非經人工完整認證的行為契約。缺少靜態邊或測試不表示沒有依賴或測試。優先讀路徑、行號所需片段，所有重要判斷核對原始碼。禁止無理由遍歷全 repo、將 graph.json 整體送進 AI 或省略必要驗證。
 
 ## 3. 擴大查詢與讀取（本機）
 
@@ -53,7 +53,7 @@ python scripts/graphify_retrieval.py record --task N2-temporal-example --source 
 
 ## 5. 自動建圖與驗收
 
-.github/workflows/graphify-index.yml：main 與 improve/** 的白名單來源變更觸發；各分支 concurrency 分離；build 以 read-only permissions 執行 retrieval contract tests、固定上游建圖、freshness/hash/bounded query 驗證，保存 Artifact。僅 improve/** 由 publish job 在遠端 HEAD 完全等於觸發 SHA 時正常 fast-forward 更新生成索引；main 只建立 Artifact，不直接推送。自動清理已淘汰的生成 Markdown；不得清理手寫研究資料。若 HEAD 已變更，保留 Artifact，不覆蓋別人的提交。Graphify 生成提交不作正式業務驗收；最終整合前檢查 source_fingerprint。
+.github/workflows/graphify-index.yml：main 與 improve/** 的白名單來源變更觸發；各分支 concurrency 分離；build 以 read-only permissions 執行 retrieval contract tests、固定上游建圖、freshness/hash/bounded query 驗證，保存 Artifact。僅 improve/** 由 publish job 在遠端 HEAD 的來源指紋與建圖版本一致時，從最新遠端 tip 正常 fast-forward 更新生成索引；純文件提交不阻礙發布，來源程式不同則保留 Artifact 而不寫入。main 只建立 Artifact，不直接推送。自動清理已淘汰的生成 Markdown；不得清理手寫研究資料。如果來源指紋不同或 push 發生競爭，保留 Artifact，不強制推送、不覆蓋別人的提交。Graphify 生成提交不作正式業務驗收；最終整合前檢查 source_fingerprint。
 
 本機（Python 3.12 建議）：
 ```powershell
@@ -63,4 +63,4 @@ python scripts/graphify_retrieval.py --index "$env:TEMP/shelter-graph-new" verif
 python -m unittest discover -s tests -p test_graphify_retrieval.py -v
 ```
 
-輸出目錄必須不存在。Graphify upstream README 與 [code-only 測試](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/tests/test_extract_code_only_cli.py) 原文「indexes code without an LLM key」。保留 GRAPH_REPORT.md 作可選總覽、graph.json 作本機動態查詢、graph.html 作可選人類瀏覽。AI 不應讀完整圖或 HTML。
+輸出目錄必須不存在。Graphify upstream README 與 [code-only 測試](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/tests/test_extract_code_only_cli.py) 原文「indexes code without an LLM key」。保留 GRAPH_REPORT.md 作可選總覽、graph.json 作本機動態查詢、graph.html 僅保留於 Actions Artifact（metadata.html_available 指 artifact 內是否生成，不代表 repository 有該檔）。AI 不應讀完整圖或 HTML。
