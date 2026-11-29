@@ -1,0 +1,100 @@
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import graphify_retrieval as gr
+import build_graphify_index as builder
+
+class RetrievalTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.index = self.root / "graphify-out"
+        self.index.mkdir()
+        self.cwd = Path.cwd()
+        os.chdir(self.root)
+        self.addCleanup(os.chdir, self.cwd)
+        self.run_git("init", "-q")
+        self.run_git("config", "user.email", "test@example.invalid")
+        self.run_git("config", "user.name", "Graphify test")
+        (self.root / "backend").mkdir()
+        (self.root / "backend/a.py").write_text("def entry():\n    return 1\n", encoding="utf-8")
+        (self.root / "backend/test_a.py").write_text("def test_entry():\n    pass\n", encoding="utf-8")
+        self.run_git("add", "backend")
+        self.run_git("commit", "-qm", "initial")
+        self.sha = self.run_git("rev-parse", "HEAD").strip()
+        self.graph = {"nodes":[
+            {"id":"a", "label":"entry", "source_file":"backend/a.py", "source_location":"L1"},
+            {"id":"b", "label":"test_entry", "source_file":"backend/test_a.py", "source_location":"L1"}],
+            "links":[{"source":"b","target":"a","relation":"calls","confidence":"EXTRACTED"}]}
+        blob = json.dumps(self.graph).encode()
+        (self.index/"graph.json").write_bytes(blob)
+        (self.index/"metadata.json").write_text(json.dumps({
+            "source_sha":self.sha, "source_fingerprint":gr.fingerprint(gr.manifest(self.sha)),
+            "graph_sha256":hashlib.sha256(blob).hexdigest()}), encoding="utf-8")
+    def run_git(self, *args):
+        return subprocess.check_output(["git", *args], text=True)
+    def test_fresh_after_document_only_commit(self):
+        (self.root/"PROGRESS.md").write_text("progress", encoding="utf-8")
+        self.run_git("add", "PROGRESS.md")
+        self.run_git("commit", "-qm", "docs")
+        self.assertEqual(gr.verify(self.index)["status"], "fresh")
+    def test_dirty_and_stale(self):
+        (self.root/"backend/a.py").write_text("def entry():\n    return 2\n", encoding="utf-8")
+        self.assertEqual(gr.verify(self.index)["status"], "dirty_source")
+        self.run_git("add", "backend/a.py")
+        self.run_git("commit", "-qm", "change")
+        self.assertEqual(gr.verify(self.index)["status"], "stale")
+    def test_untracked_and_staged_source(self):
+        (self.root/"backend/new.py").write_text("x=1", encoding="utf-8")
+        self.assertEqual(gr.verify(self.index)["status"], "dirty_source")
+        self.run_git("add", "backend/new.py")
+        self.assertEqual(gr.verify(self.index)["status"], "dirty_source")
+    def test_legacy_and_corruption(self):
+        self.assertEqual(gr.verify(self.index, check_graph=True)["status"], "fresh")
+        (self.index/"graph.json").write_text("{}", encoding="utf-8")
+        self.assertEqual(gr.verify(self.index, check_graph=True)["status"], "corrupt_graph")
+        (self.index/"metadata.json").write_text(json.dumps({"source_sha":self.sha}), encoding="utf-8")
+        self.assertEqual(gr.verify(self.index)["status"], "legacy_rebuild_required")
+    def test_query_bounded_and_module_navigation(self):
+        result = gr.query(self.index, "entry", limit=2, byte_limit=1000)
+        self.assertIn("backend/a.py:L1", result)
+        self.assertIn("test_entry", result)
+        self.assertLessEqual(len(result.encode()), 1000)
+        with self.assertRaises(ValueError):
+            gr.query(self.index, "entry", depth=3)
+        builder.compact_indexes(self.graph, self.index, self.sha)
+        builder.module_indexes(self.graph, self.index, self.sha, list(gr.manifest(self.sha)))
+        self.assertTrue((self.index/"queries/semantic-parser.md").is_file())
+        self.assertTrue((self.index/"queries/design-system.md").is_file())
+        self.assertIn("backend/a.py", (self.index/"MODULES.md").read_text(encoding="utf-8"))
+        self.assertEqual(len(list((self.index/"modules").glob("*.md"))), 2)
+    def test_read_and_usage(self):
+        output, count = gr.read_source("backend/a.py",1,2,self.sha)
+        self.assertEqual(count,2)
+        self.assertIn("2:     return 1", output)
+        with self.assertRaises(ValueError):
+            gr.read_source("backend/a.py",1,301,self.sha)
+        log = self.root/"usage.jsonl"
+        result = gr.record_usage("test-1",["backend/a.py:1-2","backend/a.py:2-2"],
+            ["graphify-out/metadata.json"],3,None,10,log)
+        self.assertEqual(result["source_files"],1)
+        self.assertEqual(result["source_lines_delivered"],3)
+        self.assertIsNone(json.loads(log.read_text())["tokens"])
+    def test_whitelist(self):
+        self.assertTrue(gr.eligible("frontend/package-lock.json"))
+        self.assertFalse(gr.eligible("backend/.env"))
+        self.assertFalse(gr.eligible("backend/credentials.py"))
+        self.assertFalse(gr.eligible("backend/private.sqlite"))
+        self.assertFalse(gr.eligible("graphify-out/graph.json"))
+
+if __name__ == "__main__":
+    unittest.main()
