@@ -1,4 +1,6 @@
 import sys
+import hashlib
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -60,6 +62,27 @@ class DocumentSyncTest(unittest.TestCase):
         first = self.report(after)
         self.assertEqual(first, self.report(after))
         self.assertEqual(first["duplicate_candidates"], [["a.md", "duplicate.md"]])
+
+    def test_reference_symbol_and_line(self):
+        content = "def target():\n    pass\n"
+        self.assertIsNone(sync.check_reference({"symbol": "target", "line": 1}, content))
+        self.assertEqual(sync.check_reference({"symbol": "target", "line": 2}, content), "line moved: target")
+        self.assertEqual(sync.check_reference({"symbol": "absent"}, content), "symbol not found: absent")
+
+    def test_bounded_graph_impact(self):
+        with tempfile.TemporaryDirectory() as directory:
+            index = Path(directory)
+            (index / "modules").mkdir()
+            seed = "backend/chat_semantic.py"
+            key = hashlib.sha256(seed.encode()).hexdigest()[:16] + ".md"
+            (index / "modules" / key).write_text("- in: \x60backend/chat_agent.py\x60 (calls)\n", encoding="utf-8")
+            group = {"id": "semantic", "document": "a.md", "dependencies": ["backend/chat_agent.py"]}
+            report = sync.graph_impacts(index, [seed], [group])
+            self.assertEqual(report["possible_impacts"][0]["via"], ["backend/chat_agent.py"])
+            self.assertIn("backend/chat_agent.py", report["missing_module_pages"])
+            bounded = sync.graph_impacts(index, [seed], [group], max_nodes=1)
+            self.assertTrue(bounded["truncated"])
+            self.assertEqual(bounded["possible_impacts"], [])
 
 
 if __name__ == "__main__":

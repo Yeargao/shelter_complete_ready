@@ -24,10 +24,10 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
         run: |
-          python scripts/document_sync.py --base "$BASE" --output "$RUNNER_TEMP/document-registry.json"
-          python scripts/document_sync.py --base "$BASE" --output "$RUNNER_TEMP/document-registry-repeat.json"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --output "$RUNNER_TEMP/document-registry.json"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --output "$RUNNER_TEMP/document-registry-repeat.json"
           cmp "$RUNNER_TEMP/document-registry.json" "$RUNNER_TEMP/document-registry-repeat.json"
-          python scripts/document_sync.py --base "$BASE" --output "$RUNNER_TEMP/document-registry.json" --check
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --output "$RUNNER_TEMP/document-registry.json" --check
       - uses: actions/upload-artifact@v4
         if: always()
         with:

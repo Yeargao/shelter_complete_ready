@@ -1,5 +1,6 @@
 """Deterministic document impact and lifecycle audit. No LLM or graph.json reads."""
 import argparse
+import ast
 import fnmatch
 import hashlib
 import json
@@ -152,7 +153,60 @@ def evaluate(revision, base, policy, receipts, rows, baseline, comparison):
             "unmapped_changed_source": [p for p in changed if graphify.eligible(p) and p not in all_dependencies]}
 
 
-def audit(revision, base, index=None):
+def graph_impacts(index, changed, groups, max_nodes=60, depth=2):
+    """Use existing bounded module leads, never re-extract or emit the graph."""
+    seeds = sorted(p for p in changed if graphify.eligible(p))
+    frontier = seeds[:max_nodes]
+    visited = set(frontier)
+    missing, edges = [], []
+    truncated = len(seeds) > max_nodes
+    for _ in range(depth):
+        nxt = []
+        for path in frontier:
+            key = hashlib.sha256(path.encode()).hexdigest()[:16] + ".md"
+            page = index / "modules" / key
+            if not page.is_file():
+                missing.append(path)
+                continue
+            for direction, other, relation in re.findall(
+                    r"^- (in|out): \x60([^\x60]+)\x60 \(([^)]+)\)$", page.read_text(encoding="utf-8"), re.M):
+                if len(edges) >= 120:
+                    truncated = True
+                    break
+                edges.append({"path": path, "other": other, "direction": direction, "relation": relation})
+                if other not in visited:
+                    if len(visited) >= max_nodes:
+                        truncated = True
+                        continue
+                    visited.add(other)
+                    nxt.append(other)
+        frontier = sorted(nxt)
+    impacted = []
+    for group in groups:
+        overlap = sorted(visited.intersection(group["dependencies"]) - set(seeds))
+        if overlap:
+            impacted.append({"id": group["id"], "document": group["document"], "via": overlap,
+                             "classification": "possible_stale", "requires_content_review": True})
+    return {"seed_count": len(seeds), "visited": sorted(visited), "edges": edges,
+            "missing_module_pages": sorted(set(missing)), "truncated": truncated,
+            "possible_impacts": impacted, "coverage": "bounded static leads, not proof of absence"}
+
+
+def check_reference(reference, content):
+    """Check explicitly registered Python definitions and optional line anchors."""
+    if "symbol" not in reference:
+        return None
+    symbol = reference["symbol"]
+    nodes = [n for n in ast.walk(ast.parse(content)) if isinstance(
+        n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.name == symbol]
+    if not nodes:
+        return "symbol not found: " + symbol
+    if "line" in reference and all(n.lineno != reference["line"] for n in nodes):
+        return "line moved: " + symbol
+    return None
+
+
+def audit(revision, base, index=None, allow_prior_index=False):
     revision = git("rev-parse", revision + "^{commit}").decode().strip()
     base = git("rev-parse", base + "^{commit}").decode().strip()
     rows = tree(revision)
@@ -167,10 +221,35 @@ def audit(revision, base, index=None):
         report["invalid_links"].extend(issues)
     if report["invalid_links"]:
         report["errors"].append("managed documentation contains broken relative file links")
+    report["invalid_references"] = []
+    for group in policy["groups"]:
+        for reference in group.get("references", []):
+            path = reference["path"]
+            try:
+                issue = check_reference(reference, blob(revision, path, rows))
+            except (ValueError, SyntaxError, UnicodeError) as exc:
+                issue = str(exc)
+            if issue:
+                report["invalid_references"].append({"group": group["id"], "reference": reference, "issue": issue})
+    if report["invalid_references"]:
+        report["errors"].append("registered source reference invalid")
     if index is not None:
         report["graphify"] = graphify.verify(index, revision, check_worktree=False, check_graph=True)
-        if report["graphify"]["status"] != "fresh":
-            report["errors"].append("Graphify index not fresh")
+        status = report["graphify"]["status"]
+        usable = status == "fresh"
+        if status == "stale" and allow_prior_index:
+            prior = graphify.verify(index, report["graphify"]["source_sha"], check_worktree=False, check_graph=True)
+            if prior["status"] == "fresh":
+                report["graphify"]["status"] = "prior_graph_only"
+                usable = True
+        if not usable:
+            report["errors"].append("Graphify index not fresh or verified prior snapshot")
+        else:
+            report["graph_impact"] = graph_impacts(index, report["changed"], report["groups"])
+            if status == "fresh":
+                for entry in report["files"]:
+                    if entry["generation"] == "GENERATED" and entry["path"].startswith("graphify-out/"):
+                        entry["state"] = "CURRENT"
     else:
         report["graphify"] = {"status": "not_checked"}
     return report
@@ -181,12 +260,15 @@ def main():
     parser.add_argument("--revision", default="HEAD")
     parser.add_argument("--base", required=True)
     parser.add_argument("--index", type=Path)
+    parser.add_argument("--allow-prior-index", action="store_true", help="use verified prior snapshot for impact leads, not freshness acceptance")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    report = audit(args.revision, args.base, args.index)
+    report = audit(args.revision, args.base, args.index, args.allow_prior_index)
     args.output.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify")}, ensure_ascii=False, indent=2))
+    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references")}, ensure_ascii=False, indent=2))
+    if "graph_impact" in report:
+        print(json.dumps({"graph_impact": report["graph_impact"]}, ensure_ascii=False, indent=2))
     return 1 if args.check and report["errors"] else 0
 
 
