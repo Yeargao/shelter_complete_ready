@@ -34,7 +34,7 @@ export default function ResourcePage() {
  const plan=plans[day];
  const setPlan=(value:Plan|undefined)=>setPlans(p=>{const next={...p};if(value)next[day]=value;else delete next[day];return next});
  const [selected,setSelected]=useState<WeeklyTask>();
- useChatPageContext({page:'resources',selected_date:day,task_id:selected?.task_id,animal_id:selected?.animal_id,filters:{pool:poolTab}});
+ useChatPageContext({page:'resources',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{pool:poolTab}});
  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:680px)').matches);
  useEffect(()=>{const media=window.matchMedia('(max-width:680px)');const changed=()=>setMobile(media.matches);
   media.addEventListener('change',changed);return()=>media.removeEventListener('change',changed);},[]);

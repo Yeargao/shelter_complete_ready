@@ -860,41 +860,44 @@ def mount(legacy):
             raise HTTPException(409, '僅可移動尚未執行的任務')
         return task
 
-    def validate_placement(db, task, body):
+    def placement_diagnostics(db, task, body):
         if body.staff_id is None:
             if body.day is not None or body.start_time is not None:
                 raise HTTPException(422, '取消指派不可同時指定日期或時間')
-            return None, None
+            return None, None, []
         task_id=task['task_id']
         if body.day is None or body.start_time is None or body.day < today():
             raise HTTPException(422, '請指定今天或未來的日期及開始時間')
         days = week_days(body.day)
         day, start = body.day.isoformat(), slot(body.start_time)
+        blockers=[]
         if day < task['earliest']:
-            raise HTTPException(422, '不可早於任務最早可安排日期')
+            blockers.append((422, '不可早於任務最早可安排日期'))
         _, shifts = shifts_for(db, days)
         key = body.staff_id, day
         shift = shifts.get(key)
         length = task['quarters']
         if shift and any(start<hi and start+length>lo for lo,hi in legacy.shift_break_windows(shift)):
-            raise HTTPException(422, '與休息時間重疊')
+            blockers.append((422, '與休息時間重疊'))
         if not shift or not eligible(task, shift, day) or not any(
             lo <= start and start + length <= hi for lo, hi in windows(shift)
         ):
-            raise HTTPException(422, '技能、出勤或班表時段不符')
+            blockers.append((422, '技能、出勤或班表時段不符'))
         assignments = [t for t in tasks_for(db, days) if t['staff_id'] == body.staff_id and
                        t['task_id'] != task_id and t['day'] in days and t['state'] != 'cancelled']
         for other in assignments:
-            if other['day'] == day and start < other['start'] + other['quarters'] and other['start'] < start + length:
-                raise HTTPException(409, '該時間與既有任務重疊')
-        if length + sum(t['quarters'] for t in assignments if t['day'] == day) > daily_limit(shift):
-            raise HTTPException(409, '超出每日可用工時')
-        return day, start
+            if other['day'] == day and other['start'] is not None and start < other['start'] + other['quarters'] and other['start'] < start + length:
+                blockers.append((409, '該時間與既有任務重疊'))
+                break
+        if shift and length + sum(t['quarters'] for t in assignments if t['day'] == day) > daily_limit(shift):
+            blockers.append((409, '超出每日可用工時'))
+        return day, start, blockers
+
 
     def check_placement(db, task_id, staff_id, day, start_time):
         task=placement_task(db,task_id)
-        validate_placement(db,task,MoveInput(staff_id=staff_id,day=day,start_time=start_time))
-        return task
+        _, _, blockers=placement_diagnostics(db,task,MoveInput(staff_id=staff_id,day=day,start_time=start_time))
+        return [detail for _, detail in blockers]
 
     @router.patch('/tasks/{task_id}/placement')
     def move(task_id: str, body: MoveInput, request: Request):
@@ -902,7 +905,10 @@ def mount(legacy):
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
             task=placement_task(db,task_id)
-            day,start=validate_placement(db,task,body)
+            day,start,blockers=placement_diagnostics(db,task,body)
+            if blockers:
+                status,detail=blockers[0]
+                raise HTTPException(status,detail)
             if body.staff_id is None:
                 if task['staff_id'] is not None:
                     audit_task(db, task, request.state.user_id, 'unassign')

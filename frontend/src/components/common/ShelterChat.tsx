@@ -48,6 +48,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [error, setError] = useState('');
  const [turns, setTurns] = useStored<Turn[]>('chat-turns',[]);
  const [sessionId,setSessionId]=useStored('agent-session',newId());
+ const version=useRef<{session:string;value:number}>();
  useEffect(()=>()=>active.current?.abort(), []);
  useEffect(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight}, [turns,pending,error]);
 
@@ -58,7 +59,9 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  }
 
  async function syncStatuses(){
-  const r=await agentRequest<{actions:{action_id:string;status:string}[]}>('/actions?session_id='+encodeURIComponent(sessionId));
+  const r=await agentRequest<{actions:{action_id:string;status:string}[];session_version?:number}>('/actions?session_id='+encodeURIComponent(sessionId));
+  if(typeof r.session_version==='number'&&(version.current?.session!==sessionId||r.session_version>=version.current.value))
+   version.current={session:sessionId,value:r.session_version};
   const statuses=new Map(r.actions.map(a=>[a.action_id,a.status]));
   setTurns(p=>p.map(t=>{
    if(t.command?.type!=='animal_action'&&t.command?.type!=='staff_report')return t;
@@ -79,11 +82,14 @@ export default function ShelterChat({manager}:{manager:boolean}) {
    const filters:Record<string,string>={};
    if(page==='animal_list')for(const key of ['q','species','task','status']){const value=new URLSearchParams(search).get(key);if(value)filters[key]=value.slice(0,100)}
    const page_context:PageContext={page,...hints,...(animalId?{animal_id:Number(animalId)}:{}),...(page==='animal_list'?{filters}:{})};
-   const response=await agentRequest<{turns:Omit<Turn,'id'>[]}>('/chat',{question,session_id:sessionId,page_context},controller.signal);
+   const expected_session_version=version.current?.session===sessionId?version.current.value:undefined;
+   const response=await agentRequest<{turns:Omit<Turn,'id'>[];session_version?:number}>('/chat',
+    {question,session_id:sessionId,page_context,expected_session_version},controller.signal);
    if(active.current!==controller)return;
+   if(typeof response.session_version==='number')version.current={session:sessionId,value:response.session_version};
    setTurns(p=>[...p,...response.turns.map(t=>({...t,id:newId()}))]);
    await syncStatuses();
-  }catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:'暫時無法查詢')}
+  }catch(e){if(!controller.signal.aborted){void syncStatuses().catch(()=>{});setError(e instanceof Error?e.message:'暫時無法查詢')}}
   finally{if(active.current===controller){active.current=undefined;setPending(false)}}
  }
  async function confirm(turn:Turn,decision:'confirm'|'cancel'='confirm'){

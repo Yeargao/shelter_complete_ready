@@ -314,10 +314,14 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
 
     def test_e2e_15_second_tab_cannot_apply_old_draft(self):
-        first, second = self.page('02'), self.page('02')
+        first = self.page('02')
+        session = first.evaluate("Object.fromEntries(['shelter_token','shelter_session'].map(k => [k,sessionStorage.getItem(k)]))")
+        second = first.context.new_page()
+        second.add_init_script(f'for (const [key,value] of Object.entries({json.dumps(session)})) sessionStorage.setItem(key,value);')
+        second.goto(ORIGIN)
+        second.get_by_role('button', name='收容所助理').click()
+        expect(second.get_by_role('dialog')).to_be_visible()
         obsolete, _ = self.make_draft(first)
-        old_request = first.evaluate("Object.entries(sessionStorage).find(([key]) => key === 'shelter_token')[1]")
-        self.assertTrue(old_request)
         with first.expect_request(lambda request: request.url.endswith('/api/agent/chat')) as sent:
             self.make_draft(first)
         sid = sent.value.post_data_json['session_id']

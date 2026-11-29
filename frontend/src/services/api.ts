@@ -51,7 +51,7 @@ export type WeeklyTask = {
  earliest:string; due:string|null; day:string|null; staff_id:number|null; start_time:string|null; recurring:number; skill:string;
  end_time:string|null; state:string; locked:number; reason:string|null; note:string|null;
  species:string; breed:string|null; age_months:number|null; health_status:string; photo_url:string|null;
- is_active:number; is_new?:boolean; is_derived?:boolean; display_priority?:number; photos:string[]; issue:{resolved_at:string|null}|null; report:{result:string;note:string;reported_at:string}|null;
+ is_active:number; intake_date?:string|null; is_new?:boolean; is_derived?:boolean; display_priority?:number; photos:string[]; issue:{resolved_at:string|null}|null; report:{result:string;note:string;reported_at:string}|null;
  summary?:CareSummary;
  care_revision?:number;
  withdrawal?:{allowed:boolean;reason:string|null;requires_review:boolean;can_correct:boolean;cancel_count?:number;retain_count?:number};

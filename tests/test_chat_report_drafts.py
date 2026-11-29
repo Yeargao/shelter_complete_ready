@@ -266,6 +266,19 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_graph_page_hint_rejects_old_stay_and_conflicting_role(self):
+        page = {'page': 'staff_home', 'task_id': self.tids[0], 'animal_id': self.ids[0],
+                'selected_date': self.day, 'intake_date': '1999-01-01'}
+        def turn(actor):
+            return self.request('POST', '/api/agent/chat', {
+                'question': '任務依賴', 'session_id': self.session, 'page_context': page,
+            }, actor)['turns'][-1]
+        self.assertEqual(turn(self.staff)['command']['type'], 'clarify')
+        page['intake_date'] = '2020-01-01'
+        self.assertEqual(turn(self.other)['command']['type'], 'clarify')
+        self.assertIn('answer', turn(self.staff))
+        self.no_report()
+
     def test_subjectless_context_outcome(self):
         self.send(self.names[0]+' 資料',self.staff)
         r=self.send('一切正常',self.staff)
@@ -513,6 +526,27 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT day FROM weekly_tasks WHERE task_id=?',
                                         (self.tids[0],)).fetchone()[0], self.day)
+
+    def test_chat_placement_explains_multiple_formal_blockers(self):
+        with self.main.connect() as db:
+            tomorrow = (date.fromisoformat(self.day) + timedelta(days=1)).isoformat()
+            db.execute('UPDATE weekly_tasks SET earliest=? WHERE task_id=?', (tomorrow, self.tids[0]))
+            db.execute("""INSERT OR REPLACE INTO staff_daily_shifts VALUES
+                (?, ?, 1, '08:00','17:00','12:00','13:00',8,8)""", (self.sid, self.day))
+        def cleanup_shift():
+            with self.main.connect() as db:
+                db.execute('DELETE FROM staff_daily_shifts WHERE staff_id=? AND day=?', (self.sid, self.day))
+        self.addCleanup(cleanup_shift)
+        question = f'核對指派 任務 {self.tids[0]} 員工 #{self.sid} {self.day} 12:00'
+        answer = self.send(question, self.manager)['answer']['answer']
+        self.assertIn('與休息時間重疊', answer)
+        self.assertIn('超出每日可用工時', answer)
+        formal = self.request('PATCH', '/api/schedule/tasks/' + self.tids[0] + '/placement',
+                              {'staff_id': self.sid, 'day': self.day, 'start_time': '12:00'}, expected=422)
+        self.assertIn(formal['detail'], answer)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT start FROM weekly_tasks WHERE task_id=?',
+                                        (self.tids[0],)).fetchone()[0], 36)
 
     def test_instance_graph_answers_using_current_stay_edges(self):
         child = self.action(self.make('受傷'))['followups'][0]['task_id']

@@ -16,6 +16,23 @@ class PageContext(BaseModel):
 ANIMAL_REF=re.compile(r'^(?:請問|請|幫我|那|所以)?\s*(?:牠|它|這隻(?:動物)?|該動物)')
 TASK_REF=re.compile(r'^(?:請|幫我|我要)?\s*回報\s*(?:這|該|目前)(?:項|個)?任務(?=\s|結果|[:：])')
 
+def page_task(db, uid, page, active=None):
+    if not page.task_id or page.page not in ('staff_home','resources','health'):
+        return None
+    task=db.execute("""SELECT t.*,a.intake_date,a.is_active FROM weekly_tasks t
+        JOIN animals a ON a.id=t.animal_id WHERE t.task_id=?""",(page.task_id,)).fetchone()
+    if not task or any(aid is not None and aid!=task['animal_id'] for aid in (page.animal_id,active)):
+        raise ValueError('頁面任務與目前對話不一致，請重新選擇。')
+    if page.intake_date and page.intake_date.isoformat()!=task['intake_date']:
+        raise ValueError('頁面的入所期間已變更，請重新選擇')
+    if page.selected_date and task['day'] and page.selected_date.isoformat()!=task['day']:
+        raise ValueError('頁面任務日期已變更，請重新選擇')
+    if uid!=1 and not db.execute("""SELECT 1 FROM weekly_staff_accounts a
+        JOIN staff s ON s.id=a.staff_id AND s.profile_id=1 WHERE a.user_id=? AND a.staff_id=?""",
+        (uid,task['staff_id'])).fetchone():
+        raise ValueError('目前沒有可查看的動物紀錄或任務')
+    return task
+
 def contextualize(db,uid,q,page,active,resolve):
     animal_ref=ANIMAL_REF.match(q)
     task_ref=TASK_REF.match(q)
@@ -25,14 +42,9 @@ def contextualize(db,uid,q,page,active,resolve):
     if resolve(db,q) is not None:
         return q
     aid=page.animal_id
-    task=None
-    if page.task_id and page.page in ('staff_home','resources','health'):
-        task=db.execute('SELECT task_id,animal_id,staff_id,day,state FROM weekly_tasks WHERE task_id=?',(page.task_id,)).fetchone()
-        if not task or (aid is not None and task['animal_id']!=aid):
-            raise ValueError('頁面任務資訊已變更，請重新選擇任務')
+    task=page_task(db,uid,page,active)
+    if task:
         aid=task['animal_id']
-        if uid!=1 and not db.execute('SELECT 1 FROM weekly_staff_accounts WHERE user_id=? AND staff_id=?',(uid,task['staff_id'])).fetchone():
-            raise ValueError('目前沒有可查看的動物紀錄或任務')
     if aid is None:
         return q
     animal=db.execute('SELECT is_active,intake_date FROM animals WHERE id=?',(aid,)).fetchone()

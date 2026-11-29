@@ -1,3 +1,4 @@
+import {useChatPageContext} from '../components/common/chatPageContext';
 import {RecommendationPanel,QualityPanel,PhotoComparison} from '../components/common/SmartPanels';
 import {useState} from 'react';
 import {Link,useParams,useLocation} from 'react-router-dom';
@@ -15,6 +16,7 @@ export default function AnimalDetail(){
  const returnTo=typeof location.state?.returnTo==='string'&&/^\/animals(?:\?|$)/.test(location.state.returnTo)?location.state.returnTo:'/animals';
  const id=Number(useParams().id),client=useQueryClient(),[editing,setEditing]=useState(false);
  const animal=useQuery({queryKey:['animal',id],queryFn:()=>api.animal(id),enabled:Number.isInteger(id)});
+ useChatPageContext({page:'animal_detail',animal_id:animal.data?.id,intake_date:animal.data?.intake_date??undefined});
  const healthTasks=useQuery({queryKey:['tasks'],queryFn:api.tasks,enabled:manager});
  const save=useMutation({mutationFn:(a:AnimalInput)=>api.update(id,a),onSuccess:async()=>{setEditing(false);await Promise.all([client.invalidateQueries({queryKey:['animal',id]}),client.invalidateQueries({queryKey:['animals']}),client.invalidateQueries({queryKey:['health']}),client.invalidateQueries({queryKey:['summary']})]);}});
  if(animal.isLoading)return <Loading/>;if(animal.error)return <ErrorView error={animal.error}/>;if(!animal.data)return null;

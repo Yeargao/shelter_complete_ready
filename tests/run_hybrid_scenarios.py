@@ -21,6 +21,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
 from unittest.mock import patch
+from uuid import NAMESPACE_URL, uuid5
+import test_agent_live_api as fixture_module
 from hybrid_corpus import SPLITS, validate
 from test_agent_live_api import DialogueTests
 
@@ -256,6 +258,7 @@ class Scenario(DialogueTests):
 def run_case(case, fixture, clarifications):
     test = Scenario()
     test.clarifications = clarifications
+    fixture_ids = iter(uuid5(NAMESPACE_URL, f"shelter-v2-fixture:{case['id']}:{index}") for index in range(7))
     with tempfile.TemporaryDirectory(dir=fixture.parent) as directory:
         case_db = Path(directory) / 'case.sqlite3'
         with closing(sqlite3.connect(fixture)) as source, closing(sqlite3.connect(case_db)) as target:
@@ -263,7 +266,8 @@ def run_case(case, fixture, clarifications):
         with patch.object(Scenario.main, 'DB', case_db):
             start = time.perf_counter()
             try:
-                test.setUp()
+                with patch.object(fixture_module, 'uuid4', side_effect=lambda: next(fixture_ids)):
+                    test.setUp()
                 start = time.perf_counter()
                 test.assert_initial(case)
                 test.execute(case)
@@ -356,6 +360,7 @@ def main(argv=None, *, provider=None, experimental_layer='offline'):
               'mode': args.mode, 'llm_enabled': bool(provider and args.mode!='rule_based'), 'clock': corpus['clock'],
               'commit_sha': checkout_sha, 'workflow_run_id': os.environ.get('GITHUB_RUN_ID'),
               'workflow_run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
+              'fixture_id_seed': 'shelter-v2-fixture',
               'experimental_layer': experimental_layer,
               'independent_blind_test': corpus['independent_blind_test'], 'scope': corpus['scope'],
               'baseline_commit': args.baseline_commit, 'passed': passed, 'total': len(results),

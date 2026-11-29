@@ -194,7 +194,7 @@ export default function StaffHome({userId}:{userId:number}) {
  const visibleTasks=tasks.filter(t=>taskFilter==='all'||(taskFilter==='done'?t.state==='done':t.state!=='done'&&t.state!=='cancelled'));
  const nextTask=periodTasks.filter(t=>t.state!=='done'&&t.day===today&&t.start_time).sort((a,b)=>(a.start_time??'').localeCompare(b.start_time??''))[0];
  const selected=visibleTasks.find(task=>task.task_id===selectedId&&days.includes(task.day??''));
- useChatPageContext({page:'staff_home',selected_date:day,task_id:selected?.task_id,animal_id:selected?.animal_id,filters:{status:taskFilter}});
+ useChatPageContext({page:'staff_home',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{status:taskFilter}});
  const go=(date:string)=>{setDay(date);setSelectedId(undefined);};
  return <section className="space-y-4">
   <h1>照護人員工作台</h1>

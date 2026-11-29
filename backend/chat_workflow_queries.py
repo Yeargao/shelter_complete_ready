@@ -2,6 +2,7 @@
 import re
 from datetime import date
 from fastapi import HTTPException
+from chat_page_context import page_task
 from task_instance_graph import reachable
 import care_workflow as care
 import report_reversal as reversal
@@ -17,9 +18,11 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
     if placement and check_placement:
         if uid!=1:return '只有管理者可核對派工。'
         try:
-            check_placement(db,placement[1],int(placement[2]),date.fromisoformat(placement[3]),placement[4])
+            blockers=check_placement(db,placement[1],int(placement[2]),date.fromisoformat(placement[3]),placement[4])
         except HTTPException as exc:
             return '指派阻礙：'+str(exc.detail)
+        if blockers:
+            return '指派阻礙：'+'；'.join(blockers)
         return '此指派符合目前的正式驗證條件。請至資源配置確認儲存。'
     # The manager's handover queue is based on recorded dependency edges,
     # not a predicted next step or all manually created tasks.
@@ -44,9 +47,9 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
         if not kind or not resolve:return None
         aid=resolve(db,question)
         if aid is None and page and page.task_id:
-            t=db.execute('SELECT animal_id FROM weekly_tasks WHERE task_id=?',(page.task_id,)).fetchone()
-            if t and (page.animal_id is None or page.animal_id==t[0]) and (active is None or active==t[0]):
-                return answer(db,uid,kind[0]+' '+page.task_id,current)
+            t=page_task(db,uid,page,active)
+            if t:
+                return answer(db,uid,kind[0]+' '+t['task_id'],current)
             return '頁面任務與目前對話不一致，請重新選擇。'
         if aid is None and re.search(r'牠|它|這隻|該動物',question):aid=active
         if aid is None:return '請提供動物名稱、編號或任務 ID。'

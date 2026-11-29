@@ -978,7 +978,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
     def statuses(session_id:str,request:Request):
         uid=request.state.user_id
         with read_only_connection(legacy.connect) as db:
-            session=db.execute('SELECT auth_context FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
+            session=db.execute('SELECT auth_context,session_version FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
                                (uid,session_id)).fetchone()
             authorization=reversal.authorization_context(request.headers.get('Authorization',''))
             if session and session['auth_context'] and session['auth_context']!=authorization:
@@ -987,5 +987,5 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 'SELECT action_id,status FROM ai_action_history WHERE user_id=? AND session_id=?',(uid,session_id))]
             if uid!=1:
                 actions.extend(drafts.statuses(db,uid,session_id,today()))
-            return {'actions':actions}
+            return {'actions':actions,'session_version':session['session_version'] if session else 0}
     return router

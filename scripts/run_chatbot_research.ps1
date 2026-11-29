@@ -39,7 +39,7 @@ foreach ($file in $required) {
     if ($Watch -and $run.status -ne 'completed') {
         Invoke-Gh run watch $run.id --repo $repo --interval 15 | Out-Host
     }
-    $runInfo = Invoke-Gh run view $run.id --repo $repo --json headSha,status,conclusion,jobs,url | ConvertFrom-Json
+    $runInfo = Invoke-Gh run view $run.id --repo $repo --json 'headSha,status,conclusion,jobs,url' | ConvertFrom-Json
     if ($runInfo.headSha -ne $Commit) { throw "SHA mismatch in run $($run.id)" }
     $artifacts = Invoke-Gh api "repos/$repo/actions/runs/$($run.id)/artifacts" | ConvertFrom-Json
     $evidence += [pscustomobject]@{ workflow = $file; id = $run.id; status = $runInfo.status;

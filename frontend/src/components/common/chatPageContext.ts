@@ -2,7 +2,7 @@ import {useEffect} from 'react';
 
 export type PageContext={
  page:'animal_detail'|'animal_list'|'staff_home'|'resources'|'health'|'dashboard'|'other';
- animal_id?:number;task_id?:string;selected_date?:string;filters?:Record<string,string>;
+ animal_id?:number;task_id?:string;selected_date?:string;intake_date?:string;filters?:Record<string,string>;
 };
 let current:PageContext|undefined;
 export function useChatPageContext(value:PageContext){
