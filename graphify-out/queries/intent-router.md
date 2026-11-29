@@ -1,6 +1,6 @@
 # intent-router
 
-Source SHA: `fb8538ce1f64a2defab691b178cda7c95b26aadd`
+Source SHA: `505bd39d77a0047ff9c8e183550eb97fed5dedc2`
 
 Matched 86 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -11,34 +11,34 @@ Static extraction only; verify all edges against source.
 - OperationEvent — `backend/chat_intent.py:L278`
 - shelter_chat.py — `backend/shelter_chat.py:L1`
 - test_chat_agent.py — `backend/test_chat_agent.py:L1`
-- ActionInput — `backend/chat_agent.py:L281`
-- AgentInput — `backend/chat_agent.py:L276`
-- apply_action() — `backend/chat_agent.py:L229`
-- describe_edit() — `backend/chat_agent.py:L172`
-- draft() — `backend/chat_agent.py:L181`
-- dump() — `backend/chat_agent.py:L41`
-- migrate() — `backend/chat_agent.py:L110`
-- _migrate() — `backend/chat_agent.py:L121`
-- mount() — `backend/chat_agent.py:L296`
-- action() — `backend/chat_agent.py:L969`
-- cancel_reports() — `backend/chat_agent.py:L1028`
-- chat() — `backend/chat_agent.py:L309`
-- evaluation() — `backend/chat_agent.py:L1042`
-- message() — `backend/chat_agent.py:L306`
-- report_draft() — `backend/chat_agent.py:L994`
-- statuses() — `backend/chat_agent.py:L1047`
-- turn() — `backend/chat_agent.py:L301`
-- normalize_date() — `backend/chat_agent.py:L44`
-- parse_edit() — `backend/chat_agent.py:L66`
-- put() — `backend/chat_agent.py:L74`
+- ActionInput — `backend/chat_agent.py:L282`
+- AgentInput — `backend/chat_agent.py:L277`
+- apply_action() — `backend/chat_agent.py:L230`
+- describe_edit() — `backend/chat_agent.py:L173`
+- draft() — `backend/chat_agent.py:L182`
+- dump() — `backend/chat_agent.py:L42`
+- migrate() — `backend/chat_agent.py:L111`
+- _migrate() — `backend/chat_agent.py:L122`
+- mount() — `backend/chat_agent.py:L297`
+- action() — `backend/chat_agent.py:L1031`
+- cancel_reports() — `backend/chat_agent.py:L1090`
+- chat() — `backend/chat_agent.py:L310`
+- evaluation() — `backend/chat_agent.py:L1104`
+- message() — `backend/chat_agent.py:L307`
+- report_draft() — `backend/chat_agent.py:L1056`
+- statuses() — `backend/chat_agent.py:L1109`
+- turn() — `backend/chat_agent.py:L302`
+- normalize_date() — `backend/chat_agent.py:L45`
+- parse_edit() — `backend/chat_agent.py:L67`
+- put() — `backend/chat_agent.py:L75`
 - Local-first agent: explicit drafts, role-scoped reads and transactional… — `backend/chat_agent.py:L1`
-- Only explicit assertions become drafts, never questions or invented dates. — `backend/chat_agent.py:L67`
-- read_only_connection() — `backend/chat_agent.py:L286`
-- resolve() — `backend/chat_agent.py:L151`
-- restore_medical() — `backend/chat_agent.py:L210`
-- snapshot() — `backend/chat_agent.py:L142`
-- stamp() — `backend/chat_agent.py:L39`
-- today() — `backend/chat_agent.py:L37`
+- Only explicit assertions become drafts, never questions or invented dates. — `backend/chat_agent.py:L68`
+- read_only_connection() — `backend/chat_agent.py:L287`
+- resolve() — `backend/chat_agent.py:L152`
+- restore_medical() — `backend/chat_agent.py:L211`
+- snapshot() — `backend/chat_agent.py:L143`
+- stamp() — `backend/chat_agent.py:L40`
+- today() — `backend/chat_agent.py:L38`
 - agent_mode() — `backend/chat_intent.py:L263`
 - blocked() — `backend/chat_intent.py:L163`
 

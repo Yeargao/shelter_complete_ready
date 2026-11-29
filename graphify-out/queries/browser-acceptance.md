@@ -1,6 +1,6 @@
 # browser-acceptance
 
-Source SHA: `fb8538ce1f64a2defab691b178cda7c95b26aadd`
+Source SHA: `505bd39d77a0047ff9c8e183550eb97fed5dedc2`
 
 Matched 58 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.

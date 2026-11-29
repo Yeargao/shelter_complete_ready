@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `fb8538ce1f64a2defab691b178cda7c95b26aadd`
+Source SHA: `505bd39d77a0047ff9c8e183550eb97fed5dedc2`
 
 Matched 40 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -14,12 +14,12 @@ Static extraction only; verify all edges against source.
 - eligible_slot() — `backend/main.py:L1005`
 - slot() — `backend/weekly_schedule.py:L78`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L38`
-- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L114`
-- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L410`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L390`
-- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L446`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L524`
-- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L188`
+- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L188`
+- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L484`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L464`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L520`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L598`
+- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L262`
 - .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L645`
 - clinical_hash() — `backend/chat_drafts.py:L75`
 - confirm() — `backend/chat_drafts.py:L175`
