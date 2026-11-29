@@ -80,7 +80,7 @@ def local_comparison(text):
             uncertain_future |= uncertain
             if uncertain and not re.search(r'改善|恢復|康復|痊癒|變差|惡化', clause):
                 continue
-        if uncertain or re.search(r'沒有改善|沒改善|未改善|不見好|沒有好轉|變差|惡化|更糟', clause):
+        if uncertain or re.search(r'沒有改善|沒改善|未改善|不見好|沒有好轉|沒比|沒有比|不比|未比|不如|變差|惡化|更糟', clause):
             return None
         if re.search(r'比(?:昨天|昨日|前天|之前|上次|先前|早上|上午)', clause) and re.search(r'好(?:一點|一些|多了|些)|改善|好轉|比較好', clause):
             improvement = True
