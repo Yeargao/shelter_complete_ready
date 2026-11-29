@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import llm_service as llm
 import chat_intent as ci
+import chat_semantic as semantic
 import chat_telemetry
 import chat_queries as cq
 from care_workflow import display_label, result_title
@@ -316,10 +317,28 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
             lines,sources=[problem],[]
             source='rules'
         else:
+            date_error=None
+            semantic_query=None
             try:
                 temporal,explicit_date=ci.dates(question,current,None if animal_follow else prior)
             except ValueError as exc:
-                lines,sources=[str(exc)],[]
+                date_error=str(exc)
+                # An unresolved date grammar is not a reason to reject a valid
+                # read request before semantic parsing. The model can classify
+                # only server-validated literal time candidates.
+                if event.intent=='QUERY' and event.may_use_read_model and not ci.blocked(question):
+                    parsed_time,error=semantic.model_query_time(
+                        legacy.connect,redacted,current,'manager' if sid is None else 'caregiver',
+                        prior['intent'] if prior else None)
+                    if parsed_time and parsed_time['clarification']:
+                        date_error=parsed_time['clarification']
+                    elif parsed_time and parsed_time['query']:
+                        semantic_query=parsed_time['query']
+                        temporal=parsed_time['temporal']
+                        explicit_date=True
+                        date_error=None
+            if date_error:
+                lines,sources=[date_error],[]
                 source='rules'
             else:
                 # Local routing handles common questions without spending quota.
@@ -332,7 +351,10 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 if local['intent']=='unknown' and follow and not blocked and continuation:
                     local={'intent':prior['intent'],'period':'all_day','sort':prior.get('sort','none'),'count_only':prior.get('count_only',False)}
                 routed_by='local'
-                if not blocked and (ci.agent_mode()=='llm_first' or (ci.agent_mode()=='hybrid' and local['intent']=='unknown')):
+                if semantic_query is not None:
+                    local=semantic_query
+                    routed_by='gemini_function'
+                elif not blocked and (ci.agent_mode()=='llm_first' or (ci.agent_mode()=='hybrid' and local['intent']=='unknown')):
                     parsed,error=llm.generate_tool(legacy.connect,ci.PROMPT,
                         {'question':redacted,'role':'manager' if sid is None else 'caregiver',
                          'previous_intent':prior['intent'] if prior else None},ci.TOOL_SCHEMA,ci.validate_tool)
