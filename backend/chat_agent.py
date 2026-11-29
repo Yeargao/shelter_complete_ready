@@ -308,14 +308,15 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
     @chat_telemetry.measured
     def chat(body:AgentInput,request:Request):
         uid=request.state.user_id;sid=body.session_id
-        raw=norm(body.question)
+        event=ci.operation_event(body.question)
+        raw=event.text
         if not raw:raise HTTPException(422,'請輸入指令')
         # A hypothetical or uncertain compound utterance must not turn its
         # later clause into an independent executable command.
-        top_intent=ci.operation_intent(raw)
-        if ci.injection(raw):
+        top_intent=event.intent
+        if event.injected:
             return {'turns':[message(raw,'無法執行繞過權限或確認的指令。請描述實際照護需求。')]}
-        if ci.non_assertive_compound(raw):
+        if event.conditional_compound:
             return {'turns':[message(raw,'這段話包含假設或不確定條件。若要回報，請另行明確描述實際結果；目前未建立草案。')]}
         parts=[s.strip() for s in re.split(r'[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',raw) if s.strip()]
         if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
@@ -348,6 +349,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
         initial_choice=missing.get('task_choice') if missing else None
+        initial_candidates=missing.get('task_candidates') if missing else None
         cancel_requested=False
         admin_cancel=False
         admin_proposals=[]
@@ -362,11 +364,21 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                candidate_ids=missing.get('task_candidates') if uid!=1 and missing else None
+                numeric=re.fullmatch(r'(?:第\s*)?([0-9]{1,2})(?:\s*(?:項|個))?',q)
+                if candidate_ids and numeric:
+                    selected_index=int(numeric[1])-1
+                    if selected_index not in range(len(candidate_ids)):
+                        result.append(message(original,'任務編號候選無效，請重新選擇。'))
+                        continue
+                    missing=None
+                    with read_only_connection(legacy.connect) as db:
+                        drafts.task(db,uid,candidate_ids[selected_index],today())
+                    q='回報 '+candidate_ids[selected_index]
                 # A selected task is a server-side slot, never a client-side authorization.
                 if uid!=1 and missing and missing.get('task_choice') and not cd.READ.search(q) and not cd.UNCERTAIN.search(q):
                     choice=missing['task_choice']
                     if choice['label'] in care.RULES:
-                        numeric=re.fullmatch(r'(?:第\s*)?([0-9]{1,2})(?:\s*(?:項|個))?',q)
                         if numeric:
                             options=care.RULES[choice['label']]
                             n=int(numeric[1])
@@ -387,6 +399,35 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 active=None
                                 raise
                             q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
+                        elif (not numeric and ci.agent_mode()!='rule_based'
+                              and not QUERY.search(q) and ci.operation_intent(q)=='UNCERTAIN'
+                              and re.fullmatch(r'[㐀-鿿　-〿，！\s]{1,60}',q)
+                              and re.match(r'^(?:狀態|情況|觀察到|看起來|看來|身體|精神)',q)
+                              and not re.search(r'電話|住址|密碼|證號|員工|飼主|系統|指令',q)):
+                            # A verified pending task makes short, otherwise unknown text
+                            # eligible for bounded classification even without a care keyword.
+                            try:
+                                with read_only_connection(legacy.connect) as db:
+                                    row=drafts.task(db,uid,choice['task_id'],today())
+                                    names=[r[0] for r in db.execute('SELECT name FROM animals UNION SELECT name FROM staff') if r[0]]
+                            except HTTPException:
+                                missing=None
+                                active=None
+                                raise
+                            options=[(row['label'],code) for code in care.allowed(row['label'])]
+                            safe=q
+                            for name in sorted(set(names),key=len,reverse=True):
+                                safe=safe.replace(name,'')
+                            if safe.strip() and options:
+                                chat_telemetry.observation('unresolved_task_outcome')
+                                suggested=cd.model_choice(legacy.connect,safe,options)
+                                legal=[(label,code) for label,code in suggested if (label,code) in options]
+                                if legal:
+                                    result.append(turn(original,command={'type':'clarify','message':'請確認下列候選是否為實際結果。'},
+                                        suggestions=[{'label':care.result_title(label,code),
+                                                      'question':f"回報 {row['task_id']} 結果：{care.result_title(label,code)}"}
+                                                     for label,code in legal]))
+                                    continue
                 with read_only_connection(legacy.connect) as db:
                     actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context,check_placement)
                 if actual is not None:
@@ -605,6 +646,15 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             candidates=[]
                         if named and any(r['animal_id'] not in {n['animal_id'] for n in named} for r in candidates):
                             candidates=[]
+                    if len(candidates)>1:
+                        options=sorted(candidates,key=lambda task: (task['animal_id'],task['label'],task['task_id']))[:8]
+                        missing={'task_candidates':[task['task_id'] for task in options]}
+                        suggestions=[{'label':task['name']+' #'+str(task['animal_id'])+' / '+care.display_label(task['label']),
+                                      'ordinal':number, 'question':'回報 '+task['task_id']}
+                                     for number,task in enumerate(options,1)]
+                        result.append(turn(original,command={'type':'clarify','message':'找到多項本人任務，請選擇任務後再確認結果。'},
+                                           suggestions=suggestions))
+                        continue
                     if len(candidates)!=1:
                         result.append(message(q,'請指定今天自己的動物名稱和完整任務名稱，或任務 ID'));continue
                     t=candidates[0]
@@ -642,7 +692,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         missing={'task_choice':{'task_id':t['task_id'],'animal_id':t['animal_id'],'label':t['label']}}
                         suggestions=[{'label':title,'ordinal':index,'question':f"回報 {t['task_id']} 結果：{title}"}
                                      for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
-                        result.append(turn(q,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=suggestions));continue
+                        result.append(turn(original,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=suggestions));continue
                     cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],
                          'result':code,'note':note[1].strip() if note else '', 'administered_date':dose.isoformat() if dose else None,
                          'next_step':care.describe_next(t['label'],code)}
@@ -682,7 +732,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     q_for_entity='動物 #'+str(active) if active else ''
                 else:
                     edit=parse_edit(q,today())
-                if edit or (missing and not missing.get('date_slot') and not missing.get('staff_report') and not missing.get('task_choice') and not SMART.search(q) and not QUERY.search(q)):
+                if edit or (missing and not missing.get('date_slot') and not missing.get('staff_report') and not missing.get('task_choice') and not missing.get('task_candidates') and not SMART.search(q) and not QUERY.search(q)):
                     if uid!=1:raise HTTPException(403,'此操作需要管理者權限')
                     with legacy.connect() as db:
                         aid=resolve(db,q_for_entity,active,allow_active=bool(edit))
@@ -837,11 +887,19 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     active=initial_choice['animal_id']
                 except HTTPException:
                     pass
+            if uid!=1 and initial_candidates and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE'):
+                try:
+                    for task_id in initial_candidates:
+                        drafts.task(db,uid,task_id,today())
+                    missing={'task_candidates':initial_candidates}
+                except HTTPException:
+                    pass
             choice=missing.get('task_choice') if missing else None
+            candidate_menu=missing.get('task_candidates') if missing else None
             selected=cmd or collecting
-            if uid!=1 and choice:
+            if uid!=1 and (choice or candidate_menu):
                 drafts.cancel_session(db,uid,sid)
-            if uid!=1 and not choice and not selected and not reset_session and not cancel_requested and state['pending_draft_id']:
+            if uid!=1 and not choice and not candidate_menu and not selected and not reset_session and not cancel_requested and state['pending_draft_id']:
                 prior=db.execute('SELECT * FROM ai_report_drafts WHERE draft_id=? AND user_id=? AND session_id=?',
                     (state['pending_draft_id'],uid,sid)).fetchone()
                 if prior and prior['status'] in drafts.LIVE:
@@ -861,6 +919,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             if cancel_requested or admin_cancel:
                 top_intent='CANCEL_DRAFT'
                 requested_phase=dst.Phase.CANCELLED
+            elif candidate_menu:
+                requested_phase=dst.Phase.RESOLVING
             elif missing:
                 requested_phase=dst.Phase.COLLECTING
             elif selected or admin_pending:

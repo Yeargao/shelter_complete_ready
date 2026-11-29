@@ -286,10 +286,11 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
         return {'animal_id':aid,'staff_id':staff_id,'task_id':tids[0]['task_id'] if tids else None},None,redacted
 
     def ask_single(body: Question, request: Request):
-        question = ci.normalize(body.question)
+        event = ci.operation_event(body.question)
+        question = event.text
         if not question:
             raise HTTPException(422,'請輸入問題')
-        operation = ci.operation_intent(question)
+        operation = event.intent
         source,error,model_data,token = 'db',None,None,None
         current = today()
         auth = request.headers.get('Authorization','')
@@ -324,8 +325,7 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 # Local routing handles common questions without spending quota.
                 local=ci.local_intent(question,animal=entities['animal_id'] is not None,
                                       staff=entities['staff_id'] is not None,task=entities['task_id'] is not None)
-                blocked=(ci.blocked(question) or ci.injection(question) or ci.non_assertive_compound(question)
-                         or operation in ci.WRITE_OPERATIONS)
+                blocked=ci.blocked(question) or not event.may_use_read_model
                 continuation = re.fullmatch(r'(?:那|所以|另外|請問|他|她|牠|它|這隻|這個|該員工|該動物|大後天|大前天|今天|明天|後天|昨天|前天|明日|今日|上午|下午|早上|本週|下週|上週|全天|整天|的|呢|嗎|[\s?？。！!])*',question)
                 if local['intent']=='unknown' and animal_follow and prior and prior.get('animal_id'):
                     local={'intent':'animal_health','period':'all_day','sort':'none','count_only':False}

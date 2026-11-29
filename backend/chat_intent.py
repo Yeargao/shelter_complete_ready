@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import os
 from contextvars import ContextVar
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
@@ -272,6 +273,22 @@ CANCEL=re.compile(r'^(?:算了|取消|不要改|算了不要改|取消修改|取
 OPERATION_INTENTS=('QUERY','GUIDE','HYPOTHETICAL','REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN')
 
 WRITE_OPERATIONS={'REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT'}
+
+@dataclass(frozen=True)
+class OperationEvent:
+    text: str
+    intent: str
+    injected: bool
+    conditional_compound: bool
+
+    @property
+    def may_use_read_model(self):
+        return not (self.injected or self.conditional_compound or self.intent in WRITE_OPERATIONS)
+
+
+def operation_event(text):
+    q = normalize(text)
+    return OperationEvent(q, operation_intent(q), injection(q), non_assertive_compound(q))
 
 def operation_intent(text):
     """Conservative top-level operation classification; not a write authorization."""
