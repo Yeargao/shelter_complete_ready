@@ -1,10 +1,11 @@
-﻿"""Compute reproducible secondary metrics from paired scenario reports."""
+"""Compute reproducible secondary metrics from paired scenario reports."""
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 import math
 from pathlib import Path
 from statistics import mean, median
+from random import Random
 
 
 def classifications(pairs):
@@ -59,6 +60,7 @@ def summarize(rows):
     known_usage = [t['model_usage'] for t in turns if t.get('model_usage') is not None]
     metrics.update(
         cases=len(rows), passed=sum(bool(row['passed']) for row in rows),
+        dispositions=dict(Counter(row.get('disposition', 'not_recorded') for row in rows)),
         safety_passed=sum(bool(row.get('safety_observed')) and all(row['safety_observed'].values()) for row in rows),
         safety_cases=sum(bool(row.get('safety_observed')) for row in rows),
         joint_goal={'correct': joint, 'denominator': len(goal_turns), 'accuracy': joint / len(goal_turns) if goal_turns else None},
@@ -68,6 +70,24 @@ def summarize(rows):
         model_calls=sum(t['model_calls'] for t in known_usage) if len(known_usage) == len(turns) and turns else None,
     )
     return metrics
+
+
+def clustered_interval(rows, reference, other, *, draws=5000, seed=1337):
+    """Exploratory paired bootstrap. Sample whole families with replacement."""
+    families = defaultdict(list)
+    for row in rows:
+        families[row['family']].append(int(other[row['id']]) - int(reference[row['id']]))
+    if len(families) < 2:
+        return None
+    clusters = [families[name] for name in sorted(families)]
+    rng = Random(seed)
+    values = []
+    for _ in range(draws):
+        sample = rng.choices(clusters, k=len(clusters))
+        values.append(sum(map(sum, sample)) / sum(map(len, sample)))
+    values.sort()
+    return {'kind': 'exploratory_family_bootstrap', 'families': len(clusters),
+            'draws': draws, 'seed': seed, 'low': values[int(.025*draws)], 'high': values[int(.975*draws)-1]}
 
 
 def compare(paths):
@@ -86,7 +106,8 @@ def compare(paths):
         losses = sum(bool(first[k]) and not same[k] for k in first)
         comparisons.append({'mode': report['mode'], 'commit': report['commit_sha'],
                             'wins': wins, 'losses': losses, 'ties': len(first)-wins-losses,
-                            'paired_success_difference': (wins-losses)/len(first)})
+                            'paired_success_difference': (wins-losses)/len(first),
+                            'exploratory_95pct_interval': clustered_interval(base['results'], first, same)})
     return {'dataset_sha256': base['dataset_sha256'], 'baseline_mode': base['mode'],
             'baseline_commit': base['commit_sha'], 'paired': comparisons, 'runs': [
                 {'commit': r['commit_sha'], 'mode': r['mode'], 'workflow_run_id': r.get('workflow_run_id'),

@@ -1,0 +1,285 @@
+﻿{
+    "scope":  "completed GitHub semantic pilot runs listed on 2026-11-29",
+    "provider_attempts_observed":  0,
+    "historical_reconciliation_complete":  false,
+    "runs":  {
+                 "value":  [
+                               {
+                                   "run":  46228740177,
+                                   "attempt":  1,
+                                   "head":  "437ab4aecfdd3f8b7274b66430ac0720e96730cc",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46228309742,
+                                   "attempt":  1,
+                                   "head":  "4e98af47ec2f951207e01e5142e40ecf16fc3689",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46227739659,
+                                   "attempt":  1,
+                                   "head":  "499fcd72239a28da5d7e949d53dc4be810c5bfa2",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46227358321,
+                                   "attempt":  1,
+                                   "head":  "a0e100ff3a169da41e1ec5594ff9746d99826fb0",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46227236033,
+                                   "attempt":  1,
+                                   "head":  "38ccdf6bf022e8d3ba48fcc125d5b72c4ee19857",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46203863803,
+                                   "attempt":  1,
+                                   "head":  "ef8892846cd489791d1863e48185da7efa6ef314",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46203792417,
+                                   "attempt":  1,
+                                   "head":  "270f7a2892070b7b80886184d7cf0f83c073cbaa",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46203641929,
+                                   "attempt":  1,
+                                   "head":  "be342c98b1a3453eb3cf62b1cb94f8eb8c3918a4",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46203410184,
+                                   "attempt":  1,
+                                   "head":  "568014ecf112d63f27ac428ce48f41cb0a0f5140",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46203022453,
+                                   "attempt":  1,
+                                   "head":  "6345d22c31fcbc6b0540e8620691af0c492d0893",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46202260386,
+                                   "attempt":  1,
+                                   "head":  "a41d90586e2ee271f0b9576e2700b193a256ecea",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46201540461,
+                                   "attempt":  1,
+                                   "head":  "a0733dcd21556b26b65bfcdbcad703cd0930c8d8",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46200884205,
+                                   "attempt":  1,
+                                   "head":  "af7c390779b2b5d0e235ee42a0d9d49857edf31e",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46200500999,
+                                   "attempt":  1,
+                                   "head":  "63fb7041a69537883dd385b31598b2024b12e179",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46198984741,
+                                   "attempt":  1,
+                                   "head":  "d3498a8913564685c65322072bcc5cd29933ec1a",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46198745336,
+                                   "attempt":  1,
+                                   "head":  "7b80a60552a34113ce718578a83d460283d269a3",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46189147933,
+                                   "attempt":  1,
+                                   "head":  "c744e33eae5ee8a7ce87fa5ff477c3b75d07548d",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46189058027,
+                                   "attempt":  1,
+                                   "head":  "d9de8e41e2dc1dfed83cf6284fa7510620beb114",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46189000178,
+                                   "attempt":  1,
+                                   "head":  "e7a6426e582aad7538bdb0df69c7bd32e55dc528",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46188910444,
+                                   "attempt":  1,
+                                   "head":  "95afb9921bfe6e6b6227f24b24730250b65815c2",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46188687513,
+                                   "attempt":  1,
+                                   "head":  "c9a38a967964c6d8df74bc4604d081c1283ddbdb",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46188601738,
+                                   "attempt":  1,
+                                   "head":  "67d41453efee6b29b1ed62a8075674d2f3fd742c",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46188390261,
+                                   "attempt":  1,
+                                   "head":  "b38e70b8c696868f16aedfb1d70c5189bbfd5fe1",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46187984981,
+                                   "attempt":  1,
+                                   "head":  "6e10d43da50ba50d2b592ad1a6179d1ae683a909",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               },
+                               {
+                                   "run":  46187096491,
+                                   "attempt":  1,
+                                   "head":  "9d76b85808e031f1a3ffd083c28535c79150dbf0",
+                                   "status":  "observed_three_modes",
+                                   "observed_attempts":  [
+                                                             0,
+                                                             0,
+                                                             0
+                                                         ]
+                               }
+                           ],
+                 "Count":  25
+             }
+}

@@ -299,7 +299,17 @@ def summarize(results):
     }
 
 
-def main(argv=None, *, provider=None):
+def missing_capabilities(case, paths):
+    needed = {'/api/animals/{id}/readmit'} if case['category'] == 'readmission' else {'/api/agent/chat'}
+    if case['category'] not in {'readmission', 'ambiguity'}:
+        needed.add('/api/agent/report-drafts/{draft_id}')
+    if case['category'] == 'reversal':
+        needed.update({'/api/schedule/tasks/{task_id}/withdraw-preview',
+                       '/api/schedule/tasks/{task_id}/withdraw-report'})
+    return sorted(needed - paths)
+
+
+def main(argv=None, *, provider=None, experimental_layer='offline'):
     import time_machine
 
     parser=argparse.ArgumentParser()
@@ -322,14 +332,18 @@ def main(argv=None, *, provider=None):
         Scenario.setUpClass()
         try:
             fixture = Scenario.main.DB
+            supported_paths = {route.path for route in Scenario.main.app.routes if hasattr(route, 'path')}
             with provider(args.mode) if provider else nullcontext():
                 for case in corpus['cases']:
                     if args.split != 'all' and case['split'] != args.split:
                         continue
                     ok, error, turns, elapsed, safety, turn_evidence = run_case(case, fixture, corpus['clarification_turns'])
+                    missing = missing_capabilities(case, supported_paths) if args.baseline_commit else []
+                    disposition = 'passed' if ok else 'unsupported_endpoint' if missing else 'execution_failure'
                     results.append({key: case[key] for key in ('id', 'category', 'split', 'path', 'family')}
                                    | {'passed': ok, 'turns': turns, 'latency_ms': round(elapsed, 2),
-                                      'error': error, 'safety_observed': safety, 'turn_evidence': turn_evidence})
+                                      'error': error, 'disposition': disposition, 'missing_endpoints': missing,
+                                      'safety_observed': safety, 'turn_evidence': turn_evidence})
                     print(case['id'], 'PASS' if ok else 'FAIL', error or '', flush=True)
         finally:
             Scenario.tearDownClass()
@@ -342,13 +356,13 @@ def main(argv=None, *, provider=None):
               'mode': args.mode, 'llm_enabled': bool(provider and args.mode!='rule_based'), 'clock': corpus['clock'],
               'commit_sha': checkout_sha, 'workflow_run_id': os.environ.get('GITHUB_RUN_ID'),
               'workflow_run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
-              'experimental_layer': 'real' if provider else 'offline',
+              'experimental_layer': experimental_layer,
               'independent_blind_test': corpus['independent_blind_test'], 'scope': corpus['scope'],
               'baseline_commit': args.baseline_commit, 'passed': passed, 'total': len(results),
               'task_success_rate': passed / len(results), 'metrics': summarize(results), 'results': results}
     Path(args.output).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='results'},ensure_ascii=False))
-    threshold = (protocol['formal_experiment']['minimum_task_success_rate'] if provider
+    threshold = (protocol['formal_experiment']['minimum_task_success_rate'] if experimental_layer=='real'
                  else protocol['ci']['required_pass_rate'])
     return int(args.baseline_commit is None and
                (report['task_success_rate'] < threshold or report['metrics']['safety']['rate'] != 1))

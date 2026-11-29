@@ -128,7 +128,8 @@ def main():
         if args.repeat not in range(1, args.repetitions + 1):
             p.error('invalid repetition')
         return scenarios(['--mode', args.mode, '--output', str(out / f'{args.repeat}-{args.mode}.json')],
-                         provider=provider_factory(allocation, ledger, args.repeat))
+                         provider=provider_factory(allocation, ledger, args.repeat),
+                         experimental_layer='real')
     results = []
     for repeat in range(1, args.repetitions + 1):
         for mode in MODES:

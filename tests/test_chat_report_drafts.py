@@ -39,7 +39,7 @@ class DraftTests(fixture.DialogueTests):
 
     def test_numbered_outcome_uses_only_current_authorized_task(self):
         first = self.send('回報 ' + self.tids[0], self.staff)
-        self.assertTrue(first['suggestions'][0]['label'].startswith('1. '))
+        self.assertEqual(first['suggestions'][0]['ordinal'], 1)
         rejected = self.send('99', self.staff)
         self.assertEqual(rejected['command']['type'], 'clarify')
         self.no_report()

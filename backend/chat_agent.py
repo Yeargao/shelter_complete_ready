@@ -640,7 +640,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     if not code:
                         active=t['animal_id'];topic=None
                         missing={'task_choice':{'task_id':t['task_id'],'animal_id':t['animal_id'],'label':t['label']}}
-                        suggestions=[{'label':f'{index}. {title}','question':f"回報 {t['task_id']} 結果：{title}"}
+                        suggestions=[{'label':title,'ordinal':index,'question':f"回報 {t['task_id']} 結果：{title}"}
                                      for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
                         result.append(turn(q,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=suggestions));continue
                     cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],

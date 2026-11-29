@@ -208,7 +208,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         day = max(self.day, day)
         with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
             db.execute("""INSERT OR REPLACE INTO staff_daily_shifts VALUES
-                (?, ?, 1, '08:00','17:00','12:00','13:00',8,8)""", (self.staff, day))
+                (?, ?, 1, '08:00','17:00','12:00','13:00',0,8)""", (self.staff, day))
         manager.goto(ORIGIN + '/resources')
         manager.get_by_label('搜尋任務').fill(self.name)
         if derived:
@@ -292,7 +292,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_e2e_12_preview_cancel_has_no_business_effect(self):
         plan = self.reversal(self.page('02'), accept=False)
         self.assertTrue(plan['preview_id'])
-        self.assertIn('remove', {child['action'] for child in plan['children']})
+        # Completion withdrawal retains treatment while the animal remains injured.
+        child = self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)[0][0]
+        self.assertEqual({row['task_id']: row['action'] for row in plan['children']}[child], 'retain')
         self.assertEqual(self.reports(), 1)
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
 
@@ -303,6 +305,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for child in plan['children']:
             if child['action'] == 'remove':
                 self.assertFalse(self.query_db('SELECT 1 FROM weekly_tasks WHERE task_id=?', child['task_id']))
+            else:
+                self.assertTrue(self.query_db('SELECT 1 FROM weekly_tasks WHERE task_id=?', child['task_id']))
 
     def test_e2e_14_refuse_stale_preview_through_ui(self):
         self.reversal(self.page('02'), accept=True, stale=True)
