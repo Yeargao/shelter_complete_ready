@@ -1,0 +1,46 @@
+name: Chatbot natural-language development baseline
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'tests/scenarios/natural_language_v1_candidate.json'
+      - 'tests/natural_language_corpus.py'
+      - 'tests/run_natural_language_candidate.py'
+      - 'tests/test_agent_live_api.py'
+      - '.github/workflows/chatbot-natural-language-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shelter-nl-candidate-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  candidate-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+      - name: Validate candidate provenance, quotas, and family splits
+        run: python tests/natural_language_corpus.py
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - name: Development-only isolated HTTP baseline (not formal acceptance)
+        run: python tests/run_natural_language_candidate.py --split development --output natural-language-development.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: natural-language-development-baseline
+          path: natural-language-development.json
+          if-no-files-found: warn
