@@ -9,3 +9,8 @@
 | B-05 | CLOSED | SHELTER_REMAINING_REQUIREMENTS.md §6 已恢復 18 款具名情境。通過狀態另見逐項矩陣。 |
 | B-06 | OPEN | 37 款報告由完整剩餘規格 §9 恢復。更早完整 29 章逐字來源仍缺。 |
 | B-07 | OPEN | 凍結 v2 只有 15 個工作項目家族，原始 189 個獨立家族未由此版取得。另版獨立樣本須先形成、審查與凍結才可採用，保留 v2 原樣。 |
+
+## 新計畫阻礙（2026-11-29）
+- N-B01 OPEN：Graphify source SHA 為 a6ec55a，main 945d5a3，六個 commit 含程式碼變更；新分支須成功重建並核對 metadata。未解除前不依過期索引改寫程式。
+- N-B02 OPEN：目前執行容器 GitHub DNS 解析失敗，且無 gh CLI；已使用 GitHub connector 建立獨立分支。無法直接 clone、安裝 Graphify 或本機啟動完整測試。需以 GitHub Actions 實際產物解除。
+- B-03 沿用：歷史 Gemini 累計用量未對帳，不啟用真實付費研究實驗，不重置台帳。
