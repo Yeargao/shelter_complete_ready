@@ -36,3 +36,28 @@ jobs:
           name: hybrid-scenarios-${{ matrix.mode }}
           path: hybrid-scenarios-${{ matrix.mode }}.json
           if-no-files-found: error
+  paired-analysis:
+    needs: isolated
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hybrid-scenarios-*
+          path: reports
+          merge-multiple: true
+      - run: python tests/test_chatbot_experiment_metrics.py
+      - name: Compute paired metrics and explicit threshold status
+        run: python tests/analyze_chatbot_experiment.py reports/hybrid-scenarios-llm_first.json reports/hybrid-scenarios-hybrid.json reports/hybrid-scenarios-rule_based.json --output paired-offline.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-offline
+          path: paired-offline.json
+          if-no-files-found: error

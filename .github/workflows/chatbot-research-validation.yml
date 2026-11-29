@@ -151,3 +151,28 @@ jobs:
           name: non-chatbot-visual-comparison
           path: ${{ runner.temp }}/visual
           if-no-files-found: error
+  historical-analysis:
+    needs: fixed-baselines
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: baseline-*
+          path: reports
+          merge-multiple: false
+      - run: python tests/test_chatbot_experiment_metrics.py
+      - name: Compute paired metrics and explicit threshold status
+        run: python tests/analyze_chatbot_experiment.py reports/baseline-2ff70dc33014df37bafd3321f6abec5ea35f754e/baseline.json reports/baseline-9d76b85808e031f1a3ffd083c28535c79150dbf0/baseline.json --output paired-historical.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-historical
+          path: paired-historical.json
+          if-no-files-found: error

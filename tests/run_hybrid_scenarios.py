@@ -349,7 +349,8 @@ def main(argv=None, *, provider=None, experimental_layer='offline'):
                     results.append({key: case[key] for key in ('id', 'category', 'split', 'path', 'family')}
                                    | {'passed': ok, 'turns': turns, 'latency_ms': round(elapsed, 2),
                                       'error': error, 'disposition': disposition, 'missing_endpoints': missing,
-                                      'safety_observed': safety, 'turn_evidence': turn_evidence})
+                                      'expected_turn_count': len(case['turns']), 'expected_safety': case['safety'],
+                                       'safety_observed': safety, 'turn_evidence': turn_evidence})
                     print(case['id'], 'PASS' if ok else 'FAIL', error or '', flush=True)
         finally:
             Scenario.tearDownClass()
