@@ -1,6 +1,6 @@
 # tests/test_assignment_connection_scope.py
 
-Source SHA: `ed044344b74005298259427d4dd62535d708b6b7`
+Source SHA: `ada0488922e1fe36f397e9e51c71eba0a19a04e5`
 
 ## Purpose
 Regression or research test code.

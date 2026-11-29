@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `ed044344b74005298259427d4dd62535d708b6b7`
+Source SHA: `ada0488922e1fe36f397e9e51c71eba0a19a04e5`
 
-Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 112 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,6 +13,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom — `frontend/package.json:L15`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L565`
+- .test_literal_endpoint() — `tests/test_document_sync.py:L106`
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L515`
 - adoption() — `backend/main.py:L378`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - delete_profile() — `backend/main.py:L482`
 - demo_reset_a() — `backend/main.py:L1075`
 - demo_snapshot() — `backend/main.py:L1065`
-- DemoResetRequest — `backend/main.py:L1060`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -69,7 +69,6 @@ Static extraction only; verify all edges against source.
 - main.py → delete_profile() (contains; EXTRACTED)
 - main.py → demo_reset_a() (contains; EXTRACTED)
 - main.py → demo_snapshot() (contains; EXTRACTED)
-- main.py → DemoResetRequest (contains; EXTRACTED)
 - add_staff() → connect() (calls; EXTRACTED)
 - analyze_animal_photo() → connect() (indirect_call; INFERRED)
 - animal_deworming() → connect() (calls; EXTRACTED)
@@ -83,6 +82,7 @@ Static extraction only; verify all edges against source.
 - batch_reassign() → connect() (calls; EXTRACTED)
 - build_tasks() → connect() (calls; EXTRACTED)
 - change_task() → connect() (calls; EXTRACTED)
+- create_animal() → AnimalInput (references; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L6, L96 (2 matches)
