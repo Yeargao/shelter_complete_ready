@@ -21,3 +21,8 @@
 
 - N-D02：先修照護比較句路由，只有 server-authorized 候選可供模型選擇，嚴格 Schema、去識別化、一次工具呼叫、使用者明確選擇後才走既有草案／確認；保留原始權限、交易及前端。Registry 僅首項，非全面完成。
 - N-D03：以 N-E03 最新六項 CI 為第一批後端驗收；原凍結189、門檻、台帳未變。新增 Mock abstain 支援，real-gemini skipped。既有 visual 排除聊天，故不宣告 N2 gate。第三階段及合併／新部署未開始。
+
+- N-D04：Graphify freshness 以白名單 Git blob manifest 指紋核對，不因生成或純文件 commit 重建；dirty source 拒稱 fresh。bounded query 僅輸出小 Markdown；新增 module/topic 及 CSS source-location leads；此為靜態線索，必須核對原始碼。
+- N-D05：各 improve/** 分支獨立 concurrency；main 只建 Artifact，不自動寫 main。publish 在遠端 source fingerprint 一致時以最新 tip 作父提交，正常 push；不覆蓋競爭提交。清除過時生成 Markdown、移除 repo 重複 HTML（Artifact 保留），保留 graph.json／歷史研究及預算。
+- N-D06：唯讀日期 fallback 只選伺服器擷取的 literal candidates；Python 驗日期、連續範圍、查詢意圖與角色。單次語意工具後不再呼叫模型選查詢；非法日期或殘留敏感輸入拒絕。原查詢工具及其他 Gemini 功能不重寫。
+- N-D07：300候選自建、51家族分割，未凍結；僅開發集 baseline，缺少 function/slot 觀測不得補猜。保留原 v2 及既有驗收。N2 未滿足，不進入 N3 或合併 main。
