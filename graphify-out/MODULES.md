@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
+Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -10,6 +10,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/chatbot-natural-language-candidate.yml](modules/401c113958f2ee28.md) — CI workflow.
 - [.github/workflows/chatbot-research-validation.yml](modules/9987d49461653026.md) — CI workflow.
 - [.github/workflows/chatbot-semantic-pilot.yml](modules/380bad9f160b7b76.md) — CI workflow.
+- [.github/workflows/deployment-gate.yml](modules/29ceae47be278d73.md) — CI workflow.
 - [.github/workflows/document-consistency.yml](modules/510b75ceaf0be238.md) — CI workflow.
 - [.github/workflows/graphify-index.yml](modules/fd850d1cad19d0e5.md) — CI workflow.
 - [.github/workflows/n3-ux.yml](modules/288853b6fb35a272.md) — CI workflow.
@@ -105,6 +106,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/tsconfig.json](modules/5c19f37df4b2357c.md) — Configuration or source module.
 - [frontend/vite.config.ts](modules/97c6e2c429ec4831.md) — Configuration or source module.
 - [scripts/build_graphify_index.py](modules/f3bdb345d3dff453.md) — Development and research tooling.
+- [scripts/deployment_gate.py](modules/f46ddb159f1c6fd5.md) — Development and research tooling.
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
@@ -140,6 +142,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_chatbot_visual_regression.py](modules/f05205a19dedd234.md) — Regression or research test code.
 - [tests/test_cold_start.py](modules/197665bbbd48d180.md) — Regression or research test code.
 - [tests/test_demo_archive.py](modules/f556bacccd595a8f.md) — Regression or research test code.
+- [tests/test_deployment_gate.py](modules/2bb977dc81c529db.md) — Regression or research test code.
 - [tests/test_document_sync.py](modules/5ef3b135dc792eae.md) — Regression or research test code.
 - [tests/test_graphify_retrieval.py](modules/969690527f81a286.md) — Regression or research test code.
 - [tests/test_historical_agent_upgrade.py](modules/91db7b932cbf35f6.md) — Regression or research test code.

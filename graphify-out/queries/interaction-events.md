@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
+Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
 
-Matched 19 nodes; showing 19 nodes and up to 40 adjacent edges.
+Matched 20 nodes; showing 20 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,6 +10,7 @@ Static extraction only; verify all edges against source.
 - confirm() — `backend/chat_drafts.py:L175`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L132`
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L104`
+- HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L124`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
@@ -42,6 +43,7 @@ Static extraction only; verify all edges against source.
 - ShelterChat() → confirm() (contains; EXTRACTED)
 - confirm() → syncStatuses() (calls; EXTRACTED)
 - confirm() → executeCommand() (calls; EXTRACTED)
+- NoRedirect → HTTPRedirectHandler (inherits; EXTRACTED)
 - Scenario → .confirm_draft() (method; EXTRACTED)
 - .confirm_draft() → .request() (calls; EXTRACTED)
 - .execute() → .confirm_draft() (calls; EXTRACTED)
@@ -66,7 +68,6 @@ Static extraction only; verify all edges against source.
 - .test_concurrent_cancel_and_confirm_linearizable() → .status() (calls; EXTRACTED)
 - .test_concurrent_confirmation_single_effect() → .make() (calls; EXTRACTED)
 - .test_concurrent_confirmation_single_effect() → .simultaneous_decisions() (calls; EXTRACTED)
-- .test_concurrent_confirmation_single_effect() → .status() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L104, L107, L120 (3 matches)

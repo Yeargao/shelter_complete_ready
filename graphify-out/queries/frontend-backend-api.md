@@ -1,14 +1,15 @@
 # frontend-backend-api
 
-Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
+Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
 
-Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 115 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - Fetch 162 distinct Austin Animal Center intakes from 2026-10-23 onward. Run… — `backend/tools/import_austin_162.py:L1`
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
 - fetch-depth — `.github/workflows/chat-agent-regression.yml:L46`
+- fetch-depth — `.github/workflows/deployment-gate.yml:L38`
 - fetch-depth — `.github/workflows/document-consistency.yml:L17`
 - fetch-depth — `.github/workflows/graphify-index.yml:L36`
 - react-router-dom — `frontend/package.json:L15`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - connect() — `backend/main.py:L103`
 - create_animal() — `backend/main.py:L310`
 - create_profile() — `backend/main.py:L469`
-- delete_profile() — `backend/main.py:L482`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -66,7 +66,6 @@ Static extraction only; verify all edges against source.
 - main.py → connect() (contains; EXTRACTED)
 - main.py → create_animal() (contains; EXTRACTED)
 - main.py → create_profile() (contains; EXTRACTED)
-- main.py → delete_profile() (contains; EXTRACTED)
 - add_staff() → connect() (calls; EXTRACTED)
 - analyze_animal_photo() → connect() (indirect_call; INFERRED)
 - animal_deworming() → connect() (calls; EXTRACTED)
@@ -83,6 +82,7 @@ Static extraction only; verify all edges against source.
 - create_animal() → AnimalInput (references; EXTRACTED)
 - create_animal() → connect() (calls; EXTRACTED)
 - create_profile() → connect() (calls; EXTRACTED)
+- react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L6, L96 (2 matches)
