@@ -13,3 +13,4 @@ tzdata
 # Official Gemini Developer API SDK and FastAPI TestClient
 google-genai>=2.34,<3
 httpx>=0.28.1,<1
+time-machine==2.19.0
