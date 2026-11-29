@@ -8,6 +8,7 @@ import hashlib
 import importlib.metadata
 import json
 import os
+import re
 from pathlib import Path, PurePosixPath
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ import sys
 import tempfile
 
 UPSTREAM_SHA = "5d962d2da8a9d8f50d632aaa8686d63dcf2450ff"
-from graphify_retrieval import eligible, manifest, fingerprint
+from graphify_retrieval import manifest, fingerprint
 TOPICS = {
     "intent-router": ("chat_intent", "chat_agent", "shelter_chat", "operationevent"),
     "dialogue-state": ("dialogue_state", "chat_drafts", "chat_page_context", "session", "slot"),
@@ -41,7 +42,42 @@ def git(*args):
 def write_json(path, data):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
-def compact_indexes(graph, output, revision):
+
+# Graphify's extractor does not necessarily emit CSS or JSX event nodes.
+# Add bounded, path/line-only source leads for those topics from the same
+# isolated, allowlisted revision. Do not copy source text or secrets into MD.
+SOURCE_LEAD_PATTERNS = {
+    "frontend-components": (r'frontend/src/(?:components|pages)/', r'\b(?:export\s+(?:default\s+)?(?:function|class|const)|function\s+[A-Z]|interface\s+)\b'),
+    "frontend-layout": (r'frontend/src/', r'className\s*=|display\s*:\s*(?:flex|grid)|grid-template|flex-wrap|gap\s*:'),
+    "design-system": (r'frontend/src/', r'--[\w-]+\s*:|:root\b|@(?:theme|layer)\b|(?:background|color|font-size|border-radius|box-shadow)\s*:'),
+    "navigation": (r'frontend/src/', r'\b(?:Routes|Route|Navigate|NavLink|useNavigate|createBrowserRouter|BrowserRouter)\b|(?:path|to)\s*='),
+    "responsive-design": (r'frontend/src/', r'@media\b|(?:sm|md|lg|xl|2xl):|min-width|max-width|overflow-x|matchMedia|innerWidth'),
+    "interaction-events": (r'frontend/src/', r'\bon(?:Click|Change|Submit|KeyDown|TouchStart|PointerDown|DragStart|DragOver|Drop|Focus|Blur)\s*='),
+    "frontend-backend-api": (r'(?:frontend/src/|backend/)', r'\b(?:fetch|axios|apiFetch)\s*\(|\b(?:axios|api)\.\w+\s*\(|@(?:app|router)\.(?:get|post|patch|put|delete)\s*\('),
+}
+def source_leads(root, selected, topic, max_files=18, per_file=4):
+    if topic not in SOURCE_LEAD_PATTERNS or root is None:
+        return []
+    path_pattern, line_pattern = map(re.compile, SOURCE_LEAD_PATTERNS[topic])
+    hits = []
+    for path in selected:
+        if not path_pattern.search(path) or PurePosixPath(path).suffix.lower() not in {".css",".tsx",".ts",".jsx",".js",".py"}:
+            continue
+        source = root / path
+        if not source.is_file():
+            continue
+        locations = []
+        for number,line in enumerate(source.read_text(encoding="utf-8-sig",errors="replace").splitlines(),1):
+            if line_pattern.search(line):
+                locations.append(number)
+        if locations:
+            hits.append((path,locations))
+    # CSS and API clients should not disappear behind large page components.
+    hits.sort(key=lambda item: (not item[0].endswith(".css"), not bool(re.search(r'(?:api|layout|router|theme|style)',item[0],re.I)),item[0]))
+    return [(path,loc[:per_file],len(loc)) for path,loc in hits[:max_files]]
+
+
+def compact_indexes(graph, output, revision, root=None, selected=()):
     nodes = graph["nodes"]
     edges = graph.get("links", graph.get("edges", []))
     by_id = {str(n["id"]): n for n in nodes}
@@ -68,6 +104,11 @@ def compact_indexes(graph, output, revision):
         for e in linked[:40]:
             s, t = by_id[str(e["source"])], by_id[str(e["target"])]
             lines.append(f"- {s.get('label', s['id'])} → {t.get('label', t['id'])} ({e.get('relation', e.get('type', '?'))}; {e.get('confidence', 'unknown')})")
+        leads = source_leads(root, selected, topic)
+        if leads:
+            lines += ["", "## Supplemental source locations (lexical leads, not graph edges)"]
+            for path,loc,total in leads:
+                lines.append("- " + path + " — " + ", ".join(f"L{n}" for n in loc) + f" ({total} matches)")
         (queries / (topic + ".md")).write_text("\n".join(lines) + "\n", encoding="utf-8")
         if not chosen:
             with (queries / (topic + ".md")).open("a", encoding="utf-8") as stream:
@@ -75,6 +116,11 @@ def compact_indexes(graph, output, revision):
 
 
 MODULE_GUIDANCE = (
+    ("backend/chat_semantic.py", "Structured intent/function/slot schemas, bounded care and temporal fallback.", "Never grant model output authorization; validate literal clues, legal candidates and business state."),
+    ("backend/chat_intent.py", "Local query intent, date grammar, operation events and signed read context.", "Do not treat observations as query dates; preserve input validation and context signatures."),
+    ("backend/chat_agent.py", "Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.", "Preserve CAS, role validation, draft ownership and atomic writes; do not execute model suggestions."),
+    ("backend/chat_drafts.py", "Server-owned report draft preparation and confirmation.", "Revalidate task, assignment, dates, version and permissions at confirmation."),
+    ("backend/chat_queries.py", "Execute validated read-only scheduling and workload queries.", "Preserve role scoping and parameterized database access."),
     ("backend/chat_", "Chatbot routing, parsing, state or draft services.", "Preserve authentication, role scope, CAS, confirmation, budgets and factual responses."),
     ("backend/care_", "Care rules, outcomes or language mapping.", "Preserve valid outcomes and transition rules; avoid duplicate business writers."),
     ("backend/shelter_chat", "Authenticated read-only query entry.", "Do not introduce write side effects or send private records to the model."),
@@ -116,6 +162,8 @@ def module_indexes(graph, output, revision, selected):
     catalog = ["# Module catalog", "", f"Source SHA: `{revision}`", "",
                "Choose the relevant module only. Test candidates are leads, not verified coverage.", ""]
     tests = [p for p in selected if p.startswith(("tests/", "frontend/tests/")) or PurePosixPath(p).name.startswith("test_")]
+    for path in selected:
+        groups.setdefault(path, [])
     for path, ns in sorted(groups.items()):
         key = hashlib.sha256(path.encode()).hexdigest()[:16] + ".md"
         purpose, caution = next(((p,c) for prefix,p,c in MODULE_GUIDANCE if path.startswith(prefix)),
@@ -126,6 +174,8 @@ def module_indexes(graph, output, revision, selected):
         def loc(n):
             return str(n.get("source_location", "?"))
         ns = sorted(ns, key=lambda n: (loc(n), str(n["id"])))
+        if not ns:
+            lines.append("- No extracted graph symbol; use relevant topic source locations or inspect required source directly.")
         for n in ns[:35]:
             label = str(n.get("label", n["id"])).replace("\n"," ")[:180]
             lines.append(f"- {label} — `{path}:{loc(n)}`")
@@ -143,9 +193,6 @@ def module_indexes(graph, output, revision, selected):
         if not connected and not matching:
             lines.append("- No direct static match; consult browser-acceptance or relevant topic index.")
         (folder / key).write_text("\n".join(lines) + "\n", encoding="utf-8")
-    # Include configuration paths without an extracted symbol.
-    for path in sorted(set(selected) - set(groups)):
-        catalog.append(f"- `{path}` — no extracted symbols; inspect directly only when relevant.")
     (output / "MODULES.md").write_text("\n".join(catalog) + "\n", encoding="utf-8")
     topics = ["# Topic directory", "", f"Source SHA: `{revision}`", "",
               "Read one or two relevant Markdown files, not the full graph.", ""]
@@ -189,7 +236,7 @@ def main():
         graph = json.loads(graph_file.read_text(encoding="utf-8"))
         if not graph.get("nodes") or not graph.get("links", graph.get("edges")):
             raise RuntimeError("Empty graph")
-        compact_indexes(graph, output, revision)
+        compact_indexes(graph, output, revision, root, selected)
         module_indexes(graph, output, revision, selected)
         write_json(output / "metadata.json", {
             "source_sha": revision, "source_fingerprint": fingerprint(source_manifest),
