@@ -311,7 +311,7 @@ def _workflow_evaluation(output):
                 detail += '；' + str(turns) + ' 輪對話；' + format(elapsed, '.2f') + ' ms'
                 if not safe:
                     detail += '；未通過：' + '、'.join(key for key in case['safety'] if not safety.get(key))
-                cases.append({'name': case['id']+' · '+label+'／'+case['phrase'],
+                cases.append({'name': case['id']+' · '+label+'／'+(case['phrase'] or case['path']),
                               'passed': bool(ok and safe), 'detail': detail})
     m = summarize(rows)
     def metric(name, value, n, detail, unit='%'):
