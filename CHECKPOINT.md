@@ -113,3 +113,9 @@ ef88928 已推送，OPEN／Draft 已核對。新 Run 46203863755（研究）、4
 - 新增 chat_semantic.py、修改 chat_agent.py、tests/test_chat_report_drafts.py、tests/run_mock_chatbot_experiment.py；無 frontend 改動。Rufus 比較句以合成 fixture 回歸通過，無正式 DB 查詢。
 - 下一步：依 stages/N2_SEMANTIC_ARCHITECTURE.md 完成唯讀日期 fallback、完整 function registry／slot/entity／context 路由、300 新語意情境凍結及評估、聊天元件零視覺差異；只使用 development 進行調整。所有必要門檻後才開始 N3。
 - 保持 Draft PR #6，B-03 real-gemini 禁用，無正式 DB、無主分支修改、無 Force Push。N-B02 本機 DNS/CLI 限制仍在；目前由遠端 CI 完成既有驗收，未執行本地瀏覽器。
+
+## 最新接續點：Graphify-first 強化 / N2 temporal / NL候選（2026-11-29）
+- 受驗程式 0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62，見 N-E04、N-E05、N-G01；後續純文件提交非獨立受驗程式。七項 CI success 只表示既有驗收與新開發集執行／受限安全檢查成功，非完整 N2 通過。
+- 下次先依 AGENTS.md／GRAPHIFY.md 核對 fingerprint、INDEX.md；semantic-parser/function-registry/dialogue-state 局部索引後讀必要片段。新300候選資料在 tests/scenarios/natural_language_v1_candidate.json；只分析180 development 的 artifact。正式 review/freeze 前不得執行 validation/held_out 或調參。當前開發集 case exact 71/180、intent 129/235、Macro-F1 .5970；優先擴充真正語意 fallback、registry 統一及多輪狀態，不降低門檻。補可驗證實體／slot／時間／clarification／joint goal／完整 task success 指標與聊天元件零視覺差異。N3 仍禁止。
+- Graphify 新工具、測試、index generator、CI 已建立；graph.html 只保留 Artifact；不得讀全圖。檢索量紀錄見 stages/GRAPHIFY_RETRIEVAL_AUDIT.md；未知 token/total calls 不填猜測值。
+- 歷史 B-03 未對帳，不使用付費 API；無正式 DB、無 force push、無 main 修改或新部署。PR #6 保留 Draft。
