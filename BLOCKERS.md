@@ -14,3 +14,9 @@
 - N-B01 OPEN：Graphify source SHA 為 a6ec55a，main 945d5a3，六個 commit 含程式碼變更；新分支須成功重建並核對 metadata。未解除前不依過期索引改寫程式。
 - N-B02 OPEN：目前執行容器 GitHub DNS 解析失敗，且無 gh CLI；已使用 GitHub connector 建立獨立分支。無法直接 clone、安裝 Graphify 或本機啟動完整測試。需以 GitHub Actions 實際產物解除。
 - B-03 沿用：歷史 Gemini 累計用量未對帳，不啟用真實付費研究實驗，不重置台帳。
+
+## 新計畫更新
+- N-B01 CLOSED：N-E02 圖譜生成成功；N-E03 再更新 metadata。
+- N-B02 PARTIAL：遠端 GitHub Actions 已完成六項既有驗收，無法直接 clone／本機瀏覽器限制仍存在。
+- N-B03 OPEN：N2 實作尚不完整（非外部授權問題）。全功能 Registry、一般 temporal/slot/entity/DST fallback、300 新語意情境、聊天元件專用視覺驗收、完整 N2 指標仍待實作及測試；未達 N2 gate 不得進 N3。不以六項 CI success 取代新要求。
+- B-03 仍 OPEN：歷史 Gemini 用量未對帳；真實付費 job skipped，未知成本/Token 不填零。
