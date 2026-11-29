@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "9fe7d3dae08b8f8865f16af7c1a7592284aa50a5568db4764e59d10359737898",
-      "document_blob": "53bd7fd318f478242a08c921afdcffb6823d222f",
-      "reason": "N3-02 navigation and design changes; independent content review pending."
+      "source_fingerprint": "aada70a72ad39a8d544c4bd9e0affe13d5d377b4f178afe78b011e22cebfe710",
+      "document_blob": "61f9ca9c688e8574f789ea7c8c14c93ed32a30d6",
+      "reason": "N3-03 chat, form, camera and accessibility diagnostics; independent content review pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "08047236eba9b40da13aaff673e25ed9611a413349cafb78791360fa85d128e5",
-      "document_blob": "7ba72d5356fba5aa8f8bfca3707b7b31de947cd3",
-      "reason": "N3-02 navigation and design changes; independent content review pending."
+      "source_fingerprint": "f817a18a1bec6853cb319453c6019dc66ea8aead27a19ee38b53fca3d32c401c",
+      "document_blob": "ab6ca6e592d15a9043de739093223cd499d01490",
+      "reason": "N3-03 chat, form, camera and accessibility diagnostics; independent content review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "51989fce3f4bc15cb1c21e6675ec7d4d887f8092e21f3d1ffe9f04a62fd4b0c9",
-      "document_blob": "d68d270603711c9eef93b48e2e835f665e7c6707",
-      "reason": "N3-02 navigation and design changes; independent content review pending."
+      "source_fingerprint": "789ec93b44a36ae0423fc9f3c7fd7fb253ac8097634e95f37e4f6144e616ec99",
+      "document_blob": "9e1c3d3e68f5d23d0dc1371717960422b6c791a8",
+      "reason": "N3-03 chat, form, camera and accessibility diagnostics; independent content review pending."
     }
   },
   "coverage": {},

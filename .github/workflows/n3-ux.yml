@@ -43,11 +43,13 @@ jobs:
           python -m playwright install --with-deps chromium
           npm --prefix .comparison/frontend ci
           npm --prefix frontend ci
+          npm --prefix "$RUNNER_TEMP/n3-axe" install --no-save --package-lock=false axe-core@4.10.3
       - name: Capture independent N3 baseline and candidate
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/visual"
+          export N3_AXE_PATH="$RUNNER_TEMP/n3-axe/node_modules/axe-core/axe.min.js"
           for pair in "before:.comparison" "after:."; do
             name="${pair%%:*}"
             root="${pair#*:}"

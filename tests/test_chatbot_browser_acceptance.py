@@ -238,6 +238,45 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                  {'staff_id': None})
         self.place_from_pool(manager, self.task_id, derived=False)
 
+    def test_n3_chat_error_preserves_input_and_clear_requires_confirmation(self):
+        for password in ('01','02'):
+            with self.subTest(role=password):
+                page=self.page(password,mobile=True)
+                question='第一次使用'
+                field=page.get_by_label('輸入問題')
+                page.route('**/api/agent/chat',lambda route:route.fulfill(status=503,content_type='application/json',body='{"detail":"測試連線失敗"}'))
+                field.fill(question)
+                page.get_by_role('button',name='送出',exact=True).click()
+                expect(page.get_by_role('alert').filter(has_text='測試連線失敗')).to_be_visible()
+                expect(field).to_have_value(question)
+                page.unroute('**/api/agent/chat')
+                self.send(page,question)
+                page.get_by_role('button',name='清除對話',exact=True).click()
+                expect(page.get_by_role('group',name='確認清除對話')).to_be_visible()
+                page.get_by_role('button',name='保留對話').click()
+                expect(page.locator('.chat-turn')).not_to_have_count(0)
+                page.get_by_role('button',name='清除對話',exact=True).click()
+                page.get_by_role('button',name='確認清除').click()
+                expect(page.locator('.chat-turn')).to_have_count(0)
+                page.keyboard.press('Escape')
+                expect(page.get_by_role('button',name='收容所助理')).to_be_focused()
+                self.assertEqual(self.reports(),0)
+
+    def test_n3_animal_form_localized_and_camera_cancel(self):
+        page=self.page('01',mobile=True)
+        page.goto(ORIGIN+'/animals/new')
+        expect(page.get_by_label('種類',exact=True)).to_have_value('dog')
+        expect(page.get_by_label('種類',exact=True).locator('option:checked')).to_have_text('犬')
+        expect(page.get_by_label('疫苗施打',exact=True)).to_have_value('unknown')
+        trigger=page.get_by_role('button',name='手機拍照',exact=True)
+        trigger.click()
+        modal=page.get_by_role('dialog',name='手機相機')
+        expect(modal).to_be_focused()
+        page.keyboard.press('Escape')
+        expect(modal).to_have_count(0)
+        expect(trigger).to_be_focused()
+        self.assertEqual(self.reports(),0)
+
     def test_n3_navigation_landmarks_and_role(self):
         for password, mobile in [('01', True), ('02', False)]:
             with self.subTest(password=password):

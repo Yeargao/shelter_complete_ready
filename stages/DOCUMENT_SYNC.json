@@ -167,13 +167,26 @@
         "frontend/src/components/common/ResourceOverview.tsx",
         "frontend/src/pages/AnimalDetail.tsx",
         "frontend/src/ux.css",
-        "tests/compare_n3_ux.py"
+        "tests/compare_n3_ux.py",
+        "frontend/src/components/common/ShelterChat.tsx",
+        "frontend/src/components/common/ShelterChat.css",
+        "frontend/src/components/animals/AnimalForm.tsx",
+        "frontend/src/components/common/CameraCapture.tsx",
+        "frontend/src/pages/AnimalCreate.tsx",
+        "frontend/src/pages/EvaluationPage.tsx",
+        "frontend/src/pages/AgentEvaluation.tsx"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",
         "frontend/src/mobile.css",
         "frontend/src/App.tsx",
-        "frontend/src/index.css"
+        "frontend/src/index.css",
+        "frontend/src/components/common/ShelterChat.tsx",
+        "frontend/src/components/animals/AnimalForm.tsx",
+        "frontend/src/components/common/CameraCapture.tsx",
+        "frontend/src/pages/AnimalCreate.tsx",
+        "frontend/src/pages/EvaluationPage.tsx",
+        "frontend/src/pages/AgentEvaluation.tsx"
       ],
       "tests": [
         "tests/capture_n3_ux.py",

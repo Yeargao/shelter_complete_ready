@@ -24,6 +24,8 @@
 
 - N3-E02 final paired evidence: all 10 workflows success at 2d60d32822f79683b3ae39b88d3644a79c664b83. N3 responsive UX 46256398476 job 141325872713, artifact 15308331361: 78 before and 78 after captures, 78 unmasked diff images; 4/78 pixel exact, 78/78 sampled landmark geometry exact, document/main overflow 0/78 before and after; small target diagnostic 2434 before and after (repeated viewport appearances, not unique controls or WCAG violations); navigation median 797.22/803.13 ms diagnostic, not benchmark causality. No screenshot-by-screenshot human visual review claimed. N3-02 scoped automated acceptance passed. Full WCAG audit, target-size and actual usability/interaction-cost tests, chatbot UX and remaining per-page review pending. N2 IN_PROGRESS; N3 IN_PROGRESS; NF NOT_STARTED. No main merge or deployment.
 
+- N3-03 submitted: chat recovery/clear/scroll, localized animal forms and camera focus, evaluation table regions, shared target sizing and paired axe WCAG diagnostics; exact CI evidence pending. N2 remains unverified; NF not started.
+
 ---
 
 # Historical checkpoint snapshots

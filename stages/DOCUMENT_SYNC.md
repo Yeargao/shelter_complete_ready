@@ -28,3 +28,5 @@ A pending document receipt explicitly sets `status: pending` and binds the sourc
 - 2026-11-29 user-authorized early N3 development is a narrowly recorded exception to development ordering, not acceptance. `--final` still rejects unverified N2 or N3; NF cannot start with unverified N2.
 
 N3 source mapping includes navigation, design and animal pages; historical N2 visual replay uses its fixed source. N3 has separate current-source paired capture; pending reviews remain pending.
+
+N3-03 adds chat, form, camera and evaluation authorities and automated axe diagnostics to N3 mapping. Pending source receipts are not semantic certification.

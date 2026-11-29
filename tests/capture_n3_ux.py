@@ -1,6 +1,7 @@
 """Independent, diagnostic UI baseline at six viewport widths, two roles."""
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -25,6 +26,8 @@ def capture(out):
                 try:
                     fonts = replay_font_assets(context, out.parent / 'font-cache')
                     page = context.new_page()
+                    page_errors=[]
+                    page.on('pageerror',lambda error:page_errors.append(str(error)))
                     page.goto(ORIGIN)
                     page.get_by_label('密碼').fill(password)
                     page.get_by_role('button', name='登入', exact=True).click()
@@ -41,6 +44,11 @@ def capture(out):
                         raise RuntimeError('Font capture failed: ' + '; '.join(fonts))
                     elapsed = round((time.perf_counter() - start)*1000, 2)
                     def snapshot(name):
+                        axe_path=os.environ.get('N3_AXE_PATH')
+                        if not axe_path:
+                            raise RuntimeError('N3_AXE_PATH is required for WCAG diagnostics')
+                        page.add_script_tag(path=axe_path)
+                        audit=page.evaluate("""async () => {const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length})),passes:a.passes.map(v=>v.id)};}""")
                         metrics = page.evaluate("""() => {
                           const main = document.querySelector('main.content');
                           const controls = [...document.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(e => {
@@ -54,7 +62,7 @@ def capture(out):
                             controls,smallTargets:controls.filter(c=>c.width<24||c.height<24).length,
                             geometry:[...document.querySelectorAll('main.content,.sidebar,.topbar,main h1,.chat-dialog[open]')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,className:e.className,x:r.x,y:r.y,width:r.width,height:r.height};})};
                         }""")
-                        metrics.update(page=name, width=width, navigation_ms=elapsed)
+                        metrics.update(page=name, width=width, navigation_ms=elapsed, axe=audit, page_errors=list(page_errors))
                         records.append(metrics)
                         page.screenshot(path=str(out/f'{name}-{width}.png'),animations='disabled',caret='hide',timeout=60000)
                     snapshot(label)
@@ -70,7 +78,10 @@ def capture(out):
     print(json.dumps({'captures':len(records),'widths':list(WIDTHS),
                       'document_overflow':sum(r['documentWidth']>r['viewport'] for r in records),
                       'main_overflow':sum(r['mainScrollWidth']>r['mainWidth'] for r in records),
-                      'small_targets_diagnostic':sum(r['smallTargets'] for r in records)},ensure_ascii=False))
+                      'small_targets_diagnostic':sum(r['smallTargets'] for r in records),
+                      'axe_rule_ids':sorted({v['id'] for r in records for v in r['axe']['violations']}),
+                      'axe_violating_nodes':sum(len(v['nodes']) for r in records for v in r['axe']['violations']),
+                      'page_errors':sum(len(r['page_errors']) for r in records)},ensure_ascii=False))
 
 
 if __name__ == '__main__':

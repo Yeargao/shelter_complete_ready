@@ -43,6 +43,10 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const launcher = useRef<HTMLButtonElement>(null);
  const scroll = useRef<HTMLDivElement>(null);
  const active = useRef<AbortController>();
+ const composer=useRef<HTMLInputElement>(null),pendingQuestion=useRef('');
+ const keepAtEnd=useRef(true),clearingLock=useRef(false);
+ const [away,setAway]=useState(false),[askClear,setAskClear]=useState(false),[clearing,setClearing]=useState(false);
+ const [open,setOpen]=useState(false);
  const [input, setInput] = useStored('chat-input','');
  const [pending, setPending] = useState(false);
  const [error, setError] = useState('');
@@ -50,11 +54,15 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [sessionId,setSessionId]=useStored('agent-session',newId());
  const version=useRef<{session:string;value:number}>();
  useEffect(()=>()=>active.current?.abort(), []);
- useEffect(()=>{if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight}, [turns,pending,error]);
+ useEffect(()=>{if(open&&keepAtEnd.current&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight}, [turns,pending,error,open]);
+ function bottom(){keepAtEnd.current=true;setAway(false);if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;}
+ function restoreQuestion(question:string){setInput(current=>current.trim()?current:question);}
+ const busy=pending||clearing||Object.values(actions).some(Boolean);
 
  function stop() {
   active.current?.abort();
   active.current=undefined;
+  restoreQuestion(pendingQuestion.current);pendingQuestion.current='';
   setPending(false);
  }
 
@@ -73,9 +81,9 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  useEffect(()=>{void syncStatuses().catch(()=>{});},[sessionId]);
  async function send(value:string) {
   const question=value.trim();
-  if(!question||active.current||confirming.current.size)return;
+  if(!question||active.current||confirming.current.size||clearingLock.current||askClear)return;
   const controller=new AbortController();active.current=controller;
-  setInput('');setError('');setPending(true);
+  pendingQuestion.current=question;bottom();setInput('');setError('');setPending(true);
   try {
    const page:PageContext['page']=animalId?'animal_detail':pathname==='/animals'?'animal_list':pathname==='/resources'&&manager?'resources':pathname==='/health'&&manager?'health':pathname==='/'?(manager?'dashboard':'staff_home'):'other';
    const hints=readChatPageContext(page);
@@ -89,11 +97,11 @@ export default function ShelterChat({manager}:{manager:boolean}) {
    if(typeof response.session_version==='number')version.current={session:sessionId,value:response.session_version};
    setTurns(p=>[...p,...response.turns.map(t=>({...t,id:newId()}))]);
    await syncStatuses();
-  }catch(e){if(!controller.signal.aborted){void syncStatuses().catch(()=>{});setError(e instanceof Error?e.message:'暫時無法查詢')}}
-  finally{if(active.current===controller){active.current=undefined;setPending(false)}}
+  }catch(e){if(!controller.signal.aborted&&active.current===controller){void syncStatuses().catch(()=>{});restoreQuestion(question);setError(e instanceof Error?e.message:'暫時無法查詢')}}
+  finally{if(active.current===controller){active.current=undefined;pendingQuestion.current='';setPending(false)}}
  }
  async function confirm(turn:Turn,decision:'confirm'|'cancel'='confirm'){
-  if(!turn.command||(!manager&&turn.command.type!=='staff_report')||turn.applied||active.current||confirming.current.size||(turn.actionStatus&&turn.actionStatus!=='pending'))return;
+  if(clearingLock.current||askClear||!turn.command||(!manager&&turn.command.type!=='staff_report')||turn.applied||active.current||confirming.current.size||(turn.actionStatus&&turn.actionStatus!=='pending'))return;
   confirming.current.add(turn.id);setActions(p=>({...p,[turn.id]:true}));
   try{
    let outcome:string;
@@ -119,24 +127,31 @@ export default function ShelterChat({manager}:{manager:boolean}) {
   finally{confirming.current.delete(turn.id);setActions(p=>({...p,[turn.id]:false}))}
  }
 
+ async function clearConversation(){
+  if(clearingLock.current||active.current||confirming.current.size)return;
+  clearingLock.current=true;setClearing(true);setError('');
+  try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});setTurns([]);setSourceOpen({});setInput('');setSessionId(newId());setAskClear(false);bottom();composer.current?.focus({preventScroll:true});}
+  catch(e){setError(e instanceof Error?e.message:String(e));}
+  finally{clearingLock.current=false;setClearing(false);}
+ }
  return <>
-  <button ref={launcher} type="button" className="chat-launcher" onClick={()=>dialog.current?.showModal()}>
+  <button ref={launcher} type="button" className="chat-launcher" aria-haspopup="dialog" aria-expanded={open} aria-controls="shelter-chat-dialog" onClick={()=>{dialog.current?.showModal();setOpen(true);bottom();}}>
    <MessageCircle aria-hidden="true" size={20}/> 收容所助理
   </button>
-  <dialog ref={dialog} aria-labelledby="shelter-chat-title" className="chat-dialog" onClose={()=>{launcher.current?.focus();}}>
+  <dialog ref={dialog} id="shelter-chat-dialog" aria-labelledby="shelter-chat-title" className="chat-dialog" onClose={()=>{setOpen(false);setAskClear(false);launcher.current?.focus();}} onCancel={e=>{if(clearing){e.preventDefault();}else if(askClear){e.preventDefault();setAskClear(false);}}}>
    <div className="chat-panel">
     <header><div className="chat-heading"><MessageCircle size={21} aria-hidden="true"/><h2 id="shelter-chat-title">收容所助理</h2></div>
-     <button type="button" className="secondary" onClick={()=>dialog.current?.close()} aria-label="關閉聊天"><X size={20}/></button>
+     <button type="button" className="secondary" disabled={clearing} onClick={()=>dialog.current?.close()} aria-label="關閉聊天"><X size={20}/></button>
     </header>
-    <div className="chat-stream" ref={scroll} role="log" aria-label="對話訊息">
-     <div className="ux-chat-context"><span>{animalId?'目前查看動物 #'+animalId:pathname==='/resources'?'目前頁面：資源配置':pathname==='/health'?'目前頁面：健康行政核對':manager?'管理者工作空間':'照護工作空間'}</span><button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>void send(contextualQuestion)}>{contextualQuestion}</button></div>
-    {!turns.length&&<div className="chat-empty space-y-2"><p>第一次使用？可以詢問照護流程、動物資料及任務，也能依權限建立操作草案。</p><div className="smart-inline"><button type="button" className="secondary" disabled={pending} onClick={()=>void send('第一次使用')}>新手入門</button><button type="button" className="secondary" disabled={pending} onClick={()=>void send(manager?'待指派照護任務':'我的照護任務回報選項')}>{manager?'查看待指派照護任務':'查看我的照護任務'}</button></div></div>}
+    <div className="chat-stream" ref={scroll} tabIndex={0} role="log" aria-label="對話訊息" aria-live="polite" onScroll={e=>{const el=e.currentTarget;const near=el.scrollHeight-el.scrollTop-el.clientHeight<48;keepAtEnd.current=near;setAway(!near);}}>
+     <div className="ux-chat-context"><span>{animalId?'目前查看動物 #'+animalId:pathname==='/resources'?'目前頁面：資源配置':pathname==='/health'?'目前頁面：健康行政核對':manager?'管理者工作空間':'照護工作空間'}</span><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(contextualQuestion)}>{contextualQuestion}</button></div>
+    {!turns.length&&<div className="chat-empty space-y-2"><p>第一次使用？可以詢問照護流程、動物資料及任務，也能依權限建立操作草案。</p><div className="smart-inline"><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send('第一次使用')}>新手入門</button><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(manager?'待指派照護任務':'我的照護任務回報選項')}>{manager?'查看待指派照護任務':'查看我的照護任務'}</button></div></div>}
      {turns.map(t=><div className="chat-turn" key={t.id}>
-      <p className="chat-question">{t.question}</p>
+      <p className="chat-question" aria-label={`你的問題：${t.question}`}>{t.question}</p>
       {t.answer&&<article className="chat-answer">
-       <p>{t.answer.answer}</p>
+       <p><span className="sr-only">助理：</span>{t.answer.answer}</p>
        {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>{if(t.reversal_preview)sessionStorage.setItem('shelter-chat-reversal',JSON.stringify(t.reversal_preview));dialog.current?.close()}}>{l.label}</Link>)}</div>:null}
-       {t.suggestions?.length?<div className="smart-inline">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>void send(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
+       {t.suggestions?.length?<div className="smart-inline">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>void send(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
        <small>{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
@@ -144,10 +159,10 @@ export default function ShelterChat({manager}:{manager:boolean}) {
         {t.answer.sources.length>0&&<ul>{t.answer.sources.map(source=><li key={source}>{source}</li>)}</ul>}
        </details>
       </article>}
-      {t.command&&<article className="chat-answer space-y-2">{t.command.type==='animal_action'?<><strong>{t.command.name} #{t.command.animal_id} · {t.command.kind==='undo'?'復原草案':'資料修改草案'}</strong><table className="data-table"><thead><tr><th>欄位</th><th>修改前</th><th>修改後</th></tr></thead><tbody>{t.command.changes.map((c,i)=><tr key={i}><td>{c.field}</td><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody></table></>:t.command.type==='staff_report'?<><strong>{t.command.name} · {displayTaskLabel(t.command.label)} · {t.command.day}</strong><p>回報結果：{taskChoices[t.command.label]?.find(([value])=>value===(t.command as StaffReport).result)?.[1]??t.command.result}</p>{t.command.note&&<p>備註：{t.command.note}</p>}{t.command.administered_date&&<p>實際施打日期：{t.command.administered_date}</p>}{t.command.next_step&&<p>依規則的後續：{t.command.next_step}{t.command.next_step!=='任務結束'?'（已存在的任務不重複建立；由管理者安排）':''}</p>}{t.applied?.startsWith('已回報')&&<button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>{const c=t.command as StaffReport;void send('我的照護任務回報選項'+(c.animal_id?' 動物 #'+c.animal_id:''));}}>查看這隻動物目前可回報的任務</button>}</>:<CommandPreview command={t.command} onNavigate={()=>dialog.current?.close()}/>}
+      {t.command&&<article className="chat-answer space-y-2">{t.command.type==='animal_action'?<><strong>{t.command.name} #{t.command.animal_id} · {t.command.kind==='undo'?'復原草案':'資料修改草案'}</strong><div className="chat-table-scroll" role="region" aria-label="草案修改比較表" tabIndex={0}><table className="data-table"><thead><tr><th>欄位</th><th>修改前</th><th>修改後</th></tr></thead><tbody>{t.command.changes.map((c,i)=><tr key={i}><td>{c.field}</td><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody></table></div></>:t.command.type==='staff_report'?<><strong>{t.command.name} · {displayTaskLabel(t.command.label)} · {t.command.day}</strong><p>回報結果：{taskChoices[t.command.label]?.find(([value])=>value===(t.command as StaffReport).result)?.[1]??t.command.result}</p>{t.command.note&&<p>備註：{t.command.note}</p>}{t.command.administered_date&&<p>實際施打日期：{t.command.administered_date}</p>}{t.command.next_step&&<p>依規則的後續：{t.command.next_step}{t.command.next_step!=='任務結束'?'（已存在的任務不重複建立；由管理者安排）':''}</p>}{t.applied?.startsWith('已回報')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>{const c=t.command as StaffReport;void send('我的照護任務回報選項'+(c.animal_id?' 動物 #'+c.animal_id:''));}}>查看這隻動物目前可回報的任務</button>}</>:<CommandPreview command={t.command} onNavigate={()=>dialog.current?.close()}/>}
        {t.report&&<SmartChart report={t.report}/>}
        {t.check&&!t.check.ok&&<div className="text-red-700">{t.check.issues.map(x=><p key={x}>{x}</p>)}</div>}
-       {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||pending||Object.values(actions).some(Boolean)||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
+       {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||pending||Object.values(actions).some(Boolean)||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
       </article>}
       {t.error&&<p role="alert" className="text-red-700">{t.error}</p>}
      </div>)}
@@ -156,16 +171,18 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     </div>
     <details className="chat-prompts" open={prompts} onToggle={e=>{if(e.currentTarget.open!==prompts)setPrompts(e.currentTarget.open)}}><summary>常用問題</summary>
      <div>{(manager?managerQuestions:staffQuestions).map(question=><button type="button" key={question}
-      className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>void send(question)}>{question}</button>)}</div>
+      className="secondary" disabled={busy||askClear} onClick={()=>void send(question)}>{question}</button>)}</div>
     </details>
-    <form onSubmit={e=>{e.preventDefault();void send(input);}}>
+    <form onSubmit={e=>{e.preventDefault();void send(input);}} aria-busy={busy}>
      <label htmlFor="chat-question" className="sr-only">輸入問題</label>
-     <input id="chat-question" placeholder={manager?'例如：待指派照護任務':'例如：備註：已通知主管'} maxLength={500} value={input} onChange={e=>setInput(e.target.value)}/>
-     <button disabled={pending||Object.values(actions).some(Boolean)||!input.trim()}>送出</button>
+     <input ref={composer} id="chat-question" aria-describedby="chat-input-hint" placeholder={manager?'例如：待指派照護任務':'例如：備註：已通知主管'} maxLength={500} value={input} onChange={e=>setInput(e.target.value)}/>
+     <button disabled={busy||askClear||!input.trim()}>送出</button>
     </form>
     <footer>
-     {pending&&<button type="button" className="secondary" onClick={()=>{stop();setError('已停止等待，可重新送出問題。');}}>停止等待</button>}
-     <button type="button" className="secondary" disabled={pending||Object.values(actions).some(Boolean)} onClick={()=>{void (async()=>{try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});stop();setTurns([]);setSourceOpen({});setError('');setInput('');setSessionId(newId());}catch(e){setError(e instanceof Error?e.message:String(e))}})()}}>清除對話</button>
+     <span id="chat-input-hint" className="chat-input-hint">{input.length}/500</span>
+     {away&&<button type="button" className="secondary" onClick={bottom}>返回最新訊息</button>}
+     {pending&&<button type="button" className="secondary" onClick={()=>{stop();setError('已停止等待，問題已保留。請先確認草案狀態，再決定是否重新送出。');}}>停止等待</button>}
+     {!askClear?<button type="button" className="secondary" disabled={busy||(!turns.length&&!input.trim())} onClick={()=>setAskClear(true)}>清除對話</button>:<div className="chat-clear-confirm" role="group" aria-label="確認清除對話"><p>清除本次對話及輸入內容。已確認的業務紀錄不會復原。{manager?'未確認的管理者草案不會在此執行。':'未送出的照護草案將取消。'}</p><button type="button" disabled={busy} onClick={()=>void clearConversation()}>{clearing?'清除中…':'確認清除'}</button><button type="button" className="secondary" disabled={clearing} onClick={()=>setAskClear(false)}>保留對話</button></div>}
     </footer>
    </div>
   </dialog>

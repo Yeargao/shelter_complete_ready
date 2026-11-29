@@ -2,6 +2,7 @@
 import argparse
 import json
 import statistics
+from collections import Counter
 from pathlib import Path
 from PIL import Image, ImageChops
 
@@ -32,7 +33,18 @@ def compare(root):
                      'before_navigation_ms':a['navigation_ms'],'after_navigation_ms':b['navigation_ms'],
                      'before_overflow':a['documentWidth']>a['viewport'] or a['mainScrollWidth']>a['mainWidth'],
                      'after_overflow':b['documentWidth']>b['viewport'] or b['mainScrollWidth']>b['mainWidth']})
-    report={'pairs':len(rows),'pixel_exact':sum(r['changed_pixels']==0 for r in rows),
+    def axe_counts(records):
+        counts=Counter()
+        unique=set()
+        for (page,width),r in records.items():
+            for v in r['axe']['violations']:
+                counts[v['id']]+=len(v['nodes'])
+                for node in v['nodes']:
+                    unique.add((page,v['id'],json.dumps(node['target'],ensure_ascii=False,sort_keys=True)))
+        return {'rule_counts':dict(sorted(counts.items())), 'unique_page_rule_selector':len(unique),
+                'incomplete_nodes':sum(v['nodes'] for r in records.values() for v in r['axe']['incomplete']),
+                'page_errors':sum(len(r['page_errors']) for r in records.values())}
+    report={'before_axe':axe_counts(before),'after_axe':axe_counts(after),'pairs':len(rows),'pixel_exact':sum(r['changed_pixels']==0 for r in rows),
             'geometry_exact':sum(r['geometry_equal'] for r in rows),
             'before_overflow':sum(r['before_overflow'] for r in rows),
             'after_overflow':sum(r['after_overflow'] for r in rows),
@@ -40,12 +52,18 @@ def compare(root):
             'after_small_targets_diagnostic':sum(r['after_small_targets'] for r in rows),
             'before_navigation_median_ms':statistics.median(r['before_navigation_ms'] for r in rows),
             'after_navigation_median_ms':statistics.median(r['after_navigation_ms'] for r in rows),
-            'scope':'initial page/overlay captures only; size diagnostic does not account for WCAG exceptions; navigation timings not a performance benchmark',
+            'scope':'initial page/overlay captures; axe automated WCAG tags are not full conformance, repeated observations not unique defects; navigation timing is diagnostic',
             'rows':rows}
     (out/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='rows'}))
     if any(r['after_overflow'] and not r['before_overflow'] for r in rows):
         raise SystemExit('N3 introduced new document/main overflow')
+    # Accessibility issues remain explicit; new critical/serious rule occurrences are forbidden.
+    def severe(r):
+        return {v['id'] for v in r['axe']['violations'] if v['impact'] in ('critical','serious')}
+    new=[(page,width,sorted(severe(after[page,width])-severe(before[page,width]))) for page,width in after if severe(after[page,width])-severe(before[page,width])]
+    if new:
+        raise SystemExit('New serious/critical axe rules: '+str(new))
 
 
 if __name__=='__main__':

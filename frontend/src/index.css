@@ -69,3 +69,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
  .app-shell--nav-collapsed .sidebar .nav-item::after{content:attr(data-compact-label);font-size:10px;white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.sidebar,button,.action-link{transition:none}}
+
+/* N3: shared minimum target sizes for simple actionable controls. Dense calendar geometry remains local. */
+.app-shell :is(summary,button.danger-link){min-height:24px}
+.app-shell summary{line-height:1.65;padding-block:2px}
+.app-shell .data-table a{display:inline-flex;align-items:center;min-height:24px}
+.app-shell :is([role="region"][tabindex="0"]):focus-visible{outline:3px solid var(--ds-focus);outline-offset:-3px}
+@media(max-width:680px){.app-shell summary{min-height:44px;align-content:center}.ux-camera-dialog button{min-height:44px}}

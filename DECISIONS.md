@@ -45,3 +45,5 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 - N3-01: retain existing desktop drag, server validation, colors, workflow semantics and page geometry; make touch assignment and modal focus explicit. No production database or provider call.
 
 - N3-02: preserve clinical palette and server logic; native animal exit modal, role-safe navigation and shared design tokens. Historical N2 exact-pixel replay uses fixed N2 source, not N3 candidate. N3 has independent evidence and rejects new outer overflow.
+
+- N3-03: preserve business/API enums, explicit retry and confirmation, no paid calls. Axe pinned and diagnostic, new serious/critical rule types disallowed; full manual criteria still require actual evidence.

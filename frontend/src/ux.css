@@ -19,3 +19,5 @@
 .ux-exit-dialog::backdrop{background:rgba(0,0,0,.48)}
 .ux-animal-table:focus-visible,.health-admin-board__scroll:focus-visible{outline:3px solid var(--ds-focus);outline-offset:-3px}
 @media(max-width:680px){.ux-exit-dialog :is(button,input,select){min-height:44px}.ux-exit-dialog :is(input,select){font-size:16px}}
+
+.ux-camera-dialog :is(button,input):focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}
