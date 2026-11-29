@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `e3d4ae3e4a8b1f958a0c3f6e15d3c703a2e90c17`
+Source SHA: `8c2c91931746a0469b2f7ad450c1f4945551f33c`
 
-Matched 26 nodes; showing 26 nodes and up to 40 adjacent edges.
+Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -28,6 +28,7 @@ Static extraction only; verify all edges against source.
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L158`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L13`
+- .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L67`
 - .login() — `tests/test_weekly_schedule.py:L60`
 - App.tsx — `frontend/src/App.tsx:L1`
 - App() — `frontend/src/App.tsx:L10`
