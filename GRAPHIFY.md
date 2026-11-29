@@ -24,3 +24,6 @@ graphify query "chat_intent" --budget 2000 --depth 2
 在 repo 根目錄執行（預設 graphify-out）。不需要把 Graphify 上游全部複製進 Shelter。若無索引或查詢不完整，直接讀取指定原始碼。
 
 來源：[Graphify README](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/README.md)；[code-only 測試](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/tests/test_extract_code_only_cli.py)：「indexes code without an LLM key」。
+
+## 新改善計畫分支（2026-11-29）
+`improve/shelter-hybrid-ux-20261129` 從 main 945d5a3 建立。Graphify workflow 新增此分支的適用範圍，沿用既有固定版本、離線 white-list、來源 SHA 與安全 fast-forward 機制；舊改善分支仍保留。禁止 Graphify workflow 寫 main。僅來源程式一致且索引重建證據可核對後，才能以索引作定位。
