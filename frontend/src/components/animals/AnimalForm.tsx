@@ -1,6 +1,6 @@
 import {PhotoComparison} from '../common/SmartPanels';
 import {taipeiToday} from '../common/scheduleDates';
-import { useState } from "react";
+import { useRef,useState } from "react";
 import CameraCapture from '../common/CameraCapture';
 import {api,type PhotoObservation} from '../../services/api';
 import type { AnimalInput } from "../../types";
@@ -22,6 +22,7 @@ const defaults: AnimalInput = {
 export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId }: { initial?: AnimalInput; onSubmit: (animal: AnimalInput) => Promise<void>; photoCacheId?:string; animalId?:number }) {
   const [values, setValues] = useState<AnimalInput>(initial || defaults);
   const [busy, setBusy] = useState(false);
+  const submitting=useRef(false);
   const [error, setError] = useState("");
   const [analysis,setAnalysis]=useState<PhotoObservation>();
   const [analyzing,setAnalyzing]=useState(false);
@@ -30,9 +31,10 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId }
   const update = (key: keyof AnimalInput, value: AnimalInput[keyof AnimalInput]) => setValues((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <form className="panel grid md:grid-cols-2 gap-4" onSubmit={async (event) => {
+    <form className="panel grid md:grid-cols-2 gap-4" aria-busy={busy} onSubmit={async (event) => {
       event.preventDefault();
-      setBusy(true);
+      if(submitting.current||analyzing)return;
+      submitting.current=true;setBusy(true);
       setError("");
       try {
         if(!values.name.trim())throw Error('請填寫動物名稱');
@@ -41,17 +43,17 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId }
       } catch (err) {
         setError(err instanceof Error ? err.message : String(err));
       } finally {
-        setBusy(false);
+        submitting.current=false;setBusy(false);
       }
     }}>
-      <label>名稱<input required value={values.name} onChange={(event) => update("name", event.target.value)} /></label>
-      <label>種類<select value={values.species} onChange={(event) => update("species", event.target.value as AnimalInput["species"])}>{["dog", "cat", "other"].map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>名稱（必填）<input required value={values.name} onChange={(event) => update("name", event.target.value)} /></label>
+      <label>種類<select value={values.species} onChange={(event) => update("species", event.target.value as AnimalInput["species"])}>{[["dog","犬"],["cat","貓"],["other","其他"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>品種<input value={values.breed || ""} onChange={(event) => update("breed", event.target.value || null)} /></label>
       <label>年齡（月）<input type="number" min="0" value={values.age_months ?? ""} onChange={(event) => update("age_months", event.target.value === "" ? null : Number(event.target.value))} /></label>
-      <label>性別<select value={values.sex} onChange={(event) => update("sex", event.target.value as AnimalInput["sex"])}>{["unknown", "male", "female"].map((item) => <option key={item}>{item}</option>)}</select></label>
-      <label>健康狀況<select value={values.health_status} onChange={(event) => update("health_status", event.target.value)}>{["unknown", "healthy", "needs_review", "serious"].map((item) => <option key={item}>{item}</option>)}</select></label>
+      <label>性別<select value={values.sex} onChange={(event) => update("sex", event.target.value as AnimalInput["sex"])}>{[["unknown","未知"],["male","雄性"],["female","雌性"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+      <label>健康狀況<select value={values.health_status} onChange={(event) => update("health_status", event.target.value)}>{[["unknown","未註明"],["healthy","健康"],["needs_review","待確認"],["serious","嚴重狀況（舊資料）"],...(["sick","injured"].includes(values.health_status)?[[values.health_status,values.health_status==="sick"?"生病":"受傷"]]:[])].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       {(["vaccinated", "sterilized", "dewormed"] as const).map((key) => (
-        <label key={key}>{key}
+        <label key={key}>{({vaccinated:"疫苗施打",sterilized:"絕育",dewormed:"驅蟲"})[key]}
           <select value={values[key]} onChange={(event) => update(key, event.target.value as AnimalInput["vaccinated"])}>
             <option value="unknown">未知</option>
             <option value="yes">是</option>
@@ -59,7 +61,7 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId }
           </select>
         </label>
       ))}
-      <label>入所日期<input required type="date" max={taipeiToday()} value={values.intake_date} onChange={(event) => update("intake_date", event.target.value)} /></label>
+      <label>入所日期（必填）<input required type="date" max={taipeiToday()} value={values.intake_date} onChange={(event) => update("intake_date", event.target.value)} /></label>
       <div className="md:col-span-2 space-y-2">
        <label>照片 URL（選填）<input value={dataPhoto?'':values.photo_url||''} disabled={busy||analyzing} onChange={event=>{update('photo_url',event.target.value||null);setAnalysis(undefined);setPhotoError('');}} /></label>
        <CameraCapture disabled={busy||analyzing} onPhoto={photo=>{update('photo_url',photo);setAnalysis(undefined);setPhotoError('');}}/>

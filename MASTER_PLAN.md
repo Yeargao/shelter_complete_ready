@@ -121,3 +121,29 @@ Gemini 累計上限 3,000 次、估算 USD 5。每次失敗最多額外重試 2 
 保留 `Yeargao/shelter_complete_ready` 的 `improve/chatbot-shared-migration` 與 Draft PR #4。不更動 main、不強制推送、不合併、不取消 Draft、不操作或查詢 Vercel、不接正式資料庫、不更動無關功能。不得降低凍結門檻、改用保留資料調參、虛構證據或將部分完成記為全部完成。任何檔案、提交及 Log 不得保留 API Key、GitHub Token 或其他密鑰。
 
 [需求追蹤矩陣](stages/REQUIREMENTS_MATRIX.md) 是可定位的規格、程式與測試索引。[進度](PROGRESS.md) 是群組狀態與分母。[Checkpoint](CHECKPOINT.md) 為接續位置。[決策](DECISIONS.md)、[阻礙](BLOCKERS.md)、[測試證據](TEST_EVIDENCE.md) 保存變更依據、缺失及實際結果。
+
+## 新計畫：2026-11-29 系統架構與使用體驗全面改善
+- N1：基線 main 945d5a3；查核所有永久文件、索引、程式差異，使用既有固定版本 Graphify code-only 重建、核對來源，再以局部查詢定位。
+- N2：本地優先；不完整或矛盾語意交 Gemini 解析意圖／合法功能／slots／實體線索／時間用途／否定與不確定範圍／上下文，嚴格 schema 及 Python 角色、實體、日期、業務、交易驗證。保留 189 凍結案例，新增至少 300 按語意家族切分的自然語言情境（50/30/30/30/30/30/30/30/20/20）。驗收真實 HTTP、Mock/離線、CAS、Migration、E2E、API budget，並保留逐像素與 DOM 幾何門檻，涵蓋聊天與其他頁面；不得變更前端視覺。統計 intent accuracy/macro F1、function accuracy、slot F1、entity、joint goal、temporal、task、clarification、unnecessary clarification、安全、路由、用量、成本、P50/P95，分離實驗層與缺失值。Rufus 比較句須實際定位日期錯誤根因及安全處理。
+- N3：N2 獨立 commit、測試與視覺零差異通過後，兩角色以瀏覽器實測；各頁先基準後修改。保留語意色彩、業務、安全；Design System、UI/UX/IxD/HCI/IA、WCAG 2.2 AA 目標、手機點選派工與桌面拖曳；360/390/768/1024/1280/1440 寬度，截圖、幾何、無障礙、操作成本、性能及完整回歸。第三階段建立獨立視覺基準，不追溯降低第二階段門檻。
+- NF：各階段獨立追蹤，Graphify 最終更新，實際 SHA/Run/log/artifact、無敏感資訊、無正式 DB、合併前核對 main、正常合併、Vercel 狀態。所有阻礙如實記錄；無法執行不得宣稱通過。
+
+- 新計畫最新狀態：N1 DONE；N2 IN_PROGRESS（部分照護語意解析及現有 CI 通過）；詳 [N2 實作契約與新資料集驗收](stages/N2_SEMANTIC_ARCHITECTURE.md)、N-E02/N-E03。N3/NF 尚未開始，保留完整門檻，禁止以局部成功替代全面驗收。
+
+- 2026-11-29 接續：Graphify-first 永久機制與檢索規則已建立（N-G01）；N2 新增 temporal fallback、300候選及開發集基準（N-E04/N-E05）。未凍結、未驗收120筆 validation/held_out，品質與完整功能仍不足；按最新 CHECKPOINT.md 接續，N3/NF 維持未開始。舊 PR #4/#5 與舊分支約束為歷史研究紀錄，不作本次活躍分支命令。
+
+
+## Document synchronization increment
+Document sync requirements and strict gate: [contract](stages/DOCUMENT_SYNC.md).
+
+- Document sync current contract: stages/DOCUMENT_SYNC.md. Complete remaining scope, review coverage and paired workload measurement before claiming full document lifecycle acceptance; original N2/N3/NF requirements unchanged.
+
+
+- Latest N2/D-E07 increment: runtime OpenAPI/function contract snapshots, stronger history/lifecycle protection, eight high-level chat registry entries with only two existing model schemas, safe pending-slot resume and bounded observation improvement. Nine workflows passed on 2e70a6fd1383fe923070b869433e510342f409a9; strict document gate remains incomplete, N2 full semantic scope and metrics/freeze/chatbot visual remain required. No changes to original acceptance thresholds.
+
+
+## N3 ordering authorization (2026-11-29)
+User explicitly requested direct progression to N3. Only sequence changes: N3 development may proceed while N2 remains IN_PROGRESS. Preserve old pixel evidence and fixed N2 baseline; N3 has separate responsive/interaction acceptance. NF and main merge remain blocked until both gates and strict document audit pass.
+
+
+- N3-E03: implementation/scoped remote acceptance complete at 76621233; full N3 gate remains IN_PROGRESS pending manual accessibility/physical-device/user evidence; all original acceptance constraints retained. N2 IN_PROGRESS; NF NOT_STARTED; see TEST_EVIDENCE.md.

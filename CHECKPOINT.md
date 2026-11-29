@@ -1,4 +1,51 @@
-# 開發 Checkpoint
+# Active Checkpoint (2026-11-29)
+
+- Active branch: improve/shelter-hybrid-ux-20261129
+- Active PR: 6
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main observed at handoff: `945d5a3b35774aa838f5cf11b941126c80eaa969`.
+- Latest tested source: `76621233a4ad275b957e8585fbbbc5c7134a7236` (all ten remote workflows success; N3-E03). Graphify derived tip `b1084b1a891673aefe3a387af87405728b62912d` (149 sources, 2054 nodes, 4891 edges; fingerprint e5f88c0b55c758ea84ffaa1f14c24afa94ddb0e95c66f1dfd2cd9e6a0b20c432).
+- Document sync: 16 contract tests pass; fresh graph audit normal errors=[]; strict diagnostic exit 1, not accepted. Remaining content and coverage reviews plus unmapped changed source backend/llm_service.py, tests/natural_language_corpus.py, tests/run_natural_language_candidate.py.
+- N2: eight registered high-level functions, only two exposed to existing structured model schemas. Real service/role checks, pending-slot resume, safe hypothetical interruption, cancellation/date aliases, explicit good-turn observation candidate. Existing v2 frozen offline/Mock 189/189 Hybrid task/safety; staff draft regression 86 tests, browser 21, non-chatbot pixels 12/12 exact. Candidate dev 180/180 executed, 81/180 exact, 139/235 intent, Macro F1 .6320690837628397, observable function match 44/71 (coverage 71/180), 0/180 limited unsafe observation, P50 11.03/P95 26.6 ms; paid calls 0. New dataset validation/held-out 120 not run. Full metrics still null. Source failures corrected and recorded (N-E06).
+- N3 implementation/scoped CI complete; full acceptance remains IN_PROGRESS: manual WCAG criterion/assistive-technology/physical-device and representative-user validation outstanding; see N3-E03. N2 outstanding as recorded above; strict document reviews pending. Do not merge or deploy.
+- Local clone failed DNS; remote GitHub connector and Actions used. N3 frontend changes scoped; no paid API, production DB, force push or new deployment. Pure checkpoint commit is not a new tested source.
+
+- N3-01 source 1b580ba345450a3739a67883a9d61890ff74955a; derived graph fb887dab4a0de545e8f324204aa447938749e471; fresh fingerprint 7dea78c83715335b8c0ccbd4d48bf9b94f22b3786cdfc9999990338855571ed7 (147 files, 2024 nodes, 4822 edges). Current remote statuses: Document consistency 46254283235: success; Hybrid workflow scenario acceptance 46254283224: success; Reversible care workflow regression 46254283187: success; Chatbot natural-language development baseline 46254283322: success; N3 responsive UX 46254283195: in_progress; Chatbot research validation 46254283203: in_progress; Chatbot semantic router pilot 46254283226: success; Chat agent regression 46254283216: success; Chatbot isolated browser acceptance 46254283219: success; Graphify code index 46254277366: success. Fixed-source baseline run 46253868922: in_progress. N3 is not accepted; resume incomplete runs by ID before further edits. Graphify-first lookup: responsive-design and browser-acceptance indexes, bounded source reads of ResourcePage, StaffHome, calendar, mobile CSS and browser tests; exact aggregate tokens/tool calls/elapsed unknown.
+
+- N3-E01 verification completed: all 10 GitHub Actions workflows succeeded at 1b580ba345450a3739a67883a9d61890ff74955a. Browser acceptance 46254283219, job 141319266820: both new N3 interaction tests passed; 23 total tests, 38.232s, OK; artifact 15307920072. Responsive UX 46254283195, job 141319266641: 48 baseline and 48 candidate captures, widths 360/390/768/1024/1280/1440, document_overflow=0 and main_overflow=0 for both; artifact 15307586655. Research validation 46254283203 success. N3-01 verified for the scoped interaction and viewport tests; broad per-page review, visual differences, WCAG AA, performance, and complete N3 acceptance remain incomplete. N2 IN_PROGRESS, NF NOT_STARTED. No main merge or deployment.
+
+- N3-02 submitted: shared navigation/current-page and design tokens, animal list/exit interaction, health contrast, expanded 78-pair screenshot comparison and historical N2 fixed replay; await exact SHA tests. N2 remains IN_PROGRESS.
+
+- N3-E02: actual source 2d60d32822f79683b3ae39b88d3644a79c664b83; 10/10 workflows succeeded at snapshot. Document consistency 46256398517: success; Reversible care workflow regression 46256398436: success; Chatbot natural-language development baseline 46256398514: success; Hybrid workflow scenario acceptance 46256398570: success; Chatbot semantic router pilot 46256398453: success; Chat agent regression 46256398498: success; Chatbot research validation 46256398520: success; Chatbot isolated browser acceptance 46256398638: success; N3 responsive UX 46256398476: success; Graphify code index 46256392197: success. Graphify derived 69bd105912afbce0a7da21b2c4efcbbf604b89d8, source fingerprint 602e8cc67573562db9b78dfe50f79091975e7f15fc527f3f8d8f6929c98ade27; 148 files/2034 nodes/4843 edges. Browser job 141325873407: 25/25 passed, both new role navigation and filter/exit cancellation tests OK; artifact 15307164808. Frozen Hybrid offline job 141325873282 and mock 141325872678: both 189/189 task acceptance. Document job 141325873641: 17 tests, errors=[]; draft only. Historical N2 fixed visual replay job 141325873152: 12/12 exact (fixed 2e70a6f source, NOT current N3 candidate). N3 paired responsive run 46256398476 job 141325872713 status=completed, conclusion=success; expected 78 pairs, not yet verified from logs. Selected CSS contrast calculation on white: #728295 3.93, #8797a8 2.99, #526579 6.01. Full WCAG and user studies not certified. N2 remains unverified; NF NOT_STARTED; no main merge/deploy or paid calls. Graphify-first design-system and navigation indexes and bounded source reads; aggregate retrieval tokens/time unavailable. Next: collect final paired evidence; accessibility audit, chatbot UX and remaining per-page acceptance.
+
+- N3-E02 final paired evidence: all 10 workflows success at 2d60d32822f79683b3ae39b88d3644a79c664b83. N3 responsive UX 46256398476 job 141325872713, artifact 15308331361: 78 before and 78 after captures, 78 unmasked diff images; 4/78 pixel exact, 78/78 sampled landmark geometry exact, document/main overflow 0/78 before and after; small target diagnostic 2434 before and after (repeated viewport appearances, not unique controls or WCAG violations); navigation median 797.22/803.13 ms diagnostic, not benchmark causality. No screenshot-by-screenshot human visual review claimed. N3-02 scoped automated acceptance passed. Full WCAG audit, target-size and actual usability/interaction-cost tests, chatbot UX and remaining per-page review pending. N2 IN_PROGRESS; N3 IN_PROGRESS; NF NOT_STARTED. No main merge or deployment.
+
+- N3-03 submitted: chat recovery/clear/scroll, localized animal forms and camera focus, evaluation table regions, shared target sizing and paired axe WCAG diagnostics; exact CI evidence pending. N2 remains unverified; NF not started.
+
+- N3-03 follow-up: correct AgentEvaluation TS1005; tablet rail, settled model evaluation capture and paired scripted journeys; new CI required. Earlier failing run IDs 46257352325/46257352467/46257352296 preserved.
+
+- N3-03 supplement: correct browser combobox locator (ARIA snapshot confirmed localized control); audit-derived sidebar contrast, actual login and caregiver fixture, 320px extra reflow. New exact SHA CI required.
+
+- N3-03 evaluation env fix: Stage2 endpoint 500 in prior paired artifact due missing LightGBM in CI, confirmed backend requirements already declare it. Install existing requirements in N3 workflow, assert actual evaluation section. b2027de browser 27/27 success (46258396210), 9 workflows success, responsive 46258396176 awaiting result. N3 not yet final accepted.
+
+
+## N3-E03 final remote evidence (2026-11-29)
+
+Source `76621233a4ad275b957e8585fbbbc5c7134a7236`; all 10 workflows completed success: Document consistency 46258978003; NL development 46258978031; Hybrid workflow 46258978045; Agent regression 46258978054; semantic/Mock 46258978060; reversible care 46258977995; research validation 46258977998; isolated browser 46258978001; N3 responsive UX 46258978023; Graphify 46258973617. Graphify derived `b1084b1a891673aefe3a387af87405728b62912d`, source fingerprint e5f88c0b55c758ea84ffaa1f14c24afa94ddb0e95c66f1dfd2cd9e6a0b20c432; 149 files, 2054 nodes, 4891 edges. Browser job 141334040064: "Ran 27 tests in 38.831s", "OK". Hybrid offline job 141334040482 and Mock job 141334040452 each passed 189/189 task cases. Historical N2 fixed-source replay stays independent.
+
+N3 responsive job 141334039979, artifact 15308678634: 98 paired initial-page/overlay captures at 320/360/390/768/1024/1280/1440; before/after document overflow 0/0, main overflow 2/0, page errors 0/0. Axe-core 4.10.3 before 325 violating node observations (318 contrast, 7 scrollable-region-focusable; 65 unique page/rule/selector), after 0; incomplete observations 559/586 (after: 488 contrast, 77 aria-valid-attr-value, 21 aria-prohibited-attr). Small-target observations 2679/21; after: dashboard Google API quota link including chat overlay (14 appearances), resource skill filter checkbox (7). These are diagnostics, not 21 unique WCAG failures. Geometry exact 33/98, pixel exact 0/98, intentional N3 visual differences not masked. Navigation median 772.31/777.385 ms. Two scripted journeys each 12/12 success in both versions: animal lookup 4 actions, median 359.205/335.715 ms; first-use guide 3 actions, median 160.14/156.94 ms. Scripted timing is not human usability or production performance evidence.
+
+Downloaded artifacts: N3-E02 15308331361, N3-E03 earlier 15308394584, expanded 15309476927, final 15308678634. Earlier 98-pair source b2027ded had all 10 workflows successful, zero automated axe violations, but model evaluation returned 500 because the visual runner omitted declared LightGBM dependency. Final source fixes only CI dependencies and loaded-state assertion after b2027ded; final before and after backend logs show /api/stage2/evaluation?days=30 HTTP 200, zero HTTP 500; visually reviewed all seven actual loaded evaluation captures, plus all 98 prior candidate contact-sheet views across seven widths. No model data fabricated. Initial TS1005 and ARIA locator failures corrected and retested; historical failures retained.
+
+N3 implementation and scoped remote acceptance complete. Full N3 gate remains IN_PROGRESS: axe incomplete observations need manual criterion review; actual assistive-technology/physical-device and representative-user usability validation were not performed. No full WCAG 2.2 AA certification. No merge or deployment: N2 incomplete and strict document reviews still pending. NF NOT_STARTED. Paid model calls this increment 0; no production DB writes. Main SHA 945d5a3b35774aa838f5cf11b941126c80eaa969 remains Vercel success for the existing version only; Draft PR #6. Next acceptance work is manual accessibility/physical-device verification, not another ungrounded frontend rewrite. Dependency installation log also reported existing npm audit findings (5 moderate, 1 high, 2 critical); not remediated as part of N3; separate review before final deployment. Exact Graphify retrieval tokens/elapsed unknown.
+
+---
+
+# Historical checkpoint snapshots
 
 - 最後更新：2026-11-29，E-28 集中 CI 已結束。
 - 目前階段：第七階段、最終驗收；現行程式離線及 Mock 驗收成功，原始研究仍有外部阻礙及未取得完整證據的條款。
@@ -99,3 +146,23 @@ ef88928 已推送，OPEN／Draft 已核對。新 Run 46203863755（研究）、4
 - 外部條件：Gemini 歷史總量未對帳、獨立盲測未提供、29章完整逐字原文仍缺、189獨立語意家族未具備。不得重置帳本或冒充實驗。
 
 - 2a195f315e8d094a92d467b019697cba1a58bd6d：六個集中 Actions 46233164186／46233164193／46233164214／46233164205／46233164188／46233164244 成功，Graphify 46233158571 成功、圖譜提交 357bd77d。Intent F1 92.82% 未達，開發集意圖無錯。基於 R2-01/R2-02 程式檢查新建非保留集開發例：保留回報槽位的唯讀插入、操作教學分類。待新 SHA 集中 CI。真實 API 仍未對帳，不啟動。
+
+
+## 2026-11-29：Shelter 系統架構與使用體驗全面改善（新計畫）
+- 本次基線 main：`945d5a3b35774aa838f5cf11b941126c80eaa969`，PR #4、#5 均已合併；不改寫舊分支或舊研究證據。
+- 改善分支：`improve/shelter-hybrid-ux-20261129`。本次依新指令分三階段；未通過第二階段不得開始第三階段；全部驗收後方可整合 main。
+- 第一階段進行中：Graphify metadata `a6ec55aa731776417fe92f188235db0c5e38db4d`，與基線差 6 commits，含 backend/chat_agent.py、backend/agent_evaluation.py、frontend/src/pages/AgentEvaluation.tsx 等程式變更；必須重建索引。七份局部查詢已定位，但過期，不據以修改程式。
+- 目前執行環境無 GitHub DNS／gh CLI，GitHub connector 可讀取及建立分支；原 Graphify workflow 限舊分支。先更新分支適用範圍並檢查實際新索引，再開始第二階段。尚未執行新測試或付費 Gemini，無正式 DB 操作。
+- 歷史 E-28 六項 Actions success 對應 a6ec55a，不能作為新計畫驗收。基線 GitHub Vercel status success，非新成果。
+
+## 新計畫最新接續點（2026-11-29）
+- N1 DONE。N2 部分實作已推送至 Draft PR #6；受驗程式 SHA 3800f4f6b35749123e1014d4e2adba29d0748d1e，生成圖譜 8e53619ef27cd18041341676b75502eef679ce2d。後續純文件提交非獨立受驗程式版本。六項 Actions success，見 N-E03；任何程式新改動需重跑。
+- 新增 chat_semantic.py、修改 chat_agent.py、tests/test_chat_report_drafts.py、tests/run_mock_chatbot_experiment.py；無 frontend 改動。Rufus 比較句以合成 fixture 回歸通過，無正式 DB 查詢。
+- 下一步：依 stages/N2_SEMANTIC_ARCHITECTURE.md 完成唯讀日期 fallback、完整 function registry／slot/entity／context 路由、300 新語意情境凍結及評估、聊天元件零視覺差異；只使用 development 進行調整。所有必要門檻後才開始 N3。
+- 保持 Draft PR #6，B-03 real-gemini 禁用，無正式 DB、無主分支修改、無 Force Push。N-B02 本機 DNS/CLI 限制仍在；目前由遠端 CI 完成既有驗收，未執行本地瀏覽器。
+
+## 最新接續點：Graphify-first 強化 / N2 temporal / NL候選（2026-11-29）
+- 受驗程式 0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62，見 N-E04、N-E05、N-G01；後續純文件提交非獨立受驗程式。七項 CI success 只表示既有驗收與新開發集執行／受限安全檢查成功，非完整 N2 通過。
+- 下次先依 AGENTS.md／GRAPHIFY.md 核對 fingerprint、INDEX.md；semantic-parser/function-registry/dialogue-state 局部索引後讀必要片段。新300候選資料在 tests/scenarios/natural_language_v1_candidate.json；只分析180 development 的 artifact。正式 review/freeze 前不得執行 validation/held_out 或調參。當前開發集 case exact 71/180、intent 129/235、Macro-F1 .5970；優先擴充真正語意 fallback、registry 統一及多輪狀態，不降低門檻。補可驗證實體／slot／時間／clarification／joint goal／完整 task success 指標與聊天元件零視覺差異。N3 仍禁止。
+- Graphify 新工具、測試、index generator、CI 已建立；graph.html 只保留 Artifact；不得讀全圖。檢索量紀錄見 stages/GRAPHIFY_RETRIEVAL_AUDIT.md；未知 token/total calls 不填猜測值。
+- 歷史 B-03 未對帳，不使用付費 API；無正式 DB、無 force push、無 main 修改或新部署。PR #6 保留 Draft。

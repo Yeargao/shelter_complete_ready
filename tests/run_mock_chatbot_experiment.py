@@ -13,6 +13,14 @@ def simulated_provider(instruction, content, schema, maximum, model=None):
         args = {'intent': 'unknown', 'period': 'all_day', 'sort': 'none', 'count_only': False}
     elif name == 'classify_care_outcome':
         args = {'intent': 'UNCERTAIN', 'selections': [], 'needs_clarification': True}
+    elif name == 'interpret_shelter_request':
+        args = {'intent': 'UNCERTAIN', 'function': 'abstain', 'candidate': None,
+                'current_outcome_uncertain': True, 'missing_slots': [],
+                'uncertain_slots': ['current_outcome'], 'time_roles': []}
+    elif name == 'interpret_query_time':
+        args = {'intent':'UNCERTAIN','function':'abstain','query_intent':'unknown',
+                'period':'all_day','sort':'none','count_only':False,'time_roles':[],
+                'missing_slots':[]}
     else:
         raise AssertionError('Unexpected model function in full Mock experiment')
     return {'modelVersion': 'mock-abstention-v1',

@@ -34,12 +34,13 @@ function cameraError(e:unknown):string{
 }
 export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,label='手機拍照',albumLimit=1}:{onPhoto:(photo:string)=>void;disabled?:boolean;cameraOnly?:boolean;label?:string;albumLimit?:number}){
  const camera=useRef<HTMLInputElement>(null),album=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null);
+ const cameraDialog=useRef<HTMLElement>(null),cameraTrigger=useRef<HTMLElement|null>(null);
  const stream=useRef<MediaStream|null>(null),generation=useRef(0),alive=useRef(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const [open,setOpen]=useState(false),[starting,setStarting]=useState(false),[ready,setReady]=useState(false);
  const [activeStream,setActiveStream]=useState<MediaStream|null>(null),[cameraMessage,setCameraMessage]=useState('');
  function stopTracks(){generation.current++;stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;}
- function close(){stopTracks();setActiveStream(null);setOpen(false);setStarting(false);setReady(false);setCameraMessage('');}
+ function close(){stopTracks();setActiveStream(null);setOpen(false);setStarting(false);setReady(false);setCameraMessage('');const trigger=cameraTrigger.current;cameraTrigger.current=null;requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true})});}
  useEffect(()=>{alive.current=true;const pagehide=()=>{stopTracks();setActiveStream(null);setOpen(false);setStarting(false);setReady(false);};
   window.addEventListener('pagehide',pagehide);
   return()=>{alive.current=false;stopTracks();window.removeEventListener('pagehide',pagehide);};
@@ -50,7 +51,10 @@ export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,l
   void element.play().catch(()=>{if(valid){setCameraMessage('相機畫面無法播放，請重新開啟相機。');setReady(false);}});
   return()=>{valid=false;element.srcObject=null;};
  },[open,activeStream]);
- useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();}};window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true);},[open]);
+ useEffect(()=>{if(!open)return;cameraDialog.current?.focus({preventScroll:true});
+  const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close();return;}
+   if(e.key==='Tab'&&cameraDialog.current){const el=cameraDialog.current,buttons=Array.from(el.querySelectorAll<HTMLElement>('button:not(:disabled)'));const first=buttons[0],last=buttons[buttons.length-1];if(first&&last&&(!el.contains(document.activeElement)||(e.shiftKey&&(document.activeElement===first||document.activeElement===el))||(!e.shiftKey&&document.activeElement===last))){e.preventDefault();(e.shiftKey?last:first).focus();}}
+  };window.addEventListener('keydown',key,true);return()=>window.removeEventListener('keydown',key,true);},[open]);
  async function startCamera(){
   stopTracks();const id=generation.current;
   setError('');setCameraMessage('');setReady(false);setActiveStream(null);setOpen(true);setStarting(true);
@@ -89,12 +93,12 @@ export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,l
   <input hidden style={{display:'none'}} ref={camera} type="file" accept="image/*" capture="environment" onChange={e=>void select(e.currentTarget)}/>
   {!cameraOnly&&<input hidden style={{display:'none'}} ref={album} type="file" accept="image/*" multiple={albumLimit>1} onChange={e=>void select(e.currentTarget)}/>}
   <div className="flex flex-wrap gap-2">
-   <button type="button" className="secondary" disabled={disabled||busy||open} onClick={()=>void startCamera()}>{busy?'處理照片…':label}</button>
+   <button type="button" className="secondary" disabled={disabled||busy||open} onClick={e=>{cameraTrigger.current=e.currentTarget;void startCamera()}}>{busy?'處理照片…':label}</button>
    {!cameraOnly&&<button type="button" className="secondary" disabled={disabled||busy||open} onClick={()=>album.current?.click()}>選擇相簿</button>}
   </div>
   {error&&<p role="alert" className="text-red-700">{error}</p>}
   {open&&createPortal(<div role="presentation" style={{position:'fixed',inset:0,zIndex:2000,background:'rgba(0,0,0,.72)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
-   <section role="dialog" aria-modal="true" aria-label="手機相機" className="panel space-y-3" style={{width:'min(100%,520px)',maxHeight:'92dvh',overflowY:'auto'}}>
+   <section ref={cameraDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="手機相機" className="panel space-y-3 ux-camera-dialog" style={{width:'min(100%,520px)',maxHeight:'92dvh',overflowY:'auto'}}>
     <h2>手機相機</h2>
     {starting&&<p role="status">正在開啟相機，請允許相機權限…</p>}
     {activeStream&&<video ref={video} autoPlay playsInline muted onPlaying={()=>setReady(true)} onLoadedData={()=>setReady(true)} style={{width:'100%',maxHeight:'60dvh',objectFit:'contain',background:'#111',borderRadius:10}}/>}

@@ -1,0 +1,105 @@
+# frontend-components
+
+Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
+
+Matched 214 nodes; showing 35 nodes and up to 40 adjacent edges.
+Static extraction only; verify all edges against source.
+
+## Nodes
+- AnimalForm.tsx — `frontend/src/components/animals/AnimalForm.tsx:L1`
+- AnimalForm() — `frontend/src/components/animals/AnimalForm.tsx:L22`
+- update() — `frontend/src/components/animals/AnimalForm.tsx:L31`
+- defaults — `frontend/src/components/animals/AnimalForm.tsx:L8`
+- aiStatus.ts — `frontend/src/components/common/aiStatus.ts:L1`
+- aiGuidance() — `frontend/src/components/common/aiStatus.ts:L20`
+- guidance — `frontend/src/components/common/aiStatus.ts:L1`
+- assignmentPresentation.ts — `frontend/src/components/common/assignmentPresentation.ts:L1`
+- visibleAssignments() — `frontend/src/components/common/assignmentPresentation.ts:L3`
+- CameraCapture.tsx — `frontend/src/components/common/CameraCapture.tsx:L1`
+- CameraCapture() — `frontend/src/components/common/CameraCapture.tsx:L35`
+- close() — `frontend/src/components/common/CameraCapture.tsx:L43`
+- select() — `frontend/src/components/common/CameraCapture.tsx:L85`
+- startCamera() — `frontend/src/components/common/CameraCapture.tsx:L58`
+- stopTracks() — `frontend/src/components/common/CameraCapture.tsx:L42`
+- takePhoto() — `frontend/src/components/common/CameraCapture.tsx:L73`
+- cameraError() — `frontend/src/components/common/CameraCapture.tsx:L28`
+- photoFile() — `frontend/src/components/common/CameraCapture.tsx:L22`
+- preparePhoto() — `frontend/src/components/common/CameraCapture.tsx:L5`
+- CarePhotoHistory.tsx — `frontend/src/components/common/CarePhotoHistory.tsx:L1`
+- CarePhotoHistory() — `frontend/src/components/common/CarePhotoHistory.tsx:L13`
+- Thumbnail() — `frontend/src/components/common/CarePhotoHistory.tsx:L5`
+- chatPageContext.ts — `frontend/src/components/common/chatPageContext.ts:L1`
+- PageContext — `frontend/src/components/common/chatPageContext.ts:L3`
+- readChatPageContext() — `frontend/src/components/common/chatPageContext.ts:L16`
+- useChatPageContext() — `frontend/src/components/common/chatPageContext.ts:L8`
+- DailyTimeline.tsx — `frontend/src/components/common/DailyTimeline.tsx:L1`
+- adjacentQuarterHourPairs() — `frontend/src/components/common/DailyTimeline.tsx:L14`
+- DailyTimeline() — `frontend/src/components/common/DailyTimeline.tsx:L27`
+- fmt() — `frontend/src/components/common/DailyTimeline.tsx:L9`
+- minutes() — `frontend/src/components/common/DailyTimeline.tsx:L8`
+- priorityColor() — `frontend/src/components/common/DailyTimeline.tsx:L10`
+- Props — `frontend/src/components/common/DailyTimeline.tsx:L7`
+- .onTaskClick() — `frontend/src/components/common/DailyTimeline.tsx:L7`
+- .renderTaskDetails() — `frontend/src/components/common/DailyTimeline.tsx:L7`
+
+## Edges
+- AnimalForm.tsx → AnimalForm() (contains; EXTRACTED)
+- AnimalForm.tsx → defaults (contains; EXTRACTED)
+- AnimalForm.tsx → CameraCapture.tsx (imports_from; EXTRACTED)
+- AnimalForm.tsx → CameraCapture() (imports; EXTRACTED)
+- AnimalForm() → update() (contains; EXTRACTED)
+- AnimalForm() → CameraCapture() (calls; EXTRACTED)
+- aiStatus.ts → aiGuidance() (contains; EXTRACTED)
+- aiStatus.ts → guidance (contains; EXTRACTED)
+- assignmentPresentation.ts → visibleAssignments() (contains; EXTRACTED)
+- CameraCapture.tsx → CameraCapture() (contains; EXTRACTED)
+- CameraCapture.tsx → cameraError() (contains; EXTRACTED)
+- CameraCapture.tsx → photoFile() (contains; EXTRACTED)
+- CameraCapture.tsx → preparePhoto() (contains; EXTRACTED)
+- CameraCapture() → close() (contains; EXTRACTED)
+- CameraCapture() → select() (contains; EXTRACTED)
+- CameraCapture() → startCamera() (contains; EXTRACTED)
+- CameraCapture() → stopTracks() (contains; EXTRACTED)
+- CameraCapture() → takePhoto() (contains; EXTRACTED)
+- close() → stopTracks() (calls; EXTRACTED)
+- select() → preparePhoto() (indirect_call; INFERRED)
+- startCamera() → stopTracks() (calls; EXTRACTED)
+- startCamera() → cameraError() (calls; EXTRACTED)
+- takePhoto() → close() (calls; EXTRACTED)
+- CarePhotoHistory.tsx → CarePhotoHistory() (contains; EXTRACTED)
+- CarePhotoHistory.tsx → Thumbnail() (contains; EXTRACTED)
+- CarePhotoHistory() → Thumbnail() (calls; EXTRACTED)
+- chatPageContext.ts → PageContext (contains; EXTRACTED)
+- chatPageContext.ts → readChatPageContext() (contains; EXTRACTED)
+- chatPageContext.ts → useChatPageContext() (contains; EXTRACTED)
+- DailyTimeline.tsx → adjacentQuarterHourPairs() (contains; EXTRACTED)
+- DailyTimeline.tsx → DailyTimeline() (contains; EXTRACTED)
+- DailyTimeline.tsx → fmt() (contains; EXTRACTED)
+- DailyTimeline.tsx → minutes() (contains; EXTRACTED)
+- DailyTimeline.tsx → priorityColor() (contains; EXTRACTED)
+- DailyTimeline.tsx → Props (contains; EXTRACTED)
+- DailyTimeline() → adjacentQuarterHourPairs() (calls; EXTRACTED)
+- DailyTimeline() → fmt() (calls; EXTRACTED)
+- DailyTimeline() → minutes() (calls; EXTRACTED)
+- DailyTimeline() → priorityColor() (calls; EXTRACTED)
+- Props → .onTaskClick() (method; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/components/common/timelineLayout.ts — L4 (1 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L22 (1 matches)
+- frontend/src/components/common/CameraCapture.tsx — L22, L35 (2 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
+- frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
+- frontend/src/components/common/Labels.tsx — L1, L2, L3, L4 (4 matches)
+- frontend/src/components/common/LlmUsage.tsx — L16 (1 matches)
+- frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L18, L20 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L33 (1 matches)
+- frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
+- frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
+- frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
+- frontend/src/components/common/aiStatus.ts — L20 (1 matches)
+- frontend/src/components/common/assignmentPresentation.ts — L3 (1 matches)
+- frontend/src/components/common/chatPageContext.ts — L8, L16 (2 matches)
+- frontend/src/components/common/scheduleDates.ts — L2, L5, L10, L13 (5 matches)
+- frontend/src/components/common/smartState.ts — L4, L25, L26, L27 (6 matches)

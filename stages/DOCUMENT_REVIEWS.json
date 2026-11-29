@@ -1,0 +1,32 @@
+{
+  "documents": {
+    "retrieval": {
+      "status": "pending",
+      "source_fingerprint": "0f8032860caee53b842a8bb5be9df51727448f882ad56d3ab442bb0c41d71029",
+      "document_blob": "d7ab26bd2ec501d5c6535eaf64d24543f58228a7",
+      "reason": "Fresh audit step added to existing workflow and documented; remaining retrieval content review outstanding."
+    },
+    "sync": {
+      "status": "pending",
+      "source_fingerprint": "6ea60f1f2711b5b0db242eab4caae8cf4d20d0d8001f53c57fe20144731d0113",
+      "document_blob": "adc808b2f937448b78ae5f5eb44b95edbf140143",
+      "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
+    },
+    "semantic": {
+      "status": "pending",
+      "source_fingerprint": "252cb1f5298b047502ce7f925de5e21035b2243707cfd2a32c6c4c8b6df031fc",
+      "document_blob": "c905ab7c8d5be24d2e515bd4725636c3faded66d",
+      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
+    },
+    "n3": {
+      "status": "pending",
+      "source_fingerprint": "66e7ed44994cd3d1a6fcaa57af7e9377c5d6f4a045e2d251736e0f8df7370453",
+      "document_blob": "1f42bc648e636486fa9201dae477dd9577da4d2e",
+      "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
+    }
+  },
+  "coverage": {},
+  "protected": {},
+  "lifecycle": {},
+  "deletions": {}
+}

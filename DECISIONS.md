@@ -16,3 +16,41 @@
 - D-08。付費 workflow 用中途只讀同步的指定分支 Git SHA 保存配置，驗證同一 ledger 每份既有 allocation 在後續 Git 文件均保留且內容相同，不接受歷史用量或來源重置。真實工作在普通 PR skipped，未知額度仍保持拒絕。
 
 - D-09。Graphify 僅分析已提交白名單程式，固定上游 SHA；生成物以 source_sha 追蹤，不取代規格或 CI。新統計分開離線、Mock、real 層與標註、安全分母。不查看 v2 保留集逐案錯誤來調參；新開發回歸取自 R2 契約與程式檢查，不修改凍結資料及門檻。
+
+- N-D01（2026-11-29）：新計畫以 main 945d5a3 為基礎建立獨立改善分支，不改寫已合併 PR #4/#5 的分支；歷史資料集、台帳及視覺門檻保留。第二階段驗收前不得修改第三階段前端。Graphify 需重新建立，不使用過期索引作為程式修改依據。
+
+- N-D02：先修照護比較句路由，只有 server-authorized 候選可供模型選擇，嚴格 Schema、去識別化、一次工具呼叫、使用者明確選擇後才走既有草案／確認；保留原始權限、交易及前端。Registry 僅首項，非全面完成。
+- N-D03：以 N-E03 最新六項 CI 為第一批後端驗收；原凍結189、門檻、台帳未變。新增 Mock abstain 支援，real-gemini skipped。既有 visual 排除聊天，故不宣告 N2 gate。第三階段及合併／新部署未開始。
+
+- N-D04：Graphify freshness 以白名單 Git blob manifest 指紋核對，不因生成或純文件 commit 重建；dirty source 拒稱 fresh。bounded query 僅輸出小 Markdown；新增 module/topic 及 CSS source-location leads；此為靜態線索，必須核對原始碼。
+- N-D05：各 improve/** 分支獨立 concurrency；main 只建 Artifact，不自動寫 main。publish 在遠端 source fingerprint 一致時以最新 tip 作父提交，正常 push；不覆蓋競爭提交。清除過時生成 Markdown、移除 repo 重複 HTML（Artifact 保留），保留 graph.json／歷史研究及預算。
+- N-D06：唯讀日期 fallback 只選伺服器擷取的 literal candidates；Python 驗日期、連續範圍、查詢意圖與角色。單次語意工具後不再呼叫模型選查詢；非法日期或殘留敏感輸入拒絕。原查詢工具及其他 Gemini 功能不重寫。
+- N-D07：300候選自建、51家族分割，未凍結；僅開發集 baseline，缺少 function/slot 觀測不得補猜。保留原 v2 及既有驗收。N2 未滿足，不進入 N3 或合併 main。
+
+
+## Document synchronization increment
+Decision: reuse bounded Graphify module leads; prior snapshots are explicitly labeled; strict final gate separate from draft checks.
+
+- D-D05: retain four UNKNOWN groups and truncated/unmapped graph coverage as explicit review backlog. No receipts fabricated, no cleanup by absence of static edges, no stage gate bypass. Keep Draft PR #6.
+
+- Pending review receipts are distinct from content certification; draft iteration can proceed only with a version-bound acknowledgement. Fresh audit reuses existing Graphify build. No new paid API or graph publisher.
+
+- N2: unify actual service-branch selection and model allowlist in existing registry; no parallel business implementation; keep model suggestions separate from drafts and confirmation. Hypothetical interruptions preserve verified pending reports.
+
+
+- D/N2 continuation: pending receipt binds source fingerprint and document blob, cannot certify CURRENT. Runtime contract comes from actual isolated FastAPI OpenAPI and registry, not inferred static docs. Registry is linked to server authorization and actual service evidence; model may propose only permitted candidates. Preserve existing care aliases, narrow new observation route to explicit 好轉; retain original date regression and add separate natural-language date case. Intermediate syntax/regression failures retained in N-E06; no gate weakened.
+
+- N3 early start: explicit user instruction on 2026-11-29 overrides development order only. No claim of N2 acceptance. New UI comparisons use fixed N2 source; historical zero-difference test remains intact on fixed source, not relaxed for N2.
+
+- N3-01: retain existing desktop drag, server validation, colors, workflow semantics and page geometry; make touch assignment and modal focus explicit. No production database or provider call.
+
+- N3-02: preserve clinical palette and server logic; native animal exit modal, role-safe navigation and shared design tokens. Historical N2 exact-pixel replay uses fixed N2 source, not N3 candidate. N3 has independent evidence and rejects new outer overflow.
+
+- N3-03: preserve business/API enums, explicit retry and confirmation, no paid calls. Axe pinned and diagnostic, new serious/critical rule types disallowed; full manual criteria still require actual evidence.
+
+- N3: add 320px and login supplementary evidence; seed isolated visual caregiver fixture for nonempty task state, no changes to frozen research data. Preserve actual accessible-name assertion by role-based locator. Footer contrast fixed from measured baseline. N2 remains unverified.
+
+- N3: use existing backend requirements for the N3 visual runner, not synthetic model metrics. Assert actual loaded evaluation state; bound numerical threads only in CI.
+
+
+- N3 final acceptance decision: 10/10 CI and zero automated axe violations establish scoped evidence only; do not infer full WCAG AA from 586 incomplete observations or infer human usability from scripted trials. Preserve Draft PR and existing deployment; final document reviews and N2 remain open.

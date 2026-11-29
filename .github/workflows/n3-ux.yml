@@ -1,0 +1,90 @@
+name: N3 responsive UX
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'backend/requirements.txt'
+      - 'tests/capture_n3_ux.py'
+      - 'tests/compare_n3_ux.py'
+      - 'tests/n3_interaction_cost.py'
+      - '.github/workflows/n3-ux.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  responsive-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: 2e70a6fd1383fe923070b869433e510342f409a9
+          path: .comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix .comparison/frontend ci
+          npm --prefix frontend ci
+          npm --prefix "$RUNNER_TEMP/n3-axe" install --no-save --package-lock=false axe-core@4.10.3
+      - name: Capture independent N3 baseline and candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/visual"
+          export N3_AXE_PATH="$RUNNER_TEMP/n3-axe/node_modules/axe-core/axe.min.js"
+          for pair in "before:.comparison" "after:."; do
+            name="${pair%%:*}"
+            root="${pair#*:}"
+            export SHELTER_DB_PATH="$RUNNER_TEMP/visual-$name.sqlite3"
+            touch "$SHELTER_DB_PATH"
+            (cd "$root/backend" && exec python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/visual/$name-backend.log" 2>&1 &
+            backend=$!
+            (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/visual/$name-frontend.log" 2>&1 &
+            frontend=$!
+            trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+            for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+              ready=0
+              for i in $(seq 1 90); do
+                if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+                sleep 1
+              done
+              test "$ready" = 1
+            done
+            python tests/capture_n3_ux.py --out "$RUNNER_TEMP/visual/$name"
+            python tests/n3_interaction_cost.py --out "$RUNNER_TEMP/visual/$name/interaction-cost.json"
+            kill "$backend" "$frontend"
+            wait "$backend" "$frontend" || true
+            trap - EXIT
+          done
+      - name: Compare N3 paired screenshots and viewport metrics
+        run: |
+          python tests/compare_n3_ux.py --root "$RUNNER_TEMP/visual"
+          python tests/n3_interaction_cost.py --compare "$RUNNER_TEMP/visual"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: n3-responsive-baseline-and-candidate
+          path: ${{ runner.temp }}/visual
+          if-no-files-found: error

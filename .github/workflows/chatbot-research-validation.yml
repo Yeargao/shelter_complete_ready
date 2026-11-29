@@ -99,7 +99,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: 2e70a6fd1383fe923070b869433e510342f409a9
       - uses: actions/checkout@v4
         with:
           ref: 2ff70dc33014df37bafd3321f6abec5ea35f754e
@@ -116,7 +116,7 @@ jobs:
           python -m playwright install --with-deps chromium
           npm --prefix .comparison/frontend ci
           npm --prefix frontend ci
-      - name: Capture both applications from fresh independent databases
+      - name: Re-run historical N2 zero-difference gate on fixed N2 source
         shell: bash
         run: |
           set -euo pipefail

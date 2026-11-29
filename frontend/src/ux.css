@@ -12,3 +12,12 @@
 .ux-animal-cards{display:none}.ux-profile-photo{max-width:min(100%,280px);max-height:220px;object-fit:cover;border-radius:12px}.ux-chat-context{display:grid;gap:6px;padding:10px;border:1px solid #dbe4ec;border-radius:10px;font-size:13px}.ux-chat-context button{text-align:left;white-space:normal}
 .ux-alert:focus-visible,.ux-animal-card a:focus-visible,.ux-tabs button:focus-visible{outline:2px solid #0d9488;outline-offset:3px}
 @media(max-width:680px){.ux-animal-table{display:none}.ux-animal-cards{display:grid;gap:10px}.ux-animal-card{border:1px solid #dbe4ec;border-radius:12px;padding:10px}.ux-animal-card>a{display:flex;align-items:center;gap:12px;min-height:60px;color:#172b40}.ux-animal-card>a>div{flex:1;min-width:0;overflow-wrap:anywhere}.ux-animal-card>a strong{font-size:16px}.ux-animal-card>a p{font-size:13px;margin:3px 0}.ux-animal-card img,.ux-animal-placeholder{width:56px;height:56px;object-fit:cover;border-radius:9px;flex:none}.ux-animal-placeholder{display:grid;place-items:center;background:#e8f3f1;font-size:22px}.ux-animal-card details{margin-top:6px}.ux-tabs button{min-height:44px}.ux-stats{gap:8px 14px}.ux-alert-grid{gap:8px}.ux-alert{padding:10px}.ux-alert b{font-size:20px}}
+
+/* N3 profile and departure modal. */
+.ux-profile-eyebrow{color:var(--ds-muted)}
+.ux-exit-dialog{width:min(calc(100% - 32px),480px);max-height:90dvh;overflow:auto;margin:auto;color:var(--ds-text)}
+.ux-exit-dialog::backdrop{background:rgba(0,0,0,.48)}
+.ux-animal-table:focus-visible,.health-admin-board__scroll:focus-visible{outline:3px solid var(--ds-focus);outline-offset:-3px}
+@media(max-width:680px){.ux-exit-dialog :is(button,input,select){min-height:44px}.ux-exit-dialog :is(input,select){font-size:16px}}
+
+.ux-camera-dialog :is(button,input):focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}

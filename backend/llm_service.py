@@ -159,7 +159,7 @@ def gemini_call(instruction, content, schema, maximum, model=None):
             config = types.GenerateContentConfig(
                 system_instruction=instruction, max_output_tokens=maximum,
                 tools=[types.Tool(function_declarations=[types.FunctionDeclaration(
-                    name=function_name, description=('Select one authorized read-only shelter query.' if function_name=='query_shelter' else 'Classify one care outcome; never execute or select an animal.'),
+                    name=function_name, description=({'query_shelter':'Select one authorized read-only shelter query.', 'interpret_query_time':'Classify literal time candidates and select a read-only query; never execute or invent dates.'}.get(function_name, 'Classify one care outcome; never execute or select an animal.')),
                     parameters_json_schema=parameters)])],
                 tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(
                     mode='ANY', allowed_function_names=[function_name])),

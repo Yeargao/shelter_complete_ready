@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `a6ec55aa731776417fe92f188235db0c5e38db4d`
+Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
 
-Matched 40 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 45 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,16 +10,21 @@ Static extraction only; verify all edges against source.
 - cancel_session() — `backend/chat_drafts.py:L163`
 - chat_page_context.py — `backend/chat_page_context.py:L1`
 - dialogue_state.py — `backend/dialogue_state.py:L1`
+- Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L108`
 - find_slot() — `backend/main.py:L819`
 - eligible_slot() — `backend/main.py:L1005`
 - slot() — `backend/weekly_schedule.py:L78`
+- @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L38`
-- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L114`
-- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L410`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L390`
-- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L446`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L524`
-- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L188`
+- @radix-ui/react-slot — `frontend/package.json:L20`
+- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L648`
+- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L271`
+- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L567`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L547`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L603`
+- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L708`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L769`
+- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L345`
 - .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L645`
 - clinical_hash() — `backend/chat_drafts.py:L75`
 - confirm() — `backend/chat_drafts.py:L175`
@@ -36,11 +41,6 @@ Static extraction only; verify all edges against source.
 - statuses() — `backend/chat_drafts.py:L170`
 - task() — `backend/chat_drafts.py:L55`
 - transition() — `backend/chat_drafts.py:L103`
-- validate_payload() — `backend/chat_drafts.py:L81`
-- contextualize() — `backend/chat_page_context.py:L36`
-- page_task() — `backend/chat_page_context.py:L19`
-- PageContext — `backend/chat_page_context.py:L7`
-- Untrusted UI hints. Never use a page hint as an authorization grant. — `backend/chat_page_context.py:L1`
 
 ## Edges
 - chat_drafts.py → cancel_session() (contains; EXTRACTED)
@@ -56,13 +56,11 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → statuses() (contains; EXTRACTED)
 - chat_drafts.py → task() (contains; EXTRACTED)
 - chat_drafts.py → transition() (contains; EXTRACTED)
-- chat_drafts.py → validate_payload() (contains; EXTRACTED)
 - cancel_session() → transition() (calls; EXTRACTED)
 - clinical_hash() → dump() (indirect_call; INFERRED)
 - confirm() → live_status() (calls; EXTRACTED)
 - confirm() → task() (calls; EXTRACTED)
 - confirm() → transition() (calls; EXTRACTED)
-- confirm() → validate_payload() (calls; EXTRACTED)
 - live_status() → clinical_hash() (calls; EXTRACTED)
 - live_status() → now() (calls; EXTRACTED)
 - live_status() → task() (calls; EXTRACTED)
@@ -74,12 +72,14 @@ Static extraction only; verify all edges against source.
 - prepare() → now() (calls; EXTRACTED)
 - prepare() → task() (calls; EXTRACTED)
 - prepare() → transition() (calls; EXTRACTED)
-- prepare() → validate_payload() (calls; EXTRACTED)
 - Server-owned staff report drafts. All writes require caller-owned transactions. → chat_drafts.py (rationale_for; EXTRACTED)
 - Persist a validated server-generated command, never client-submitted data. → prepare() (rationale_for; EXTRACTED)
 - Validate again and apply through the single weekly report writer. Return an… → confirm() (rationale_for; EXTRACTED)
 - statuses() → live_status() (calls; EXTRACTED)
 - transition() → dump() (calls; EXTRACTED)
 - transition() → now() (calls; EXTRACTED)
-- chat_page_context.py → contextualize() (contains; EXTRACTED)
-- chat_page_context.py → page_task() (contains; EXTRACTED)
+- eligible_slot() → find_slot() (calls; EXTRACTED)
+- @radix-ui/react-slot@^1.1.0 → @radix-ui/react-slot (declares; EXTRACTED)
+- chat_agent.py → chat_drafts.py (imports; EXTRACTED)
+- chat_agent.py → chat_page_context.py (imports_from; EXTRACTED)
+- chat_agent.py → dialogue_state.py (imports; EXTRACTED)

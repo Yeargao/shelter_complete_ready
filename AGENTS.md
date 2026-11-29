@@ -1,6 +1,6 @@
 # 開發與中斷恢復規則
 
-只在 `improve/chatbot-shared-migration` 修改、提交、推送。維持 Draft PR #4。禁止修改或推送 main、合併、取消 Draft、Force Push、操作或查詢 Vercel、使用正式資料庫或改動無關功能。保留既有研究文件、回歸測試和門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌和 Artifacts。
+目前開發分支及 PR 以 CHECKPOINT.md 頂部 Active Checkpoint 為唯一現行狀態；舊分支及 PR 僅作歷史證據。以最新 CHECKPOINT.md 為準。使用者於 2026-11-29 明確要求直接開始 N3，允許獨立 N3 開發先行；N2 仍未驗收，全部必要驗收通過後方可正常整合 main 並核對 Vercel。禁止 Force Push、使用正式資料庫、改動無關功能及降低既有門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌與 Artifacts。
 
 ## 恢復順序
 
@@ -10,8 +10,8 @@
 git status -sb
 git branch --show-current
 git rev-parse HEAD
-git ls-remote origin refs/heads/improve/chatbot-shared-migration
-gh run list --branch improve/chatbot-shared-migration --limit 20 --json databaseId,headSha,status,conclusion,workflowName
+git ls-remote origin "refs/heads/$(git branch --show-current)"
+gh run list --branch (git branch --show-current) --limit 20 --json databaseId,headSha,status,conclusion,workflowName
 ```
 
 以執行結果校正文件。進行中的 Run 按原 ID 監控。失敗時用 `gh run view <id> --log-failed` 查原因。檢查並保留工作區與暫存區原有修改，接續原子任務。已驗收功能不得重做。規格缺失時保留原來範圍並查找原始來源，不能自行定義階段或驗收範圍。
@@ -28,10 +28,25 @@ gh run list --branch improve/chatbot-shared-migration --limit 20 --json database
 
 ## 連續自主開發
 
-繼承已驗收的第一階段，接續目前 Goal 的第二至第七階段與最終驗收。自主分析問題、選擇最貼合原始規格且安全、最小範圍的實作，記錄決策。一般技術選擇、程式修改及階段切換直接執行。測試失敗時讀取日誌、修正及重測，持續完成其他可執行工作。
+繼承已驗收的 N1，接續目前 Goal 的 N2、N3 與最終驗收。自主分析問題、選擇最貼合原始規格且安全、最小範圍的實作，記錄決策。一般技術選擇、程式修改及階段切換直接執行。測試失敗時讀取日誌、修正及重測，持續完成其他可執行工作。
 
 依既有授權完成 Commit、指定分支正常 Push、Actions 與日誌查核。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步保存 CHECKPOINT.md 和 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 所有 Workflow 累計上限維持 3,000 次與估算 USD 5，失敗最多額外重試 2 次，每次均計入。保留目前 Goal。
 
-## Graphify 索引
+## Graphify-first Retrieval（每次任務必須執行）
 
-讀取 [GRAPHIFY.md](GRAPHIFY.md) 及索引 metadata；優先查詢當前任務的局部索引，再驗證原始碼。圖譜僅作定位，不取代研究規格及測試證據。無索引或過期時直接讀必要原始碼，不能阻擋工作。
+1. 先讀 GRAPHIFY.md、CHECKPOINT.md、目前階段需求及 metadata；核對目標分支、HEAD 與工作區。執行 `python scripts/graphify_retrieval.py verify`，或在遠端 connector 以 source SHA 與目標 SHA 的 Compare 檢查所有白名單程式變更。純生成物、純文件不使索引過期。
+2. 從 graphify-out/INDEX.md 選一至兩份相關 Markdown 局部索引，必要時用 MODULES.md 定位單一模組。先取得路徑、函式、行號、依賴、測試線索，再讀實際需要的程式片段。遠端 fetch_file 應使用 start_line/end_line。
+3. 局部索引不足，執行受限動態查詢（depth 0–2、節點最多 60、輸出最多 24 KB）；無法執行時用索引或搜尋定位必要原始碼。禁止把完整 graph.json 輸入 AI、無理由遍歷整個 repo 或為了節省 Token 跳過必要檢查。
+4. 若索引 stale/dirty/corrupt/legacy，重建或直接驗證相關原始碼，標明索引限制。對所有重要推論核對原始碼，對靜態依賴線索核對實際呼叫、權限、交易、業務流程、研究規格和測試。
+5. 每個任務保存實際檢索紀錄：unique source files、實際交付程式行數（重複讀取累計）、索引路徑、工具呼叫、可取得 Token、耗時與目標 SHA。用 retrieval record 指令或等效工具紀錄；未知一律 null，不可將字元數當成實際 Token。遠端工作在 CHECKPOINT 或獨立檢索日誌記錄。不得將密鑰、對話原文、私人資料寫入。
+6. 程式更新後核對 Graphify 自動產物、metadata 與實際受驗 SHA。生成提交／純文件提交不能當作新的程式驗收證據。
+
+## 階段限制
+
+Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗證。原189、研究資料切分、Gemini 台帳、權限、正式確認及視覺門檻保持。依 2026-11-29 使用者明確授權，N3 可先行開發；N2 與 N3 獨立驗收，不得宣告 N2 完成或進入 NF。歷史 Gemini 未對帳時禁用付費研究。
+
+## Dependency-aware document synchronization
+
+Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map, actual Git diff, and explicit content review receipts. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
+
+正式合併前須通過 document_sync.py --final；Draft 的一般檢查通過不代表正式文件驗收。保留 TEST_EVIDENCE.md 已有證據，不得改寫。

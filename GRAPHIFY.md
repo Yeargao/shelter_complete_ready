@@ -1,26 +1,74 @@
-# Graphify 永久使用入口
+# Graphify-first Retrieval — 永久開發入口
 
-本索引僅用於定位程式，不取代 AGENTS.md、研究規格、原始碼或 CI。Graphify 上游固定為 [5d962d2](https://github.com/Graphify-Labs/graphify/tree/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff)。官方使用 `graphify extract . --code-only`；不使用 Gemini、OpenAI 或其他 LLM。只分析 Git 已提交的白名單原始碼，跳過資料集、資料庫、模型輸出、私人文件、環境檔與生成圖譜。
+Graphify 用於定位、檢索及縮小影響範圍，不取代原始碼、AGENTS.md、研究規格、權限檢查或 CI。固定上游 [5d962d2](https://github.com/Graphify-Labs/graphify/tree/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff)，使用 `graphify extract . --code-only`，不使用 LLM。僅從 Git 已提交白名單建立隔離語料，不讀取資料庫、研究原始資料、環境檔、密鑰、私人文件或生成圖譜。
 
-## 每次接手
-1. 先核對 Git、PR #4、AGENTS.md、CHECKPOINT.md 與 BLOCKERS.md。
-2. 讀取 `graphify-out/metadata.json`；若 source_sha 與目標程式不同，核對差異是否僅有生成索引或報告。程式有變更則視為過期，不能信任舊索引。
-3. 按任務只讀 `graphify-out/queries/` 對應小檔，再按實際路徑與行號讀原始碼。圖譜邊是靜態抽取/推論，不等同運行時業務關係或正確性。
-4. `GRAPH_REPORT.md` 用於總覽，`graph.json` 用於程式查詢，`graph.html` 可在本機瀏覽器開啟（可選；大型圖可能不生成）。
-5. 所有修改與測試仍依原 Goal；不得降低門檻、操作 Vercel 或正式資料庫。
+## 1. 每次新任務：先驗版本
 
-## 更新
-專用 workflow `.github/workflows/graphify-index.yml` 在改善分支程式變更後自動建立索引與 Artifact；只有當遠端 HEAD 未變更時，才使用一般 fast-forward push 保存生成檔案，不觸發遞迴。圖譜提交本身不算程式驗收。若分支更新或權限不足，保留 Artifact 並記錄阻礙。不得推送 main。手動 dispatch 受 GitHub 預設分支限制。
+```powershell
+git status -sb
+git rev-parse HEAD
+python scripts/graphify_retrieval.py verify
+```
+
+metadata 的 source_sha 是實際建圖 commit；source_fingerprint 是白名單路徑與 Git blob SHA 的 deterministic SHA256，包含程式、測試、workflow 及列明的依賴設定。文件或生成物變更可保持 fresh；白名單來源內容改動為 stale；工作區未提交的相關變更為 dirty_source。舊格式 legacy_rebuild_required 必須重建。動態查詢另驗 graph SHA256，corrupt_graph 時拒絕輸出。遠端 connector 無法執行本機工具時，核對 source SHA 與目標 SHA 的 Compare；白名單程式有變更不得信任舊索引。可執行建圖則先建圖；否則直接核對所需原始碼並記錄限制。
+
+## 2. 選最小檢索範圍
+
+入口：`graphify-out/INDEX.md` → 選相關 topic → 必要時用 `MODULES.md` 選單一模組的 Markdown。
+
+| 工作 | 優先 topic |
+|---|---|
+| Chatbot 路由與語意 | intent-router、semantic-parser、function-registry |
+| Session、草案、確認 | dialogue-state、transaction-safety |
+| 預算與遙測 | gemini-budget |
+| 照護及衍生任務 | workflow-graph、transaction-safety |
+| 研究實驗 | research-experiments |
+| 前端元件與排版 | frontend-components、frontend-layout |
+| Design System | design-system |
+| 導覽與頁面 | navigation |
+| 手機與桌面 | responsive-design |
+| 互動事件 | interaction-events |
+| API 介接 | frontend-backend-api |
+| 瀏覽器與畫面 | browser-acceptance |
+
+每模組頁提供用途類別、入口／符號／行號、跨模組靜態邊、修改注意事項與測試線索；前端專題另有 CSS、JSX 事件、路由及 API 的有界 lexical source locations（不是 graph edges）；並非經人工完整認證的行為契約。缺少靜態邊或測試不表示沒有依賴或測試。優先讀路徑、行號所需片段，所有重要判斷核對原始碼。禁止無理由遍歷全 repo、將 graph.json 整體送進 AI 或省略必要驗證。
+
+## 3. 擴大查詢與讀取（本機）
+
+```powershell
+python scripts/graphify_retrieval.py query "chat_agent report" --depth 1 --limit 24
+python scripts/graphify_retrieval.py query "StaffHome" --depth 2 --limit 40 --max-bytes 16000
+python scripts/graphify_retrieval.py read backend/chat_intent.py 90 160
+```
+
+query 在本機讀 graph.json 並只輸出 bounded Markdown，depth 0–2、最多60節點、100邊上限（預設36）、輸出最多24KB；索引過期拒絕查詢。read 輸出指定已提交版本、白名單 regular blob 的最多300行；核對未提交程式應直接讀工作區必要片段。也可沿用上游 `graphify query "chat_intent" --budget 2000 --depth 2`。必要時在指定檔案搜尋，不限於圖譜節點。
+
+## 4. 每個任務記錄實際檢索量
+
+```powershell
+python scripts/graphify_retrieval.py record --task N2-temporal-example --source backend/chat_intent.py:90-160 --index-read graphify-out/queries/semantic-parser.md --calls 3 --elapsed-ms 2000
+```
+
+上例數字只是命令用法，不是本次量測。記錄 unique source_files、重複累計 source_lines_delivered、實際讀取範圍、index_reads、tool_calls、tokens、elapsed_ms、revision。只有實際可取得值才傳入；未提供 tokens/calls/time 時保存 null，不估算成真值。預設 JSONL 在 Git metadata 下（不會提交），可匯總非敏感數據至 CHECKPOINT/TEST_EVIDENCE；遠端 AI connector 以等效紀錄補登。不要記錄對話原文或敏感資訊。不可宣稱從未量測的 Token 或速度節省。
+
+## 5. 自動建圖與驗收
+
+.github/workflows/graphify-index.yml：main 與 improve/** 的白名單來源變更觸發；各分支 concurrency 分離；build 以 read-only permissions 執行 retrieval contract tests、固定上游建圖、freshness/hash/bounded query 驗證，保存 Artifact。僅 improve/** 由 publish job 在遠端 HEAD 的來源指紋與建圖版本一致時，從最新遠端 tip 正常 fast-forward 更新生成索引；純文件提交不阻礙發布，來源程式不同則保留 Artifact 而不寫入。main 只建立 Artifact，不直接推送。自動清理已淘汰的生成 Markdown；不得清理手寫研究資料。如果來源指紋不同或 push 發生競爭，保留 Artifact，不強制推送、不覆蓋別人的提交。Graphify 生成提交不作正式業務驗收；最終整合前檢查 source_fingerprint。
 
 本機（Python 3.12 建議）：
 ```powershell
 python -m pip install "git+https://github.com/Graphify-Labs/graphify.git@5d962d2da8a9d8f50d632aaa8686d63dcf2450ff"
 python scripts/build_graphify_index.py --output "$env:TEMP/shelter-graph-new"
+python scripts/graphify_retrieval.py --index "$env:TEMP/shelter-graph-new" verify
+python -m unittest discover -s tests -p test_graphify_retrieval.py -v
 ```
-輸出必須為尚不存在的資料夾。查詢已保存圖譜：
-```powershell
-graphify query "chat_intent" --budget 2000 --depth 2
-```
-在 repo 根目錄執行（預設 graphify-out）。不需要把 Graphify 上游全部複製進 Shelter。若無索引或查詢不完整，直接讀取指定原始碼。
 
-來源：[Graphify README](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/README.md)；[code-only 測試](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/tests/test_extract_code_only_cli.py)：「indexes code without an LLM key」。
+輸出目錄必須不存在。Graphify upstream README 與 [code-only 測試](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/tests/test_extract_code_only_cli.py) 原文「indexes code without an LLM key」。保留 GRAPH_REPORT.md 作可選總覽、graph.json 作本機動態查詢、graph.html 僅保留於 Actions Artifact（metadata.html_available 指 artifact 內是否生成，不代表 repository 有該檔）。AI 不應讀完整圖或 HTML。
+
+
+文件及檔案生命週期使用 [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md)，只讀取受影響的局部 module pages，不建立第二套圖譜。prior_graph_only 不構成最終 freshness 驗收。
+
+
+## Fresh document audit
+
+The existing Graphify build also runs the document consistency check against the actual freshly built index and publishes its registry/impact artifacts. A strict final audit is diagnostic on a development push; its exit status is logged, not promoted to final acceptance. The PR non-draft gate remains mandatory. No second graph build or publisher is introduced.

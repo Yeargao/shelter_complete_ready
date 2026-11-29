@@ -27,6 +27,163 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_mixed_observation_with_uncertain_future_is_not_date_query(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))
+        question = self.names[0] + ' 今天的狀況比昨天好一些，但還沒有完全恢復，可能還需要觀察幾天。'
+        result = self.send(question, self.staff)
+        self.assertEqual(result['intent'], 'REPORT', result)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertIn('是否要進行回報', result['command']['message'])
+        self.assertEqual(len(result['suggestions']), 1)
+        self.assertIn(self.tids[0], result['suggestions'][0]['question'])
+        self.assertIn('未康復', result['suggestions'][0]['label'])
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
+
+    def test_explicit_improvement_without_comparison_is_suggestion_only(self):
+        import chat_semantic as semantic
+        for phrase in ('沒有好轉，但還沒完全好', '沒好轉，還沒康復',
+                       '未必有好轉，但還沒康復', '有好轉，但已完全康復'):
+            self.assertIsNone(semantic.local_comparison(phrase), phrase)
+        self.assertEqual(semantic.local_comparison('有好轉，但是還沒完全好'), ('improving', False))
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))
+        with patch('llm_service.generate_tool') as mocked:
+            result = self.send(self.names[0] + ' 有好轉，但是還沒完全好。', self.staff)
+            mocked.assert_not_called()
+        self.assertEqual(result['intent'], 'REPORT', result)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertEqual(len(result['suggestions']), 1)
+        self.assertIn(self.tids[0], result['suggestions'][0]['question'])
+        self.assertIn('未康復', result['suggestions'][0]['label'])
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
+
+    def test_mixed_observation_without_matching_task_is_not_created(self):
+        result = self.send(self.names[0] + ' 今天比昨天好一點，不過仍未完全康復，可能要再觀察幾天。', self.staff)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertIn('沒有符合', result['command']['message'])
+        self.assertFalse(result.get('suggestions'))
+        self.no_report()
+
+    def test_mixed_observation_respects_assignment(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[1],))
+        result = self.send(self.names[1] + ' 今天比昨天好一些，但還沒康復，可能需要再觀察。', self.staff)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertFalse(result.get('suggestions'))
+        self.assertNotIn(self.tids[1], str(result))
+        self.assertEqual(self.query_business_reports(), 0)
+
+    def test_mixed_observation_structured_fallback_is_suggestion_only(self):
+        import chat_semantic as semantic
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))
+        def fake(connect, prompt, data, schema, validate, function_name):
+            self.assertEqual(function_name, 'interpret_shelter_request')
+            self.assertNotIn(self.names[0], str(data))
+            self.assertNotIn(self.tids[0], str(data))
+            selected = next(c['index'] for c in data['candidates'] if '改善' in c['result'] and '未康復' in c['result'])
+            return validate({'intent':'REPORT', 'function':'report_care_task',
+                'candidate':selected, 'current_outcome_uncertain':False,
+                'missing_slots':[], 'uncertain_slots':['future_duration'],
+                'time_roles':[{'clue':'今天','usage':'observation'}]}), None
+        with patch('llm_service.generate_tool', side_effect=fake) as mocked:
+            result = self.send(self.names[0] + ' 今天精神有起色，還在恢復中，可能要多觀察一陣子。', self.staff)
+        self.assertEqual(mocked.call_count, 1)
+        self.assertEqual(result['intent'], 'REPORT', result)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertEqual(len(result['suggestions']), 1)
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
+
+    def test_structured_semantic_contract_rejects_invalid_selection(self):
+        import chat_semantic as semantic
+        candidates = [('健康問題追蹤','improving')]
+        base = {'intent':'REPORT','function':'report_care_task','candidate':0,
+                'current_outcome_uncertain':False,'missing_slots':[],
+                'uncertain_slots':['future_duration'],
+                'time_roles':[{'clue':'今天','usage':'observation'}]}
+        self.assertEqual(semantic.validate_selection(base,candidates,'今天觀察').candidate, 0)
+        for changes in ({'candidate':True},{'candidate':1},{'function':'invented'},
+                        {'intent':'QUERY'},{'current_outcome_uncertain':True},
+                        {'missing_slots':['animal']},{'uncertain_slots':['current_outcome']},
+                        {'time_roles':[{'clue':'明天','usage':'observation'}]}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                semantic.validate_selection({**base,**changes},candidates,'今天觀察')
+        with self.assertRaises(ValueError):
+            semantic.validate_selection(base,candidates,'今天觀察',role='manager')
+        self.assertIsNone(semantic.local_comparison('今天沒有比昨天好一些，還沒康復'))
+        self.assertIsNone(semantic.local_comparison('今天可能比昨天好一些，但還沒康復'))
+        self.assertEqual(semantic.local_comparison('今天比昨天好一些，但還沒康復，可能再觀察幾天'),('improving',True))
+
+    def test_temporal_query_fallback_resolves_literal_relative_date_once(self):
+        from datetime import date
+        def fake(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'interpret_query_time')
+            self.assertEqual(data['time_candidates'][0]['clue'],'三天後')
+            self.assertNotIn(self.names[0],str(data))
+            return validate({'intent':'QUERY','function':'query_shelter','query_intent':'pending_tasks',
+                'period':'all_day','sort':'none','count_only':False,
+                'time_roles':[{'index':0,'usage':'query_date'}],'missing_slots':[]}),None
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool',side_effect=fake) as mocked:
+            result=self.request('POST','/api/chat',{'question':'請查詢三天後的待完成任務'},self.staff)
+        self.assertEqual(mocked.call_count,1)
+        expected=(date.fromisoformat(self.day)+timedelta(days=3)).isoformat()
+        self.assertEqual(result['query']['start'],expected)
+        self.assertEqual(result['query']['end'],expected)
+        self.assertEqual(result['intent_source'],'gemini_function')
+        self.no_report()
+
+    def test_temporal_comparison_not_fabricated_as_range(self):
+        def fake(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'interpret_query_time')
+            return validate({'intent':'QUERY','function':'query_shelter','query_intent':'care_reports',
+                'period':'all_day','sort':'none','count_only':False,
+                'time_roles':[{'index':0,'usage':'comparison'},{'index':1,'usage':'comparison'}],
+                'missing_slots':[]}),None
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool',side_effect=fake) as mocked:
+            result=self.request('POST','/api/chat',{'question':self.names[0]+' 昨天和今天的照護回報差在哪裡？'},self.staff)
+        self.assertEqual(mocked.call_count,1)
+        self.assertIn('比較',result['answer'])
+        self.assertIsNone(result['query'])
+        self.no_report()
+
+    def test_invalid_literal_date_does_not_call_model(self):
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool') as mocked:
+            result=self.request('POST','/api/chat',{'question':'查詢2026-02-30的待完成任務'},self.staff)
+        mocked.assert_not_called()
+        self.assertIsNone(result['query'])
+        self.assertIn('有效日期',result['answer'])
+        self.no_report()
+
+    def test_temporal_selection_rejects_invented_or_missing_candidates(self):
+        import chat_semantic as semantic
+        current=date(2026,11,29)
+        question='請查詢昨天和今天的待完成任務'
+        candidates=semantic.time_candidates(question,current)
+        base={'intent':'QUERY','function':'query_shelter','query_intent':'pending_tasks',
+              'period':'all_day','sort':'none','count_only':False,
+              'time_roles':[{'index':0,'usage':'query_date'},{'index':1,'usage':'query_date'}],
+              'missing_slots':[]}
+        result=semantic.validate_query_time(base,candidates,'caregiver',question)
+        self.assertEqual(result['temporal']['start'],'2026-11-28')
+        self.assertEqual(result['temporal']['end'],'2026-11-29')
+        for changes in ({'query_intent':'invented'}, {'intent':'REPORT'}, {'function':'report_care_task'},
+                        {'missing_slots':['date']}, {'time_roles':[{'index':0,'usage':'query_date'}]},
+                        {'time_roles':[{'index':0,'usage':'query_date'},{'index':2,'usage':'query_date'}]}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                semantic.validate_query_time({**base,**changes},candidates,'caregiver',question)
+        separated='請查詢前天和今天的待完成任務'
+        result=semantic.validate_query_time(base,semantic.time_candidates(separated,current),'caregiver',separated)
+        self.assertIsNone(result['query'])
+        self.assertIn('分開的日期',result['clarification'])
+        self.assertIsNone(semantic.time_candidates('電話0912345678，查詢今天',current))
+
     def test_selected_task_short_outcome(self):
         first=self.send('回報 '+self.tids[0],self.staff)
         self.assertTrue(first.get('suggestions'))
@@ -460,6 +617,71 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(next_turn['turns'][-1]['command']['task_id'], self.tids[0])
         self.no_report()
 
+    def test_registry_enforces_model_and_role_boundaries(self):
+        import chat_semantic as semantic
+        self.assertEqual(len(semantic.FUNCTIONS), 8)
+        self.assertTrue(semantic.resolve_function('report_care_task','caregiver','REPORT','SemanticSelection').confirmation)
+        self.assertFalse(semantic.resolve_function('cancel_draft','caregiver').writes)
+        self.assertTrue(semantic.resolve_function('cancel_draft','manager').session_mutation)
+        for args in (('report_care_task','manager'), ('correct_animal_record','caregiver'),
+                     ('cancel_draft','manager','CANCEL_DRAFT','SemanticSelection'),
+                     ('invented','manager')):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                semantic.resolve_function(*args)
+        self.assertEqual(semantic.resume_outcome_text('剛才那項實際結果是正常'), '正常')
+        self.assertIsNone(semantic.resume_outcome_text('剛才那項結果是可能正常'))
+
+    def test_resume_explicit_outcome_after_hypothetical(self):
+        def chat(q):
+            return self.request('POST','/api/agent/chat',{'question':q,'session_id':self.session},self.staff)
+        self.assertEqual(chat('回報 '+self.tids[0])['dialogue_state'],'COLLECTING')
+        interrupted=chat('如果動物受傷怎麼做？')
+        self.assertEqual(interrupted['dialogue_state'],'COLLECTING',interrupted)
+        self.no_report()
+        resumed=chat('剛才那項實際結果是正常')
+        self.assertEqual(resumed['dialogue_state'],'CONFIRMING',resumed)
+        self.assertEqual(resumed['turns'][-1]['command']['task_id'],self.tids[0])
+        self.assertEqual(resumed['turns'][-1]['function'],'report_care_task')
+        self.assertEqual(resumed['turns'][-1]['function_stage'],'draft_prepared')
+        self.no_report()
+
+    def test_colloquial_cancel_is_session_only(self):
+        cmd=self.make()
+        turn=self.send('先不要了',self.staff)
+        self.assertEqual(turn['intent'],'CANCEL_DRAFT')
+        self.assertEqual(turn['function'],'cancel_draft')
+        self.assertEqual(self.status(cmd),'cancelled')
+        self.no_report()
+
+    def test_pending_unknown_outcome_uses_structured_suggestion_once(self):
+        self.send('回報 '+self.tids[0],self.staff)
+        def fake(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'interpret_shelter_request')
+            self.assertNotIn(self.tids[0],str(data))
+            self.assertNotIn(self.names[0],str(data))
+            index=next(c['index'] for c in data['candidates'] if c['result']=='健康')
+            return validate({'intent':'REPORT','function':'report_care_task','candidate':index,
+                'current_outcome_uncertain':False,'missing_slots':[],'uncertain_slots':[],
+                'time_roles':[]}),None
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool',side_effect=fake) as mocked:
+            turn=self.send('剛才那項實際結果是精神狀態穩定',self.staff)
+        self.assertEqual(mocked.call_count,1)
+        self.assertEqual(turn['function_stage'],'suggested')
+        self.assertEqual(turn['command']['type'],'clarify')
+        self.assertEqual(len(turn['suggestions']),1)
+        self.assertIn(self.tids[0],turn['suggestions'][0]['question'])
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
+
+    def test_colloquial_read_aliases_are_read_only(self):
+        import chat_intent as ci
+        self.assertEqual(ci.local_intent('我今天還有哪些活沒收尾？')['intent'],'pending_tasks')
+        self.assertEqual(ci.local_intent('還有什麼事情沒人接？')['intent'],'unassigned_tasks')
+        self.assertEqual(ci.operation_intent('查一下今天的工作'),'QUERY')
+        self.assertEqual(ci.operation_intent('如果查一下今天的工作'),'HYPOTHETICAL')
+        self.no_report()
+
     def test_read_interruption_keeps_collecting_date_and_query_intent(self):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?", (self.tids[0],))
@@ -479,6 +701,29 @@ class DraftTests(fixture.DialogueTests):
                                      (self.tids[0],)).fetchone())
         self.assertEqual(before, after)
         pending = chat(self.day)
+        self.assertEqual(pending['intent'], 'REPORT')
+        self.assertEqual(pending['turns'][-1]['command']['draft_id'], before[0])
+        self.no_report()
+
+    def test_read_interruption_resumes_natural_date_slot(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?", (self.tids[0],))
+        def chat(question):
+            return self.request('POST', '/api/agent/chat',
+                {'question': question, 'session_id': self.session}, self.staff)
+        opening = chat('回報 ' + self.tids[0] + ' 結果：已更新')
+        self.assertEqual(opening['dialogue_state'], 'COLLECTING')
+        with self.main.connect() as db:
+            before = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
+                                      (self.tids[0],)).fetchone())
+        read = chat('今天已完成哪些任務？')
+        self.assertEqual(read['intent'], 'QUERY')
+        self.assertEqual(read['dialogue_state'], 'COLLECTING')
+        with self.main.connect() as db:
+            after = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
+                                     (self.tids[0],)).fetchone())
+        self.assertEqual(before, after)
+        pending = chat('剛才的實際施打日期是昨天')
         self.assertEqual(pending['intent'], 'REPORT')
         self.assertEqual(pending['turns'][-1]['command']['draft_id'], before[0])
         self.no_report()

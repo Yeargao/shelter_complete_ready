@@ -9,3 +9,43 @@
 | B-05 | CLOSED | SHELTER_REMAINING_REQUIREMENTS.md §6 已恢復 18 款具名情境。通過狀態另見逐項矩陣。 |
 | B-06 | OPEN | 37 款報告由完整剩餘規格 §9 恢復。更早完整 29 章逐字來源仍缺。 |
 | B-07 | OPEN | 凍結 v2 只有 15 個工作項目家族，原始 189 個獨立家族未由此版取得。另版獨立樣本須先形成、審查與凍結才可採用，保留 v2 原樣。 |
+
+## 新計畫阻礙（2026-11-29）
+- N-B01 OPEN：Graphify source SHA 為 a6ec55a，main 945d5a3，六個 commit 含程式碼變更；新分支須成功重建並核對 metadata。未解除前不依過期索引改寫程式。
+- N-B02 OPEN：目前執行容器 GitHub DNS 解析失敗，且無 gh CLI；已使用 GitHub connector 建立獨立分支。無法直接 clone、安裝 Graphify 或本機啟動完整測試。需以 GitHub Actions 實際產物解除。
+- B-03 沿用：歷史 Gemini 累計用量未對帳，不啟用真實付費研究實驗，不重置台帳。
+
+## 新計畫更新
+- N-B01 CLOSED：N-E02 圖譜生成成功；N-E03 再更新 metadata。
+- N-B02 PARTIAL：遠端 GitHub Actions 已完成六項既有驗收，無法直接 clone／本機瀏覽器限制仍存在。
+- N-B03 OPEN：N2 實作尚不完整（非外部授權問題）。全功能 Registry、一般 temporal/slot/entity/DST fallback、300 新語意情境、聊天元件專用視覺驗收、完整 N2 指標仍待實作及測試；未達 N2 gate 不得進 N3。不以六項 CI success 取代新要求。
+- B-03 仍 OPEN：歷史 Gemini 用量未對帳；真實付費 job skipped，未知成本/Token 不填零。
+
+## 2026-11-29 接續更新
+- N-B03 PARTIAL：N2 的比較照護及唯讀時間 fallback、300候選、180開發集 HTTP 已有實際證據；新開發集 intent accuracy 129/235、Macro-F1 .5970、case exact 71/180。需繼續完整解析／Registry／entity／context／slot／時間驗收、review/freeze及 validation/held_out、聊天外觀比較，不得用 CI success 或未測指標代替。B-03 付費研究仍 OPEN。
+- N-B04 OPEN：本次 connector 無完整逐任務讀取與模型 Token 遙測；record CLI 已提供 caller-reported ledger，僅保存可核對範圍及未知 null；尚無同一任務前後的 Token／tool-call／耗時配對比較，不宣稱節省比例。
+
+- D-B01 OPEN: initial document synchronization scope incomplete; see stages/DOCUMENT_SYNC.md. Container GitHub DNS unavailable; run new CI remotely. Existing UNKNOWN groups require explicit review before final acceptance.
+
+- D-B02 OPEN: four managed groups remain UNKNOWN, graph impact traversal truncated, unmapped sources and broader API/semantic lifecycle checks remain; strict final gate not passed. See current CHECKPOINT and D-E03.
+
+- D-B03 OPEN: full documentation coverage, runtime OpenAPI/semantic consistency, actual content reviews, paired work metrics and safe cleanup not completed; latest 12/12 draft gate does not certify them. N2 business changes not attempted in this increment; offline baseline unchanged. B-03 still blocks real Gemini. Container clone DNS unavailable; remote CI succeeded.
+
+- D-B04: full review still pending; new runtime contracts cover a declared subset. Do not certify full document sync or N2 from draft workflow success.
+
+- N-B05: complete broad semantic fallback, multi-intent, all business functions, dataset quality review/freeze and remaining metrics still required. New incremental regression evidence pending. B-03 real Gemini remains blocked.
+
+
+- D-B04 PARTIAL: fresh audit normal errors=[] and 16 tests, strict still exit 1 on managed document/impact coverage review. Three unmapped changed source files listed in D-E07; no certification of remaining groups. 
+- N-B05 PARTIAL: N-E07 eight high-level registry entries/slot handling and 180 dev results; implicit 5/25, overall intent 139/235. General semantic function routing, multi-intent, full annotations/metrics, review/freeze and validation/held-out, chatbot-specific visual gate still incomplete. B-03 paid Gemini remains blocked; N3/NF not started.
+
+- N3-B01 OPEN: new six-width baseline/candidate and real browser acceptance results must be collected and evaluated; broad per-page visual/geometry/contrast/keyboard/usability/performance acceptance incomplete. N2 and strict document gates remain unverified, no merge/deploy. Exact full retrieval workload unavailable.
+
+- N3-E01 verification completed: all 10 GitHub Actions workflows succeeded at 1b580ba345450a3739a67883a9d61890ff74955a. Browser acceptance 46254283219, job 141319266820: both new N3 interaction tests passed; 23 total tests, 38.232s, OK; artifact 15307920072. Responsive UX 46254283195, job 141319266641: 48 baseline and 48 candidate captures, widths 360/390/768/1024/1280/1440, document_overflow=0 and main_overflow=0 for both; artifact 15307586655. Research validation 46254283203 success. N3-01 verified for the scoped interaction and viewport tests; broad per-page review, visual differences, WCAG AA, performance, and complete N3 acceptance remain incomplete. N2 IN_PROGRESS, NF NOT_STARTED. No main merge or deployment.
+
+- N3-B02: N3-E02 paired viewport run requires final log/artifact inspection; complete accessibility audit, remaining per-page UX, operation-cost and performance tests pending. N2 and final document gates remain unverified.
+
+- N3-B02 update: paired run passed; no further run pending for N3-02. Remaining 2434 small-target observations require deduplication, exception analysis and actual interaction checks; no full WCAG or user study certification. N2 and strict document gates still open.
+
+
+- N3-B03 PARTIAL: N3-E03 final CI succeeded, actual Stage2 loaded-state defect in test environment resolved; 98-pair automated and visual scope verified. Manual criterion review (586 incomplete observations), physical devices/assistive technology and representative-user evidence unavailable in connector/CI environment; full N3 acceptance not claimed. Existing npm audit findings require separate deployment review. N2/strict document gates remain open.

@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `a6ec55aa731776417fe92f188235db0c5e38db4d`
+Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
 
-Matched 71 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,8 +20,10 @@ Static extraction only; verify all edges against source.
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L22`
 - real-gemini — `.github/workflows/chat-agent-regression.yml:L34`
 - GEMINI_API_KEY — `.github/workflows/chatbot-isolated-browser.yml:L21`
+- GEMINI_API_KEY — `.github/workflows/chatbot-natural-language-candidate.yml:L26`
 - GEMINI_API_KEY — `.github/workflows/chatbot-research-validation.yml:L91`
 - GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L54`
+- GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L20`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
@@ -39,8 +41,6 @@ Static extraction only; verify all edges against source.
 - call() — `backend/chat_telemetry.py:L21`
 - observation() — `backend/chat_telemetry.py:L9`
 - Request-local semantic usage, shared by Agent and read-only chat. — `backend/chat_telemetry.py:L1`
-- canonical() — `backend/llm_service.py:L16`
-- config_id() — `backend/llm_service.py:L96`
 
 ## Edges
 - care_dialogue.py → choices() (contains; EXTRACTED)
@@ -58,8 +58,6 @@ Static extraction only; verify all edges against source.
 - measured() → call() (indirect_call; INFERRED)
 - Request-local semantic usage, shared by Agent and read-only chat. → chat_telemetry.py (rationale_for; EXTRACTED)
 - llm_service.py → observation() (imports; EXTRACTED)
-- llm_service.py → canonical() (contains; EXTRACTED)
-- llm_service.py → config_id() (contains; EXTRACTED)
 - llm_service.py → gemini_call() (contains; EXTRACTED)
 - Shared Gemini transport, local quota ledger and summary cache. → llm_service.py (rationale_for; EXTRACTED)
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
@@ -83,3 +81,5 @@ Static extraction only; verify all edges against source.
 - next_text() → display_label() (calls; EXTRACTED)
 - next_text() → next_task() (calls; EXTRACTED)
 - next_text() → result_title() (calls; EXTRACTED)
+- SemanticClassification → BaseModel (inherits; EXTRACTED)
+- care_summary.py → llm_service.py (imports; EXTRACTED)

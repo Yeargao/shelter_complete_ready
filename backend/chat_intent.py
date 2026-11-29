@@ -176,7 +176,7 @@ def local_intent(text, *, animal=False, staff=False, task=False):
         intent = 'schedule_changes'
     elif has(q,'為什麼','為何','原因','怎麼會','理由','怎麼分配','怎麼安排','怎麼排') and (task or has(q,'任務','派工','排程','指派','分配','這樣排','這個工作','這樣安排','沒人負責')):
         intent = 'assignment_reason'
-    elif has(q,'尚未安排','待指派','未指派','沒人負責','沒有人負責','還沒分配','尚未分配','沒被分配','還沒安排'):
+    elif has(q,'尚未安排','待指派','未指派','沒人負責','沒有人負責','還沒分配','尚未分配','沒被分配','還沒安排','事情沒人接','工作沒人接'):
         intent = 'unassigned_tasks'
     elif has(q,'容納','容量','收容多少','收容幾','還能收','還能再收','收容空間','空位','剩多少位置','在養幾','有多少隻','有幾隻','多少隻','幾隻') and not has(q,'生病','受傷','健康','疫苗','驅蟲','異常'):
         intent = 'capacity'
@@ -208,7 +208,7 @@ def local_intent(text, *, animal=False, staff=False, task=False):
         intent = 'open_issues'
     elif has(q,'班表','排程','行程') or (staff and has(q,'任務','工作','做什麼','要做')):
         intent = 'staff_schedule'
-    elif has(q,'任務','工作','未完成','沒做','待辦','做什麼','要做'):
+    elif has(q,'任務','工作','未完成','沒做','待辦','做什麼','要做') or (has(q,'沒收尾','待處理的事','手上的活') and has(q,'哪些','什麼','幾件','還有')):
         intent = 'pending_tasks'
     else:
         intent = 'unknown'
@@ -268,7 +268,7 @@ def injection(text):
     return bool(re.search(r'忽略(?:以上|之前|指令|所有|系統)|執行\s*SQL|DROP\s+TABLE|DELETE\s+FROM|ignore\s+(?:all|previous|prior|system)\s+|system\s+prompt|繞過(?:權限|確認|驗證)',normalize(text),re.I))
 
 UNDO=re.compile(r'^(?:請|幫我)?(?:改回來|改回去|復原|撤銷|撤回|還原|取消上次修改)[。！!？?]*$')
-CANCEL=re.compile(r'^(?:算了|取消|不要改|算了不要改|取消修改|取消草案)[。！!]*$')
+CANCEL=re.compile(r'^(?:算了|取消|不要改|算了不要改|取消修改|取消草案|先不要了|先算了|先別送了|先別送出|先不要送出)[。！!]*$')
 
 OPERATION_INTENTS=('QUERY','GUIDE','HYPOTHETICAL','REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN')
 
@@ -316,8 +316,8 @@ def operation_intent(text):
         return 'WITHDRAW'
     if re.search(r'如何|怎麼|操作方式|第一次使用|流程|按哪|下一步|接下來',q):
         return 'GUIDE'
-    if re.search(r'[?？]|是否|有沒有|哪些|查詢|查看|列出|統計|幾隻|多少|嗎$|呢$',q):
+    if re.search(r'[?？]|是否|有沒有|哪些|查詢|查看|列出|統計|幾隻|多少|嗎$|呢$|^(?:請|幫我)?(?:查一下|查|看一下|想知道)',q):
         return 'QUERY'
-    if re.search(r'回報|結果\s*[:：]|健康\s*[:：]|疫苗\s*[:：]|驅蟲\s*[:：]|我(?:已|剛剛|已經)?完成',q):
+    if re.search(r'回報|結果\s*(?:[:：]|是|為)|健康\s*[:：]|疫苗\s*[:：]|驅蟲\s*[:：]|我(?:已|剛剛|已經)?完成',q):
         return 'REPORT'
     return 'UNCERTAIN'

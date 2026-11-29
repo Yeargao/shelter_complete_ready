@@ -122,3 +122,74 @@ P7-02 的離線安全分項在 270f7a2 的三模式各 189／189（E-17）。正
 
 
 E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FINAL_REPORT.md。Graphify 新圖已隨最新程式建置：129 檔、1699 節點、4195 邊。受驗 a6ec55a；圖譜 3bb92c3。下一步從 B-03/04/06/07 及矩陣尚未逐條驗收要求接續。不可重複使用保留集調參。
+
+## 新計畫 2026-11-29（與舊 P1–P7 獨立）
+| ID | 階段 | 狀態 | 證據 |
+|---|---|---|---|
+| N1 | Graphify 核對、重建、定位 | IN_PROGRESS | main 945d5a3；compare a6ec55a...945d5a3；N-B01/N-B02 |
+| N2 | Hybrid Agent 完整解析及 300 筆自然語言驗收；零視覺變更 | NOT_STARTED | N1 gate |
+| N3 | 兩角色實際瀏覽器、UI/UX、響應式與無障礙改善 | NOT_STARTED | N2 gate |
+| NF | 同 SHA 全套驗收、正常整合 main、部署檢查 | NOT_STARTED | N1/N2/N3 gates |
+
+## 新計畫最新狀態（覆蓋上方新計畫初始狀態）
+| ID | 狀態 | 證據／下一步 |
+|---|---|---|
+| N1 | DONE | N-E02：重建及核對圖譜，原始碼定位完成 |
+| N2 | IN_PROGRESS | N-E03：第一批受限結構化照護解析、五項新增回歸；全六項既有 CI success；完整 Registry／自然語言300／query temporal fallback／聊天逐像素與完整新指標仍缺 |
+| N3 | NOT_STARTED | N2 門檻未滿，未修改前端 |
+| NF | NOT_STARTED | Draft PR #6；未合併 main，未部署新版本 |
+
+## 2026-11-29 接續：Graphify-first 強化及 N2 開發集
+| ID | 狀態 | 證據／下一步 |
+|---|---|---|
+| N1/Retrieval | DONE（工具、索引及CI機制）；量測持續 | N-G01；來源指紋、16 topic、module pages、有界 query/read、record ledger；下一任務記錄完整量測 |
+| N2 | IN_PROGRESS | N-E04、N-E05：唯讀時間 fallback、300候選案例及180開發集已執行；意圖品質仍不足，補完整 Registry、複合意圖／實體／DST／缺槽位、正式凍結及新指標 |
+| N3 | NOT_STARTED | N2 門檻未滿，不修改前端 |
+| NF | NOT_STARTED | Draft PR #6，main 未合併 |
+
+
+## Document synchronization increment
+Document tooling D-E02/D-E03 verified incrementally; active state in [CHECKPOINT](CHECKPOINT.md).
+
+- D-E05: four document-tool increments now have latest 12/12 contract tests and nine workflow successes. Strict gate and full review coverage remain pending; active state in CHECKPOINT.md. N2 baseline rerun unchanged.
+
+- Document sync continuation: history protection, explicitly pending receipts, runtime OpenAPI/Function Registry snapshot and fresh Graphify diagnostic submitted for CI. Full review remains outstanding.
+
+- D-E06 remote verification completed; fresh strict diagnostic correctly rejects pending reviews. N2 registry/slot resume increment submitted, full scope remains pending.
+
+
+## Latest continuation (N-E07 / D-E07)
+N1 done; document sync lifecycle/runtime contract and fresh audit verified incrementally, strict acceptance incomplete. N2 IN_PROGRESS: eight high-level functions, safe slot resume and explicit improvement candidate, 139/235 intent and 81/180 dev exact, 86 draft tests; all nine source workflows success. N3/NF NOT_STARTED. Latest tested SHA 2e70a6fd1383fe923070b869433e510342f409a9; see CHECKPOINT.md and TEST_EVIDENCE.md. No corpus freeze or validation/held-out candidate execution.
+
+
+## N3 authorized early start
+N3 IN_PROGRESS on explicit user instruction 2026-11-29; N2 IN_PROGRESS, NF NOT_STARTED. Capture independent six-width baseline before frontend changes. No acceptance waiver.
+
+- N3-01: scoped resource assignment and caregiver report interaction changes submitted; N3 remains IN_PROGRESS; no final acceptance yet.
+
+- N3-01 actual source 1b580ba345450a3739a67883a9d61890ff74955a; 8/10 workflows success at checkpoint; any running workflow is not accepted. Separate fixed-source baseline 46253868922 in_progress. See evidence and active checkpoint.
+
+- N3-E01 verification completed: all 10 GitHub Actions workflows succeeded at 1b580ba345450a3739a67883a9d61890ff74955a. Browser acceptance 46254283219, job 141319266820: both new N3 interaction tests passed; 23 total tests, 38.232s, OK; artifact 15307920072. Responsive UX 46254283195, job 141319266641: 48 baseline and 48 candidate captures, widths 360/390/768/1024/1280/1440, document_overflow=0 and main_overflow=0 for both; artifact 15307586655. Research validation 46254283203 success. N3-01 verified for the scoped interaction and viewport tests; broad per-page review, visual differences, WCAG AA, performance, and complete N3 acceptance remain incomplete. N2 IN_PROGRESS, NF NOT_STARTED. No main merge or deployment.
+
+- N3-02 submitted: shared navigation/current-page and design tokens, animal list/exit interaction, health contrast, expanded 78-pair screenshot comparison and historical N2 fixed replay; await exact SHA tests. N2 remains IN_PROGRESS.
+
+- N3-E02: actual source 2d60d32822f79683b3ae39b88d3644a79c664b83; 10/10 workflows succeeded at snapshot. Document consistency 46256398517: success; Reversible care workflow regression 46256398436: success; Chatbot natural-language development baseline 46256398514: success; Hybrid workflow scenario acceptance 46256398570: success; Chatbot semantic router pilot 46256398453: success; Chat agent regression 46256398498: success; Chatbot research validation 46256398520: success; Chatbot isolated browser acceptance 46256398638: success; N3 responsive UX 46256398476: success; Graphify code index 46256392197: success. Graphify derived 69bd105912afbce0a7da21b2c4efcbbf604b89d8, source fingerprint 602e8cc67573562db9b78dfe50f79091975e7f15fc527f3f8d8f6929c98ade27; 148 files/2034 nodes/4843 edges. Browser job 141325873407: 25/25 passed, both new role navigation and filter/exit cancellation tests OK; artifact 15307164808. Frozen Hybrid offline job 141325873282 and mock 141325872678: both 189/189 task acceptance. Document job 141325873641: 17 tests, errors=[]; draft only. Historical N2 fixed visual replay job 141325873152: 12/12 exact (fixed 2e70a6f source, NOT current N3 candidate). N3 paired responsive run 46256398476 job 141325872713 status=completed, conclusion=success; expected 78 pairs, not yet verified from logs. Selected CSS contrast calculation on white: #728295 3.93, #8797a8 2.99, #526579 6.01. Full WCAG and user studies not certified. N2 remains unverified; NF NOT_STARTED; no main merge/deploy or paid calls. Graphify-first design-system and navigation indexes and bounded source reads; aggregate retrieval tokens/time unavailable. Next: collect final paired evidence; accessibility audit, chatbot UX and remaining per-page acceptance.
+
+- N3-E02 final paired evidence: all 10 workflows success at 2d60d32822f79683b3ae39b88d3644a79c664b83. N3 responsive UX 46256398476 job 141325872713, artifact 15308331361: 78 before and 78 after captures, 78 unmasked diff images; 4/78 pixel exact, 78/78 sampled landmark geometry exact, document/main overflow 0/78 before and after; small target diagnostic 2434 before and after (repeated viewport appearances, not unique controls or WCAG violations); navigation median 797.22/803.13 ms diagnostic, not benchmark causality. No screenshot-by-screenshot human visual review claimed. N3-02 scoped automated acceptance passed. Full WCAG audit, target-size and actual usability/interaction-cost tests, chatbot UX and remaining per-page review pending. N2 IN_PROGRESS; N3 IN_PROGRESS; NF NOT_STARTED. No main merge or deployment.
+
+- N3-03 submitted: chat recovery/clear/scroll, localized animal forms and camera focus, evaluation table regions, shared target sizing and paired axe WCAG diagnostics; exact CI evidence pending. N2 remains unverified; NF not started.
+
+- N3-03 supplement: correct browser combobox locator (ARIA snapshot confirmed localized control); audit-derived sidebar contrast, actual login and caregiver fixture, 320px extra reflow. New exact SHA CI required.
+
+- N3-03 evaluation env fix: Stage2 endpoint 500 in prior paired artifact due missing LightGBM in CI, confirmed backend requirements already declare it. Install existing requirements in N3 workflow, assert actual evaluation section. b2027de browser 27/27 success (46258396210), 9 workflows success, responsive 46258396176 awaiting result. N3 not yet final accepted.
+
+
+## N3-E03 final remote evidence (2026-11-29)
+
+Source `76621233a4ad275b957e8585fbbbc5c7134a7236`; all 10 workflows completed success: Document consistency 46258978003; NL development 46258978031; Hybrid workflow 46258978045; Agent regression 46258978054; semantic/Mock 46258978060; reversible care 46258977995; research validation 46258977998; isolated browser 46258978001; N3 responsive UX 46258978023; Graphify 46258973617. Graphify derived `b1084b1a891673aefe3a387af87405728b62912d`, source fingerprint e5f88c0b55c758ea84ffaa1f14c24afa94ddb0e95c66f1dfd2cd9e6a0b20c432; 149 files, 2054 nodes, 4891 edges. Browser job 141334040064: "Ran 27 tests in 38.831s", "OK". Hybrid offline job 141334040482 and Mock job 141334040452 each passed 189/189 task cases. Historical N2 fixed-source replay stays independent.
+
+N3 responsive job 141334039979, artifact 15308678634: 98 paired initial-page/overlay captures at 320/360/390/768/1024/1280/1440; before/after document overflow 0/0, main overflow 2/0, page errors 0/0. Axe-core 4.10.3 before 325 violating node observations (318 contrast, 7 scrollable-region-focusable; 65 unique page/rule/selector), after 0; incomplete observations 559/586 (after: 488 contrast, 77 aria-valid-attr-value, 21 aria-prohibited-attr). Small-target observations 2679/21; after: dashboard Google API quota link including chat overlay (14 appearances), resource skill filter checkbox (7). These are diagnostics, not 21 unique WCAG failures. Geometry exact 33/98, pixel exact 0/98, intentional N3 visual differences not masked. Navigation median 772.31/777.385 ms. Two scripted journeys each 12/12 success in both versions: animal lookup 4 actions, median 359.205/335.715 ms; first-use guide 3 actions, median 160.14/156.94 ms. Scripted timing is not human usability or production performance evidence.
+
+Downloaded artifacts: N3-E02 15308331361, N3-E03 earlier 15308394584, expanded 15309476927, final 15308678634. Earlier 98-pair source b2027ded had all 10 workflows successful, zero automated axe violations, but model evaluation returned 500 because the visual runner omitted declared LightGBM dependency. Final source fixes only CI dependencies and loaded-state assertion after b2027ded; final before and after backend logs show /api/stage2/evaluation?days=30 HTTP 200, zero HTTP 500; visually reviewed all seven actual loaded evaluation captures, plus all 98 prior candidate contact-sheet views across seven widths. No model data fabricated. Initial TS1005 and ARIA locator failures corrected and retested; historical failures retained.
+
+N3 implementation and scoped remote acceptance complete. Full N3 gate remains IN_PROGRESS: axe incomplete observations need manual criterion review; actual assistive-technology/physical-device and representative-user usability validation were not performed. No full WCAG 2.2 AA certification. No merge or deployment: N2 incomplete and strict document reviews still pending. NF NOT_STARTED. Paid model calls this increment 0; no production DB writes. Main SHA 945d5a3b35774aa838f5cf11b941126c80eaa969 remains Vercel success for the existing version only; Draft PR #6. Next acceptance work is manual accessibility/physical-device verification, not another ungrounded frontend rewrite. Dependency installation log also reported existing npm audit findings (5 moderate, 1 high, 2 critical); not remediated as part of N3; separate review before final deployment. Exact Graphify retrieval tokens/elapsed unknown.

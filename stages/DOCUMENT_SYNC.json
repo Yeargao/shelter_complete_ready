@@ -1,0 +1,277 @@
+{
+  "bootstrap_source": "0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62",
+  "groups": [
+    {
+      "id": "semantic",
+      "document": "stages/N2_SEMANTIC_ARCHITECTURE.md",
+      "sources": [
+        "backend/chat_semantic.py",
+        "backend/chat_agent.py",
+        "backend/chat_intent.py",
+        "backend/shelter_chat.py",
+        "backend/dialogue_state.py",
+        "backend/chat_drafts.py",
+        "backend/chat_queries.py",
+        "backend/chat_workflows.py",
+        "backend/chat_workflow_queries.py",
+        "backend/smart_tools.py",
+        "frontend/src/*",
+        "frontend/package.json",
+        "frontend/tests/*",
+        "tests/test_chat_report_drafts.py",
+        "tests/test_chat_workflows.py",
+        "tests/test_chatbot_browser_acceptance.py"
+      ],
+      "authorities": [
+        "backend/chat_semantic.py",
+        "backend/chat_agent.py",
+        "backend/dialogue_state.py",
+        "frontend/package.json"
+      ],
+      "tests": [
+        "tests/test_chat_report_drafts.py",
+        "tests/test_chat_workflows.py",
+        "tests/test_chatbot_browser_acceptance.py"
+      ],
+      "references": [
+        {
+          "path": "backend/chat_semantic.py",
+          "symbol": "FunctionSpec"
+        },
+        {
+          "path": "backend/chat_semantic.py",
+          "symbol": "validate_selection"
+        },
+        {
+          "path": "backend/chat_semantic.py",
+          "symbol": "validate_query_time"
+        },
+        {
+          "path": "backend/chat_semantic.py",
+          "symbol": "model_query_time"
+        }
+      ]
+    },
+    {
+      "id": "care",
+      "document": "CARE_WORKFLOW_GUIDE.md",
+      "sources": [
+        "backend/care_workflow*.py",
+        "backend/report_reversal.py",
+        "backend/chat_drafts.py",
+        "backend/chat_workflows.py",
+        "backend/weekly_schema.py",
+        "backend/main.py"
+      ],
+      "authorities": [
+        "backend/care_workflow.py",
+        "backend/report_reversal.py"
+      ],
+      "tests": [
+        "tests/test_care_workflow_dialogue.py"
+      ],
+      "references": [
+        {
+          "path": "backend/main.py",
+          "endpoint": "/api/animals",
+          "method": "GET"
+        },
+        {
+          "path": "backend/main.py",
+          "endpoint": "/api/animals/{id}/stays",
+          "method": "GET"
+        }
+      ]
+    },
+    {
+      "id": "retrieval",
+      "document": "GRAPHIFY.md",
+      "sources": [
+        "scripts/graphify_retrieval.py",
+        "scripts/build_graphify_index.py",
+        ".github/workflows/graphify-index.yml",
+        "tests/test_graphify_retrieval.py"
+      ],
+      "authorities": [
+        "scripts/graphify_retrieval.py",
+        ".github/workflows/graphify-index.yml"
+      ],
+      "tests": [
+        "tests/test_graphify_retrieval.py"
+      ]
+    },
+    {
+      "id": "research",
+      "document": "stages/07_EXPERIMENT.md",
+      "sources": [
+        "tests/run*experiment.py",
+        "tests/analyze_chatbot_experiment.py",
+        "tests/research_gemini_budget.py",
+        "research/gemini_budget.json",
+        "tests/scenarios/hybrid_*v2.json"
+      ],
+      "authorities": [
+        "tests/research_gemini_budget.py",
+        "tests/scenarios/hybrid_acceptance_v2.json"
+      ],
+      "tests": [],
+      "critical": true
+    },
+    {
+      "id": "sync",
+      "document": "stages/DOCUMENT_SYNC.md",
+      "sources": [
+        "scripts/document_sync.py",
+        "tests/test_document_sync.py",
+        "tests/generate_runtime_contract.py",
+        ".github/workflows/document-consistency.yml",
+        ".github/workflows/chatbot-natural-language-candidate.yml",
+        "stages/DOCUMENT_SYNC.json"
+      ],
+      "authorities": [
+        "scripts/document_sync.py",
+        "stages/DOCUMENT_SYNC.json"
+      ],
+      "tests": [
+        "tests/test_document_sync.py",
+        "tests/generate_runtime_contract.py"
+      ],
+      "references": [
+        {
+          "path": "scripts/document_sync.py",
+          "symbol": "audit"
+        },
+        {
+          "path": "scripts/document_sync.py",
+          "symbol": "final_errors"
+        }
+      ]
+    },
+    {
+      "id": "n3",
+      "document": "stages/N3_UX.md",
+      "sources": [
+        "frontend/src/pages/ResourcePage.tsx",
+        "frontend/src/pages/ResourceBoard.css",
+        "frontend/src/mobile.css",
+        "frontend/src/pages/StaffHome.tsx",
+        "tests/capture_n3_ux.py",
+        "tests/test_chatbot_browser_acceptance.py",
+        ".github/workflows/n3-ux.yml",
+        ".github/workflows/chatbot-research-validation.yml",
+        "frontend/src/pages/StaffHome.css",
+        "frontend/src/App.tsx",
+        "frontend/src/index.css",
+        "frontend/src/pages/AnimalList.tsx",
+        "frontend/src/pages/HealthPage.tsx",
+        "frontend/src/components/common/ResourceOverview.tsx",
+        "frontend/src/pages/AnimalDetail.tsx",
+        "frontend/src/ux.css",
+        "tests/compare_n3_ux.py",
+        "frontend/src/components/common/ShelterChat.tsx",
+        "frontend/src/components/common/ShelterChat.css",
+        "frontend/src/components/animals/AnimalForm.tsx",
+        "frontend/src/components/common/CameraCapture.tsx",
+        "frontend/src/pages/AnimalCreate.tsx",
+        "frontend/src/pages/EvaluationPage.tsx",
+        "frontend/src/pages/AgentEvaluation.tsx",
+        "tests/n3_interaction_cost.py"
+      ],
+      "authorities": [
+        "frontend/src/pages/ResourcePage.tsx",
+        "frontend/src/mobile.css",
+        "frontend/src/App.tsx",
+        "frontend/src/index.css",
+        "frontend/src/components/common/ShelterChat.tsx",
+        "frontend/src/components/animals/AnimalForm.tsx",
+        "frontend/src/components/common/CameraCapture.tsx",
+        "frontend/src/pages/AnimalCreate.tsx",
+        "frontend/src/pages/EvaluationPage.tsx",
+        "frontend/src/pages/AgentEvaluation.tsx"
+      ],
+      "tests": [
+        "tests/capture_n3_ux.py",
+        "tests/test_chatbot_browser_acceptance.py",
+        "tests/compare_n3_ux.py",
+        "tests/n3_interaction_cost.py"
+      ]
+    }
+  ],
+  "immutable": [
+    "tests/scenarios/hybrid_workflow_v1.json",
+    "tests/scenarios/hybrid_workflow_v2.json",
+    "tests/scenarios/hybrid_acceptance_v2.json",
+    "tests/scenarios/evaluation_seed.sqlite3"
+  ],
+  "protected": [
+    "research/*",
+    "models/*",
+    "stage2_training/*",
+    "backend/*migration*",
+    "backend/weekly_schema.py",
+    "TEST_EVIDENCE.md",
+    "SHELTER_REMAINING_REQUIREMENTS.md",
+    "stages/0*.md",
+    "stages/DOCUMENT_SYNC.json",
+    "stages/DOCUMENT_REVIEWS.json"
+  ],
+  "generated": [
+    "graphify-out/*"
+  ],
+  "historical": [
+    "tests/scenarios/hybrid_workflow_v1.json",
+    "SHELTER_REMAINING_REQUIREMENTS.md"
+  ],
+  "append_only": [
+    "TEST_EVIDENCE.md"
+  ],
+  "runtime_api": [
+    {
+      "path": "/api/agent/chat",
+      "method": "post",
+      "required_body": [
+        "question",
+        "session_id"
+      ]
+    },
+    {
+      "path": "/api/agent/actions/{action_id}",
+      "method": "post",
+      "required_body": [
+        "session_id",
+        "decision"
+      ]
+    },
+    {
+      "path": "/api/agent/report-drafts/{draft_id}",
+      "method": "post",
+      "required_body": [
+        "session_id",
+        "decision"
+      ]
+    },
+    {
+      "path": "/api/agent/report-drafts",
+      "method": "post",
+      "required_body": [
+        "session_id",
+        "decision"
+      ]
+    },
+    {
+      "path": "/api/agent/actions",
+      "method": "get",
+      "required_query": [
+        "session_id"
+      ]
+    },
+    {
+      "path": "/api/animals",
+      "method": "get"
+    },
+    {
+      "path": "/api/animals/{id}/stays",
+      "method": "get"
+    }
+  ]
+}
