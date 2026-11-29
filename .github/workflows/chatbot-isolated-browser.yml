@@ -57,7 +57,8 @@ jobs:
           # instead of copying the repository showcase database.
           test ! -e "$SHELTER_DB_PATH"
           touch "$SHELTER_DB_PATH"
-          mkdir -p "$RUNNER_TEMP/chatbot-ci"
+          export CHATBOT_E2E_ARTIFACT_DIR="$RUNNER_TEMP/chatbot-ci"
+          mkdir -p "$CHATBOT_E2E_ARTIFACT_DIR"
           (cd backend && python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/chatbot-ci/backend.log" 2>&1 &
           BACKEND_PID=$!
           npm --prefix frontend run dev >"$RUNNER_TEMP/chatbot-ci/frontend.log" 2>&1 &
@@ -77,6 +78,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: chatbot-browser-diagnostics
-          path: ${{ runner.temp }}/chatbot-ci/*.log
+          path: ${{ runner.temp }}/chatbot-ci/
           if-no-files-found: ignore
           retention-days: 7
