@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `b2027ded35708e7b1c8b5ed1c6b49ebe85b2e7e4`
+Source SHA: `76621233a4ad275b957e8585fbbbc5c7134a7236`
 
 Matched 21 nodes; showing 21 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -11,7 +11,7 @@ Static extraction only; verify all edges against source.
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - calendar — `:?`
 - frontend_src_mobile — `:?`
-- responsive-baseline — `.github/workflows/n3-ux.yml:L15`
+- responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L518`
 - .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L326`
