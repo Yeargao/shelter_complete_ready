@@ -58,3 +58,5 @@
 - E-22。對帳 25 個 GitHub 語意 Pilot Run，所有 25×3 組 log 的 provider attempts 為 0。逐 Run、attempt、受驗 SHA 見 research/gemini_pilot_history.json；其他用途的歷史供應商活動未知，尚不可標全歷史已對帳。
 
 - E-23。9e9dfb92fe650f54aef6b415ef0c9cb25bcfad2e 六 Workflow 正式收集（46229021096／46229021143／46229021050／46229021057／46229021022／46229021225）。21 項 E2E、60 草案/Agent 庫測、34 排程、4 預算契約及兩歷史 Migration 通過；Migration 各輔以一筆正式交易、integrity ok、FK 錯誤 0。三模式各 189 任務與安全。意圖宏 F1 0.92823，已評 274 rounds（開發 131/131，未以保留集調參）；192 個有標註草案結果及 Joint Goal 全正確。Mock 三組各 189，模擬嘗試 llm_first 10、hybrid 與 rule_based 0。沒有真實 API 呼叫。
+
+- E-24。0c70579ea6fa04266f33ea8ab62ef52a517ff663 的 Agent 46229572695、照護 46229572673、離線 46229572642、瀏覽器 46229572707、研究 46229572669、Pilot/Mock 46229572626 全成功；實際 real-gemini job skipped。瀏覽器 21／21 含原生回報，離線及 Mock 各模式 189 任務、189 安全，12 視覺完全相符，兩 Migration 一筆正式寫入且完整性正確。歷史成功數 5／139；分類欄位受 FastAPI 延遲路由 bug 影響，以後續更正後結果為準。

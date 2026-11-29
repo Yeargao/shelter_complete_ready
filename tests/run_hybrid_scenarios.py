@@ -336,7 +336,9 @@ def main(argv=None, *, provider=None, experimental_layer='offline'):
         Scenario.setUpClass()
         try:
             fixture = Scenario.main.DB
-            supported_paths = {route.path for route in Scenario.main.app.routes if hasattr(route, 'path')}
+            # FastAPI may hold included routers behind lazy wrappers in app.routes.
+            # The generated operation schema resolves the effective mounted paths.
+            supported_paths = set(Scenario.main.app.openapi()['paths']) if args.baseline_commit else set()
             with provider(args.mode) if provider else nullcontext():
                 for case in corpus['cases']:
                     if args.split != 'all' and case['split'] != args.split:
