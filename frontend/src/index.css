@@ -79,3 +79,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 
 /* N3 visual review: keep the compact rail legible and avoid vertical logout text. */
 @media(min-width:681px) and (max-width:800px){.app-shell .sidebar .brand>div:last-child,.app-shell .sidebar .sidebar-label,.app-shell .sidebar-footer>div{display:none}.app-shell .sidebar-footer{padding:8px 0}.app-shell .sidebar-footer button{font-size:0;padding:8px!important;width:100%;white-space:nowrap}.app-shell .sidebar-footer button::before{content:'登出';font-size:12px}.app-shell .sidebar .brand{justify-content:center;margin-inline:0}}
+
+/* N3: audit-derived text contrast and minimum standalone health link target. */
+.sidebar-footer .opacity-60{opacity:1}
+.app-shell .health-task>a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}

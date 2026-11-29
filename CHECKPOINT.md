@@ -28,6 +28,8 @@
 
 - N3-03 follow-up: correct AgentEvaluation TS1005; tablet rail, settled model evaluation capture and paired scripted journeys; new CI required. Earlier failing run IDs 46257352325/46257352467/46257352296 preserved.
 
+- N3-03 supplement: correct browser combobox locator (ARIA snapshot confirmed localized control); audit-derived sidebar contrast, actual login and caregiver fixture, 320px extra reflow. New exact SHA CI required.
+
 ---
 
 # Historical checkpoint snapshots

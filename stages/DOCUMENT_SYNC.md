@@ -32,3 +32,5 @@ N3 source mapping includes navigation, design and animal pages; historical N2 vi
 N3-03 adds chat, form, camera and evaluation authorities and automated axe diagnostics to N3 mapping. Pending source receipts are not semantic certification.
 
 N3 paired scripted interaction-cost test now belongs to N3 source mapping; no claim of real user evaluation.
+
+N3 evidence now includes 320px supplemental reflow, login and a dedicated disposable caregiver task fixture. Actual results, not the planned number, control acceptance.

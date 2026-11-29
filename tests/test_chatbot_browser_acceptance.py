@@ -265,9 +265,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_n3_animal_form_localized_and_camera_cancel(self):
         page=self.page('01',mobile=True)
         page.goto(ORIGIN+'/animals/new')
-        expect(page.get_by_label('種類',exact=True)).to_have_value('dog')
-        expect(page.get_by_label('種類',exact=True).locator('option:checked')).to_have_text('犬')
-        expect(page.get_by_label('疫苗施打',exact=True)).to_have_value('unknown')
+        expect(page.get_by_role('combobox',name='種類',exact=True)).to_have_value('dog')
+        expect(page.get_by_role('combobox',name='種類',exact=True).locator('option:checked')).to_have_text('犬')
+        expect(page.get_by_role('combobox',name='疫苗施打',exact=True)).to_have_value('unknown')
         trigger=page.get_by_role('button',name='手機拍照',exact=True)
         trigger.click()
         modal=page.get_by_role('dialog',name='手機相機')

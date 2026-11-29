@@ -14,7 +14,7 @@ def compare(root):
         assert len(indexed) == len(records), 'Duplicate capture'
         return indexed
     before, after = load('before'), load('after')
-    assert before.keys() == after.keys() and len(after) == 78, 'Missing paired captures'
+    assert before.keys() == after.keys() and len(after) == 98, 'Missing paired captures'
     out = root/'diff'
     out.mkdir(exist_ok=True)
     rows = []

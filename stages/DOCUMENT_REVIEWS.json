@@ -9,20 +9,20 @@
     "sync": {
       "status": "pending",
       "source_fingerprint": "6ea60f1f2711b5b0db242eab4caae8cf4d20d0d8001f53c57fe20144731d0113",
-      "document_blob": "e67b3ac5c6c5b4ca30baef77c4b6ea013b4857bd",
-      "reason": "N3-03 correction and paired journey diagnostics; independent content review pending."
+      "document_blob": "9eff98b523f84c9f4d78cc286a10fa4ce3c2d031",
+      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "491a81a1842e8ebc3047a20aceb5f933c5cc9b06651fa9e3929a8d7e2af044f7",
-      "document_blob": "3b7ff77dce650c9ed173b1b50a638da3311af39a",
-      "reason": "N3-03 correction and paired journey diagnostics; independent content review pending."
+      "source_fingerprint": "252cb1f5298b047502ce7f925de5e21035b2243707cfd2a32c6c4c8b6df031fc",
+      "document_blob": "c905ab7c8d5be24d2e515bd4725636c3faded66d",
+      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "e0f7d9fddaada664a5f4d2a31157c619c773de5bde7bc28f8fdca79143925bf3",
-      "document_blob": "0bbb6bff05e07a22dafae41c3f1630a045c45a3b",
-      "reason": "N3-03 correction and paired journey diagnostics; independent content review pending."
+      "source_fingerprint": "8f5cd404f20f9a0ca8c4ef8616e977f56e85d680a60e8e83b48d899dc0f2a5c3",
+      "document_blob": "2e5ebe143d3984b6b417ef5766a5ed60e99b5eaf",
+      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
     }
   },
   "coverage": {},

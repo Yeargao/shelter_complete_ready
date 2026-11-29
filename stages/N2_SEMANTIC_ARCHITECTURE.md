@@ -46,3 +46,5 @@ N3-02 intentionally changes the shell and animal UI. Historical N2 non-chatbot z
 N3-03 chat presentation and interaction changes do not change Python semantic routing or transaction services; historical N2 visual source remains fixed. Current N3 overlay screenshots and actual confirmation regressions are separate evidence.
 
 N3 follow-up avoids retrying an already received chat response if subsequent status synchronization fails; no changes to model or server behavior.
+
+N3 test fixture is an isolated visual/interaction fixture; it does not replace or mutate the N2 frozen dataset.
