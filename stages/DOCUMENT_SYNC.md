@@ -36,3 +36,6 @@ N3 paired scripted interaction-cost test now belongs to N3 source mapping; no cl
 N3 evidence now includes 320px supplemental reflow, login and a dedicated disposable caregiver task fixture. Actual results, not the planned number, control acceptance.
 
 N3 workflow now installs the declared backend requirements rather than a partial list to exercise the real evaluation page. Model and business logic unchanged.
+
+
+Deployment Gate documentation is managed in the authority map with scripts/deployment_gate.py, tests/test_deployment_gate.py, both Vercel config files and deployment-gate.yml. Pure documentation, generated Graphify and registry changes do not trigger Vercel; existing document reviews and strict gate remain unchanged. See [DEPLOYMENT_GATE.md](DEPLOYMENT_GATE.md).

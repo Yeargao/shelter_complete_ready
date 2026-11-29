@@ -50,3 +50,7 @@ Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗�
 Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map, actual Git diff, and explicit content review receipts. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
 
 正式合併前須通過 document_sync.py --final；Draft 的一般檢查通過不代表正式文件驗收。保留 TEST_EVIDENCE.md 已有證據，不得改寫。
+
+## Production deployment gate
+
+Use [stages/DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.md). Never re-enable Vercel Git automatic deployment, use empty commits to redeploy, or bypass matching CI proof. Vercel production is gated separately from Render, Graphify and document sync. Deployment gate does not waive N2/N3/NF or strict document review. Missing credentials, stale main, rate limits and failed evidence stop production requests. User explicitly authorized prior main release PR #6; historical incomplete acceptance remains recorded.

@@ -43,6 +43,8 @@ Downloaded artifacts: N3-E02 15308331361, N3-E03 earlier 15308394584, expanded 1
 
 N3 implementation and scoped remote acceptance complete. Full N3 gate remains IN_PROGRESS: axe incomplete observations need manual criterion review; actual assistive-technology/physical-device and representative-user usability validation were not performed. No full WCAG 2.2 AA certification. No merge or deployment: N2 incomplete and strict document reviews still pending. NF NOT_STARTED. Paid model calls this increment 0; no production DB writes. Main SHA 945d5a3b35774aa838f5cf11b941126c80eaa969 remains Vercel success for the existing version only; Draft PR #6. Next acceptance work is manual accessibility/physical-device verification, not another ungrounded frontend rewrite. Dependency installation log also reported existing npm audit findings (5 moderate, 1 high, 2 critical); not remediated as part of N3; separate review before final deployment. Exact Graphify retrieval tokens/elapsed unknown.
 
+- 2026-11-29 deployment gate: PR #6 merged to main ad8ad1befb377f0f54f848edec3363811a52f914 by explicit user authorization. Vercel reported deployment rate limited; prior formal N2/N3/document reviews still open. New scoped release branch release/deployment-gate-20261129 adds no application feature changes, disables automatic Vercel Git deployment in both configs, adds gate tests/build/evidence/production workflow. Requires owner configuration of Vercel secrets and enable variable; CI evidence and status pending. No provider request intended for bootstrap. See stages/DEPLOYMENT_GATE.md. Previous active N2/N3 checkpoint retained as historical work state; new research work must use fresh actual branch/PR.
+
 ---
 
 # Historical checkpoint snapshots

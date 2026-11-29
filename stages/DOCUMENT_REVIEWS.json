@@ -8,9 +8,9 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "6ea60f1f2711b5b0db242eab4caae8cf4d20d0d8001f53c57fe20144731d0113",
-      "document_blob": "adc808b2f937448b78ae5f5eb44b95edbf140143",
-      "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
+      "source_fingerprint": "6bc164216af98fb5ea8b1ea794510fc9b496aaac6132e8f633cdbcf80d5018b8",
+      "document_blob": "fc16111bb0164a2d6fc47e8a4d47de9e94be1571",
+      "reason": "Deployment gate authority mapping and contract pending exact remote CI and independent review."
     },
     "semantic": {
       "status": "pending",
@@ -23,6 +23,12 @@
       "source_fingerprint": "66e7ed44994cd3d1a6fcaa57af7e9377c5d6f4a045e2d251736e0f8df7370453",
       "document_blob": "1f42bc648e636486fa9201dae477dd9577da4d2e",
       "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
+    },
+    "deployment": {
+      "status": "pending",
+      "source_fingerprint": "ae026507ac40f8ab23d83007dfcf7f0a4b2793171bfe745ceb0e17d2123065c0",
+      "document_blob": "6a1f0c1efb89b085d87a3b2812cd04b090cb0257",
+      "reason": "Deployment gate authority mapping and contract pending exact remote CI and independent review."
     }
   },
   "coverage": {},

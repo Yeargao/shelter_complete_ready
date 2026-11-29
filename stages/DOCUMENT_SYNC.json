@@ -195,6 +195,40 @@
         "tests/compare_n3_ux.py",
         "tests/n3_interaction_cost.py"
       ]
+    },
+    {
+      "id": "deployment",
+      "document": "stages/DEPLOYMENT_GATE.md",
+      "sources": [
+        "scripts/deployment_gate.py",
+        "tests/test_deployment_gate.py",
+        ".github/workflows/deployment-gate.yml",
+        "vercel.json",
+        "frontend/vercel.json"
+      ],
+      "authorities": [
+        "scripts/deployment_gate.py",
+        ".github/workflows/deployment-gate.yml",
+        "vercel.json",
+        "frontend/vercel.json"
+      ],
+      "tests": [
+        "tests/test_deployment_gate.py"
+      ],
+      "references": [
+        {
+          "path": "scripts/deployment_gate.py",
+          "symbol": "plan"
+        },
+        {
+          "path": "scripts/deployment_gate.py",
+          "symbol": "find_evidence"
+        },
+        {
+          "path": "scripts/deployment_gate.py",
+          "symbol": "release"
+        }
+      ]
     }
   ],
   "immutable": [

@@ -1,0 +1,49 @@
+# CI/CD Deployment Gate — Vercel production
+
+## Scope and purpose
+Vercel hosts the Vite frontend. Both root and frontend vercel.json preserve build/rewrites and set git.deploymentEnabled=false. This prevents ordinary Git integration deployments, including previews and generated commits. Render backend has its own deployment lifecycle; this gate never changes Render, production data, or LLM settings. This gate controls production releases, not formal N2/N3/NF research acceptance. Existing Graphify and document consistency workflows are not weakened or replaced.
+
+| Change | Existing CI | Vercel |
+|---|---|---|
+| Development / PR | Existing workflows + gate tests | Never by this gate |
+| Markdown, documentation registry/receipts, graphify-out | Existing checks as configured | No automatic deployment |
+| Test-only / workflow-only / scripts-only | Existing checks as configured | No automatic deployment |
+| Backend/model-only | Existing backend checks; Render separately | No Vercel deployment |
+| Actual frontend assets, sources, lockfile, config or proxy change on main | Gate tests + frontend build/test + matching prior ten workflow successes | Eligible for one production request |
+| Gate installation (git.deploymentEnabled only) | Gate tests/build/evidence | No automatic deployment |
+| Missed/failed production release | Explicit workflow_dispatch after cooldown and evidence | Only if enabled, not duplicate |
+
+Classify committed trees, including additions/removals, file modes and Git blob IDs, not commit message or path diff truncation. Unknown shared paths are conservatively runtime-relevant; known non-runtime directories follow the current Vite build contract. Only git.deploymentEnabled is normalized out of Vercel configs. The evidence fingerprint covers executable code, tests and existing workflow configs; documentation/graph outputs and the separately tested gate machinery are excluded. Find a matching ancestor among at most 40 commits or require explicitly supplied full tested SHA. Query actual GitHub workflow runs by SHA, path, latest run ID, repository and completed/success; all ten existing workflows required. A matching draft-phase CI success is evidence of the executed tests only, not final research review; no original formal acceptance gate is changed.
+
+## Activation (one-time, owner action)
+No account credentials are committed. The workflow is fail-closed until repository variable VERCEL_DEPLOY_ENABLED=true. Create a GitHub Actions production environment (restrict deployment branches to main, add reviewers if available). Configure VERCEL_TOKEN, VERCEL_PROJECT_ID and VERCEL_ORG_ID as Actions secrets (repository or production environment). Obtain IDs from Vercel project settings or the locally linked .vercel/project.json; use the correct shelter-complete-ready project and account/team; do not commit token or .vercel folder. Set the repository variable VERCEL_DEPLOY_ENABLED to true only after the existing rate limit has expired and credentials are installed. Optional repository variable VERCEL_MAX_DAILY_RELEASES defaults to 5, allowed 1–10; project-level rolling 24-hour production attempts, not account-wide provider quota. Verify other Vercel projects/hooks/automation separately. Do not enable legacy Git automatic deployments in either config.
+
+Production job runs only on main in this repository, with protected environment and serialized concurrency. A fresh build and Vitest run must pass; evidence validation happens before provider calls. Validate linked project name/ID, repo ID, branch main and expected root; check current main again before the sole POST. Query existing production deployments; skip same current runtime fingerprint, block ongoing/unassigned latest deployments, require manual retry with >=24h cooldown on failed matching input, use dashboard rollback for old successful input. A recent matching Vercel rate-limit GitHub status also blocks for 24 hours. Do not retry 429/network/ambiguous errors automatically. Record deployment ID before polling, require READY and production alias assigned before success. If status unknown, inspect dashboard before retry. External deployments, account quota, cancellations and network failure cannot be completely controlled by this repository; do not assert absolute exactly-once across external actors.
+
+## Recovery / commands
+Dry run from GitHub Actions (no Vercel request):
+```powershell
+gh workflow run deployment-gate.yml --ref main -f deploy=false -f tested_sha=76621233a4ad275b957e8585fbbbc5c7134a7236
+gh run list --workflow deployment-gate.yml --limit 5
+```
+The explicit SHA above is the last verified N3 source, only valid while evidence fingerprint still matches; future releases select matching ancestry automatically or specify a new tested SHA.
+
+After configuring credentials and enable variable, after rate limit expires, request the previously missed release:
+```powershell
+gh workflow run deployment-gate.yml --ref main -f deploy=true -f retry_failed=true -f tested_sha=76621233a4ad275b957e8585fbbbc5c7134a7236
+```
+Do not repeatedly run it on failure. Review the plan/evidence/receipt artifacts and Vercel project dashboard. No empty commits. An eligible automatic main push uses the same gate; if evidence missing, complete the existing workflows on a matching ancestor (improve branch) before manual dispatch. Dry run without tested_sha just classifies files and executes contract tests, not proof of deployability.
+
+Local read-only verification:
+```powershell
+python -m unittest discover -s tests -p test_deployment_gate.py -v
+$head = git rev-parse HEAD
+$base = git rev-parse HEAD~1
+python scripts/deployment_gate.py plan --base $base --head $head --output deploy-plan.json
+```
+No paid/production provider call in contract tests. Live provider credentials and actual deployment require separate verification. New release receipts in Actions artifacts may expire; retain necessary sanitized release metadata and status in TEST_EVIDENCE.md. No secret values in logs/artifacts.
+
+## Official references
+- [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration): "To turn off automatic deployments for all branches, set the property value to false."
+- [Vercel Create a new deployment](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment): "Poll readyState to track build progress." Uses explicit gitSource SHA and production target.
+- [Vercel List deployments](https://vercel.com/docs/rest-api/deployments/list-deployments): read-only production history.

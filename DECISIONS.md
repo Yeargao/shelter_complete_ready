@@ -54,3 +54,5 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 
 
 - N3 final acceptance decision: 10/10 CI and zero automated axe violations establish scoped evidence only; do not infer full WCAG AA from 586 incomplete observations or infer human usability from scripted trials. Preserve Draft PR and existing deployment; final document reviews and N2 remain open.
+
+- Deployment gate: separate Vercel frontend input fingerprint from test/CI evidence fingerprint; normalize only git.deploymentEnabled, conservatively include unknown shared files, exact SHA release, all ten prior workflows, no Vercel requests on docs/tests/Graphify/backend-only. Default disabled until owner secrets configured; local rolling cap five/day, no automatic failure retries. No new production database or paid Gemini access.
