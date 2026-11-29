@@ -107,3 +107,9 @@ ef88928 已推送，OPEN／Draft 已核對。新 Run 46203863755（研究）、4
 - 第一階段進行中：Graphify metadata `a6ec55aa731776417fe92f188235db0c5e38db4d`，與基線差 6 commits，含 backend/chat_agent.py、backend/agent_evaluation.py、frontend/src/pages/AgentEvaluation.tsx 等程式變更；必須重建索引。七份局部查詢已定位，但過期，不據以修改程式。
 - 目前執行環境無 GitHub DNS／gh CLI，GitHub connector 可讀取及建立分支；原 Graphify workflow 限舊分支。先更新分支適用範圍並檢查實際新索引，再開始第二階段。尚未執行新測試或付費 Gemini，無正式 DB 操作。
 - 歷史 E-28 六項 Actions success 對應 a6ec55a，不能作為新計畫驗收。基線 GitHub Vercel status success，非新成果。
+
+## 新計畫最新接續點（2026-11-29）
+- N1 DONE。N2 部分實作已推送至 Draft PR #6；受驗程式 SHA 3800f4f6b35749123e1014d4e2adba29d0748d1e，生成圖譜 8e53619ef27cd18041341676b75502eef679ce2d。後續純文件提交非獨立受驗程式版本。六項 Actions success，見 N-E03；任何程式新改動需重跑。
+- 新增 chat_semantic.py、修改 chat_agent.py、tests/test_chat_report_drafts.py、tests/run_mock_chatbot_experiment.py；無 frontend 改動。Rufus 比較句以合成 fixture 回歸通過，無正式 DB 查詢。
+- 下一步：依 stages/N2_SEMANTIC_ARCHITECTURE.md 完成唯讀日期 fallback、完整 function registry／slot/entity／context 路由、300 新語意情境凍結及評估、聊天元件零視覺差異；只使用 development 進行調整。所有必要門檻後才開始 N3。
+- 保持 Draft PR #6，B-03 real-gemini 禁用，無正式 DB、無主分支修改、無 Force Push。N-B02 本機 DNS/CLI 限制仍在；目前由遠端 CI 完成既有驗收，未執行本地瀏覽器。
