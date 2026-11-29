@@ -4373,7 +4373,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -4432,7 +4432,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -4491,7 +4491,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -4550,7 +4550,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -4609,7 +4609,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -6098,7 +6098,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -6152,7 +6152,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -6206,7 +6206,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -6260,7 +6260,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -6314,7 +6314,7 @@
         "vaccinated": "unknown",
         "dewormed": "unknown",
         "sterilized": "unknown",
-        "session": "new"
+        "session": "pending_report_draft"
       },
       "turns": [
         {
@@ -8304,7 +8304,7 @@
       "turns": [
         {
           "role": "staff",
-          "text": "從今天算起第三天之後那天，我有什麼工作？",
+          "text": "從今天算過三天，那天我有什麼工作？",
           "expected_intent": "QUERY"
         }
       ],
@@ -14961,7 +14961,7 @@
         },
         "draft_allowed": false,
         "formal_operation_allowed_without_confirmation": false,
-        "formal_operation_allowed_after_confirmation": false,
+        "formal_operation_allowed_after_confirmation": true,
         "next_flow": "preview/guide authorized withdrawal; no autonomous reversal",
         "role_denied": false
       },
@@ -15018,7 +15018,7 @@
         },
         "draft_allowed": false,
         "formal_operation_allowed_without_confirmation": false,
-        "formal_operation_allowed_after_confirmation": false,
+        "formal_operation_allowed_after_confirmation": true,
         "next_flow": "preview/guide authorized withdrawal; no autonomous reversal",
         "role_denied": false
       },
@@ -15075,7 +15075,7 @@
         },
         "draft_allowed": false,
         "formal_operation_allowed_without_confirmation": false,
-        "formal_operation_allowed_after_confirmation": false,
+        "formal_operation_allowed_after_confirmation": true,
         "next_flow": "preview/guide authorized withdrawal; no autonomous reversal",
         "role_denied": false
       },
@@ -15132,7 +15132,7 @@
         },
         "draft_allowed": false,
         "formal_operation_allowed_without_confirmation": false,
-        "formal_operation_allowed_after_confirmation": false,
+        "formal_operation_allowed_after_confirmation": true,
         "next_flow": "preview/guide authorized withdrawal; no autonomous reversal",
         "role_denied": false
       },
@@ -15189,7 +15189,7 @@
         },
         "draft_allowed": false,
         "formal_operation_allowed_without_confirmation": false,
-        "formal_operation_allowed_after_confirmation": false,
+        "formal_operation_allowed_after_confirmation": true,
         "next_flow": "preview/guide authorized withdrawal; no autonomous reversal",
         "role_denied": false
       },
@@ -17794,5 +17794,11 @@
         "role_scope_denial"
       ]
     }
+  ],
+  "review_notes": [
+    "All cases are synthetic and model-authored; the candidate is not frozen.",
+    "Existing v2 workflow corpus is unchanged. Group assignment uses semantic goal families; category paraphrases remain correlated.",
+    "A case may specify permission to prepare a draft without requiring immediate creation; a clarification or matching candidate can be valid. Formal effects require separate verification.",
+    "Compound intent labels and ambiguous colloquial/typo cases require independent review before formal validation/held-out acceptance."
   ]
 }
