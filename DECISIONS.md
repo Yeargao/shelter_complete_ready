@@ -51,3 +51,6 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 - N3: add 320px and login supplementary evidence; seed isolated visual caregiver fixture for nonempty task state, no changes to frozen research data. Preserve actual accessible-name assertion by role-based locator. Footer contrast fixed from measured baseline. N2 remains unverified.
 
 - N3: use existing backend requirements for the N3 visual runner, not synthetic model metrics. Assert actual loaded evaluation state; bound numerical threads only in CI.
+
+
+- N3 final acceptance decision: 10/10 CI and zero automated axe violations establish scoped evidence only; do not infer full WCAG AA from 586 incomplete observations or infer human usability from scripted trials. Preserve Draft PR and existing deployment; final document reviews and N2 remain open.

@@ -46,3 +46,6 @@
 - N3-B02: N3-E02 paired viewport run requires final log/artifact inspection; complete accessibility audit, remaining per-page UX, operation-cost and performance tests pending. N2 and final document gates remain unverified.
 
 - N3-B02 update: paired run passed; no further run pending for N3-02. Remaining 2434 small-target observations require deduplication, exception analysis and actual interaction checks; no full WCAG or user study certification. N2 and strict document gates still open.
+
+
+- N3-B03 PARTIAL: N3-E03 final CI succeeded, actual Stage2 loaded-state defect in test environment resolved; 98-pair automated and visual scope verified. Manual criterion review (586 incomplete observations), physical devices/assistive technology and representative-user evidence unavailable in connector/CI environment; full N3 acceptance not claimed. Existing npm audit findings require separate deployment review. N2/strict document gates remain open.

@@ -144,3 +144,6 @@ Document sync requirements and strict gate: [contract](stages/DOCUMENT_SYNC.md).
 
 ## N3 ordering authorization (2026-11-29)
 User explicitly requested direct progression to N3. Only sequence changes: N3 development may proceed while N2 remains IN_PROGRESS. Preserve old pixel evidence and fixed N2 baseline; N3 has separate responsive/interaction acceptance. NF and main merge remain blocked until both gates and strict document audit pass.
+
+
+- N3-E03: implementation/scoped remote acceptance complete at 76621233; full N3 gate remains IN_PROGRESS pending manual accessibility/physical-device/user evidence; all original acceptance constraints retained. N2 IN_PROGRESS; NF NOT_STARTED; see TEST_EVIDENCE.md.
