@@ -166,3 +166,5 @@ N1 done; document sync lifecycle/runtime contract and fresh audit verified incre
 N3 IN_PROGRESS on explicit user instruction 2026-11-29; N2 IN_PROGRESS, NF NOT_STARTED. Capture independent six-width baseline before frontend changes. No acceptance waiver.
 
 - N3-01: scoped resource assignment and caregiver report interaction changes submitted; N3 remains IN_PROGRESS; no final acceptance yet.
+
+- N3-01 actual source 1b580ba345450a3739a67883a9d61890ff74955a; 8/10 workflows success at checkpoint; any running workflow is not accepted. Separate fixed-source baseline 46253868922 in_progress. See evidence and active checkpoint.

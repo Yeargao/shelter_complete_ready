@@ -38,3 +38,5 @@
 
 - D-B04 PARTIAL: fresh audit normal errors=[] and 16 tests, strict still exit 1 on managed document/impact coverage review. Three unmapped changed source files listed in D-E07; no certification of remaining groups. 
 - N-B05 PARTIAL: N-E07 eight high-level registry entries/slot handling and 180 dev results; implicit 5/25, overall intent 139/235. General semantic function routing, multi-intent, full annotations/metrics, review/freeze and validation/held-out, chatbot-specific visual gate still incomplete. B-03 paid Gemini remains blocked; N3/NF not started.
+
+- N3-B01 OPEN: new six-width baseline/candidate and real browser acceptance results must be collected and evaluated; broad per-page visual/geometry/contrast/keyboard/usability/performance acceptance incomplete. N2 and strict document gates remain unverified, no merge/deploy. Exact full retrieval workload unavailable.
