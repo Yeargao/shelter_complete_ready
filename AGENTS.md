@@ -31,3 +31,7 @@ gh run list --branch improve/chatbot-shared-migration --limit 20 --json database
 繼承已驗收的第一階段，接續目前 Goal 的第二至第七階段與最終驗收。自主分析問題、選擇最貼合原始規格且安全、最小範圍的實作，記錄決策。一般技術選擇、程式修改及階段切換直接執行。測試失敗時讀取日誌、修正及重測，持續完成其他可執行工作。
 
 依既有授權完成 Commit、指定分支正常 Push、Actions 與日誌查核。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步保存 CHECKPOINT.md 和 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 所有 Workflow 累計上限維持 3,000 次與估算 USD 5，失敗最多額外重試 2 次，每次均計入。保留目前 Goal。
+
+## Graphify 索引
+
+讀取 [GRAPHIFY.md](GRAPHIFY.md) 及索引 metadata；優先查詢當前任務的局部索引，再驗證原始碼。圖譜僅作定位，不取代研究規格及測試證據。無索引或過期時直接讀必要原始碼，不能阻擋工作。
