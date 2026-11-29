@@ -158,7 +158,8 @@
         "tests/capture_n3_ux.py",
         "tests/test_chatbot_browser_acceptance.py",
         ".github/workflows/n3-ux.yml",
-        ".github/workflows/chatbot-research-validation.yml"
+        ".github/workflows/chatbot-research-validation.yml",
+        "frontend/src/pages/StaffHome.css"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",

@@ -38,3 +38,5 @@
 - 高精度照護句補強：明確「有好轉」與「未康復」雙斷言不要求比較日期；保留否定、假設、不確定的拒絕邊界。僅依既有指派與合法結果提供回報候選，無草案或業務寫入。保留原本日期槽位回歸，口語日期另立案例。
 
 - 既有「略有改善／尚未痊癒」回報別名保留原路徑；新規則只補明確「有好轉」雙斷言，避免截斷既有新手操作流程。驗收須同時核對舊回歸與新案例。
+
+N3 early-start is explicitly user authorized. The N2 semantic contract and historical zero-difference evidence remain incomplete/independent; the following frontend interaction changes belong to N3, not N2 acceptance. See [N3 UX](N3_UX.md).

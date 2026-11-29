@@ -47,6 +47,9 @@ export default function ResourcePage() {
  const [notice,setNotice]=useState('');
  const [dropIssue,setDropIssue]=useState('');
  const detailRef=useRef<HTMLElement>(null);
+ const selectionTrigger=useRef<HTMLElement|null>(null);
+ const closeSelection=()=>{setSelected(undefined);const trigger=selectionTrigger.current;selectionTrigger.current=null;
+  requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true});});};
  useEffect(()=>{if(selected)detailRef.current?.focus({preventScroll:mobile});},[selected?.task_id,mobile]);
  const week=useQuery({queryKey:['schedule-week',day],queryFn:()=>api.week(day),refetchInterval:dragged?false:15000,refetchOnWindowFocus:!dragged});
  useEffect(()=>{if(!selected||!week.data)return;const latest=week.data.tasks.find(t=>t.task_id===selected.task_id);
@@ -84,7 +87,15 @@ export default function ResourcePage() {
  const completedPool=tasks.filter(t=>t.state==='done'&&[t.label,displayTaskLabel(t.label),t.animal_name,t.animal_id].join(' ').toLowerCase().includes(search.toLowerCase()));
  const visiblePool=(poolTab==='done'?completedPool:pool.filter(t=>poolTab==='derived'?t.is_derived:!t.is_derived))
   .filter(t=>!eligibleOnly||focusedWorker?.skills.includes(t.skill));
- const choose=(t:WeeklyTask)=>{setSelected(t);setDestination({staff_id:t.staff_id??sid??0,day:t.day??[day,taipeiToday(),t.earliest].sort()[2],start_time:t.start_time??(mobile?'':'09:00'),locked:t.staff_id===null||Boolean(t.locked)});};
+ const choose=(t:WeeklyTask,trigger?:HTMLElement)=>{
+  if(move.isPending)return;
+  selectionTrigger.current=trigger??(document.activeElement instanceof HTMLElement?document.activeElement:null);
+  move.reset();setDropIssue('');setNotice('');
+  const preferred=t.day??[day,taipeiToday(),t.earliest].sort()[2];
+  const eligibleDates=days.filter(d=>d>=taipeiToday()&&d>=t.earliest);
+  const destinationDay=mobile?(eligibleDates.includes(preferred)?preferred:eligibleDates[0]??''):preferred;
+  setSelected(t);setDestination({staff_id:t.staff_id??sid??0,day:destinationDay,start_time:t.start_time??(mobile?'':'09:00'),locked:t.staff_id===null||Boolean(t.locked)});
+ };
  const drop=(id:string,staff_id:number,date?:string,start_time?:string)=>{
   if(id&&!move.isPending)move.mutate({id,body:{staff_id,day:date,start_time,locked:true}});
  };
@@ -119,6 +130,7 @@ export default function ResourcePage() {
   .filter(i=>!dropReason(selected,ranges.find(s=>s.id===destination.staff_id&&s.day===destination.day),destination.day,i))
   .map(gridTime):[];
  const mobileDates=days.filter(d=>d>=taipeiToday()&&(!selected||d>=selected.earliest));
+ const mobilePlacementValid=destination.staff_id>0&&mobileDates.includes(destination.day)&&mobileSlots.includes(destination.start_time);
  const placement=(p:Placement)=>{
   if(p[0]===null)return '任務池';
   return [workers.find(w=>w.id===p[0])?.name??p[0],p[1],p[2]===null?'':gridTime(p[2])].join(' ');
@@ -155,8 +167,8 @@ export default function ResourcePage() {
      <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}>已完成（{completedPool.length}）</button>
     </div>
     <label className="weekly-checkbox"><input type="checkbox" checked={eligibleOnly} disabled={!focusedWorker} onChange={e=>setEligibleOnly(e.target.checked)}/>只顯示{focusedWorker? ` ${focusedWorker.name} `:'所選員工'}技能符合的任務</label>
-    <div className="weekly-pool">{visiblePool.map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} draggable={t.state==='pending'}
-     onDragStart={t.state==='pending'?e=>beginDrag(e,t):undefined} onDragEnd={endDrag} onClick={()=>choose(t)}>
+    <div className="weekly-pool">{visiblePool.map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={!mobile&&t.state==='pending'}
+     onDragStart={!mobile&&t.state==='pending'?e=>beginDrag(e,t):undefined} onDragEnd={endDrag} onClick={e=>choose(t,e.currentTarget)}>
      <strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)}</strong><span className="weekly-animal">
       {t.photo_url?<img src={t.photo_url} alt=""/>:<span aria-label="尚無照片">🐾</span>}{t.animal_name} #{t.animal_id}</span>
      <small>{t.hours*60} 分鐘 · 期限 {t.due??'未設定'}</small>{t.reason&&<small>{t.reason}</small>}
@@ -197,9 +209,9 @@ export default function ResourcePage() {
      <button disabled={apply.isPending||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(plan.plan_id)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
      <button className="secondary" onClick={()=>setPlan(undefined)}>取消</button>
     </section>}
-    {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail">
+    {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!adminWithdraw.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
      <div className="weekly-detail-heading"><h3>{selected.animal_name} · {displayTaskLabel(selected.label)}</h3>
-      <button type="button" className="secondary" onClick={()=>setSelected(undefined)}>{mobile?'取消選取':'關閉'}</button></div>
+      <button type="button" className="secondary" disabled={move.isPending||event.isPending||adminWithdraw.isPending||reverse.isPending||resolve.isPending} onClick={closeSelection}>{mobile?'取消選取':'關閉'}</button></div>
      <p className="muted">{selected.day??'待指派'}　{selected.start_time??''} {selected.end_time?`– ${selected.end_time}`:''}
       {selected.state==='done'?' · 已完成':selected.state==='in_progress'?' · 執行中':''}</p>
      {selected.note&&<p>{selected.note}</p>}
@@ -211,16 +223,17 @@ export default function ResourcePage() {
       <button type="button" className="secondary" disabled={resolve.isPending} onClick={()=>resolve.mutate(selected.task_id)}>標記已解決</button>}{selected.issue.resolved_at&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認此問題仍需處理？'))reverse.mutate({id:selected.task_id,action:'reopen_issue'});}}>取消已解決標記</button>}</p>}
       {selected.state==='in_progress'&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認任務尚未實際開始，恢復待辦？'))reverse.mutate({id:selected.task_id,action:'reset_start'});}}>恢復待辦</button>}
      {selected.state==='done'&&<TaskPhotos task={selected}/>}
-     {selected.state==='pending'&&(!selected.day||selected.day>=taipeiToday())&&<form className="weekly-toolbar" onSubmit={e=>{e.preventDefault();move.mutate({id:selected.task_id,body:destination});}}>
-     <select aria-label="指派員工" value={destination.staff_id} onChange={e=>setDestination({...destination,staff_id:Number(e.target.value),start_time:mobile?'':destination.start_time})}>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
-     {mobile?<><select aria-label="指派日期" value={destination.day} required onChange={e=>setDestination({...destination,day:e.target.value,start_time:''})}>{mobileDates.map(d=><option key={d} value={d}>{d}</option>)}</select>
-      <select aria-label="可用時段" value={mobileSlots.includes(destination.start_time)?destination.start_time:''} required onChange={e=>setDestination({...destination,start_time:e.target.value})}>
-       <option value="">{mobileSlots.length?'選擇可用時段':'沒有符合條件的時段'}</option>{mobileSlots.map(s=><option key={s} value={s}>{s}–{gridTime(timeGrid(s)+selected.hours*4)}</option>)}</select>
-      {!mobileSlots.length&&<small>請選擇其他日期或具備技能且出勤的員工。</small>}</>:<>
+     {selected.state==='pending'&&(!selected.day||selected.day>=taipeiToday())&&<form className={`weekly-toolbar${mobile?' weekly-assignment-mobile':''}`} onSubmit={e=>{e.preventDefault();if(move.isPending||(mobile&&!mobilePlacementValid))return;move.mutate({id:selected.task_id,body:destination});}}>
+     {mobile&&<p className="weekly-assignment-guide">選擇員工、日期及可用時段，再儲存指派。<br/>任務需 {selected.hours*60} 分鐘。</p>}
+     <select aria-label="指派員工" title="指派員工" value={destination.staff_id} onChange={e=>setDestination({...destination,staff_id:Number(e.target.value),start_time:mobile?'':destination.start_time})}>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
+     {mobile?<><label>指派日期<select aria-label="指派日期" value={mobileDates.includes(destination.day)?destination.day:''} required disabled={!mobileDates.length||move.isPending} onChange={e=>setDestination({...destination,day:e.target.value,start_time:''})}><option value="">選擇日期</option>{mobileDates.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
+      <label>可用時段<select aria-label="可用時段" value={mobileSlots.includes(destination.start_time)?destination.start_time:''} required disabled={!mobileSlots.length||move.isPending} onChange={e=>setDestination({...destination,start_time:e.target.value})}>
+       <option value="">{mobileSlots.length?'選擇可用時段':'沒有符合條件的時段'}</option>{mobileSlots.map(s=><option key={s} value={s}>{s}–{gridTime(timeGrid(s)+selected.hours*4)}</option>)}</select></label>
+      <small role="status">{!mobileDates.length?'本週沒有符合最早日期的日期，請取消選取後切換排程週。':mobileSlots.length?`共有 ${mobileSlots.length} 個可用時段，儲存前仍會由伺服器驗證。`:'沒有符合條件的時段，請選擇其他日期或具備技能且出勤的員工。'}</small></>:<>
      <input aria-label="指派日期" type="date" value={destination.day} required onChange={e=>setDestination({...destination,day:e.target.value})}/>
      <input aria-label="開始時間" type="time" step={900} value={destination.start_time} required onChange={e=>setDestination({...destination,start_time:e.target.value})}/></>}
      <label className="weekly-checkbox"><input type="checkbox" checked={destination.locked} onChange={e=>setDestination({...destination,locked:e.target.checked})}/>鎖定</label>
-     <button disabled={move.isPending||(mobile&&!mobileSlots.includes(destination.start_time))}>儲存指派</button>
+     <button disabled={move.isPending||(mobile&&!mobilePlacementValid)}>{move.isPending?'儲存中…':'儲存指派'}</button>
      {selected.staff_id&&<button type="button" className="secondary" disabled={move.isPending} onClick={()=>{if(window.confirm('取消此任務指派並釋放工時？'))move.mutate({id:selected.task_id,body:{staff_id:null}});}}>取消指派</button>}
      {!selected.locked&&<button type="button" className="secondary" disabled={event.isPending} onClick={()=>event.mutate({id:selected.task_id,date:destination.day})}>延遲至所選日期</button>}
      {selected.staff_id&&selected.day===taipeiToday()&&<button type="button" className="secondary"
@@ -230,7 +243,7 @@ export default function ResourcePage() {
     </section>}
     {week.data&&<ScheduleCalendar columns={columns} shifts={ranges} tasks={tasks} onTask={choose} selectedId={selected?.task_id}
      drag={{start:beginDrag,end:endDrag,
-      canMove:t=>t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
+      canMove:t=>!mobile&&t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
       reason:dragged?(s,d,tick)=>dropReason(dragged,s,d,tick):undefined,
       hover:setDropIssue,
       drop:(id,column,start,reason)=>{setDropIssue(reason);if(id&&id===dragTaskId.current&&!reason&&column.sid)drop(id,column.sid,column.day,start);endDrag();}}}/>}

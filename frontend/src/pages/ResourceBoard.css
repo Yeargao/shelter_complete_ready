@@ -76,3 +76,17 @@ button.weekly-task:hover,.weekly-event:hover,.weekly-event[aria-pressed="true"]{
 .weekly-event--three-lines[data-personal-minutes="30"] .weekly-event-time{font-size:16.5px}
 .weekly-event--three-lines[data-personal-minutes="60"]{font-size:24px}
 .weekly-event--three-lines[data-personal-minutes="60"] .weekly-event-time{font-size:22px}
+
+/* N3: selection is visible without changing semantic task colors. */
+.weekly-task[aria-pressed="true"]{outline:2px solid #173448;outline-offset:-2px;box-shadow:inset 0 0 0 1px var(--task-color)}
+.weekly-pool button:focus-visible,.weekly-task-detail :is(button,input,select):focus-visible,.weekly-scroll:focus-visible{outline:3px solid #0f766e;outline-offset:2px}
+@media(max-width:680px){
+ .app-shell .weekly-task-detail .weekly-detail-heading{align-items:flex-start;position:sticky;top:0;background:var(--panel,#fff);z-index:1;padding-block:4px;overflow-wrap:anywhere}
+ .app-shell .weekly-detail-heading h3{min-width:0}
+ .app-shell .weekly-detail-heading button{flex-shrink:0}
+ .weekly-assignment-mobile{display:grid;grid-template-columns:minmax(0,1fr);align-items:stretch;gap:8px}
+ .weekly-assignment-mobile>label:not(.weekly-checkbox){display:grid;gap:2px}
+ .app-shell .weekly-assignment-mobile select{width:100%;margin-top:0}
+ .weekly-assignment-guide{font-size:13px;line-height:1.6;color:#40596b;margin:0}
+ .weekly-assignment-mobile>small{font-size:13px;color:#40596b;overflow-wrap:anywhere}
+}

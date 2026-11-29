@@ -28,6 +28,8 @@ function PhotoPreview({file}:{file:File}) {
 function TaskCard({task:t}:{task:WeeklyTask}) {
  const qc=useQueryClient();
  const [reportOpen,setReportOpen]=useState(false);
+ const reportDialog=useRef<HTMLFormElement>(null);
+ const reportTrigger=useRef<HTMLElement|null>(null);
  const [choice,setChoice]=useState('');
  const [note,setNote]=useState('');
  const [files,setFiles]=useState<File[]>([]);
@@ -81,8 +83,9 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
   },
   onSuccess:async()=>{setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');setUpload(undefined);await refresh();}
  });
- const cancelReport=()=>{setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');setUpload(undefined);report.reset();withdraw.reset();};
- const openReport=()=>{resetPhoto();setChoice(follow?'reported':'');setReportOpen(true);};
+ const cancelReport=()=>{setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');setUpload(undefined);report.reset();withdraw.reset();const trigger=reportTrigger.current;reportTrigger.current=null;requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true});});};
+ const openReport=(e:React.MouseEvent<HTMLButtonElement>)=>{reportTrigger.current=e.currentTarget;resetPhoto();setChoice(follow?'reported':'');setReportOpen(true);};
+ useEffect(()=>{if(reportOpen)reportDialog.current?.focus({preventScroll:true});},[reportOpen]);
  const canReport=Boolean(t.day&&t.day<=taipeiToday()&&t.is_active&&['pending','in_progress'].includes(t.state));
  return <><article className="staff-care-card weekly-task" data-priority={displayPriority} data-done={t.state==='done'}>
   <div className="staff-care-copy">
@@ -137,7 +140,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
  </form>}
  {!direct&&reportOpen&&(t.report||canReport)&&createPortal(
   <div role="presentation" style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(0,0,0,.48)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
-   <form role="dialog" aria-modal="true" aria-label="任務回報" className="panel space-y-3" style={{width:'min(100%,480px)',maxHeight:'90vh',overflowY:'auto'}} onSubmit={e=>{e.preventDefault();if(!t.report&&result&&!report.isPending)report.mutate(result);}}>
+   <form ref={reportDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="任務回報" className="panel space-y-3 staff-report-dialog" style={{width:'min(100%,480px)',maxHeight:'90dvh',overflowY:'auto'}} onKeyDown={e=>{if(!e.currentTarget.contains(e.target as Node)||document.querySelector('[role="dialog"][aria-label="手機相機"]'))return;if(e.key==='Escape'&&!report.isPending&&!withdraw.isPending){e.preventDefault();cancelReport();}if(e.key==='Tab'){const controls=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled):not([type="hidden"]),textarea:not(:disabled),select:not(:disabled),a[href],summary,[tabindex="0"]')).filter(el=>el.getClientRects().length>0);const first=controls[0],last=controls[controls.length-1];if(first&&last&&((e.shiftKey&&(document.activeElement===first||document.activeElement===e.currentTarget))||(!e.shiftKey&&document.activeElement===last))){e.preventDefault();(e.shiftKey?last:first).focus();}}}} onSubmit={e=>{e.preventDefault();if(!t.report&&result&&!report.isPending)report.mutate(result);}}>
     <h2>任務回報：{t.animal_name} #{t.animal_id}</h2>
     <p>{displayTaskLabel(t.label)}</p>
     {t.report?<>

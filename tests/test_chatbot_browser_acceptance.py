@@ -238,6 +238,58 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                  {'staff_id': None})
         self.place_from_pool(manager, self.task_id, derived=False)
 
+    def test_n3_mobile_assignment_selection_and_focus(self):
+        manager = self.page('01', mobile=True)
+        self.api(manager, 'PATCH', '/api/schedule/tasks/' + self.task_id + '/placement',
+                 {'staff_id': None})
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+            db.execute("""INSERT OR REPLACE INTO staff_daily_shifts VALUES
+                (?, ?, 1, '08:00','17:00','12:00','13:00',0,8)""", (self.staff, self.day))
+        manager.goto(ORIGIN + '/resources')
+        manager.get_by_label('搜尋任務').fill(self.name)
+        task = manager.locator('.weekly-pool button').filter(has_text=self.name).filter(has_text='健康狀態待確認')
+        task.click()
+        sheet = manager.get_by_role('region', name='任務詳細資料')
+        expect(sheet).to_be_visible()
+        expect(task).to_have_attribute('aria-pressed', 'true')
+        expect(sheet.get_by_role('button', name='儲存指派')).to_be_disabled()
+        sheet.get_by_role('button', name='取消選取').click()
+        expect(sheet).to_have_count(0)
+        expect(task).to_be_focused()
+        expect(task).to_have_attribute('aria-pressed', 'false')
+        self.assertEqual(self.query_db('SELECT staff_id FROM weekly_tasks WHERE task_id=?', self.task_id), [(None,)])
+        task.click()
+        sheet.get_by_label('指派員工').select_option(str(self.staff))
+        sheet.get_by_label('指派日期').select_option(self.day)
+        sheet.get_by_label('可用時段').select_option('09:30')
+        expect(sheet.get_by_role('button', name='儲存指派')).to_be_enabled()
+        output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:
+            sheet.screenshot(path=str(Path(output) / 'n3-mobile-assignment.png'), animations='disabled')
+        with manager.expect_response(lambda r: unquote(r.url).endswith('/' + self.task_id + '/placement')) as moved:
+            sheet.get_by_role('button', name='儲存指派').click()
+        self.assertEqual(moved.value.status, 200, moved.value.text())
+        self.assertEqual(self.query_db('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?', self.task_id),
+                         [(self.staff, self.day, 38)])
+        expect(sheet).to_have_count(0)
+
+    def test_n3_caregiver_report_keyboard_cancel(self):
+        employee = self.page('02', mobile=True)
+        employee.goto(ORIGIN)
+        card = employee.locator('.mobile-task-list .staff-care-card').filter(has_text=self.name)
+        trigger = card.get_by_role('button', name='填寫回報', exact=True)
+        trigger.click()
+        dialog = employee.get_by_role('dialog', name='任務回報')
+        expect(dialog).to_be_focused()
+        dialog.press('Shift+Tab')
+        expect(dialog.get_by_role('button', name='取消回報')).to_be_focused()
+        employee.keyboard.press('Tab')
+        self.assertTrue(dialog.evaluate('(el) => el.contains(document.activeElement)'))
+        employee.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        self.assertEqual(self.reports(), 0)
+
     def test_e2e_10_assigned_followup_visible_to_caregiver(self):
         employee, manager = self.page('02'), self.page('01')
         child = self.apply_draft(employee)['followups'][0]['task_id']

@@ -164,3 +164,5 @@ N1 done; document sync lifecycle/runtime contract and fresh audit verified incre
 
 ## N3 authorized early start
 N3 IN_PROGRESS on explicit user instruction 2026-11-29; N2 IN_PROGRESS, NF NOT_STARTED. Capture independent six-width baseline before frontend changes. No acceptance waiver.
+
+- N3-01: scoped resource assignment and caregiver report interaction changes submitted; N3 remains IN_PROGRESS; no final acceptance yet.

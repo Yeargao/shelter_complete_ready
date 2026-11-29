@@ -76,3 +76,7 @@
  .weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card .staff-care-identity strong,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card .staff-care-identity strong{font-size:15px}
  .staff-care-card .staff-care-action-column .staff-report-actions>button{font-size:12px;padding-inline:4px!important}
 }
+
+/* N3 report keyboard feedback, including the body-mounted report form. */
+.staff-care-card :is(button,summary):focus-visible,.staff-report-dialog :is(button,input,textarea,select,summary):focus-visible{outline:3px solid #0f766e;outline-offset:2px}
+@media(max-width:680px){.staff-report-dialog :is(button,input,select,textarea){min-height:44px}.staff-report-dialog :is(input,select,textarea){font-size:16px}.staff-report-dialog button{max-width:100%;white-space:normal;overflow-wrap:anywhere}}
