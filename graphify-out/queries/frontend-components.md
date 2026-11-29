@@ -1,6 +1,6 @@
 # frontend-components
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Matched 208 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -83,3 +83,23 @@ Static extraction only; verify all edges against source.
 - DailyTimeline() → minutes() (calls; EXTRACTED)
 - DailyTimeline() → priorityColor() (calls; EXTRACTED)
 - Props → .onTaskClick() (method; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/components/common/timelineLayout.ts — L4 (1 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L22 (1 matches)
+- frontend/src/components/common/CameraCapture.tsx — L22, L35 (2 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
+- frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
+- frontend/src/components/common/Labels.tsx — L1, L2, L3, L4 (4 matches)
+- frontend/src/components/common/LlmUsage.tsx — L16 (1 matches)
+- frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L18, L20 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L33 (1 matches)
+- frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
+- frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
+- frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
+- frontend/src/components/common/aiStatus.ts — L20 (1 matches)
+- frontend/src/components/common/assignmentPresentation.ts — L3 (1 matches)
+- frontend/src/components/common/chatPageContext.ts — L8, L16 (2 matches)
+- frontend/src/components/common/scheduleDates.ts — L2, L5, L10, L13 (5 matches)
+- frontend/src/components/common/smartState.ts — L4, L25, L26, L27 (6 matches)

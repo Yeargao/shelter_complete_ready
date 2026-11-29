@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Matched 86 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -83,3 +83,23 @@ Static extraction only; verify all edges against source.
 - App.tsx → AnimalCreate.tsx (imports_from; EXTRACTED)
 - App.tsx → AnimalCreate() (imports; EXTRACTED)
 - App.tsx → AnimalDetail.tsx (imports_from; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
+- frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (6 matches)
+- frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
+- frontend/src/index.css — L3, L5, L25, L26 (8 matches)
+- frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
+- frontend/src/pages/HealthPage.css — L2 (1 matches)
+- frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (17 matches)
+- frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (12 matches)
+- frontend/src/ux.css — L2, L3, L5, L7 (10 matches)
+- frontend/src/App.tsx — L77, L78, L80, L82 (8 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L33, L63, L66, L67 (11 matches)
+- frontend/src/components/common/CameraCapture.tsx — L88, L91, L92, L93 (10 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
+- frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
+- frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)
+- frontend/src/components/common/ResourceOverview.tsx — L22, L24, L25, L26 (8 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L41, L42, L43, L44 (14 matches)
+- frontend/src/components/common/ShelterChat.tsx — L123, L126, L127, L128 (23 matches)

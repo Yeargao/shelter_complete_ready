@@ -1,12 +1,12 @@
 # backend/chat_agent.py
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 ## Purpose
-Chatbot routing, parsing, state or draft services.
+Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
 
 ## Modification constraints
-Preserve authentication, role scope, CAS, confirmation, budgets and factual responses.
+Preserve CAS, role validation, draft ownership and atomic writes; do not execute model suggestions.
 
 ## Entry points and symbols
 - chat_agent.py — `backend/chat_agent.py:L1`

@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Matched 18 nodes; showing 18 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -66,3 +66,21 @@ Static extraction only; verify all edges against source.
 - ResourcePage.tsx → ScheduleCalendar() (imports; EXTRACTED)
 - ResourcePage() → ScheduleCalendar() (calls; EXTRACTED)
 - StaffHome.tsx → ScheduleCalendar.tsx (imports_from; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
+- frontend/src/components/common/ShelterChat.css — L2, L11, L25 (3 matches)
+- frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
+- frontend/src/index.css — L3, L11, L19, L22 (13 matches)
+- frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
+- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (13 matches)
+- frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (15 matches)
+- frontend/src/ux.css — L11, L12, L14 (3 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L33, L63, L80 (3 matches)
+- frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L31, L34, L35 (3 matches)
+- frontend/src/pages/AnimalList.tsx — L12 (1 matches)
+- frontend/src/pages/Dashboard.tsx — L10 (1 matches)
+- frontend/src/pages/EvaluationPage.tsx — L34, L110, L114, L119 (5 matches)
+- frontend/src/pages/ResourcePage.tsx — L38, L39 (2 matches)
+- frontend/src/pages/StaffHome.tsx — L182, L183 (2 matches)

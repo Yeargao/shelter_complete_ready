@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Matched 17 nodes; showing 17 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -65,3 +65,21 @@ Static extraction only; verify all edges against source.
 - .test_concurrent_confirmation_single_effect() → .status() (calls; EXTRACTED)
 - .test_draft_cancel_and_unconfirmed_write() → .action() (calls; EXTRACTED)
 - .test_draft_cancel_and_unconfirmed_write() → .make() (calls; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/App.tsx — L78, L81, L95 (3 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L33, L47, L48, L49 (13 matches)
+- frontend/src/components/common/CameraCapture.tsx — L89, L90, L92, L93 (7 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
+- frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L63, L64, L82, L83 (4 matches)
+- frontend/src/components/common/ShelterChat.tsx — L123, L129, L132, L133 (13 matches)
+- frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
+- frontend/src/pages/AgentEvaluation.tsx — L17 (1 matches)
+- frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
+- frontend/src/pages/AnimalList.tsx — L12 (1 matches)
+- frontend/src/pages/EvaluationPage.tsx — L30 (1 matches)
+- frontend/src/pages/HealthPage.tsx — L25, L26 (2 matches)
+- frontend/src/pages/ResourcePage.tsx — L134, L136, L140, L142 (44 matches)
+- frontend/src/pages/StaffHome.tsx — L106, L114, L115, L117 (28 matches)

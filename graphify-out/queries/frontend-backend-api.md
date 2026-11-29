@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Matched 110 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -83,3 +83,23 @@ Static extraction only; verify all edges against source.
 - batch_reassign() → BatchRequest (references; EXTRACTED)
 - batch_reassign() → connect() (calls; EXTRACTED)
 - build_tasks() → connect() (calls; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/services/api.ts — L6, L96 (2 matches)
+- backend/ai_tools.py — L146, L158 (2 matches)
+- backend/chat_agent.py — L308, L1030, L1055, L1089 (6 matches)
+- backend/main.py — L59, L269, L272, L276 (44 matches)
+- backend/shelter_chat.py — L245, L481 (2 matches)
+- backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
+- backend/weekly_schedule.py — L609, L639, L662, L730 (19 matches)
+- frontend/src/App.tsx — L33, L57 (2 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L68 (1 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
+- frontend/src/components/common/ShelterChat.tsx — L30 (1 matches)
+- frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
+- frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
+- frontend/src/components/common/smartState.ts — L19 (1 matches)
+- frontend/src/pages/AgentEvaluation.tsx — L13 (1 matches)
+- frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L18, L21 (2 matches)
+- frontend/src/pages/AnimalList.tsx — L10 (1 matches)

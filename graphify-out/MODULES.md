@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -19,12 +19,12 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/care_summary.py](modules/b2f0d77a0f77ffb6.md) — Care rules, outcomes or language mapping.
 - [backend/care_workflow.py](modules/a8cae9367f4f07a6.md) — Care rules, outcomes or language mapping.
 - [backend/care_workflow_cases.py](modules/d6af6aed8e28c045.md) — Care rules, outcomes or language mapping.
-- [backend/chat_agent.py](modules/dcdd9a77e58faf13.md) — Chatbot routing, parsing, state or draft services.
-- [backend/chat_drafts.py](modules/667c49d014fa1cb3.md) — Chatbot routing, parsing, state or draft services.
-- [backend/chat_intent.py](modules/fc981e3f1872104b.md) — Chatbot routing, parsing, state or draft services.
+- [backend/chat_agent.py](modules/dcdd9a77e58faf13.md) — Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
+- [backend/chat_drafts.py](modules/667c49d014fa1cb3.md) — Server-owned report draft preparation and confirmation.
+- [backend/chat_intent.py](modules/fc981e3f1872104b.md) — Local query intent, date grammar, operation events and signed read context.
 - [backend/chat_page_context.py](modules/e52d3e35b6159610.md) — Chatbot routing, parsing, state or draft services.
-- [backend/chat_queries.py](modules/5c55105c320a8c96.md) — Chatbot routing, parsing, state or draft services.
-- [backend/chat_semantic.py](modules/2485a6687b4fcfe9.md) — Chatbot routing, parsing, state or draft services.
+- [backend/chat_queries.py](modules/5c55105c320a8c96.md) — Execute validated read-only scheduling and workload queries.
+- [backend/chat_semantic.py](modules/2485a6687b4fcfe9.md) — Structured intent/function/slot schemas, bounded care and temporal fallback.
 - [backend/chat_telemetry.py](modules/630c49edf9f9301f.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_workflow_queries.py](modules/a9cc72ebb2bb489e.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_workflows.py](modules/63e1cbac20efcade.md) — Chatbot routing, parsing, state or draft services.
@@ -38,6 +38,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/occupancy_dashboard.py](modules/62f73a50b3481bae.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
 - [backend/report_reversal.py](modules/518ec17f7b8354bb.md) — Reversal and reporting services.
+- [backend/requirements.txt](modules/a780f027052bed3b.md) — Backend source; inspect actual entry points before editing.
 - [backend/shelter_chat.py](modules/d99303bd226c2185.md) — Authenticated read-only query entry.
 - [backend/smart_monitor.py](modules/4904374e05ed7359.md) — Backend source; inspect actual entry points before editing.
 - [backend/smart_tools.py](modules/ad5ca0e6388a5f35.md) — Backend source; inspect actual entry points before editing.
@@ -53,17 +54,21 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/tools/set_demo_roster_82.py](modules/a682faa3cfac26d9.md) — Backend source; inspect actual entry points before editing.
 - [backend/weekly_schedule.py](modules/a419766fdcae84e7.md) — Weekly task and scheduling services.
 - [backend/weekly_schema.py](modules/44c1e4e6ea228be0.md) — Weekly task and scheduling services.
+- [frontend/package-lock.json](modules/4a2d9aa3e849b134.md) — Configuration or source module.
 - [frontend/package.json](modules/da6498268e99511d.md) — Configuration or source module.
 - [frontend/src/App.tsx](modules/e56cb91573ddb6a9.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/components/animals/AnimalForm.tsx](modules/206e664fcd84963b.md) — Reusable UI components.
 - [frontend/src/components/common/CameraCapture.tsx](modules/7a1978fe7c7f8c46.md) — Reusable UI components.
 - [frontend/src/components/common/CarePhotoHistory.tsx](modules/e06809fb17bd8cfa.md) — Reusable UI components.
+- [frontend/src/components/common/DailyTimeline.css](modules/8c61df61de44e032.md) — Reusable UI components.
 - [frontend/src/components/common/DailyTimeline.tsx](modules/65914a8d47ffe34d.md) — Reusable UI components.
 - [frontend/src/components/common/Labels.tsx](modules/66c5debd9e037dc3.md) — Reusable UI components.
 - [frontend/src/components/common/LlmUsage.tsx](modules/d5e17794396a4e3b.md) — Reusable UI components.
 - [frontend/src/components/common/ResourceOverview.tsx](modules/93a84df7def6c440.md) — Reusable UI components.
 - [frontend/src/components/common/ScheduleCalendar.tsx](modules/ede9738b6c3bafae.md) — Reusable UI components.
+- [frontend/src/components/common/ShelterChat.css](modules/60b0324623d76095.md) — Reusable UI components.
 - [frontend/src/components/common/ShelterChat.tsx](modules/1869ec5e2c69278b.md) — Reusable UI components.
+- [frontend/src/components/common/SmartPanels.css](modules/e104971ad3d12d40.md) — Reusable UI components.
 - [frontend/src/components/common/SmartPanels.tsx](modules/b5ba8372ae4551dd.md) — Reusable UI components.
 - [frontend/src/components/common/States.test.tsx](modules/8197a5670e98a95c.md) — Reusable UI components.
 - [frontend/src/components/common/States.tsx](modules/bfa700b15eae480e.md) — Reusable UI components.
@@ -75,18 +80,24 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/components/common/smartState.ts](modules/c724a6fb6745446e.md) — Reusable UI components.
 - [frontend/src/components/common/taskPresentation.ts](modules/1d53add3050a9a7d.md) — Reusable UI components.
 - [frontend/src/components/common/timelineLayout.ts](modules/0cc3507c6818c94a.md) — Reusable UI components.
+- [frontend/src/index.css](modules/b6889d573bf68429.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/main.tsx](modules/f687de21d327881c.md) — Frontend infrastructure, styles or API integration.
+- [frontend/src/mobile.css](modules/6f69e526c5874b5d.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/pages/AgentEvaluation.tsx](modules/5ca9215c4413666a.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalCreate.tsx](modules/48dd7d9bd3be870f.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalDetail.tsx](modules/ff78635eef491fe9.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalList.tsx](modules/312ada85502c2127.md) — Page-level UI and user journeys.
 - [frontend/src/pages/Dashboard.tsx](modules/7eabb6a1b28e1d41.md) — Page-level UI and user journeys.
 - [frontend/src/pages/EvaluationPage.tsx](modules/caba1f07769457fe.md) — Page-level UI and user journeys.
+- [frontend/src/pages/HealthPage.css](modules/d9f3adbd70b21d3e.md) — Page-level UI and user journeys.
 - [frontend/src/pages/HealthPage.tsx](modules/0ddf7e2f5a7306ed.md) — Page-level UI and user journeys.
+- [frontend/src/pages/ResourceBoard.css](modules/7ff7366fd4b6a2de.md) — Page-level UI and user journeys.
 - [frontend/src/pages/ResourcePage.tsx](modules/a83b436b87e21dc7.md) — Page-level UI and user journeys.
+- [frontend/src/pages/StaffHome.css](modules/f91f0c4bd5549ccb.md) — Page-level UI and user journeys.
 - [frontend/src/pages/StaffHome.tsx](modules/fb9cf922b46d79ea.md) — Page-level UI and user journeys.
 - [frontend/src/services/api.ts](modules/6b9e3d4b74a21021.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/types/index.ts](modules/1b4a95b65fea8956.md) — Frontend infrastructure, styles or API integration.
+- [frontend/src/ux.css](modules/8c75e4f68afc14ce.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/vite-env.d.ts](modules/420f7e3d750cbd70.md) — Frontend infrastructure, styles or API integration.
 - [frontend/tsconfig.json](modules/5c19f37df4b2357c.md) — Configuration or source module.
 - [frontend/vite.config.ts](modules/97c6e2c429ec4831.md) — Configuration or source module.
@@ -131,14 +142,3 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_v4_regressions.py](modules/fee97af53c65c410.md) — Regression or research test code.
 - [tests/test_weekly_schedule.py](modules/9c60684e5e66076d.md) — Regression or research test code.
 - [vercel.json](modules/a3265310f552fb66.md) — Configuration or source module.
-- `backend/requirements.txt` — no extracted symbols; inspect directly only when relevant.
-- `frontend/package-lock.json` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/components/common/DailyTimeline.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/components/common/ShelterChat.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/components/common/SmartPanels.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/index.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/mobile.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/pages/HealthPage.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/pages/ResourceBoard.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/pages/StaffHome.css` — no extracted symbols; inspect directly only when relevant.
-- `frontend/src/ux.css` — no extracted symbols; inspect directly only when relevant.

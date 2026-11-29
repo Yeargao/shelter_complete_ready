@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
+Source SHA: `9043d810ed28312b281e8090306fef7c2a7bb3a0`
 
 Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -14,7 +14,7 @@ Static extraction only; verify all edges against source.
 - login() — `backend/main.py:L60`
 - LoginInput — `backend/main.py:L42`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L334`
-- Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L95`
+- Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L141`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .login() — `tests/test_agent_live_api.py:L25`
 - .test_removed_routes() — `tests/test_agent_live_api.py:L144`
@@ -75,3 +75,20 @@ Static extraction only; verify all edges against source.
 - App.tsx → react (imports_from; EXTRACTED)
 - App.tsx → @tanstack/react-query (imports_from; EXTRACTED)
 - App() → ShelterChat() (calls; EXTRACTED)
+
+## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/services/api.ts — L67, L101 (2 matches)
+- frontend/src/App.tsx — L7, L95 (2 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L29, L65, L79 (3 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
+- frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
+- frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L138 (1 matches)
+- frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
+- frontend/src/main.tsx — L4, L14, L16 (3 matches)
+- frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
+- frontend/src/pages/AnimalList.tsx — L12 (1 matches)
+- frontend/src/pages/Dashboard.tsx — L15 (1 matches)
+- frontend/src/pages/HealthPage.tsx — L32 (1 matches)
+- frontend/src/pages/StaffHome.tsx — L40, L41, L119, L128 (5 matches)
