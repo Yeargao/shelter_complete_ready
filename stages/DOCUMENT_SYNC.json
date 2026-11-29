@@ -128,5 +128,8 @@
   "historical": [
     "tests/scenarios/hybrid_workflow_v1.json",
     "SHELTER_REMAINING_REQUIREMENTS.md"
+  ],
+  "append_only": [
+    "TEST_EVIDENCE.md"
   ]
 }

@@ -84,6 +84,25 @@ class DocumentSyncTest(unittest.TestCase):
             self.assertTrue(bounded["truncated"])
             self.assertEqual(bounded["possible_impacts"], [])
 
+    def test_active_state_ignores_historical_branch(self):
+        text = ("- Active branch: improve/current\n- Active PR: 6\n- Active phase: N2\n"
+                "- N2 gate: IN_PROGRESS\n- N3 state: NOT_STARTED\n- NF state: NOT_STARTED\n"
+                "\n---\n- Active branch: obsolete\n- Active PR: 4\n")
+        _, errors = sync.active_state(text, "improve/current", "6")
+        self.assertEqual(errors, [])
+        _, errors = sync.active_state(text, "other", "6")
+        self.assertIn("active branch mismatch", errors)
+        _, errors = sync.active_state(text.replace("N3 state: NOT_STARTED", "N3 state: IN_PROGRESS"))
+        self.assertIn("N3/NF cannot start before N2 verification", errors)
+
+    def test_final_gate_rejects_unreviewed_documents_and_prior_graph(self):
+        report = {"graphify": {"status": "prior_graph_only"}, "pending": [{"id": "a"}],
+                  "unmapped_changed_source": [], "graph_impact": {}, "protected_review": []}
+        self.assertEqual(len(sync.final_errors(report)), 2)
+        report["graphify"]["status"] = "fresh"
+        report["pending"] = []
+        self.assertEqual(sync.final_errors(report), [])
+
 
 if __name__ == "__main__":
     unittest.main()

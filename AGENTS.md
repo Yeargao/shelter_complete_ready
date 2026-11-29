@@ -1,6 +1,6 @@
 # 開發與中斷恢復規則
 
-目前開發使用 `improve/shelter-hybrid-ux-20261129`（Draft PR #6）；已合併的 PR #4/#5 與舊分支僅作歷史證據。以最新 CHECKPOINT.md 為準，先完成 N2，再開始 N3；全部必要驗收通過後方可正常整合 main 並核對 Vercel。禁止 Force Push、使用正式資料庫、改動無關功能及降低既有門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌與 Artifacts。
+目前開發分支及 PR 以 CHECKPOINT.md 頂部 Active Checkpoint 為唯一現行狀態；舊分支及 PR 僅作歷史證據。以最新 CHECKPOINT.md 為準，先完成 N2，再開始 N3；全部必要驗收通過後方可正常整合 main 並核對 Vercel。禁止 Force Push、使用正式資料庫、改動無關功能及降低既有門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌與 Artifacts。
 
 ## 恢復順序
 
@@ -48,3 +48,5 @@ Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗�
 ## Dependency-aware document synchronization
 
 Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map, actual Git diff, and explicit content review receipts. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
+
+正式合併前須通過 document_sync.py --final；Draft 的一般檢查通過不代表正式文件驗收。保留 TEST_EVIDENCE.md 已有證據，不得改寫。

@@ -64,3 +64,6 @@ python -m unittest discover -s tests -p test_graphify_retrieval.py -v
 ```
 
 輸出目錄必須不存在。Graphify upstream README 與 [code-only 測試](https://github.com/Graphify-Labs/graphify/blob/5d962d2da8a9d8f50d632aaa8686d63dcf2450ff/tests/test_extract_code_only_cli.py) 原文「indexes code without an LLM key」。保留 GRAPH_REPORT.md 作可選總覽、graph.json 作本機動態查詢、graph.html 僅保留於 Actions Artifact（metadata.html_available 指 artifact 內是否生成，不代表 repository 有該檔）。AI 不應讀完整圖或 HTML。
+
+
+文件及檔案生命週期使用 [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md)，只讀取受影響的局部 module pages，不建立第二套圖譜。prior_graph_only 不構成最終 freshness 驗收。

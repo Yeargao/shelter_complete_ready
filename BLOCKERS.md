@@ -26,3 +26,5 @@
 - N-B04 OPEN：本次 connector 無完整逐任務讀取與模型 Token 遙測；record CLI 已提供 caller-reported ledger，僅保存可核對範圍及未知 null；尚無同一任務前後的 Token／tool-call／耗時配對比較，不宣稱節省比例。
 
 - D-B01 OPEN: initial document synchronization scope incomplete; see stages/DOCUMENT_SYNC.md. Container GitHub DNS unavailable; run new CI remotely. Existing UNKNOWN groups require explicit review before final acceptance.
+
+- D-B02 OPEN: four managed groups remain UNKNOWN, graph impact traversal truncated, unmapped sources and broader API/semantic lifecycle checks remain; strict final gate not passed. See current CHECKPOINT and D-E03.

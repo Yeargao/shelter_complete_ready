@@ -133,5 +133,5 @@ Gemini 累計上限 3,000 次、估算 USD 5。每次失敗最多額外重試 2 
 - 2026-11-29 接續：Graphify-first 永久機制與檢索規則已建立（N-G01）；N2 新增 temporal fallback、300候選及開發集基準（N-E04/N-E05）。未凍結、未驗收120筆 validation/held_out，品質與完整功能仍不足；按最新 CHECKPOINT.md 接續，N3/NF 維持未開始。舊 PR #4/#5 與舊分支約束為歷史研究紀錄，不作本次活躍分支命令。
 
 
-## 2026-11-29 Document synchronization increment
-- Initial lifecycle registry, explicit review receipts, relative link/duplicate detection, protected-file check and deterministic PR gate submitted for testing. Scope and remaining gaps: [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md). N2 remains incomplete; N3/NF not started. No paid calls, frozen data, production DB or frontend changes. CI evidence pending; not an acceptance claim.
+## Document synchronization increment
+Document sync requirements and strict gate: [contract](stages/DOCUMENT_SYNC.md).

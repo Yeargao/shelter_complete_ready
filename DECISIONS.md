@@ -28,5 +28,5 @@
 - N-D07：300候選自建、51家族分割，未凍結；僅開發集 baseline，缺少 function/slot 觀測不得補猜。保留原 v2 及既有驗收。N2 未滿足，不進入 N3 或合併 main。
 
 
-## 2026-11-29 Document synchronization increment
-- Initial lifecycle registry, explicit review receipts, relative link/duplicate detection, protected-file check and deterministic PR gate submitted for testing. Scope and remaining gaps: [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md). N2 remains incomplete; N3/NF not started. No paid calls, frozen data, production DB or frontend changes. CI evidence pending; not an acceptance claim.
+## Document synchronization increment
+Decision: reuse bounded Graphify module leads; prior snapshots are explicitly labeled; strict final gate separate from draft checks.

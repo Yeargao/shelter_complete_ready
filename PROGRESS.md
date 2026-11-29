@@ -148,5 +148,5 @@ E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FIN
 | NF | NOT_STARTED | Draft PR #6，main 未合併 |
 
 
-## 2026-11-29 Document synchronization increment
-- Initial lifecycle registry, explicit review receipts, relative link/duplicate detection, protected-file check and deterministic PR gate submitted for testing. Scope and remaining gaps: [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md). N2 remains incomplete; N3/NF not started. No paid calls, frozen data, production DB or frontend changes. CI evidence pending; not an acceptance claim.
+## Document synchronization increment
+Document tooling D-E02/D-E03 verified incrementally; active state in [CHECKPOINT](CHECKPOINT.md).

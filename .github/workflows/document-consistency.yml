@@ -2,6 +2,7 @@ name: Document consistency
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,11 +24,20 @@ jobs:
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --output "$RUNNER_TEMP/document-registry.json"
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --output "$RUNNER_TEMP/document-registry-repeat.json"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json"
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry-repeat.json"
           cmp "$RUNNER_TEMP/document-registry.json" "$RUNNER_TEMP/document-registry-repeat.json"
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --output "$RUNNER_TEMP/document-registry.json" --check
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --check
+      - name: Strict gate for non-draft PR
+        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scripts/document_sync.py --base "$BASE" --index graphify-out --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-final-registry.json" --final
       - uses: actions/upload-artifact@v4
         if: always()
         with:

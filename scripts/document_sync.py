@@ -206,7 +206,44 @@ def check_reference(reference, content):
     return None
 
 
-def audit(revision, base, index=None, allow_prior_index=False):
+def active_state(content, expected_branch=None, expected_pr=None):
+    """Only the top current block is authoritative; do not inspect historical prose."""
+    active = content.split("\n---\n", 1)[0]
+    state = dict(re.findall(r"^- (Active branch|Active PR|Active phase|N2 gate|N3 state|NF state): ([^\n]+)$", active, re.M))
+    errors = []
+    for key in ("Active branch", "Active PR", "Active phase", "N2 gate", "N3 state", "NF state"):
+        if key not in state:
+            errors.append("missing active checkpoint field: " + key)
+    if expected_branch and state.get("Active branch") != expected_branch:
+        errors.append("active branch mismatch")
+    if expected_pr and state.get("Active PR") != str(expected_pr):
+        errors.append("active PR mismatch")
+    if state.get("N2 gate") not in ("IN_PROGRESS", "VERIFIED", "BLOCKED"):
+        errors.append("invalid N2 gate")
+    if state.get("N2 gate") != "VERIFIED" and (
+            state.get("N3 state") != "NOT_STARTED" or state.get("NF state") != "NOT_STARTED"
+            or state.get("Active phase") in ("N3", "NF")):
+        errors.append("N3/NF cannot start before N2 verification")
+    return state, errors
+
+
+def final_errors(report):
+    errors = []
+    if report["graphify"]["status"] != "fresh":
+        errors.append("final acceptance requires fresh Graphify")
+    if report["pending"]:
+        errors.append("final acceptance requires all managed documents reviewed")
+    if report["unmapped_changed_source"]:
+        errors.append("final acceptance requires changed-source coverage review")
+    impacts = report.get("graph_impact", {})
+    if impacts.get("truncated") or impacts.get("missing_module_pages"):
+        errors.append("final acceptance requires unresolved Graphify impact review")
+    if report.get("protected_review"):
+        errors.append("final acceptance requires protected change review")
+    return errors
+
+
+def audit(revision, base, index=None, allow_prior_index=False, expected_branch=None, expected_pr=None):
     revision = git("rev-parse", revision + "^{commit}").decode().strip()
     base = git("rev-parse", base + "^{commit}").decode().strip()
     rows = tree(revision)
@@ -215,6 +252,19 @@ def audit(revision, base, index=None, allow_prior_index=False):
     baseline = tree(policy["bootstrap_source"])
     comparison = tree(base)
     report = evaluate(revision, base, policy, receipts, rows, baseline, comparison)
+    report["active_state"], state_errors = active_state(blob(revision, "CHECKPOINT.md", rows), expected_branch, expected_pr)
+    report["errors"].extend(state_errors)
+    report["protected_review"] = []
+    for path in changes(baseline, rows):
+        if path not in baseline:
+            continue
+        if matches(path, policy.get("append_only", [])):
+            if path not in rows or not blob(revision, path, rows).startswith(
+                    blob(policy["bootstrap_source"], path, baseline)):
+                report["errors"].append("append-only evidence rewritten: " + path)
+        elif path in rows and matches(path, policy["protected"]) and not matches(path, policy["immutable"]):
+            report["protected_review"].append({"path": path, "old_blob": baseline[path][2],
+                                                "new_blob": rows[path][2], "requires_review": True})
     report["invalid_links"] = []
     for group in report["groups"]:
         issues = local_links(group["document"], blob(revision, group["document"], rows), rows)
@@ -263,13 +313,18 @@ def main():
     parser.add_argument("--allow-prior-index", action="store_true", help="use verified prior snapshot for impact leads, not freshness acceptance")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--final", action="store_true", help="strict final documentation gate")
+    parser.add_argument("--expected-branch")
+    parser.add_argument("--expected-pr")
     args = parser.parse_args()
-    report = audit(args.revision, args.base, args.index, args.allow_prior_index)
+    report = audit(args.revision, args.base, args.index, args.allow_prior_index, args.expected_branch, args.expected_pr)
+    if args.final:
+        report["errors"].extend(final_errors(report))
     args.output.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references")}, ensure_ascii=False, indent=2))
+    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references", "active_state", "protected_review")}, ensure_ascii=False, indent=2))
     if "graph_impact" in report:
         print(json.dumps({"graph_impact": report["graph_impact"]}, ensure_ascii=False, indent=2))
-    return 1 if args.check and report["errors"] else 0
+    return 1 if (args.check or args.final) and report["errors"] else 0
 
 
 if __name__ == "__main__":

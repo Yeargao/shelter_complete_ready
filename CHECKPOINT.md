@@ -1,9 +1,15 @@
 # Active Checkpoint (2026-11-29)
 
-- Current branch: `improve/shelter-hybrid-ux-20261129`, Draft PR #6; base main `945d5a3b35774aa838f5cf11b941126c80eaa969`.
-- N1 implemented; document synchronization initial CI passed (D-E02); graph-aware extension submitted for CI; N2 incomplete (N-E05); N3/NF not started. No frontend changes, paid Gemini or main merge.
-- Last verified N2 program SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`; incoming tip `7079dd64fcab6ac4c6a64304334e1e41b403b7d3`. Compare only documents/generated graph. New changes require new tests.
-- Next: read Document consistency and Graphify Actions for the graph-aware extension; inspect registry artifact, resolve actual link/impact failures, complete missing synchronization features in stages/DOCUMENT_SYNC.md, then N2 (registry, multi-intent/DST, metrics, freeze and visual gate). Historical Gemini budget still unreconciled; paid entry disabled.
+- Active branch: improve/shelter-hybrid-ux-20261129
+- Active PR: 6
+- Active phase: N2
+- N2 gate: IN_PROGRESS
+- N3 state: NOT_STARTED
+- NF state: NOT_STARTED
+- Base main observed at handoff: `945d5a3b35774aa838f5cf11b941126c80eaa969`.
+- N1 implemented; document synchronization initial CI passed (D-E02); graph-aware extension CI passed (D-E03); strict gate and active-state protection submitted for CI; N2 incomplete (N-E05); N3/NF not started. No frontend changes, paid Gemini or main merge.
+- Last verified N2 program SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`; incoming tip `7079dd64fcab6ac4c6a64304334e1e41b403b7d3`. Compare only documents/generated graph. Document tooling baseline 82ee748 (nine workflows success); new changes require new tests.
+- Next: read Document consistency and Graphify Actions for the strict gate; inspect registry artifact, resolve actual link/impact failures, complete missing synchronization features in stages/DOCUMENT_SYNC.md, then N2 (registry, multi-intent/DST, metrics, freeze and visual gate). Historical Gemini budget still unreconciled; paid entry disabled.
 - Local clone failed DNS in current container; remote connector used. No local full-suite claims. All previous checkpoint text below is historical, not current commands.
 
 ---

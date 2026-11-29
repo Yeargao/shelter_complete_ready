@@ -249,5 +249,5 @@ N-E05：新候選 corpus SHA256 a186aa910851a84e7b6a152d2c335f1906af50f073f4024b
 已完成檢索機制強化與部分 N2；N2 不完整，N3 尚未開始，無前端改版、新部署、完整 WCAG／UX 或付費研究結果。現有自然語言模型效果不能由新180筆離線 baseline 推斷；需要正式 review/freeze、完整 Registry 與自然語言驗收、實際模型用量對帳。Graphify 節省工作量尚未有配對量化，不能編造。最新交付保留 Draft PR #6，不合併 main。
 
 
-## 2026-11-29 Document synchronization increment
-- Initial lifecycle registry, explicit review receipts, relative link/duplicate detection, protected-file check and deterministic PR gate submitted for testing. Scope and remaining gaps: [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md). N2 remains incomplete; N3/NF not started. No paid calls, frozen data, production DB or frontend changes. CI evidence pending; not an acceptance claim.
+## Document synchronization increment
+Document tooling evidence D-E02/D-E03: [TEST_EVIDENCE](TEST_EVIDENCE.md); implementation limits in [contract](stages/DOCUMENT_SYNC.md).
