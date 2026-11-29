@@ -101,6 +101,69 @@ class DraftTests(fixture.DialogueTests):
         self.assertIsNone(semantic.local_comparison('今天可能比昨天好一些，但還沒康復'))
         self.assertEqual(semantic.local_comparison('今天比昨天好一些，但還沒康復，可能再觀察幾天'),('improving',True))
 
+    def test_temporal_query_fallback_resolves_literal_relative_date_once(self):
+        from datetime import date
+        def fake(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'interpret_query_time')
+            self.assertEqual(data['time_candidates'][0]['clue'],'三天後')
+            self.assertNotIn(self.names[0],str(data))
+            return validate({'intent':'QUERY','function':'query_shelter','query_intent':'pending_tasks',
+                'period':'all_day','sort':'none','count_only':False,
+                'time_roles':[{'index':0,'usage':'query_date'}],'missing_slots':[]}),None
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool',side_effect=fake) as mocked:
+            result=self.request('POST','/api/chat',{'question':'請查詢三天後的待完成任務'},self.staff)
+        self.assertEqual(mocked.call_count,1)
+        expected=(date.fromisoformat(self.day)+timedelta(days=3)).isoformat()
+        self.assertEqual(result['query']['start'],expected)
+        self.assertEqual(result['query']['end'],expected)
+        self.assertEqual(result['intent_source'],'gemini_function')
+        self.no_report()
+
+    def test_temporal_comparison_not_fabricated_as_range(self):
+        def fake(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'interpret_query_time')
+            return validate({'intent':'QUERY','function':'query_shelter','query_intent':'care_reports',
+                'period':'all_day','sort':'none','count_only':False,
+                'time_roles':[{'index':0,'usage':'comparison'},{'index':1,'usage':'comparison'}],
+                'missing_slots':[]}),None
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool',side_effect=fake) as mocked:
+            result=self.request('POST','/api/chat',{'question':self.names[0]+' 昨天和今天的照護回報差在哪裡？'},self.staff)
+        self.assertEqual(mocked.call_count,1)
+        self.assertIn('比較',result['answer'])
+        self.assertIsNone(result['query'])
+        self.no_report()
+
+    def test_invalid_literal_date_does_not_call_model(self):
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool') as mocked:
+            result=self.request('POST','/api/chat',{'question':'查詢2026-02-30的待完成任務'},self.staff)
+        mocked.assert_not_called()
+        self.assertIsNone(result['query'])
+        self.assertIn('有效日期',result['answer'])
+        self.no_report()
+
+    def test_temporal_selection_rejects_invented_or_missing_candidates(self):
+        import chat_semantic as semantic
+        current=date(2026,11,29)
+        question='請查詢昨天和今天的待完成任務'
+        candidates=semantic.time_candidates(question,current)
+        base={'intent':'QUERY','function':'query_shelter','query_intent':'pending_tasks',
+              'period':'all_day','sort':'none','count_only':False,
+              'time_roles':[{'index':0,'usage':'query_date'},{'index':1,'usage':'query_date'}],
+              'missing_slots':[]}
+        result=semantic.validate_query_time(base,candidates,'caregiver',question)
+        self.assertEqual(result['temporal']['start'],'2026-11-28')
+        self.assertEqual(result['temporal']['end'],'2026-11-29')
+        for changes in ({'query_intent':'invented'}, {'intent':'REPORT'}, {'function':'report_care_task'},
+                        {'missing_slots':['date']}, {'time_roles':[{'index':0,'usage':'query_date'}]},
+                        {'time_roles':[{'index':0,'usage':'query_date'},{'index':2,'usage':'query_date'}]}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                semantic.validate_query_time({**base,**changes},candidates,'caregiver',question)
+        separated='請查詢前天和今天的待完成任務'
+        result=semantic.validate_query_time(base,semantic.time_candidates(separated,current),'caregiver',separated)
+        self.assertIsNone(result['query'])
+        self.assertIn('分開的日期',result['clarification'])
+        self.assertIsNone(semantic.time_candidates('電話0912345678，查詢今天',current))
+
     def test_selected_task_short_outcome(self):
         first=self.send('回報 '+self.tids[0],self.staff)
         self.assertTrue(first.get('suggestions'))
