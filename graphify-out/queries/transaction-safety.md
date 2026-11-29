@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `e4c46c8f2fadc502fb409d00221cb45d4dbc2d94`
+Source SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`
 
-Matched 76 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 78 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -26,6 +26,8 @@ Static extraction only; verify all edges against source.
 - Forecast — `frontend/src/types/index.ts:L49`
 - ForecastPoint — `frontend/src/types/index.ts:L42`
 - run_case() — `tests/run_hybrid_scenarios.py:L258`
+- run_case() — `tests/run_natural_language_candidate.py:L84`
+- setup_case() — `tests/run_natural_language_candidate.py:L48`
 - .test_all_active_animals_get_conditioned_30_day_forecast() — `tests/test_resource_coverage.py:L16`
 - .test_migration_upgrades_legacy_vaccination_table() — `tests/test_schedule.py:L45`
 - .test_forecast_uses_database_and_real_metrics() — `tests/test_stage2_integration.py:L27`
@@ -39,8 +41,6 @@ Static extraction only; verify all edges against source.
 - load() — `backend/chat_drafts.py:L97`
 - migrate() — `backend/chat_drafts.py:L27`
 - now() — `backend/chat_drafts.py:L21`
-- Payload — `backend/chat_drafts.py:L16`
-- prepare() — `backend/chat_drafts.py:L131`
 
 ## Edges
 - Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
@@ -52,34 +52,34 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → load() (contains; EXTRACTED)
 - chat_drafts.py → migrate() (contains; EXTRACTED)
 - chat_drafts.py → now() (contains; EXTRACTED)
-- chat_drafts.py → Payload (contains; EXTRACTED)
-- chat_drafts.py → prepare() (contains; EXTRACTED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
 - clinical_hash() → dump() (indirect_call; INFERRED)
 - confirm() → live_status() (calls; EXTRACTED)
 - live_status() → clinical_hash() (calls; EXTRACTED)
 - live_status() → now() (calls; EXTRACTED)
-- prepare() → clinical_hash() (calls; EXTRACTED)
-- prepare() → dump() (calls; EXTRACTED)
-- prepare() → live_status() (calls; EXTRACTED)
-- prepare() → load() (calls; EXTRACTED)
-- prepare() → now() (calls; EXTRACTED)
 - needs_forecast() → forecast() (calls; EXTRACTED)
 - needs_forecast() → resource_forecast() (calls; EXTRACTED)
 - SharedMigrationTests → .test_fresh_and_repeated_migration_preserve_data() (method; EXTRACTED)
 - SharedMigrationTests → .test_legacy_agent_migration_is_atomic_and_retryable() (method; EXTRACTED)
 - weekly_schema.py → chat_drafts.py (imports; EXTRACTED)
 - weekly_schema.py → report_reversal.py (imports; EXTRACTED)
+- run_case() → setup_case() (calls; EXTRACTED)
 - .test_all_active_animals_get_conditioned_30_day_forecast() → resource_forecast() (calls; INFERRED)
 - .test_forecast_uses_database_and_real_metrics() → resource_forecast() (calls; INFERRED)
 - agent_evaluation.py → weekly_schema.py (imports_from; EXTRACTED)
-- _workflow_evaluation() → run_case() (calls; INFERRED)
 - Optional AI tools; no dependency on the shelter's forecasting models. → ai_tools.py (rationale_for; EXTRACTED)
 - chat_agent.py → chat_drafts.py (imports; EXTRACTED)
 - chat_agent.py → report_reversal.py (imports; EXTRACTED)
 - cancel_reports() → cancel_session() (calls; EXTRACTED)
 - chat() → cancel_session() (calls; EXTRACTED)
 - chat() → live_status() (calls; EXTRACTED)
-- chat() → prepare() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
 - report_draft() → load() (calls; EXTRACTED)
+- chat_drafts.py → care_workflow.py (imports; EXTRACTED)
+- chat_drafts.py → Payload (contains; EXTRACTED)
+- chat_drafts.py → prepare() (contains; EXTRACTED)
+- chat_drafts.py → statuses() (contains; EXTRACTED)
+- chat_drafts.py → task() (contains; EXTRACTED)
+- chat_drafts.py → transition() (contains; EXTRACTED)
+- chat_drafts.py → validate_payload() (contains; EXTRACTED)
+- chat_drafts.py → datetime (imports_from; EXTRACTED)

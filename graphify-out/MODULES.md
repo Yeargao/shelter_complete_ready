@@ -1,12 +1,13 @@
 # Module catalog
 
-Source SHA: `e4c46c8f2fadc502fb409d00221cb45d4dbc2d94`
+Source SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
 - [.github/workflows/chatbot-isolated-browser.yml](modules/7afdb670ebdc36dc.md) — CI workflow.
+- [.github/workflows/chatbot-natural-language-candidate.yml](modules/401c113958f2ee28.md) — CI workflow.
 - [.github/workflows/chatbot-research-validation.yml](modules/9987d49461653026.md) — CI workflow.
 - [.github/workflows/chatbot-semantic-pilot.yml](modules/380bad9f160b7b76.md) — CI workflow.
 - [.github/workflows/graphify-index.yml](modules/fd850d1cad19d0e5.md) — CI workflow.
@@ -117,6 +118,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/run_chatbot_semantic_pilot.py](modules/fd6e49604b736499.md) — Regression or research test code.
 - [tests/run_hybrid_scenarios.py](modules/63fd83853ee61b4a.md) — Regression or research test code.
 - [tests/run_mock_chatbot_experiment.py](modules/3e7be1b50caab161.md) — Regression or research test code.
+- [tests/run_natural_language_candidate.py](modules/95bb6fa212e81d54.md) — Regression or research test code.
 - [tests/run_real_chatbot_experiment.py](modules/403102aefaf153ea.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.

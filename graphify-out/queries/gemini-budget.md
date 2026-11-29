@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `e4c46c8f2fadc502fb409d00221cb45d4dbc2d94`
+Source SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`
 
-Matched 71 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,6 +20,7 @@ Static extraction only; verify all edges against source.
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L22`
 - real-gemini — `.github/workflows/chat-agent-regression.yml:L34`
 - GEMINI_API_KEY — `.github/workflows/chatbot-isolated-browser.yml:L21`
+- GEMINI_API_KEY — `.github/workflows/chatbot-natural-language-candidate.yml:L24`
 - GEMINI_API_KEY — `.github/workflows/chatbot-research-validation.yml:L91`
 - GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L54`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - observation() — `backend/chat_telemetry.py:L9`
 - Request-local semantic usage, shared by Agent and read-only chat. — `backend/chat_telemetry.py:L1`
 - canonical() — `backend/llm_service.py:L16`
-- config_id() — `backend/llm_service.py:L96`
 
 ## Edges
 - care_dialogue.py → choices() (contains; EXTRACTED)
@@ -59,7 +59,6 @@ Static extraction only; verify all edges against source.
 - Request-local semantic usage, shared by Agent and read-only chat. → chat_telemetry.py (rationale_for; EXTRACTED)
 - llm_service.py → observation() (imports; EXTRACTED)
 - llm_service.py → canonical() (contains; EXTRACTED)
-- llm_service.py → config_id() (contains; EXTRACTED)
 - llm_service.py → gemini_call() (contains; EXTRACTED)
 - Shared Gemini transport, local quota ledger and summary cache. → llm_service.py (rationale_for; EXTRACTED)
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
@@ -83,3 +82,4 @@ Static extraction only; verify all edges against source.
 - next_text() → display_label() (calls; EXTRACTED)
 - next_text() → next_task() (calls; EXTRACTED)
 - next_text() → result_title() (calls; EXTRACTED)
+- SemanticClassification → BaseModel (inherits; EXTRACTED)
