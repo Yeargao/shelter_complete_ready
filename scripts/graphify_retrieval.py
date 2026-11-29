@@ -8,6 +8,7 @@ import hashlib
 import json
 import re
 import subprocess
+from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 SOURCE_ROOTS = ("backend/", "frontend/src/", "frontend/tests/", "tests/", "scripts/", "stage2_training/", ".github/workflows/")
@@ -47,7 +48,7 @@ def fingerprint(rows):
 
 def dirty_sources():
     names = set()
-    for args in (("diff", "--name-only", "-z", "HEAD"), ("ls-files", "--others", "--exclude-standard", "-z")):
+    for args in (("diff", "--no-renames", "--name-only", "-z", "HEAD"), ("diff", "--cached", "--no-renames", "--name-only", "-z"), ("ls-files", "--others", "--exclude-standard", "-z")):
         names.update(n for n in git(*args).decode("utf-8").split("\0") if n and eligible(n))
     return sorted(names)
 
@@ -126,6 +127,51 @@ def query(index, terms, depth=1, limit=24, edge_limit=36, byte_limit=12000):
             emitted += 1
     return "\n".join(lines) + "\n"
 
+
+def read_source(path, start, end, revision):
+    if not eligible(path) or not 1 <= start <= end or end - start + 1 > 300:
+        raise ValueError("Source path must be allowlisted; request at most 300 lines")
+    sha = git("rev-parse", "--verify", revision + "^{commit}").decode().strip()
+    if path not in manifest(sha):
+        raise ValueError("Not an indexed regular source blob")
+    lines = git("show", f"{sha}:{path}").decode("utf-8-sig").splitlines()
+    if start > len(lines):
+        raise ValueError("Range starts beyond end of file")
+    end = min(end, len(lines))
+    return "\n".join(f"{n}: {lines[n-1]}" for n in range(start, end+1)), end-start+1
+
+def record_usage(task, ranges, index_paths, calls, tokens, elapsed_ms, log, revision="HEAD"):
+    """Manual/CLI ledger: repeated ranges count again, unique paths count once.
+    Provider tokens/tool calls are not inferred from bytes or fabricated.
+    """
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,79}", task):
+        raise ValueError("Use a non-sensitive task identifier")
+    parsed = []
+    for item in ranges:
+        m = re.fullmatch(r"(.+):(\d+)-(\d+)", item)
+        if not m or not eligible(m[1]) or not 1 <= int(m[2]) <= int(m[3]):
+            raise ValueError("Expected allowlisted path:start-end")
+        parsed.append((m[1], int(m[2]), int(m[3])))
+    for path in index_paths:
+        if not path.startswith("graphify-out/") or ".." in PurePosixPath(path).parts or not path.endswith((".md", "metadata.json")):
+            raise ValueError("Invalid index path")
+    for n in (calls,tokens,elapsed_ms):
+        if n is not None and n < 0:
+            raise ValueError("Metrics must be nonnegative or unknown")
+    data = {"task":task, "at":datetime.now(timezone.utc).isoformat(),
+            "revision":git("rev-parse", "--verify", revision + "^{commit}").decode().strip(),
+            "source_files":len({p for p,_,_ in parsed}),
+            "source_lines_delivered":sum(b-a+1 for _,a,b in parsed),
+            "source_ranges":[{"path":p,"start":a,"end":b} for p,a,b in parsed],
+            "index_files":len(set(index_paths)), "index_reads":len(index_paths),
+            "index_paths":index_paths, "tool_calls":calls, "tokens":tokens, "elapsed_ms":elapsed_ms,
+            "measurement":"caller-reported; null means unavailable"}
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as out:
+        out.write(json.dumps(data, ensure_ascii=False) + "\n")
+    return data
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--index", type=Path, default=Path("graphify-out"))
@@ -137,7 +183,27 @@ def main():
     q.add_argument("--depth", type=int, default=1)
     q.add_argument("--limit", type=int, default=24)
     q.add_argument("--max-bytes", type=int, default=12000)
+    rd = sub.add_parser("read")
+    rd.add_argument("path")
+    rd.add_argument("start", type=int)
+    rd.add_argument("end", type=int)
+    rec = sub.add_parser("record")
+    rec.add_argument("--task", required=True)
+    rec.add_argument("--source", action="append", default=[])
+    rec.add_argument("--index-read", action="append", default=[])
+    rec.add_argument("--calls", type=int)
+    rec.add_argument("--tokens", type=int)
+    rec.add_argument("--elapsed-ms", type=int)
+    rec.add_argument("--log", type=Path)
     args = parser.parse_args()
+    if args.command == "record":
+        log = args.log or Path(git("rev-parse", "--git-path", "graphify-retrieval.jsonl").decode().strip())
+        print(json.dumps(record_usage(args.task, args.source, args.index_read, args.calls, args.tokens, args.elapsed_ms, log, args.revision), ensure_ascii=False))
+        return 0
+    if args.command == "read":
+        content, count = read_source(args.path, args.start, args.end, args.revision)
+        print(content)
+        return 0
     result = verify(args.index, args.revision, check_graph=args.command == "query")
     print(json.dumps(result, ensure_ascii=False))
     if result["status"] != "fresh":
