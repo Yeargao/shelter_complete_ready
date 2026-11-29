@@ -1,6 +1,6 @@
 # browser-acceptance
 
-Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
+Source SHA: `0f67b46cbbf5471de07ae12a1f208460ab2c2b35`
 
 Matched 67 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,8 +16,8 @@ Static extraction only; verify all edges against source.
 - newId() — `frontend/src/components/common/ShelterChat.tsx:L28`
 - origins — `frontend/src/components/common/ShelterChat.tsx:L23`
 - bottom() — `frontend/src/components/common/ShelterChat.tsx:L58`
-- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L130`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L103`
+- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L131`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L104`
 - restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L59`
 - send() — `frontend/src/components/common/ShelterChat.tsx:L82`
 - stop() — `frontend/src/components/common/ShelterChat.tsx:L62`

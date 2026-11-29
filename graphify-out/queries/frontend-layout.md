@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
+Source SHA: `0f67b46cbbf5471de07ae12a1f208460ab2c2b35`
 
 Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -102,4 +102,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L22, L24, L25, L26 (8 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L41, L42, L43, L44 (14 matches)
-- frontend/src/components/common/ShelterChat.tsx — L138, L141, L142, L143 (26 matches)
+- frontend/src/components/common/ShelterChat.tsx — L139, L142, L143, L144 (26 matches)

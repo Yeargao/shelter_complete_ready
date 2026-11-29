@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
+Source SHA: `0f67b46cbbf5471de07ae12a1f208460ab2c2b35`
 
 Matched 21 nodes; showing 21 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -11,7 +11,7 @@ Static extraction only; verify all edges against source.
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - calendar — `:?`
 - frontend_src_mobile — `:?`
-- responsive-baseline — `.github/workflows/n3-ux.yml:L14`
+- responsive-baseline — `.github/workflows/n3-ux.yml:L15`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L518`
 - .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L326`
@@ -74,7 +74,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (6 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
-- frontend/src/index.css — L3, L11, L19, L22 (18 matches)
+- frontend/src/index.css — L3, L11, L19, L22 (19 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (15 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (16 matches)

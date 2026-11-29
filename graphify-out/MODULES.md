@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
+Source SHA: `0f67b46cbbf5471de07ae12a1f208460ab2c2b35`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -119,6 +119,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.
 - [tests/generate_runtime_contract.py](modules/a60115c948ce9313.md) — Regression or research test code.
 - [tests/hybrid_corpus.py](modules/9c9d5d52258181d3.md) — Regression or research test code.
+- [tests/n3_interaction_cost.py](modules/21d84143723493e1.md) — Regression or research test code.
 - [tests/natural_language_corpus.py](modules/5c339bc0e7cbbe36.md) — Regression or research test code.
 - [tests/research_gemini_budget.py](modules/4c96ef7b25810c76.md) — Regression or research test code.
 - [tests/run_chatbot_semantic_pilot.py](modules/fd6e49604b736499.md) — Regression or research test code.

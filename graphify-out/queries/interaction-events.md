@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
+Source SHA: `0f67b46cbbf5471de07ae12a1f208460ab2c2b35`
 
 Matched 19 nodes; showing 19 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -9,7 +9,7 @@ Static extraction only; verify all edges against source.
 - handled() — `backend/chat_agent.py:L313`
 - confirm() — `backend/chat_drafts.py:L175`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L132`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L103`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L104`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L124`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
@@ -75,7 +75,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L63, L64, L82, L83 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L138, L144, L147, L148 (14 matches)
+- frontend/src/components/common/ShelterChat.tsx — L139, L145, L148, L149 (14 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L17 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
