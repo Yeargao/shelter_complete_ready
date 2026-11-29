@@ -309,6 +309,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
     @chat_telemetry.measured
     def chat(body:AgentInput,request:Request):
         uid=request.state.user_id;sid=body.session_id
+        role='manager' if uid==1 else 'caregiver'
+        def handled(item,name,stage):
+            return semantic.record_function(item,name,role,stage)
         event=ci.operation_event(body.question)
         raw=event.text
         if not raw:raise HTTPException(422,'請輸入指令')
@@ -355,6 +358,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         cancel_requested=False
         admin_cancel=False
         admin_proposals=[]
+        cancelled_turns=[]
         resolving=False
         for index,q in enumerate(parts):
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
@@ -389,7 +393,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 continue
                             matches=[(choice['label'],options[n-1][0])]
                         else:
-                            matches=cd.choices(q,[choice['label']])
+                            slot_text=semantic.resume_outcome_text(q)
+                            matches=cd.choices(slot_text if slot_text is not None else q,[choice['label']])
                         if choice.get('improvement') and re.fullmatch(r'(?:還|仍|尚)?(?:要|需要|須)?(?:繼續)?觀察[。！!]*',q):
                             matches=[(choice['label'],'improving')]
                         if len(matches)==1:
@@ -401,6 +406,22 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 active=None
                                 raise
                             q=f"回報 {choice['task_id']} 結果：{care.result_title(*matches[0])}"
+                        elif (not numeric and semantic.resume_outcome_text(q) is not None
+                              and ci.agent_mode()!='rule_based' and not QUERY.search(q)):
+                            # Pending task identity is resolved by the server; the model
+                            # only proposes a legal result and never prepares a draft.
+                            with read_only_connection(legacy.connect) as db:
+                                row=drafts.task(db,uid,choice['task_id'],today())
+                                names=[r[0] for r in db.execute('SELECT name FROM animals UNION SELECT name FROM staff') if r[0]]
+                            options=[(row['label'],code) for code in care.allowed(row['label'])]
+                            parsed=semantic.model_selection(legacy.connect,q,options,names)
+                            if parsed and parsed.function=='report_care_task':
+                                label,code=options[parsed.candidate]
+                                result.append(handled(turn(original,intent='REPORT',command={'type':'clarify','message':'請確認候選是否為實際結果，尚未建立回報草案。'},
+                                    suggestions=[{'label':care.result_title(label,code),'question':f"回報 {row['task_id']} 結果：{care.result_title(label,code)}"}]),'report_care_task','suggested'))
+                            else:
+                                result.append(message(original,'請明確選擇這項任務的實際結果，尚未建立回報草案。'))
+                            continue
                         elif (not numeric and ci.agent_mode()!='rule_based'
                               and not QUERY.search(q) and ci.operation_intent(q)=='UNCERTAIN'
                               and re.fullmatch(r'[㐀-鿿　-〿，！\s]{1,60}',q)
@@ -435,7 +456,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 if actual is not None:
                     if len(parts)==1:
                         top_intent='QUERY'
-                    result.append(turn(original,intent='QUERY',answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}))
+                    result.append(handled(turn(original,intent='QUERY',answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}),'query_shelter','read_response'))
                     continue
                 next_match=cd.NEXT.search(q)
                 is_next=bool(next_match and not cd.READ.search(q))
@@ -602,8 +623,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             # Reuse the canonical path and its authorization, date, note and confirmation checks.
                             q=f"回報 {selected['task_id']} 結果：{care.result_title(selected['label'],code)}"
                 if uid!=1 and (ci.CANCEL.fullmatch(q) or re.fullmatch(r'(?:請|幫我|先)?(?:取消(?:尚未送出(?:的)?回報|回報草案|未確認(?:的)?草案)|(?:不要|不用|先別|別)(?:再)?(?:送出|確認)(?:剛剛(?:的)?)?(?:回報|草案)?)[。！!？?]?',q)):
+                    semantic.resolve_function('cancel_draft',role)
                     cancel_requested=True
-                    missing=None;result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
+                    missing=None;cancelled_turns.append(len(result))
+                    result.append(message(q,'已取消尚未送出的回報；不會變更任何已儲存的紀錄。'));continue
                 # Product guidance and scoped operational answers precede generic keyword routing.
                 with read_only_connection(legacy.connect) as db:
                     guidance=work_guide(db,uid,q,active,today(),resolve,getattr(legacy,'resource_totals',None),topic) if hasattr(legacy,'resource_totals') else None
@@ -613,7 +636,17 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         ctx=None;missing=None
                     active=target;topic=response.pop('workflow_topic',None)
                     response['answer']['queried_at']=stamp()
-                    result.append(turn(q,**response));continue
+                    guide_intent=ci.operation_intent(q)
+                    item=turn(q,**response)
+                    if reverse_topic(q)=='withdraw':
+                        handled(item,'withdraw_report_guidance','guidance')
+                    elif guide_intent=='HYPOTHETICAL':
+                        handled(item,'explain_hypothetical','guidance')
+                    elif guide_intent=='GUIDE':
+                        handled(item,'guide_care_workflow','guidance')
+                    elif guide_intent=='QUERY' and response['answer'].get('source')=='db':
+                        handled(item,'query_shelter','read_response')
+                    result.append(item);continue
                 if re.search(r'自訂自動化|工作流程|智慧提醒|(?:建立|設定|新增|自動).*提醒|(?:提醒|通知)我',q):
                     result.append(message(q,'此功能已移除，可直接查詢目前資料或建立照護任務'));continue
                 if ci.UNDO.fullmatch(q) or ci.CANCEL.fullmatch(q):
@@ -621,14 +654,17 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         with legacy.connect() as db:
                             cancelled=db.execute("SELECT 1 FROM ai_report_drafts WHERE user_id=? AND session_id=? AND status IN ('collecting','pending')",(uid,sid)).fetchone()
                         if cancelled or (missing and missing.get('staff_report')):
+                            semantic.resolve_function('cancel_draft',role)
                             cancel_requested=True
-                            missing=None;result.append(message(q,'已取消尚未送出的回報'));continue
+                            missing=None;cancelled_turns.append(len(result))
+                            result.append(message(q,'已取消尚未送出的回報'));continue
                         result.append(message(q,'如需收回已送出的本人回報，請至個人工作台核對「收回回報」或「誤報更正」；跨日或已有後續執行紀錄時請聯絡管理者。'));continue
                     with legacy.connect() as db:
                         pending=db.execute("SELECT action_id FROM ai_action_history WHERE user_id=? AND session_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1",(uid,sid)).fetchone()
                         if pending or missing:
+                            semantic.resolve_function('cancel_draft',role)
                             admin_cancel=True
-                            missing=None
+                            missing=None;cancelled_turns.append(len(result))
                             result.append(message(q,'已取消尚未確認的修改草案'));continue
                         if ci.CANCEL.fullmatch(q):result.append(message(q,'沒有待確認的草案'));continue
                         old=db.execute("SELECT * FROM ai_action_history WHERE user_id=? AND session_id=? AND kind='edit' AND status='applied' ORDER BY completed_at DESC LIMIT 1",(uid,sid)).fetchone()
@@ -655,7 +691,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     if (not skip and not note) or len(note)>4000:result.append(message(q,'備註無效，請重新回報'));continue
                     result.append(turn(q,command={**saved,'note':note}));continue
                 if uid!=1 and missing and missing.get('staff_report') and missing.get('staff_date'):
-                    raw_date=re.sub(r'^(?:實際)?(?:施打|接種)?日期\s*[:：]\s*','',q)
+                    raw_date=re.sub(r'^(?:剛才(?:的)?|上一項(?:的)?|這項(?:的)?)?(?:實際)?(?:施打|接種)?日期\s*(?:[:：]|是|為)\s*','',q).strip('。！! ')
                     if re.fullmatch(r'[0-9年月日/\-]+|今天|昨天|前天|[一二三四五六七八九十\d]+天前',raw_date):
                         dose=normalize_date(raw_date,today())
                         if dose>today():raise ValueError('實際施打日期不可晚於今日')
@@ -896,7 +932,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     active=decoded['animal_id']
                 elif re.search(r'資料|健康|疫苗|驅蟲|照護回報',q) and not answer.get('sources'):
                     active=None;ctx=None;topic=None;missing=None
-                result.append(turn(q,answer=answer))
+                item=turn(q,answer=answer)
+                if answer.get('intent') and answer['intent']!='unknown':
+                    handled(item,'query_shelter','read_response')
+                result.append(item)
             except (ValueError,HTTPException) as e:
                 detail=str(e.detail) if isinstance(e,HTTPException) else str(e)
                 if re.search(r'多個動物|單一動物編號|找不到動物|找不到指定動物|名稱與編號不一致|目前沒有可查看的動物紀錄',detail):
@@ -919,7 +958,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     elif snapshot(db,aid)!=before:
                         raise HTTPException(409,'動物資料已變動，請重新核對')
                     else:
-                        try:result[pos]=turn(result[pos]['question'],command=draft(db,uid,sid,aid,payload,today(),kind,undo))
+                        try:
+                            semantic.resolve_function('correct_animal_record',role)
+                            result[pos]=handled(turn(result[pos]['question'],command=draft(db,uid,sid,aid,payload,today(),kind,undo)),'correct_animal_record','draft_prepared')
                         except (ValueError,HTTPException) as exc:
                             result[pos]=message(raw,str(exc.detail) if isinstance(exc,HTTPException) else str(exc))
             if uid!=1:
@@ -935,22 +976,27 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 for item in result:
                     cmd=item.get('command',{})
                     if cmd.get('type')=='staff_report':
-                        try:item['command']=drafts.prepare(db,uid,sid,cmd,today())
+                        try:
+                            semantic.resolve_function('report_care_task',role)
+                            item['command']=drafts.prepare(db,uid,sid,cmd,today())
+                            handled(item,'report_care_task','draft_prepared')
                         except HTTPException as exc:item['command']={'type':'clarify','message':str(exc.detail)}
                 if missing and missing.get('staff_report'):
-                    try:missing['staff_report']=drafts.prepare(db,uid,sid,missing['staff_report'],today(),collecting=True)
+                    try:
+                        semantic.resolve_function('report_care_task',role)
+                        missing['staff_report']=drafts.prepare(db,uid,sid,missing['staff_report'],today(),collecting=True)
                     except HTTPException as exc:
                         missing=None;result.append(message(raw,str(exc.detail)))
             cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
             collecting=missing.get('staff_report') if missing else None
-            if uid!=1 and initial_choice and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE'):
+            if uid!=1 and initial_choice and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 try:
                     drafts.task(db,uid,initial_choice['task_id'],today())
                     missing={'task_choice':initial_choice}
                     active=initial_choice['animal_id']
                 except HTTPException:
                     pass
-            if uid!=1 and initial_candidates and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE'):
+            if uid!=1 and initial_candidates and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 try:
                     for task_id in initial_candidates:
                         drafts.task(db,uid,task_id,today())
@@ -966,10 +1012,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 prior=db.execute('SELECT * FROM ai_report_drafts WHERE draft_id=? AND user_id=? AND session_id=?',
                     (state['pending_draft_id'],uid,sid)).fetchone()
                 if prior and prior['status'] in drafts.LIVE:
-                    if active==prior['animal_id'] or top_intent in ('QUERY','GUIDE'):
+                    if active==prior['animal_id'] or top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                         if drafts.live_status(db,prior,today()) in drafts.LIVE:
                             selected={'task_id':prior['task_id'],'draft_id':prior['draft_id']}
-                            if top_intent in ('QUERY','GUIDE'):
+                            if top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                                 active=prior['animal_id']
                                 if state['missing_json'] and not missing:
                                     missing=json.loads(state['missing_json'])
@@ -1007,9 +1053,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 fingerprint=reversal.preview_fingerprint(db,spec['animal_id'],spec['task_id'],spec['staff_id'],today().isoformat(),spec['mode'])
                 if fingerprint!=spec['plan_hash']:
                     raise HTTPException(409,'回報或任務已變動，請重新預覽')
+                semantic.resolve_function('preview_report_reversal',role)
                 pid=reversal.store_preview(db,uid,spec['animal_id'],spec['task_id'],spec['mode'],fingerprint,
                                            auth_context,sid,state['session_version']+1)
                 item['reversal_preview']={'preview_id':pid,'task_id':spec['task_id'],'mode':spec['mode']}
+                handled(item,'preview_report_reversal','preview_prepared')
             updated=datetime.now(TZ)
             updated_rows=db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
                 active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,auth_context=?,session_version=session_version+1,
@@ -1019,6 +1067,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                  (updated+timedelta(minutes=30)).isoformat(),uid,sid,state['session_version'])).rowcount
             if updated_rows!=1:
                 raise HTTPException(409,'對話版本已更新，請重新核對')
+        for position in cancelled_turns:
+            if position < len(result):
+                handled(result[position],'cancel_draft','cancelled_or_noop')
+                result[position]['intent']='CANCEL_DRAFT'
         for item in result:
             if item.get('command',{}).get('type')=='staff_report':
                 item['intent']='REPORT'

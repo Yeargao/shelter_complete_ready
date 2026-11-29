@@ -11,6 +11,12 @@
       "source_fingerprint": "6c756111a208d7bd88cb781261c26005c8c8c8ec02d0dcb39043a8d0d2174293",
       "document_blob": "351b9014892590ef8e921d6c3dd7d07b02b9711f",
       "reason": "Lifecycle tool/runtime contract increment documented; complete content review and coverage outstanding."
+    },
+    "semantic": {
+      "status": "pending",
+      "source_fingerprint": "19c28f7f72d07361a2f5542fb5ce66dba327fb37751933eaf14d87211aa98ad8",
+      "document_blob": "67d4534a96e60aeccfe82b8a2095734d06bbf39d",
+      "reason": "N2 registry and pending-slot increment documented; full semantic content and frontend acceptance review remains outstanding."
     }
   },
   "coverage": {},

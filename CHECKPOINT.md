@@ -8,7 +8,7 @@
 - NF state: NOT_STARTED
 - Base main observed at handoff: `945d5a3b35774aa838f5cf11b941126c80eaa969`.
 - N1 implemented. Document sync: protection and runtime contract increment submitted for remote CI; D-E05 is prior accepted draft evidence. N2 remains IN_PROGRESS; N3/NF not started.
-- Latest tested code SHA: `ada0488922e1fe36f397e9e51c71eba0a19a04e5` (9 workflow successes; strict non-draft and real Gemini skipped). Graphify generated tip `93c21ee950cd9683dd8937a2a1d2db96fa174737`; source fingerprint `687e62d1de8393a134ddffb333d37506bec78edc2251067e498272699830ea17`.
+- Latest verified code SHA before N2 increment: `ef44d37640bad38e0ba62832027b785f8073b4e5` (nine workflows success; document final diagnostic exit 1). Graphify generated tip `8a7460d24f608135dd9d3b5c0409298e104c5e3f`.
 - Next: run strict audit on latest derived tip (`python scripts/document_sync.py --base 945d5a3b35774aa838f5cf11b941126c80eaa969 --index graphify-out --output document-registry.json --summary document-impact.md --final`), review all four UNKNOWN groups against source, resolve bounded graph truncation/unmapped paths with explicit receipts, add complete runtime API/registry/design/document references, evaluate paired workload and safe cleanup. Then resume N2 using only development cases; topic-switch and implicit intent each 5/25 exact, registry currently only two bounded functions. Complete N2 schema/execution integration, full 300 review/freeze/metrics and chatbot visual acceptance before N3. Real Gemini remains blocked by historical budget reconciliation.
 - Local clone failed DNS in current container; remote connector used. No local full-suite claims. All previous checkpoint text below is historical, not current commands.
 

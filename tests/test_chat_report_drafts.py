@@ -597,6 +597,71 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(next_turn['turns'][-1]['command']['task_id'], self.tids[0])
         self.no_report()
 
+    def test_registry_enforces_model_and_role_boundaries(self):
+        import chat_semantic as semantic
+        self.assertEqual(len(semantic.FUNCTIONS), 8)
+        self.assertTrue(semantic.resolve_function('report_care_task','caregiver','REPORT','SemanticSelection').confirmation)
+        self.assertFalse(semantic.resolve_function('cancel_draft','caregiver').writes)
+        self.assertTrue(semantic.resolve_function('cancel_draft','manager').session_mutation)
+        for args in (('report_care_task','manager'), ('correct_animal_record','caregiver'),
+                     ('cancel_draft','manager','CANCEL_DRAFT','SemanticSelection'),
+                     ('invented','manager')):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                semantic.resolve_function(*args)
+        self.assertEqual(semantic.resume_outcome_text('剛才那項實際結果是正常'), '正常')
+        self.assertIsNone(semantic.resume_outcome_text('剛才那項結果是可能正常'))
+
+    def test_resume_explicit_outcome_after_hypothetical(self):
+        def chat(q):
+            return self.request('POST','/api/agent/chat',{'question':q,'session_id':self.session},self.staff)
+        self.assertEqual(chat('回報 '+self.tids[0])['dialogue_state'],'COLLECTING')
+        interrupted=chat('如果動物受傷怎麼做？')
+        self.assertEqual(interrupted['dialogue_state'],'COLLECTING',interrupted)
+        self.no_report()
+        resumed=chat('剛才那項實際結果是正常')
+        self.assertEqual(resumed['dialogue_state'],'CONFIRMING',resumed)
+        self.assertEqual(resumed['turns'][-1]['command']['task_id'],self.tids[0])
+        self.assertEqual(resumed['turns'][-1]['function'],'report_care_task')
+        self.assertEqual(resumed['turns'][-1]['function_stage'],'draft_prepared')
+        self.no_report()
+
+    def test_colloquial_cancel_is_session_only(self):
+        cmd=self.make()
+        turn=self.send('先不要了',self.staff)
+        self.assertEqual(turn['intent'],'CANCEL_DRAFT')
+        self.assertEqual(turn['function'],'cancel_draft')
+        self.assertEqual(self.status(cmd),'cancelled')
+        self.no_report()
+
+    def test_pending_unknown_outcome_uses_structured_suggestion_once(self):
+        self.send('回報 '+self.tids[0],self.staff)
+        def fake(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'interpret_shelter_request')
+            self.assertNotIn(self.tids[0],str(data))
+            self.assertNotIn(self.names[0],str(data))
+            index=next(c['index'] for c in data['candidates'] if c['result']=='健康')
+            return validate({'intent':'REPORT','function':'report_care_task','candidate':index,
+                'current_outcome_uncertain':False,'missing_slots':[],'uncertain_slots':[],
+                'time_roles':[]}),None
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool',side_effect=fake) as mocked:
+            turn=self.send('剛才那項實際結果是精神狀態穩定',self.staff)
+        self.assertEqual(mocked.call_count,1)
+        self.assertEqual(turn['function_stage'],'suggested')
+        self.assertEqual(turn['command']['type'],'clarify')
+        self.assertEqual(len(turn['suggestions']),1)
+        self.assertIn(self.tids[0],turn['suggestions'][0]['question'])
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
+
+    def test_colloquial_read_aliases_are_read_only(self):
+        import chat_intent as ci
+        self.assertEqual(ci.local_intent('我今天還有哪些活沒收尾？')['intent'],'pending_tasks')
+        self.assertEqual(ci.local_intent('還有什麼事情沒人接？')['intent'],'unassigned_tasks')
+        self.assertEqual(ci.operation_intent('查一下今天的工作'),'QUERY')
+        self.assertEqual(ci.operation_intent('如果查一下今天的工作'),'HYPOTHETICAL')
+        self.no_report()
+
     def test_read_interruption_keeps_collecting_date_and_query_intent(self):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?", (self.tids[0],))
@@ -615,7 +680,7 @@ class DraftTests(fixture.DialogueTests):
             after = tuple(db.execute('SELECT draft_id,status,payload FROM ai_report_drafts WHERE task_id=?',
                                      (self.tids[0],)).fetchone())
         self.assertEqual(before, after)
-        pending = chat(self.day)
+        pending = chat('剛才的實際施打日期是昨天')
         self.assertEqual(pending['intent'], 'REPORT')
         self.assertEqual(pending['turns'][-1]['command']['draft_id'], before[0])
         self.no_report()

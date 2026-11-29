@@ -22,17 +22,98 @@ class FunctionSpec:
     writes: bool
     confirmation: bool
     service: str
+    purpose: str = ''
+    preconditions: tuple[str, ...] = ()
+    parameter_types: tuple[tuple[str, str], ...] = ()
+    tests: tuple[str, ...] = ()
+    model_schema: str | None = None
+    session_mutation: bool = False
+    missing_policy: str = 'clarify; do not invent identifiers or values'
 
-# Registry contains functions exposed by the current bounded semantic parsers.
-# Existing deterministic business commands are unchanged.
+# Server-owned chat capability registry. Only the explicitly exposed schema
+# can propose a function. Business execution stays in the existing services.
+_BOTH = ('manager', 'caregiver')
 FUNCTIONS = {
     'report_care_task': FunctionSpec(
         'report_care_task', 'REPORT', ('caregiver',), ('candidate',),
-        ('time_roles', 'uncertain_slots'), True, True, 'chat_drafts.prepare/confirm'),
+        ('time_roles', 'uncertain_slots'), True, True, 'chat_drafts.prepare/confirm',
+        'Propose or prepare a care report',
+        ('current assigned task', 'valid outcome', 'authorized active intake', 'session CAS'),
+        (('candidate', 'bounded ordinal'), ('time_roles', 'literal clue roles'), ('uncertain_slots', 'enum list')),
+        ('tests/test_chat_report_drafts.py',), 'SemanticSelection', True),
     'query_shelter': FunctionSpec(
-        'query_shelter', 'QUERY', ('manager', 'caregiver'), ('query_intent', 'time_roles'),
-        ('period', 'sort', 'count_only'), False, False, 'shelter_chat.ask_single/chat_queries.execute'),
+        'query_shelter', 'QUERY', _BOTH, ('query_intent', 'time_roles'),
+        ('period', 'sort', 'count_only'), False, False, 'shelter_chat.ask_single/chat_queries.execute',
+        'Read authorized shelter records',
+        ('role-scoped entities', 'validated date range'),
+        (('query_intent', 'allowed query enum'), ('time_roles', 'literal ordinal roles'),
+         ('period', 'enum'), ('sort', 'enum'), ('count_only', 'bool')),
+        ('tests/test_agent_live_api.py', 'tests/test_chat_report_drafts.py'), 'QueryTimeSelection'),
+    'guide_care_workflow': FunctionSpec(
+        'guide_care_workflow', 'GUIDE', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
+        'Explain the supported care workflow without submitting',
+        ('authenticated role',), (('question', 'user text'),), ('tests/test_care_workflow_dialogue.py',)),
+    'explain_hypothetical': FunctionSpec(
+        'explain_hypothetical', 'HYPOTHETICAL', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
+        'Explain conditional outcomes without treating them as facts',
+        ('authenticated role', 'no business mutation'), (('question', 'user text'),),
+        ('tests/test_care_workflow_dialogue.py', 'tests/test_chat_report_drafts.py')),
+    'withdraw_report_guidance': FunctionSpec(
+        'withdraw_report_guidance', 'WITHDRAW', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
+        'Explain authorized reversal options',
+        ('scope and role checked by service',), (('question', 'user text'),),
+        ('tests/test_chat_report_drafts.py',)),
+    'preview_report_reversal': FunctionSpec(
+        'preview_report_reversal', 'WITHDRAW', _BOTH, ('task', 'mode'), (), False, False, 'report_reversal.store_preview',
+        'Persist a version-bound reversal preview, not a withdrawal',
+        ('role-scoped task', 'valid plan fingerprint', 'session CAS'),
+        (('task', 'server-resolved task'), ('mode', 'validated enum')),
+        ('tests/test_chat_report_drafts.py',), session_mutation=True),
+    'correct_animal_record': FunctionSpec(
+        'correct_animal_record', 'CORRECT', ('manager',), ('animal', 'changes'), ('dates',),
+        True, True, 'chat_agent.draft/apply_action',
+        'Prepare a manager-owned administrative correction',
+        ('manager role', 'current record snapshot', 'session CAS', 'explicit confirmation'),
+        (('animal', 'server-resolved entity'), ('changes', 'validated field map'), ('dates', 'literal dates')),
+        ('tests/test_agent_live_api.py', 'tests/test_chat_report_drafts.py'), session_mutation=True),
+    'cancel_draft': FunctionSpec(
+        'cancel_draft', 'CANCEL_DRAFT', _BOTH, ('session',), (), False, False,
+        'chat_drafts.cancel_session/chat_agent.chat',
+        'Cancel unsubmitted drafts in the authenticated session only',
+        ('explicit cancellation', 'session CAS'), (('session', 'server-owned session'),),
+        ('tests/test_chat_report_drafts.py',), session_mutation=True),
 }
+
+
+def resolve_function(name, role, intent=None, model_schema=None):
+    spec = FUNCTIONS.get(name)
+    if spec is None or role not in spec.roles:
+        raise ValueError('Unknown or unauthorized function')
+    if intent is not None and intent != spec.intent:
+        raise ValueError('Function not valid for intent')
+    if model_schema is not None and spec.model_schema != model_schema:
+        raise ValueError('Function is not exposed to this model schema')
+    return spec
+
+
+def record_function(turn, name, role, stage):
+    """Attach provenance only at a service branch that actually ran."""
+    resolve_function(name, role)
+    turn['function'] = name
+    turn['function_stage'] = stage
+    return turn
+
+
+def resume_outcome_text(text):
+    """Only explicit result-slot answers; never resolve an entity here."""
+    q = ci.normalize(text)
+    if re.search(r'[?？]|如果|假如|假設|不確定|可能|好像|不知道|不是|不要', q):
+        return None
+    match = re.fullmatch(
+        r'(?:剛才(?:那項|那個|的)?|上一項(?:的)?|這項(?:的)?|本次)?\s*'
+        r'(?:實際|本次|這次)?(?:回報)?結果\s*(?:[:：]|是|為)?\s*(.+?)\s*[。！!]*', q)
+    return match[1].strip() if match else None
+
 
 TimeUse = Literal['observation', 'comparison', 'future_plan', 'event', 'report', 'query_date', 'query_range']
 Slot = Literal['animal', 'task', 'current_outcome', 'event_date', 'future_duration', 'note']
@@ -62,9 +143,7 @@ def validate_selection(value, candidates, text, role='caregiver'):
         if parsed.candidate is not None:
             raise ValueError('Abstention cannot select a candidate')
         return parsed
-    spec = FUNCTIONS[parsed.function]
-    if parsed.intent != spec.intent or role not in spec.roles:
-        raise ValueError('Function not valid for intent/role')
+    resolve_function(parsed.function, role, parsed.intent, 'SemanticSelection')
     if parsed.candidate is None or not 0 <= parsed.candidate < len(candidates):
         raise ValueError('Invalid candidate ordinal')
     if parsed.current_outcome_uncertain or set(parsed.missing_slots) & {'animal', 'task', 'current_outcome'} or set(parsed.uncertain_slots) & {'animal', 'task', 'current_outcome'}:
@@ -124,12 +203,12 @@ def model_selection(connect, text, candidates, private_names):
     redacted = safe_text(text, private_names)
     if not redacted:
         return None
-    spec = FUNCTIONS['report_care_task']
+    spec = resolve_function('report_care_task', 'caregiver', 'REPORT', 'SemanticSelection')
     data = {
         'text': redacted,
         'role': 'caregiver',
         'functions': [{'name': spec.name, 'intent': spec.intent, 'required': list(spec.required),
-                       'confirmation': spec.confirmation, 'description': '提出照護回報候選，不能執行'}],
+                       'confirmation': spec.confirmation, 'description': spec.purpose + '；不能執行'}],
         'candidates': [{'index': i, 'task': care.display_label(label),
                         'result': care.result_title(label, code)} for i, (label, code) in enumerate(candidates)],
     }
@@ -214,9 +293,9 @@ def validate_query_time(value, candidates, role, original):
         if parsed.query_intent != 'unknown' or parsed.time_roles:
             raise ValueError('Abstention cannot select a query or time role')
         return None
-    spec=FUNCTIONS[parsed.function]
-    if parsed.intent != spec.intent or role not in spec.roles or parsed.missing_slots:
-        raise ValueError('Unresolved or unauthorized query')
+    resolve_function(parsed.function, role, parsed.intent, 'QueryTimeSelection')
+    if parsed.missing_slots:
+        raise ValueError('Unresolved query')
     query=ci.validate_tool({'intent':parsed.query_intent,'period':parsed.period,
                             'sort':parsed.sort,'count_only':parsed.count_only})
     if query['intent']=='unknown':
@@ -275,8 +354,10 @@ def model_query_time(connect, redacted, current, role, previous_intent=None):
     if not candidates:
         return None,None
     matches,_,masked=candidates
+    spec=resolve_function('query_shelter', role, 'QUERY', 'QueryTimeSelection')
     result,error=generate_tool(connect,QUERY_TIME_PROMPT,{
         'question':masked,'role':role,'previous_intent':previous_intent,
+        'function':spec.name,
         'allowed_query_intents':list(ci.INTENTS),
         'time_candidates':[{'index':i,'alias':'時間'+'甲乙丙丁戊己'[i],'clue':m[0]} for i,m in enumerate(matches)],
     },QueryTimeSelection.model_json_schema(),

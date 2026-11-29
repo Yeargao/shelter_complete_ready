@@ -10,7 +10,7 @@
 - 模型輸入只含最少去識別化文字和任務／結果類別，不含 DB ID、姓名、Session、SQL。safe_text 目前拒絕殘留英文數字及可能敏感詞，限制部分合法日期、錯字等輸入，尚需擴充成更精細的遮罩與候選代號。
 - 共用 llm_service.generate_tool、預算及 telemetry；受限路由每次一個 semantic model call，無後續模型業務執行。tests/run_mock_chatbot_experiment.py 支援新工具的 abstain 回覆；不可將 Mock 當作真模型表現。
 
-## Function Registry
+## Function Registry（歷史最初版本，現行定義見下方）
 | 功能 | 狀態 | 意圖、條件、角色 | 槽位 | 寫入／確認 | 服務 |
 |---|---|---|---|---|---|
 | report_care_task | 已登錄，受限候選 | REPORT；caregiver；本人今日合法任務、結果合法 | candidate 必填；time_roles、uncertain_slots 選填 | 正式功能會寫入；必須確認；解析僅建議 | chat_drafts.prepare/confirm |
@@ -27,3 +27,10 @@
 ## 接續實作：唯讀時間語意與候選資料集
 - chat_semantic.py 新增 query_shelter registry entry／QueryTimeSelection／IndexedTimeRole；shelter_chat.py 在本地日期解析失敗後，僅合法 QUERY 進入 interpret_query_time，選擇已驗證原句 literal time candidates。Python 換算、驗證順序與 31 天範圍；非連續日期不合併，比較/觀察/計畫要求澄清；非法日期不呼叫模型。成功解析直接使用原本查詢計畫及權限，不第二次選意圖。新4 regression、Mock compatibility、79 tests 與六既有 CI 通過。不是完整 temporal parser，仍有無法抽取線索及非 QUERY 語句限制；registry 僅兩個已接入結構化語意功能。
 - 新300候選及 schema validator：tests/scenarios/natural_language_v1_candidate.json、tests/natural_language_corpus.py；開發集真實 HTTP evaluator tests/run_natural_language_candidate.py，專用 GitHub Actions。180/60/60 group split，51 family，未凍結。開發集180筆全執行，intent 129/235、Macro-F1 .5970，case 71/180，function 33/60 observable；其他指標缺失，見 N-E05。不足以宣告 N2 完成。下一步只基於 development 及新獨立開發例改善；validation/held_out 等 review/freeze 後按固定協定評估。
+
+## 2026-11-29 接續：N2 Registry 與多輪回報
+
+- 現行權威來源為 [chat_semantic.py](../backend/chat_semantic.py) 的 `FUNCTIONS`。新增 guide_care_workflow、explain_hypothetical、withdraw_report_guidance、preview_report_reversal、correct_animal_record、cancel_draft，加上原兩項共八個高階聊天能力。每個項目有角色、服務、條件、型別、測試與模型曝露範圍；只有兩項目前支援既有 Gemini 結構化 schema，其他不允許模型自行執行。完整業務 API／工具盤點及 general multi-intent 尚未完成。
+- Registry 角色與模型 schema 驗證接至既有語意驗證器、實際回報／更正草案、取消及逆向預覽分支；回傳 function/function_stage 只在實際 service branch 記錄，不當作完成交易。查詢及教學也記錄實際分支。保留原 CAS、權限、業務服務、確認與正式資料保護。
+- 對已驗證 pending task 的自然結果短句，先用 Python 的明確結果槽位解析；不確定、假設或問句不得自動轉成回報。未辨識的明確結果槽位可使用一次既有結構化模型呼叫、僅提出合法候選，尚未建立草案。假設性插入可保留原回報狀態；口語取消、自然日期回答與局部唯讀口語 alias 補強。不是全領域語意理解完成。
+- 實作與新增回歸測試送遠端 CI；未使用付費 Gemini、未調整凍結資料及保留集，未修改 frontend。完整內容審查仍 pending，禁止標記 CURRENT 或開始 N3。

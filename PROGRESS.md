@@ -154,3 +154,5 @@ Document tooling D-E02/D-E03 verified incrementally; active state in [CHECKPOINT
 - D-E05: four document-tool increments now have latest 12/12 contract tests and nine workflow successes. Strict gate and full review coverage remain pending; active state in CHECKPOINT.md. N2 baseline rerun unchanged.
 
 - Document sync continuation: history protection, explicitly pending receipts, runtime OpenAPI/Function Registry snapshot and fresh Graphify diagnostic submitted for CI. Full review remains outstanding.
+
+- D-E06 remote verification completed; fresh strict diagnostic correctly rejects pending reviews. N2 registry/slot resume increment submitted, full scope remains pending.
