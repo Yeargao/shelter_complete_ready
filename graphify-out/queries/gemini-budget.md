@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `2e70a6fd1383fe923070b869433e510342f409a9`
+Source SHA: `02a01e74c65f4598127207fb3999d91ef98de2e2`
 
-Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -23,6 +23,7 @@ Static extraction only; verify all edges against source.
 - GEMINI_API_KEY — `.github/workflows/chatbot-natural-language-candidate.yml:L26`
 - GEMINI_API_KEY — `.github/workflows/chatbot-research-validation.yml:L91`
 - GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L54`
+- GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L17`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - call() — `backend/chat_telemetry.py:L21`
 - observation() — `backend/chat_telemetry.py:L9`
 - Request-local semantic usage, shared by Agent and read-only chat. — `backend/chat_telemetry.py:L1`
-- canonical() — `backend/llm_service.py:L16`
 
 ## Edges
 - care_dialogue.py → choices() (contains; EXTRACTED)
@@ -58,7 +58,6 @@ Static extraction only; verify all edges against source.
 - measured() → call() (indirect_call; INFERRED)
 - Request-local semantic usage, shared by Agent and read-only chat. → chat_telemetry.py (rationale_for; EXTRACTED)
 - llm_service.py → observation() (imports; EXTRACTED)
-- llm_service.py → canonical() (contains; EXTRACTED)
 - llm_service.py → gemini_call() (contains; EXTRACTED)
 - Shared Gemini transport, local quota ledger and summary cache. → llm_service.py (rationale_for; EXTRACTED)
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
@@ -83,3 +82,4 @@ Static extraction only; verify all edges against source.
 - next_text() → next_task() (calls; EXTRACTED)
 - next_text() → result_title() (calls; EXTRACTED)
 - SemanticClassification → BaseModel (inherits; EXTRACTED)
+- care_summary.py → llm_service.py (imports; EXTRACTED)

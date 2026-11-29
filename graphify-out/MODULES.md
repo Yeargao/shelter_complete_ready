@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `2e70a6fd1383fe923070b869433e510342f409a9`
+Source SHA: `02a01e74c65f4598127207fb3999d91ef98de2e2`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -12,6 +12,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/chatbot-semantic-pilot.yml](modules/380bad9f160b7b76.md) — CI workflow.
 - [.github/workflows/document-consistency.yml](modules/510b75ceaf0be238.md) — CI workflow.
 - [.github/workflows/graphify-index.yml](modules/fd850d1cad19d0e5.md) — CI workflow.
+- [.github/workflows/n3-ux.yml](modules/288853b6fb35a272.md) — CI workflow.
 - [.github/workflows/reversible-care-regression.yml](modules/e4cdc4528ff5baab.md) — CI workflow.
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
@@ -114,6 +115,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [stage2_training/lightgbm_hazard/train.py](modules/52288b83136bb299.md) — Configuration or source module.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
+- [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
 - [tests/generate_runtime_contract.py](modules/a60115c948ce9313.md) — Regression or research test code.
 - [tests/hybrid_corpus.py](modules/9c9d5d52258181d3.md) — Regression or research test code.
 - [tests/natural_language_corpus.py](modules/5c339bc0e7cbbe36.md) — Regression or research test code.
