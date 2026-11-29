@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
+Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
 
 Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -23,7 +23,7 @@ Static extraction only; verify all edges against source.
 - GEMINI_API_KEY — `.github/workflows/chatbot-natural-language-candidate.yml:L26`
 - GEMINI_API_KEY — `.github/workflows/chatbot-research-validation.yml:L91`
 - GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L54`
-- GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L17`
+- GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L18`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`

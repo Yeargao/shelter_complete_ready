@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
+Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
 
-Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
+Matched 30 nodes; showing 30 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,7 +10,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom — `frontend/package.json:L15`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L585`
-- login() — `frontend/src/App.tsx:L45`
+- login() — `frontend/src/App.tsx:L71`
 - login() — `backend/main.py:L60`
 - LoginInput — `backend/main.py:L42`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L334`
@@ -26,21 +26,27 @@ Static extraction only; verify all edges against source.
 - login() — `tests/test_chatbot_browser_acceptance.py:L57`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L153`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L158`
+- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L241`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L13`
 - .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L67`
 - .login() — `tests/test_weekly_schedule.py:L60`
 - App.tsx — `frontend/src/App.tsx:L1`
-- App() — `frontend/src/App.tsx:L10`
+- App() — `frontend/src/App.tsx:L17`
 - links — `frontend/src/App.tsx:L9`
+- pageLabel() — `frontend/src/App.tsx:L11`
+- staffLinks — `frontend/src/App.tsx:L10`
 
 ## Edges
 - login() → LoginInput (references; EXTRACTED)
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - App.tsx → App() (contains; EXTRACTED)
 - App.tsx → links (contains; EXTRACTED)
+- App.tsx → pageLabel() (contains; EXTRACTED)
+- App.tsx → staffLinks (contains; EXTRACTED)
 - App.tsx → react-router-dom (imports_from; EXTRACTED)
 - App() → login() (contains; EXTRACTED)
+- App() → pageLabel() (calls; EXTRACTED)
 - main.py → login() (contains; EXTRACTED)
 - main.py → LoginInput (contains; EXTRACTED)
 - login() → refresh_consistency_safely() (calls; EXTRACTED)
@@ -72,13 +78,10 @@ Static extraction only; verify all edges against source.
 - App.tsx → ResourcePage() (imports; EXTRACTED)
 - App.tsx → StaffHome.tsx (imports_from; EXTRACTED)
 - App.tsx → StaffHome() (imports; EXTRACTED)
-- App.tsx → react (imports_from; EXTRACTED)
-- App.tsx → @tanstack/react-query (imports_from; EXTRACTED)
-- App() → ShelterChat() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L67, L101 (2 matches)
-- frontend/src/App.tsx — L7, L95 (2 matches)
+- frontend/src/App.tsx — L7, L12, L14, L15 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L29, L65, L79 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
@@ -88,7 +91,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
-- frontend/src/pages/AnimalList.tsx — L12 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L15 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L32 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L42, L43, L122, L131 (5 matches)

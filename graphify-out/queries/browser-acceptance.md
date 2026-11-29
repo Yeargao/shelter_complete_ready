@@ -1,8 +1,8 @@
 # browser-acceptance
 
-Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
+Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
 
-Matched 60 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 62 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -30,14 +30,14 @@ Static extraction only; verify all edges against source.
 - .page() — `tests/test_chatbot_browser_acceptance.py:L107`
 - .place_from_pool() — `tests/test_chatbot_browser_acceptance.py:L212`
 - .query_db() — `tests/test_chatbot_browser_acceptance.py:L120`
-- .reversal() — `tests/test_chatbot_browser_acceptance.py:L321`
-- on_dialog() — `tests/test_chatbot_browser_acceptance.py:L338`
+- .reversal() — `tests/test_chatbot_browser_acceptance.py:L367`
+- on_dialog() — `tests/test_chatbot_browser_acceptance.py:L384`
 - .setUp() — `tests/test_chatbot_browser_acceptance.py:L25`
 - decide() — `tests/test_chatbot_browser_acceptance.py:L77`
 - login() — `tests/test_chatbot_browser_acceptance.py:L57`
 - reports() — `tests/test_chatbot_browser_acceptance.py:L53`
 - send() — `tests/test_chatbot_browser_acceptance.py:L65`
-- .test_correction_restores_clinical_state() — `tests/test_chatbot_browser_acceptance.py:L415`
+- .test_correction_restores_clinical_state() — `tests/test_chatbot_browser_acceptance.py:L461`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L153`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L158`
 - .test_e2e_03_open_chat_with_page_context() — `tests/test_chatbot_browser_acceptance.py:L163`

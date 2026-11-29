@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
+Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
 
 Matched 18 nodes; showing 18 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,8 +20,8 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L547`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L751`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L191`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L433`
-- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L448`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L479`
+- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L494`
 - .test_preview_and_confirmed_reset_preserve_business_data() — `tests/test_task_demo_reset.py:L16`
 - Exercise the official preview + confirmation path, preserving policy assertions. — `tests/test_weekly_schedule.py:L70`
 
@@ -68,7 +68,7 @@ Static extraction only; verify all edges against source.
 - .test_concurrent_confirmation_single_effect() → .status() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/App.tsx — L78, L81, L95 (3 matches)
+- frontend/src/App.tsx — L104, L107, L120 (3 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L33, L47, L48, L49 (13 matches)
 - frontend/src/components/common/CameraCapture.tsx — L89, L90, L92, L93 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
@@ -79,7 +79,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AgentEvaluation.tsx — L17 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
-- frontend/src/pages/AnimalList.tsx — L12 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/EvaluationPage.tsx — L30 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L25, L26 (2 matches)
 - frontend/src/pages/ResourcePage.tsx — L146, L148, L152, L154 (45 matches)

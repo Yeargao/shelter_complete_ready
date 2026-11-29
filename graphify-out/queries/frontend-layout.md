@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `1b580ba345450a3739a67883a9d61890ff74955a`
+Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
 
-Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -12,7 +12,7 @@ Static extraction only; verify all edges against source.
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L31`
 - calendar — `:?`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L433`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L479`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
@@ -88,13 +88,13 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (6 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
-- frontend/src/index.css — L3, L5, L25, L26 (8 matches)
+- frontend/src/index.css — L3, L5, L25, L26 (10 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (19 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (12 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (10 matches)
-- frontend/src/App.tsx — L77, L78, L80, L82 (8 matches)
+- frontend/src/App.tsx — L103, L104, L106, L108 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L33, L63, L66, L67 (11 matches)
 - frontend/src/components/common/CameraCapture.tsx — L88, L91, L92, L93 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
