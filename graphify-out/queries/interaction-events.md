@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `8c2c91931746a0469b2f7ad450c1f4945551f33c`
+Source SHA: `1a8d925954c3bf8a57c68967bfaed73e49fb76ea`
 
 Matched 17 nodes; showing 17 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -12,12 +12,12 @@ Static extraction only; verify all edges against source.
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L124`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
-- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L230`
-- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L218`
-- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L173`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L458`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L464`
-- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L580`
+- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L293`
+- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L281`
+- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L236`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L521`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L527`
+- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L643`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L191`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L381`
 - .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L396`
