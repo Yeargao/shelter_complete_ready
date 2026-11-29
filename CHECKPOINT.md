@@ -18,6 +18,8 @@
 
 - N3-E01 verification completed: all 10 GitHub Actions workflows succeeded at 1b580ba345450a3739a67883a9d61890ff74955a. Browser acceptance 46254283219, job 141319266820: both new N3 interaction tests passed; 23 total tests, 38.232s, OK; artifact 15307920072. Responsive UX 46254283195, job 141319266641: 48 baseline and 48 candidate captures, widths 360/390/768/1024/1280/1440, document_overflow=0 and main_overflow=0 for both; artifact 15307586655. Research validation 46254283203 success. N3-01 verified for the scoped interaction and viewport tests; broad per-page review, visual differences, WCAG AA, performance, and complete N3 acceptance remain incomplete. N2 IN_PROGRESS, NF NOT_STARTED. No main merge or deployment.
 
+- N3-02 submitted: shared navigation/current-page and design tokens, animal list/exit interaction, health contrast, expanded 78-pair screenshot comparison and historical N2 fixed replay; await exact SHA tests. N2 remains IN_PROGRESS.
+
 ---
 
 # Historical checkpoint snapshots

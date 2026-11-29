@@ -23,7 +23,7 @@ export default function ResourceOverview() {
   <h2>即時資源概況</h2>
   <p className="muted">{data.date}（臺灣時間）</p>
   <div className="ux-alert-grid">
-    <Link className="ux-alert ux-danger" to="/resources"><strong>高優先級任務</strong><b>{data.urgent_tasks} 件</b><span>前往資源配置 →</span></Link>
+    <Link className="ux-alert ux-danger" to="/resources"><strong>優先處理任務</strong><b>{data.urgent_tasks} 件</b><span>前往資源配置 →</span></Link>
     <Link className="ux-alert ux-warning" to="/health"><strong>待處理異常</strong><b>{data.open_issues} 件</b><span>前往健康行政核對 →</span></Link>
    </div>
    {data.capacity>0&&<div className="ux-progress-panel"><div className="ux-heading"><strong>收容率</strong><b>{Math.round(data.current_count/data.capacity*100)}%</b></div><progress aria-label="收容容量使用率" max={data.capacity} value={Math.min(data.current_count,data.capacity)}/><span className="muted">{data.current_count} / {data.capacity} 隻</span></div>}

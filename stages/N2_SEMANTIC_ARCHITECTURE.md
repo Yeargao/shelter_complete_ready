@@ -40,3 +40,5 @@
 - 既有「略有改善／尚未痊癒」回報別名保留原路徑；新規則只補明確「有好轉」雙斷言，避免截斷既有新手操作流程。驗收須同時核對舊回歸與新案例。
 
 N3 early-start is explicitly user authorized. The N2 semantic contract and historical zero-difference evidence remain incomplete/independent; the following frontend interaction changes belong to N3, not N2 acceptance. See [N3 UX](N3_UX.md).
+
+N3-02 intentionally changes the shell and animal UI. Historical N2 non-chatbot zero-pixel workflow now replays fixed source 2e70a6f, not changed N3 source. N3 current source is captured separately. This does not satisfy missing N2 chatbot-specific acceptance.

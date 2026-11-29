@@ -5,6 +5,7 @@ on:
     paths:
       - 'frontend/**'
       - 'tests/capture_n3_ux.py'
+      - 'tests/compare_n3_ux.py'
       - '.github/workflows/n3-ux.yml'
   workflow_dispatch:
 permissions:
@@ -70,6 +71,8 @@ jobs:
             wait "$backend" "$frontend" || true
             trap - EXIT
           done
+      - name: Compare N3 paired screenshots and viewport metrics
+        run: python tests/compare_n3_ux.py --root "$RUNNER_TEMP/visual"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

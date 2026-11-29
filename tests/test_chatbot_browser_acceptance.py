@@ -238,6 +238,52 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                  {'staff_id': None})
         self.place_from_pool(manager, self.task_id, derived=False)
 
+    def test_n3_navigation_landmarks_and_role(self):
+        for password, mobile in [('01', True), ('02', False)]:
+            with self.subTest(password=password):
+                page = self.page(password, mobile=mobile)
+                page.goto(ORIGIN)
+                nav = page.get_by_role('navigation', name='主要導覽')
+                expect(nav).to_be_visible()
+                main = page.locator('#main-content')
+                skip = page.get_by_role('link', name='跳至主要內容')
+                skip.focus()
+                page.keyboard.press('Enter')
+                expect(main).to_be_focused()
+                animals = nav.get_by_role('link', name='動物列表')
+                animals.click()
+                expect(animals).to_have_attribute('aria-current', 'page')
+                expect(main).to_be_focused()
+                expect(page).to_have_title(re.compile('動物列表'))
+                expect(nav.get_by_role('link', name='資源配置')).to_have_count(1 if password=='01' else 0)
+                if password=='02':
+                    self.api(page, 'GET', '/api/schedule/overview', expected=403)
+
+    def test_n3_animal_filters_and_exit_cancel(self):
+        manager = self.page('01', mobile=True)
+        manager.goto(ORIGIN + '/animals')
+        manager.get_by_label('搜尋名稱或編號').fill(self.name)
+        card = manager.locator('.ux-animal-card').filter(has_text=self.name)
+        expect(card).to_be_visible()
+        expect(manager.get_by_role('status').filter(has_text='目前符合 1 隻')).to_be_visible()
+        card.get_by_role('link').click()
+        expect(manager.get_by_role('navigation', name='主要導覽').get_by_role('link', name='動物列表')).to_have_attribute('aria-current','page')
+        expect(manager).to_have_title(re.compile('動物詳細資料'))
+        manager.get_by_role('link', name='← 返回動物列表').click()
+        expect(manager.get_by_label('搜尋名稱或編號')).to_have_value(self.name)
+        card.locator('summary').click()
+        trigger = card.get_by_role('button', name=re.compile('登記離所'))
+        trigger.click()
+        dialog = manager.get_by_role('dialog', name='登記離所')
+        expect(dialog).to_be_visible()
+        expect(dialog.get_by_role('button', name='確認離所')).to_be_disabled()
+        manager.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
+        expect(trigger).to_be_focused()
+        self.assertEqual(self.query_db('SELECT is_active FROM animals WHERE id=?',self.animal),[(1,)])
+        manager.get_by_role('button', name=re.compile('^清除篩選')).click()
+        expect(manager.get_by_label('搜尋名稱或編號')).to_have_value('')
+
     def test_n3_mobile_assignment_selection_and_focus(self):
         manager = self.page('01', mobile=True)
         self.api(manager, 'PATCH', '/api/schedule/tasks/' + self.task_id + '/placement',

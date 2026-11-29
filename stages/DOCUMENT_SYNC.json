@@ -159,15 +159,26 @@
         "tests/test_chatbot_browser_acceptance.py",
         ".github/workflows/n3-ux.yml",
         ".github/workflows/chatbot-research-validation.yml",
-        "frontend/src/pages/StaffHome.css"
+        "frontend/src/pages/StaffHome.css",
+        "frontend/src/App.tsx",
+        "frontend/src/index.css",
+        "frontend/src/pages/AnimalList.tsx",
+        "frontend/src/pages/HealthPage.tsx",
+        "frontend/src/components/common/ResourceOverview.tsx",
+        "frontend/src/pages/AnimalDetail.tsx",
+        "frontend/src/ux.css",
+        "tests/compare_n3_ux.py"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",
-        "frontend/src/mobile.css"
+        "frontend/src/mobile.css",
+        "frontend/src/App.tsx",
+        "frontend/src/index.css"
       ],
       "tests": [
         "tests/capture_n3_ux.py",
-        "tests/test_chatbot_browser_acceptance.py"
+        "tests/test_chatbot_browser_acceptance.py",
+        "tests/compare_n3_ux.py"
       ]
     }
   ],

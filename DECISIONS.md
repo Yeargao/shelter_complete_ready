@@ -43,3 +43,5 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 - N3 early start: explicit user instruction on 2026-11-29 overrides development order only. No claim of N2 acceptance. New UI comparisons use fixed N2 source; historical zero-difference test remains intact on fixed source, not relaxed for N2.
 
 - N3-01: retain existing desktop drag, server validation, colors, workflow semantics and page geometry; make touch assignment and modal focus explicit. No production database or provider call.
+
+- N3-02: preserve clinical palette and server logic; native animal exit modal, role-safe navigation and shared design tokens. Historical N2 exact-pixel replay uses fixed N2 source, not N3 candidate. N3 has independent evidence and rejects new outer overflow.

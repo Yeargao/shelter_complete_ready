@@ -8,6 +8,9 @@ from playwright.sync_api import sync_playwright, expect
 from test_chatbot_visual_regression import ORIGIN, PAGES, replay_font_assets
 
 WIDTHS = (360, 390, 768, 1024, 1280, 1440)
+N3_PAGES = PAGES + [('manager-animal-create','01','/animals/new'), ('manager-ai-tools','01','/ai-tools'),
+                    ('manager-model-evaluation','01','/evaluation'), ('caregiver-animals','02','/animals'),
+                    ('caregiver-animal-detail','02','/animals/1')]
 
 
 def capture(out):
@@ -16,7 +19,7 @@ def capture(out):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(args=['--disable-gpu', '--force-color-profile=srgb'])
         for width in WIDTHS:
-            for label, password, path in PAGES:
+            for label, password, path in N3_PAGES:
                 context = browser.new_context(viewport={'width': width, 'height': 900 if width >= 768 else 844},
                                               timezone_id='Asia/Taipei', locale='zh-TW', reduced_motion='reduce')
                 try:
@@ -44,11 +47,12 @@ def capture(out):
                             const r=e.getBoundingClientRect(), s=getComputedStyle(e);
                             return r.width && r.height && s.visibility==='visible' && !e.disabled;
                           }).map(e => {const r=e.getBoundingClientRect();return {tag:e.tagName,
-                            name:(e.getAttribute('aria-label')||e.textContent||'').trim().slice(0,100),
+                            name:(e.getAttribute('aria-label')||e.labels?.[0]?.textContent||e.textContent||'').trim().slice(0,100),
                             width:r.width,height:r.height,x:r.x,y:r.y};});
                           return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,
                             mainWidth:main.clientWidth,mainScrollWidth:main.scrollWidth,
-                            controls,smallTargets:controls.filter(c=>c.width<24||c.height<24).length};
+                            controls,smallTargets:controls.filter(c=>c.width<24||c.height<24).length,
+                            geometry:[...document.querySelectorAll('main.content,.sidebar,.topbar,main h1,.chat-dialog[open]')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,className:e.className,x:r.x,y:r.y,width:r.width,height:r.height};})};
                         }""")
                         metrics.update(page=name, width=width, navigation_ms=elapsed)
                         records.append(metrics)
@@ -61,11 +65,12 @@ def capture(out):
                 finally:
                     context.close()
         browser.close()
-    assert len(records) == 48
+    assert len(records) == (len(N3_PAGES)+2)*len(WIDTHS)
     (out/'metrics.json').write_text(json.dumps(records,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'captures':len(records),'widths':list(WIDTHS),
                       'document_overflow':sum(r['documentWidth']>r['viewport'] for r in records),
-                      'main_overflow':sum(r['mainScrollWidth']>r['mainWidth'] for r in records)},ensure_ascii=False))
+                      'main_overflow':sum(r['mainScrollWidth']>r['mainWidth'] for r in records),
+                      'small_targets_diagnostic':sum(r['smallTargets'] for r in records)},ensure_ascii=False))
 
 
 if __name__ == '__main__':
