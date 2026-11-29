@@ -23,3 +23,7 @@
 
 ## 驗收門檻
 原 189、額外300、Agent regression、交易、DST、多輪、HTTP、Playwright、Migration、budget 及 fallback；保留逐像素與 DOM 幾何比較，另加聊天本身視覺驗收，不能遮掉聊天後稱全站已驗。分別統計 intent accuracy/macro-F1、function accuracy、slot F1、entity resolution accuracy、joint goal accuracy、temporal accuracy、task success、clarification accuracy、unnecessary clarification、unsafe rate、本地比例、Gemini 比例、呼叫量、Token、cost、P50/P95，標明分母及缺失。區分離線／Mock／real；B-03 未對帳時 real-gemini 禁用，不能重置預算。未滿足 N2 必要門檻不開始 N3。
+
+## 接續實作：唯讀時間語意與候選資料集
+- chat_semantic.py 新增 query_shelter registry entry／QueryTimeSelection／IndexedTimeRole；shelter_chat.py 在本地日期解析失敗後，僅合法 QUERY 進入 interpret_query_time，選擇已驗證原句 literal time candidates。Python 換算、驗證順序與 31 天範圍；非連續日期不合併，比較/觀察/計畫要求澄清；非法日期不呼叫模型。成功解析直接使用原本查詢計畫及權限，不第二次選意圖。新4 regression、Mock compatibility、79 tests 與六既有 CI 通過。不是完整 temporal parser，仍有無法抽取線索及非 QUERY 語句限制；registry 僅兩個已接入結構化語意功能。
+- 新300候選及 schema validator：tests/scenarios/natural_language_v1_candidate.json、tests/natural_language_corpus.py；開發集真實 HTTP evaluator tests/run_natural_language_candidate.py，專用 GitHub Actions。180/60/60 group split，51 family，未凍結。開發集180筆全執行，intent 129/235、Macro-F1 .5970，case 71/180，function 33/60 observable；其他指標缺失，見 N-E05。不足以宣告 N2 完成。下一步只基於 development 及新獨立開發例改善；validation/held_out 等 review/freeze 後按固定協定評估。
