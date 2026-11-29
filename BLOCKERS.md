@@ -49,3 +49,5 @@
 
 
 - N3-B03 PARTIAL: N3-E03 final CI succeeded, actual Stage2 loaded-state defect in test environment resolved; 98-pair automated and visual scope verified. Manual criterion review (586 incomplete observations), physical devices/assistive technology and representative-user evidence unavailable in connector/CI environment; full N3 acceptance not claimed. Existing npm audit findings require separate deployment review. N2/strict document gates remain open.
+
+- DEPLOY-B01: gate implementation and remote dry-run evidence verified; actual Vercel production deployment is fail-closed until owner sets credentials and VERCEL_DEPLOY_ENABLED=true. Previously reported 24h rate-limit status still requires reconciliation; no live deployment API call. Existing research/strict document gates unchanged.
