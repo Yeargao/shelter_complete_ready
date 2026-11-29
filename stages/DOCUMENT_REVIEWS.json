@@ -1,6 +1,20 @@
 {
-  "documents": {},
+  "documents": {
+    "retrieval": {
+      "status": "pending",
+      "source_fingerprint": "0f8032860caee53b842a8bb5be9df51727448f882ad56d3ab442bb0c41d71029",
+      "document_blob": "d7ab26bd2ec501d5c6535eaf64d24543f58228a7",
+      "reason": "Fresh audit step added to existing workflow and documented; remaining retrieval content review outstanding."
+    },
+    "sync": {
+      "status": "pending",
+      "source_fingerprint": "6c756111a208d7bd88cb781261c26005c8c8c8ec02d0dcb39043a8d0d2174293",
+      "document_blob": "351b9014892590ef8e921d6c3dd7d07b02b9711f",
+      "reason": "Lifecycle tool/runtime contract increment documented; complete content review and coverage outstanding."
+    }
+  },
   "coverage": {},
   "protected": {},
-  "lifecycle": {}
+  "lifecycle": {},
+  "deletions": {}
 }

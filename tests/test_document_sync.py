@@ -117,6 +117,35 @@ class DocumentSyncTest(unittest.TestCase):
         report["protected_review"][0]["reviewed"] = True
         self.assertEqual(sync.final_errors(report), [])
 
+    def test_pending_acknowledgement_is_not_acceptance(self):
+        after = dict(self.rows, **{"src/a.py": row("new")})
+        receipt = {"a": {"source_fingerprint": sync.digest({"src/a.py": "new"}),
+                         "document_blob": "doc", "status": "pending",
+                         "reason": "review outstanding"}}
+        report = self.report(after, receipt)
+        self.assertEqual(report["groups"][0]["state"], "STALE")
+        self.assertTrue(report["pending"][0]["acknowledged_pending"])
+        self.assertEqual(report["errors"], [])
+        after["src/a.py"] = row("different")
+        self.assertTrue(self.report(after, receipt)["errors"])
+
+    def test_protect_bootstrap_even_when_pr_base_lacks_path(self):
+        after = dict(self.rows)
+        del after["frozen.json"]
+        comparison = dict(after)
+        report = sync.evaluate("head", "base", self.policy, {}, after, self.rows, comparison)
+        self.assertIn("protected evidence modified/deleted: frozen.json", report["errors"])
+
+    def test_append_only_intermediate_evidence_cannot_be_rewritten(self):
+        self.assertEqual(sync.append_only_errors([("a", b"old"), ("b", b"old new"), ("c", b"old new more")]), [])
+        self.assertTrue(sync.append_only_errors([("a", b"old"), ("b", b"old evidence"), ("c", b"old fake")]))
+        self.assertTrue(sync.append_only_errors([("a", b"old"), ("b", None)]))
+
+    def test_duplicate_active_field_rejected(self):
+        text = "- Active branch: old\n- Active branch: current\n"
+        _, errors = sync.active_state(text, "current")
+        self.assertIn("duplicate active checkpoint field: Active branch", errors)
+
 
 if __name__ == "__main__":
     unittest.main()

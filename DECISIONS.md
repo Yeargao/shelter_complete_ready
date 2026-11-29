@@ -32,3 +32,5 @@
 Decision: reuse bounded Graphify module leads; prior snapshots are explicitly labeled; strict final gate separate from draft checks.
 
 - D-D05: retain four UNKNOWN groups and truncated/unmapped graph coverage as explicit review backlog. No receipts fabricated, no cleanup by absence of static edges, no stage gate bypass. Keep Draft PR #6.
+
+- Pending review receipts are distinct from content certification; draft iteration can proceed only with a version-bound acknowledgement. Fresh audit reuses existing Graphify build. No new paid API or graph publisher.

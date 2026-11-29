@@ -33,6 +33,7 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -48,6 +49,25 @@ jobs:
           python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/graphify-out" query chat_agent --depth 1 --limit 10
           test -s "$RUNNER_TEMP/graphify-out/INDEX.md"
           test -s "$RUNNER_TEMP/graphify-out/MODULES.md"
+      - name: Audit documentation against this freshly built graph
+        if: startsWith(github.ref, 'refs/heads/improve/')
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f stages/DOCUMENT_SYNC.json ]; then exit 0; fi
+          base="$(git rev-parse origin/main)"
+          mkdir -p "$RUNNER_TEMP/document-fresh"
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --check
+          rc=0
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/final-registry.json" --summary "$RUNNER_TEMP/document-fresh/final-impact.md" --final || rc=$?
+          if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+          echo "Strict documentation gate diagnostic exit: $rc"
+      - uses: actions/upload-artifact@v4
+        if: always() && startsWith(github.ref, 'refs/heads/improve/')
+        with:
+          name: document-fresh-${{ github.sha }}
+          path: ${{ runner.temp }}/document-fresh/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: graphify-${{ github.sha }}

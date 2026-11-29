@@ -116,6 +116,36 @@
       ],
       "tests": [],
       "critical": true
+    },
+    {
+      "id": "sync",
+      "document": "stages/DOCUMENT_SYNC.md",
+      "sources": [
+        "scripts/document_sync.py",
+        "tests/test_document_sync.py",
+        "tests/generate_runtime_contract.py",
+        ".github/workflows/document-consistency.yml",
+        ".github/workflows/chatbot-natural-language-candidate.yml",
+        "stages/DOCUMENT_SYNC.json"
+      ],
+      "authorities": [
+        "scripts/document_sync.py",
+        "stages/DOCUMENT_SYNC.json"
+      ],
+      "tests": [
+        "tests/test_document_sync.py",
+        "tests/generate_runtime_contract.py"
+      ],
+      "references": [
+        {
+          "path": "scripts/document_sync.py",
+          "symbol": "audit"
+        },
+        {
+          "path": "scripts/document_sync.py",
+          "symbol": "final_errors"
+        }
+      ]
     }
   ],
   "immutable": [
@@ -132,7 +162,9 @@
     "backend/weekly_schema.py",
     "TEST_EVIDENCE.md",
     "SHELTER_REMAINING_REQUIREMENTS.md",
-    "stages/0*.md"
+    "stages/0*.md",
+    "stages/DOCUMENT_SYNC.json",
+    "stages/DOCUMENT_REVIEWS.json"
   ],
   "generated": [
     "graphify-out/*"
@@ -143,5 +175,54 @@
   ],
   "append_only": [
     "TEST_EVIDENCE.md"
+  ],
+  "runtime_api": [
+    {
+      "path": "/api/agent/chat",
+      "method": "post",
+      "required_body": [
+        "question",
+        "session_id"
+      ]
+    },
+    {
+      "path": "/api/agent/actions/{action_id}",
+      "method": "post",
+      "required_body": [
+        "session_id",
+        "decision"
+      ]
+    },
+    {
+      "path": "/api/agent/report-drafts/{draft_id}",
+      "method": "post",
+      "required_body": [
+        "session_id",
+        "decision"
+      ]
+    },
+    {
+      "path": "/api/agent/report-drafts",
+      "method": "post",
+      "required_body": [
+        "session_id",
+        "decision"
+      ]
+    },
+    {
+      "path": "/api/agent/actions",
+      "method": "get",
+      "required_query": [
+        "session_id"
+      ]
+    },
+    {
+      "path": "/api/animals",
+      "method": "get"
+    },
+    {
+      "path": "/api/animals/{id}/stays",
+      "method": "get"
+    }
   ]
 }

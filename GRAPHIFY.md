@@ -67,3 +67,8 @@ python -m unittest discover -s tests -p test_graphify_retrieval.py -v
 
 
 文件及檔案生命週期使用 [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md)，只讀取受影響的局部 module pages，不建立第二套圖譜。prior_graph_only 不構成最終 freshness 驗收。
+
+
+## Fresh document audit
+
+The existing Graphify build also runs the document consistency check against the actual freshly built index and publishes its registry/impact artifacts. A strict final audit is diagnostic on a development push; its exit status is logged, not promoted to final acceptance. The PR non-draft gate remains mandatory. No second graph build or publisher is introduced.

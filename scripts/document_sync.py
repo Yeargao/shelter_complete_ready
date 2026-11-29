@@ -74,6 +74,43 @@ def local_links(path, content, rows):
     return issues
 
 
+def protected_errors(before, after, policy):
+    errors = []
+    for path in changes(before, after):
+        if path in before and matches(path, policy["immutable"]):
+            errors.append("protected evidence modified/deleted: " + path)
+        elif path in before and path not in after and matches(path, policy["protected"]):
+            errors.append("protected file deleted: " + path)
+    return errors
+
+
+def append_only_errors(snapshots):
+    """Check every recorded version, not only the original frozen prefix."""
+    errors = []
+    for (old_rev, old), (new_rev, new) in zip(snapshots, snapshots[1:]):
+        if new is None or old is None or not new.startswith(old):
+            errors.append("append-only evidence rewritten: " + old_rev + " -> " + new_rev)
+    return errors
+
+
+def check_append_history(path, revision, bootstrap):
+    try:
+        subprocess.run(["git", "merge-base", "--is-ancestor", bootstrap, revision],
+                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except subprocess.CalledProcessError:
+        return ["append-only baseline not an ancestor: " + path]
+    revisions = [bootstrap] + git("rev-list", "--first-parent", "--reverse",
+                                 bootstrap + ".." + revision, "--", path).decode().splitlines()
+    snapshots = []
+    for rev in revisions:
+        try:
+            content = git("show", rev + ":" + path)
+        except subprocess.CalledProcessError:
+            content = None
+        snapshots.append((rev, content))
+    return [path + ": " + error for error in append_only_errors(snapshots)]
+
+
 def evaluate(revision, base, policy, receipts, rows, baseline, comparison):
     """Evaluate metadata and only the managed documents, not the entire source."""
     errors, pending, groups = [], [], []
@@ -84,6 +121,7 @@ def evaluate(revision, base, policy, receipts, rows, baseline, comparison):
         current = source_rows(rows, patterns)
         initial = source_rows(baseline, patterns)
         all_dependencies.update(current)
+        all_dependencies.update(initial)
         if not current or doc not in rows:
             errors.append("missing authority/dependency: " + name)
             continue
@@ -96,27 +134,30 @@ def evaluate(revision, base, policy, receipts, rows, baseline, comparison):
         fp = digest(current)
         document_sha = rows[doc][2]
         receipt = receipts.get(name, {})
-        verified = (receipt.get("source_fingerprint") == fp
-                    and receipt.get("document_blob") == document_sha
-                    and bool(receipt.get("reason", "").strip()))
+        bound = (receipt.get("source_fingerprint") == fp
+                 and receipt.get("document_blob") == document_sha
+                 and bool(receipt.get("reason", "").strip()))
+        verified = bound and receipt.get("status", "reviewed") == "reviewed"
+        acknowledged = bound and receipt.get("status") == "pending"
         impacted = sorted(set(changed) & (set(current) | set(initial)))
         state = "CURRENT" if verified else ("STALE" if current != initial or receipt else "UNKNOWN")
         if not verified:
             pending.append({"id": name, "document": doc, "state": state,
                             "changed_sources": changes(initial, current),
+                            "source_fingerprint": fp, "document_blob": document_sha,
+                            "acknowledged_pending": acknowledged,
                             "required": "review content, then explicitly record source fingerprint and document blob"})
-        if state == "STALE" and group.get("critical", True):
+        if state == "STALE" and group.get("critical", True) and not acknowledged:
             errors.append("critical document requires review: " + name)
         groups.append({"id": name, "document": doc, "state": state,
                        "authorities": group["authorities"], "dependencies": sorted(current),
                        "tests": group.get("tests", []), "source_fingerprint": fp,
                        "document_blob": document_sha, "impacted_by_diff": impacted,
-                       "review": receipt if verified else None})
-    for path in changes(comparison, rows):
-        if path in comparison and matches(path, policy["immutable"]):
-            errors.append("protected evidence modified/deleted: " + path)
-        elif path in comparison and path not in rows and matches(path, policy["protected"]):
-            errors.append("protected file deleted: " + path)
+                       "review": receipt if verified or acknowledged else None})
+    for before in (baseline, comparison):
+        for error in protected_errors(before, rows, policy):
+            if error not in errors:
+                errors.append(error)
     unknown_receipts = sorted(set(receipts) - {g["id"] for g in policy["groups"]})
     errors.extend("unknown review id: " + key for key in unknown_receipts)
     by_doc = {g["document"]: g for g in groups}
@@ -223,8 +264,10 @@ def check_reference(reference, content):
 def active_state(content, expected_branch=None, expected_pr=None):
     """Only the top current block is authoritative; do not inspect historical prose."""
     active = content.split("\n---\n", 1)[0]
-    state = dict(re.findall(r"^- (Active branch|Active PR|Active phase|N2 gate|N3 state|NF state): ([^\n]+)$", active, re.M))
-    errors = []
+    pairs = re.findall(r"^- (Active branch|Active PR|Active phase|N2 gate|N3 state|NF state): ([^\n]+)$", active, re.M)
+    state = dict(pairs)
+    errors = ["duplicate active checkpoint field: " + key for key in sorted(state)
+              if sum(name == key for name, _ in pairs) > 1]
     for key in ("Active branch", "Active PR", "Active phase", "N2 gate", "N3 state", "NF state"):
         if key not in state:
             errors.append("missing active checkpoint field: " + key)
@@ -232,6 +275,8 @@ def active_state(content, expected_branch=None, expected_pr=None):
         errors.append("active branch mismatch")
     if expected_pr and state.get("Active PR") != str(expected_pr):
         errors.append("active PR mismatch")
+    if state.get("Active phase") not in ("N1", "N2", "N3", "NF"):
+        errors.append("invalid active phase")
     if state.get("N2 gate") not in ("IN_PROGRESS", "VERIFIED", "BLOCKED"):
         errors.append("invalid N2 gate")
     if state.get("N2 gate") != "VERIFIED" and (
@@ -269,13 +314,27 @@ def audit(revision, base, index=None, allow_prior_index=False, expected_branch=N
     report["active_state"], state_errors = active_state(blob(revision, "CHECKPOINT.md", rows), expected_branch, expected_pr)
     report["errors"].extend(state_errors)
     report["protected_review"] = []
+    for path in sorted(p for p in baseline if matches(p, policy.get("append_only", []))):
+        report["errors"].extend(check_append_history(path, revision, policy["bootstrap_source"]))
+        if path in comparison:
+            if path not in rows or not git("show", revision + ":" + path).startswith(git("show", base + ":" + path)):
+                report["errors"].append("append-only evidence differs from PR base prefix: " + path)
+    report["unreviewed_deletions"] = []
+    for path in sorted(set(comparison) - set(rows)):
+        if matches(path, policy["generated"]):
+            continue
+        receipt = reviews.get("deletions", {}).get(path, {})
+        replacement = receipt.get("replacement")
+        if (receipt.get("old_blob") != comparison[path][2] or not receipt.get("reason", "").strip()
+                or (replacement is not None and replacement not in rows)):
+            report["unreviewed_deletions"].append(path)
+    if report["unreviewed_deletions"]:
+        report["errors"].append("non-generated deletion requires explicit safety review")
     for path in changes(baseline, rows):
         if path not in baseline:
             continue
         if matches(path, policy.get("append_only", [])):
-            if path not in rows or not blob(revision, path, rows).startswith(
-                    blob(policy["bootstrap_source"], path, baseline)):
-                report["errors"].append("append-only evidence rewritten: " + path)
+            continue
         elif path in rows and matches(path, policy["protected"]) and not matches(path, policy["immutable"]):
             report["protected_review"].append({"path": path, "old_blob": baseline[path][2],
                                                 "new_blob": rows[path][2], "requires_review": True})
@@ -385,7 +444,7 @@ def main():
     args.output.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     if args.summary:
         args.summary.write_text(render_summary(report), encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references", "active_state", "protected_review", "coverage_fingerprint", "coverage_reviewed")}, ensure_ascii=False, indent=2))
+    print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references", "active_state", "protected_review", "coverage_fingerprint", "coverage_reviewed", "unreviewed_deletions")}, ensure_ascii=False, indent=2))
     if "graph_impact" in report:
         print(json.dumps({"graph_impact": report["graph_impact"]}, ensure_ascii=False, indent=2))
     return 1 if (args.check or args.final) and report["errors"] else 0
