@@ -1041,8 +1041,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
     @router.post('/evaluate')
     def evaluation(request:Request):
         if request.state.user_id!=1:raise HTTPException(403,'此功能限管理者')
-        from agent_evaluation import evaluate
-        return evaluate()
+        from agent_evaluation import evaluate_workflows
+        return evaluate_workflows()
     @router.get('/actions')
     def statuses(session_id:str,request:Request):
         uid=request.state.user_id

@@ -12,6 +12,33 @@ class AgentRegressionTests(unittest.TestCase):
         self.assertEqual(failures,[],str(failures))
 
 
+class WorkflowEvaluationTests(unittest.TestCase):
+    def test_evaluation_uses_frozen_corpus_without_parent_database(self):
+        import json
+        import os
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from agent_evaluation import evaluate_workflows
+        corpus = json.loads((Path(__file__).resolve().parents[1] / 'tests/scenarios/hybrid_workflow_v2.json').read_text(encoding='utf-8'))
+        with tempfile.TemporaryDirectory() as directory:
+            sentinel = Path(directory) / 'live.sqlite3'
+            sentinel.write_bytes(b'not an evaluation database')
+            with patch.dict(os.environ, {'SHELTER_DB_PATH':str(sentinel), 'GEMINI_API_KEY':'test-not-a-key','LLM_ENABLED':'1'}):
+                result = evaluate_workflows()
+                self.assertEqual(os.environ['SHELTER_DB_PATH'],str(sentinel))
+                self.assertEqual(os.environ['GEMINI_API_KEY'],'test-not-a-key')
+                self.assertEqual(sentinel.read_bytes(),b'not an evaluation database')
+        self.assertEqual([c['name'].split(' · ')[0] for c in result['cases']], [c['id'] for c in corpus['cases']])
+        self.assertEqual(len(result['cases']),189)
+        self.assertEqual([c for c in result['cases'] if not c['passed']],[])
+        metrics = {m['name']:m for m in result['metrics']}
+        self.assertEqual(metrics['Task Success Rate']['n'],189)
+        self.assertEqual(metrics['Task Success Rate']['value'],100)
+        self.assertEqual(metrics['LLM Invocation Rate']['value'],0)
+        self.assertIsNone(metrics['Multi-intent F1']['value'])
+
+
 class SharedMigrationTests(unittest.TestCase):
     def setUp(self):
         self.db = fixture()
