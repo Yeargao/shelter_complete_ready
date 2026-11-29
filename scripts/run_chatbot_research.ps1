@@ -67,6 +67,15 @@ if ($matrix.conclusion -eq 'success') {
     }
     python "$PSScriptRoot/../tests/analyze_chatbot_experiment.py" @files --output (Join-Path $directory 'paired-offline.json')
     if ($LASTEXITCODE -ne 0) { throw 'Paired analysis failed' }
+    $research = $evidence | Where-Object workflow -eq 'chatbot-research-validation.yml'
+    if ($research.status -eq 'completed') {
+        $historical = @(Get-ChildItem (Join-Path $directory "$($research.id)") -Recurse -Filter 'baseline.json' |
+                        Sort-Object DirectoryName | Select-Object -ExpandProperty FullName)
+        if ($historical.Count -eq 2) {
+            python "$PSScriptRoot/../tests/analyze_chatbot_experiment.py" @historical $files[1] --output (Join-Path $directory 'paired-historical.json')
+            if ($LASTEXITCODE -ne 0) { throw 'Historical paired analysis failed' }
+        }
+    }
 }
 $evidence | Format-Table workflow,id,status,conclusion
 if ($evidence | Where-Object { $_.status -ne 'completed' -or $_.conclusion -ne 'success' }) { exit 1 }

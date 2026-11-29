@@ -138,6 +138,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
 
     def apply_draft(self, page):
         draft, card = self.make_draft(page)
+        if self._testMethodName in ('test_e2e_06_confirm_exactly_one_report',
+                                    'test_e2e_17_mobile_chat_layout_and_confirmation'):
+            output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+            if output:
+                card.screenshot(path=str(Path(output) / (self._testMethodName + '-pending.png')),
+                                animations='disabled')
         self.assertEqual(self.reports(), 0)
         applied = self.decide(page, card, draft['draft_id'], '確認執行')
         self.assertEqual(applied['status'], 'applied')
@@ -244,7 +250,19 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                  {'result': 'recovered'}, expected=403)
 
     def test_e2e_11_report_persists_clinical_state_and_provenance(self):
-        self.apply_draft(self.page('02'))
+        employee = self.page('02', mobile=True)
+        employee.get_by_role('button', name='關閉聊天').click()
+        card = employee.locator('article.staff-care-card').filter(has_text=self.name)
+        card.get_by_role('button', name='填寫回報', exact=True).click()
+        form = employee.get_by_role('dialog', name='任務回報')
+        form.get_by_role('button', name='受傷', exact=True).click()
+        form.get_by_label('情況說明（選填）').fill('Native browser report')
+        self.assertEqual(self.reports(), 0)
+        endpoint = '/api/schedule/tasks/' + self.task_id + '/report'
+        with employee.expect_response(lambda r: r.url.endswith(endpoint) and r.request.method == 'POST') as report:
+            form.get_by_role('button', name='送出回報', exact=True).click()
+        self.assertEqual(report.value.status, 200, report.value.text())
+        self.assertEqual(self.reports(), 1)
         self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('injured',)])
         self.assertEqual(len(self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)), 1)
 

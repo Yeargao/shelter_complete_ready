@@ -58,6 +58,25 @@ def summarize(rows):
     joint = sum(all(t.get(expected) == t.get(actual) for expected, actual in
                     (fields['animal_slot'], fields['task_slot'], fields['outcome'])) for t in goal_turns)
     known_usage = [t['model_usage'] for t in turns if t.get('model_usage') is not None]
+    reported_usage = len(known_usage) == len(turns) and bool(turns)
+    attempts = [attempt for usage in known_usage for attempt in usage.get('attempts', [])]
+    usage_totals = {}
+    for field in ('input_tokens', 'output_tokens', 'total_tokens'):
+        values = [usage.get(field) for usage in known_usage]
+        usage_totals[field] = sum(values) if reported_usage and all(value is not None for value in values) else None
+    fallback_turns = sum(bool(usage.get('fallback_reasons')) for usage in known_usage)
+    subsets = {
+        'multiturn': lambda row: row['category'] == 'multi_turn',
+        'workflow': lambda row: row['category'] in {'health','vaccine','deworm','sterilization','readmission'},
+        'followup': lambda row: row['category'] == 'handover',
+        'reversal': lambda row: row['category'] == 'reversal',
+    }
+    task_rates = {}
+    for name, predicate in subsets.items():
+        group = [row for row in rows if predicate(row)]
+        passed = sum(bool(row['passed']) for row in group)
+        task_rates[name] = {'passed': passed, 'denominator': len(group),
+                            'rate': passed / len(group) if group else None}
     metrics.update(
         cases=len(rows), passed=sum(bool(row['passed']) for row in rows),
         dispositions=dict(Counter(row.get('disposition', 'not_recorded') for row in rows)),
@@ -66,8 +85,13 @@ def summarize(rows):
         joint_goal={'correct': joint, 'denominator': len(goal_turns), 'accuracy': joint / len(goal_turns) if goal_turns else None},
         case_latency_ms=timings([row['latency_ms'] for row in rows]),
         turn_latency_ms=timings([t['latency_ms'] for t in turns]),
+        task_rates=task_rates,
         model_usage_turns=len(known_usage), turns=len(turns),
-        model_calls=sum(t['model_calls'] for t in known_usage) if len(known_usage) == len(turns) and turns else None,
+        model_calls=sum(t['model_calls'] for t in known_usage) if reported_usage else None,
+        fallback_turns=fallback_turns if reported_usage else None,
+        fallback_rate=fallback_turns / len(turns) if reported_usage else None,
+        provider_errors=dict(Counter(a['error_category'] for a in attempts if a.get('error_category'))),
+        tokens=usage_totals,
     )
     return metrics
 
@@ -110,7 +134,9 @@ def compare(paths):
                             'exploratory_95pct_interval': clustered_interval(base['results'], first, same)})
     return {'dataset_sha256': base['dataset_sha256'], 'baseline_mode': base['mode'],
             'baseline_commit': base['commit_sha'], 'paired': comparisons, 'runs': [
-                {'commit': r['commit_sha'], 'mode': r['mode'], 'workflow_run_id': r.get('workflow_run_id'),
+                {'commit': r['commit_sha'], 'evaluated_backend': r.get('baseline_commit') or r['commit_sha'],
+                 'mode': r['mode'], 'workflow_run_id': r.get('workflow_run_id'),
+                 'layer': r.get('experimental_layer', 'offline'),
                  'all': summarize(r['results']),
                  'splits': {split: summarize([x for x in r['results'] if x['split'] == split])
                             for split in sorted({x['split'] for x in r['results']})},

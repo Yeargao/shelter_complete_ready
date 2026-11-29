@@ -403,6 +403,24 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT animal_id FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()[0])
 
+    def test_shared_router_covers_all_operation_types(self):
+        from chat_intent import OPERATION_INTENTS, operation_intent
+
+        queries = {
+            'QUERY': '今天哪些任務已完成？',
+            'GUIDE': '怎麼回報？',
+            'HYPOTHETICAL': '如果動物受傷怎麼做？',
+            'REPORT': '回報結果：健康',
+            'WITHDRAW': '撤回回報',
+            'CORRECT': '誤報更正',
+            'CANCEL_DRAFT': '取消草案',
+            'UNCERTAIN': '可能在處理',
+        }
+        self.assertEqual(set(OPERATION_INTENTS), set(queries))
+        for expected, sentence in queries.items():
+            with self.subTest(intent=expected):
+                self.assertEqual(operation_intent(sentence), expected)
+
     def test_illegal_dialogue_transitions_rejected(self):
         import dialogue_state as dst
         for previous in ('IDLE', 'RESOLVING', 'COLLECTING', 'CANCELLED', 'INVALIDATED', 'EXPIRED'):
@@ -585,6 +603,68 @@ class DraftTests(fixture.DialogueTests):
                                         (self.tids[0],)).fetchone()[0], 1)
             self.assertIsNone(db.execute('SELECT 1 FROM ai_reversal_previews WHERE preview_id=?',
                                          (preview['preview_id'],)).fetchone())
+
+    def test_correction_rolls_back_business_data_and_preview_on_failure(self):
+        report = self.action(self.make('受傷'))
+        child = report['followups'][0]['task_id']
+        endpoint = '/api/schedule/tasks/' + self.tids[0]
+        plan = self.request('GET', endpoint + '/withdraw-preview?mode=correction', headers=self.staff)
+        body = {'mode': 'correction', 'reason': 'isolated rollback test', 'preview_id': plan['preview_id']}
+
+        def state():
+            with self.main.connect() as db:
+                return tuple(tuple(tuple(row) for row in db.execute(sql, args)) for sql, args in (
+                    ('SELECT * FROM animals WHERE id=?', (self.ids[0],)),
+                    ('SELECT * FROM weekly_tasks WHERE task_id IN (?,?) ORDER BY task_id', (self.tids[0], child)),
+                    ('SELECT * FROM weekly_reports WHERE task_id=?', (self.tids[0],)),
+                    ('SELECT * FROM weekly_report_dependencies WHERE parent_id=?', (self.tids[0],)),
+                    ('SELECT * FROM ai_reversal_previews WHERE preview_id=?', (plan['preview_id'],)),
+                    ('SELECT * FROM weekly_report_withdrawals WHERE task_id=?', (self.tids[0],)),
+                ))
+
+        before = state()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER inject_isolated_withdrawal_failure
+                BEFORE INSERT ON weekly_report_withdrawals
+                BEGIN SELECT RAISE(ABORT,'isolated rollback test'); END""")
+        try:
+            with TestClient(self.main.app, raise_server_exceptions=False) as client:
+                response = client.post(endpoint + '/withdraw-report', headers=self.staff, json=body)
+            self.assertEqual(response.status_code, 500)
+            self.assertEqual(state(), before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER inject_isolated_withdrawal_failure')
+        answer = self.request('POST', endpoint + '/withdraw-report', body, self.staff)
+        self.assertTrue(answer['ok'])
+        self.no_report()
+
+    def test_concurrent_mixed_reversals_apply_only_one_transaction(self):
+        self.action(self.make('受傷'))
+        endpoint = '/api/schedule/tasks/' + self.tids[0]
+        modes = ('completion', 'correction')
+        previews = {mode: self.request('GET', endpoint + '/withdraw-preview?mode=' + mode, headers=self.staff)
+                    for mode in modes}
+        gate = Barrier(len(modes), timeout=15)
+
+        def attempt(mode):
+            with TestClient(self.main.app) as client:
+                gate.wait()
+                response = client.post(endpoint + '/withdraw-report', headers=self.staff,
+                    json={'mode': mode, 'reason': 'isolated race', 'preview_id': previews[mode]['preview_id']})
+                return mode, response.status_code
+
+        with ThreadPoolExecutor(max_workers=len(modes)) as pool:
+            outcome = dict(pool.map(attempt, modes))
+        winner = [mode for mode in modes if outcome[mode] == 200]
+        self.assertEqual(len(winner), 1, outcome)
+        self.assertIn(next(code for mode, code in outcome.items() if mode != winner[0]), (404, 409))
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
+                                        (self.tids[0],)).fetchone()[0], 1)
+            health = db.execute('SELECT health_status FROM animals WHERE id=?', (self.ids[0],)).fetchone()[0]
+        self.assertEqual(health, 'unknown' if winner[0] == 'correction' else 'injured')
 
     def test_status_checks_expiry_without_mutating_draft(self):
         cmd = self.make()
