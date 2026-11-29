@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
+Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
 
 Matched 30 nodes; showing 30 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -26,7 +26,7 @@ Static extraction only; verify all edges against source.
 - login() — `tests/test_chatbot_browser_acceptance.py:L57`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L153`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L158`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L241`
+- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L280`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L13`
 - .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L67`
@@ -82,11 +82,11 @@ Static extraction only; verify all edges against source.
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L67, L101 (2 matches)
 - frontend/src/App.tsx — L7, L12, L14, L15 (5 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L29, L65, L79 (3 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L138 (1 matches)
+- frontend/src/components/common/ShelterChat.tsx — L153 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)

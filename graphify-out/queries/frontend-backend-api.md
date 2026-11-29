@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
+Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
 
 Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -93,7 +93,7 @@ Static extraction only; verify all edges against source.
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
 - backend/weekly_schedule.py — L609, L639, L662, L730 (19 matches)
 - frontend/src/App.tsx — L59, L83 (2 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L68 (1 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
 - frontend/src/components/common/ShelterChat.tsx — L30 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)

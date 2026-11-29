@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
+Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
 
 Matched 4 nodes; showing 4 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -42,7 +42,7 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
-- frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (16 matches)
+- frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (20 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
 - frontend/src/index.css — L3, L5, L12, L16 (21 matches)
 - frontend/src/mobile.css — L9, L10, L12, L13 (17 matches)
@@ -50,7 +50,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (35 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (15 matches)
 - frontend/src/services/api.ts — L66 (1 matches)
-- frontend/src/components/common/CameraCapture.tsx — L96, L100 (2 matches)
+- frontend/src/components/common/CameraCapture.tsx — L100, L104 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

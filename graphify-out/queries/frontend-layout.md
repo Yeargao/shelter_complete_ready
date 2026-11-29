@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
+Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
 
 Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -12,7 +12,7 @@ Static extraction only; verify all edges against source.
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L31`
 - calendar — `:?`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L479`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L518`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
@@ -86,7 +86,7 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
-- frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (6 matches)
+- frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (8 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
 - frontend/src/index.css — L3, L5, L25, L26 (10 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
@@ -95,11 +95,11 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (12 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (10 matches)
 - frontend/src/App.tsx — L103, L104, L106, L108 (8 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L33, L63, L66, L67 (11 matches)
-- frontend/src/components/common/CameraCapture.tsx — L88, L91, L92, L93 (10 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
+- frontend/src/components/common/CameraCapture.tsx — L92, L95, L96, L97 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L22, L24, L25, L26 (8 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L41, L42, L43, L44 (14 matches)
-- frontend/src/components/common/ShelterChat.tsx — L123, L126, L127, L128 (23 matches)
+- frontend/src/components/common/ShelterChat.tsx — L138, L141, L142, L143 (26 matches)

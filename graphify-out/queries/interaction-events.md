@@ -1,15 +1,15 @@
 # interaction-events
 
-Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
+Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
 
-Matched 18 nodes; showing 18 nodes and up to 40 adjacent edges.
+Matched 19 nodes; showing 19 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - handled() — `backend/chat_agent.py:L313`
 - confirm() — `backend/chat_drafts.py:L175`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L132`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L95`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L103`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L124`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
@@ -20,8 +20,9 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L547`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L751`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L191`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L479`
-- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L494`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L518`
+- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L241`
+- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L533`
 - .test_preview_and_confirmed_reset_preserve_business_data() — `tests/test_task_demo_reset.py:L16`
 - Exercise the official preview + confirmation path, preserving policy assertions. — `tests/test_weekly_schedule.py:L70`
 
@@ -69,12 +70,12 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L104, L107, L120 (3 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L33, L47, L48, L49 (13 matches)
-- frontend/src/components/common/CameraCapture.tsx — L89, L90, L92, L93 (7 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L34, L49, L50, L51 (13 matches)
+- frontend/src/components/common/CameraCapture.tsx — L93, L94, L96, L97 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L63, L64, L82, L83 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L123, L129, L132, L133 (13 matches)
+- frontend/src/components/common/ShelterChat.tsx — L138, L144, L147, L148 (14 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L17 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)

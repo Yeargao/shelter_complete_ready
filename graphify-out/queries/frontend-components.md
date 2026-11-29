@@ -1,14 +1,14 @@
 # frontend-components
 
-Source SHA: `2d60d32822f79683b3ae39b88d3644a79c664b83`
+Source SHA: `29ef33ee84fae08412fb84cf78888db6e48aebe9`
 
-Matched 211 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 214 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AnimalForm.tsx — `frontend/src/components/animals/AnimalForm.tsx:L1`
 - AnimalForm() — `frontend/src/components/animals/AnimalForm.tsx:L22`
-- update() — `frontend/src/components/animals/AnimalForm.tsx:L30`
+- update() — `frontend/src/components/animals/AnimalForm.tsx:L31`
 - defaults — `frontend/src/components/animals/AnimalForm.tsx:L8`
 - aiStatus.ts — `frontend/src/components/common/aiStatus.ts:L1`
 - aiGuidance() — `frontend/src/components/common/aiStatus.ts:L20`
@@ -17,11 +17,11 @@ Static extraction only; verify all edges against source.
 - visibleAssignments() — `frontend/src/components/common/assignmentPresentation.ts:L3`
 - CameraCapture.tsx — `frontend/src/components/common/CameraCapture.tsx:L1`
 - CameraCapture() — `frontend/src/components/common/CameraCapture.tsx:L35`
-- close() — `frontend/src/components/common/CameraCapture.tsx:L42`
-- select() — `frontend/src/components/common/CameraCapture.tsx:L81`
-- startCamera() — `frontend/src/components/common/CameraCapture.tsx:L54`
-- stopTracks() — `frontend/src/components/common/CameraCapture.tsx:L41`
-- takePhoto() — `frontend/src/components/common/CameraCapture.tsx:L69`
+- close() — `frontend/src/components/common/CameraCapture.tsx:L43`
+- select() — `frontend/src/components/common/CameraCapture.tsx:L85`
+- startCamera() — `frontend/src/components/common/CameraCapture.tsx:L58`
+- stopTracks() — `frontend/src/components/common/CameraCapture.tsx:L42`
+- takePhoto() — `frontend/src/components/common/CameraCapture.tsx:L73`
 - cameraError() — `frontend/src/components/common/CameraCapture.tsx:L28`
 - photoFile() — `frontend/src/components/common/CameraCapture.tsx:L22`
 - preparePhoto() — `frontend/src/components/common/CameraCapture.tsx:L5`
