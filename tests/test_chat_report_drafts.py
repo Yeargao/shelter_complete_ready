@@ -27,6 +27,80 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_mixed_observation_with_uncertain_future_is_not_date_query(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))
+        question = self.names[0] + ' 今天的狀況比昨天好一些，但還沒有完全恢復，可能還需要觀察幾天。'
+        result = self.send(question, self.staff)
+        self.assertEqual(result['intent'], 'REPORT', result)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertIn('是否要進行回報', result['command']['message'])
+        self.assertEqual(len(result['suggestions']), 1)
+        self.assertIn(self.tids[0], result['suggestions'][0]['question'])
+        self.assertIn('未康復', result['suggestions'][0]['label'])
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
+
+    def test_mixed_observation_without_matching_task_is_not_created(self):
+        result = self.send(self.names[0] + ' 今天比昨天好一點，不過仍未完全康復，可能要再觀察幾天。', self.staff)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertIn('沒有符合', result['command']['message'])
+        self.assertFalse(result.get('suggestions'))
+        self.no_report()
+
+    def test_mixed_observation_respects_assignment(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[1],))
+        result = self.send(self.names[1] + ' 今天比昨天好一些，但還沒康復，可能需要再觀察。', self.staff)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertFalse(result.get('suggestions'))
+        self.assertNotIn(self.tids[1], str(result))
+        self.assertEqual(self.query_business_reports(), 0)
+
+    def test_mixed_observation_structured_fallback_is_suggestion_only(self):
+        import chat_semantic as semantic
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))
+        def fake(connect, prompt, data, schema, validate, function_name):
+            self.assertEqual(function_name, 'interpret_shelter_request')
+            self.assertNotIn(self.names[0], str(data))
+            self.assertNotIn(self.tids[0], str(data))
+            selected = next(c['index'] for c in data['candidates'] if '改善' in c['result'] and '未康復' in c['result'])
+            return validate({'intent':'REPORT', 'function':'report_care_task',
+                'candidate':selected, 'current_outcome_uncertain':False,
+                'missing_slots':[], 'uncertain_slots':['future_duration'],
+                'time_roles':[{'clue':'今天','usage':'observation'}]}), None
+        with patch('llm_service.generate_tool', side_effect=fake) as mocked:
+            result = self.send(self.names[0] + ' 今天精神有起色，還在恢復中，可能要多觀察一陣子。', self.staff)
+        self.assertEqual(mocked.call_count, 1)
+        self.assertEqual(result['intent'], 'REPORT', result)
+        self.assertEqual(result['command']['type'], 'clarify')
+        self.assertEqual(len(result['suggestions']), 1)
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?', (self.tids[0],)).fetchone())
+
+    def test_structured_semantic_contract_rejects_invalid_selection(self):
+        import chat_semantic as semantic
+        candidates = [('健康問題追蹤','improving')]
+        base = {'intent':'REPORT','function':'report_care_task','candidate':0,
+                'current_outcome_uncertain':False,'missing_slots':[],
+                'uncertain_slots':['future_duration'],
+                'time_roles':[{'clue':'今天','usage':'observation'}]}
+        self.assertEqual(semantic.validate_selection(base,candidates,'今天觀察').candidate, 0)
+        for changes in ({'candidate':True},{'candidate':1},{'function':'invented'},
+                        {'intent':'QUERY'},{'current_outcome_uncertain':True},
+                        {'missing_slots':['animal']},{'uncertain_slots':['current_outcome']},
+                        {'time_roles':[{'clue':'明天','usage':'observation'}]}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                semantic.validate_selection({**base,**changes},candidates,'今天觀察')
+        with self.assertRaises(ValueError):
+            semantic.validate_selection(base,candidates,'今天觀察',role='manager')
+        self.assertIsNone(semantic.local_comparison('今天沒有比昨天好一些，還沒康復'))
+        self.assertIsNone(semantic.local_comparison('今天可能比昨天好一些，但還沒康復'))
+        self.assertEqual(semantic.local_comparison('今天比昨天好一些，但還沒康復，可能再觀察幾天'),('improving',True))
+
     def test_selected_task_short_outcome(self):
         first=self.send('回報 '+self.tids[0],self.staff)
         self.assertTrue(first.get('suggestions'))
