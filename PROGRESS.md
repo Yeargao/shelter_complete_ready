@@ -130,3 +130,11 @@ E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FIN
 | N2 | Hybrid Agent 完整解析及 300 筆自然語言驗收；零視覺變更 | NOT_STARTED | N1 gate |
 | N3 | 兩角色實際瀏覽器、UI/UX、響應式與無障礙改善 | NOT_STARTED | N2 gate |
 | NF | 同 SHA 全套驗收、正常整合 main、部署檢查 | NOT_STARTED | N1/N2/N3 gates |
+
+## 新計畫最新狀態（覆蓋上方新計畫初始狀態）
+| ID | 狀態 | 證據／下一步 |
+|---|---|---|
+| N1 | DONE | N-E02：重建及核對圖譜，原始碼定位完成 |
+| N2 | IN_PROGRESS | N-E03：第一批受限結構化照護解析、五項新增回歸；全六項既有 CI success；完整 Registry／自然語言300／query temporal fallback／聊天逐像素與完整新指標仍缺 |
+| N3 | NOT_STARTED | N2 門檻未滿，未修改前端 |
+| NF | NOT_STARTED | Draft PR #6；未合併 main，未部署新版本 |
