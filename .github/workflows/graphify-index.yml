@@ -1,7 +1,7 @@
 name: Graphify code index
 on:
   push:
-    branches: [improve/chatbot-shared-migration]
+    branches: [improve/chatbot-shared-migration, improve/shelter-hybrid-ux-20261129]
     paths:
       - 'backend/**'
       - 'frontend/src/**'
@@ -18,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.repository == 'Yeargao/shelter_complete_ready' && github.ref == 'refs/heads/improve/chatbot-shared-migration'
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/improve/chatbot-shared-migration' || github.ref == 'refs/heads/improve/shelter-hybrid-ux-20261129')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -43,7 +43,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
-    if: github.repository == 'Yeargao/shelter_complete_ready' && github.ref == 'refs/heads/improve/chatbot-shared-migration'
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/improve/chatbot-shared-migration' || github.ref == 'refs/heads/improve/shelter-hybrid-ux-20261129')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,7 +59,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          branch=improve/chatbot-shared-migration
+          branch="$GITHUB_REF_NAME"
+          case "$branch" in
+            improve/chatbot-shared-migration|improve/shelter-hybrid-ux-20261129) ;;
+            *) echo 'Unexpected branch'; exit 1 ;;
+          esac
           git fetch --no-tags origin "refs/heads/$branch"
           if [ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_SHA" ]; then
             echo "Newer source head exists; artifact retained, no branch write."
