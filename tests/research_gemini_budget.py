@@ -53,6 +53,8 @@ class AttemptLedger:
                 PRIMARY KEY(turn_id, slot))""")
             db.execute("""CREATE TABLE IF NOT EXISTS binding (
                 singleton INTEGER PRIMARY KEY CHECK(singleton=1), allocation TEXT NOT NULL)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS stop (
+                singleton INTEGER PRIMARY KEY CHECK(singleton=1), reason TEXT NOT NULL)""")
             binding = json.dumps(allocation, sort_keys=True)
             db.execute('INSERT OR IGNORE INTO binding VALUES (1,?)', (binding,))
             if db.execute('SELECT allocation FROM binding WHERE singleton=1').fetchone()[0] != binding:
@@ -63,6 +65,8 @@ class AttemptLedger:
             raise BudgetDenied('invalid retry or reservation')
         with closing(sqlite3.connect(self.path, timeout=30)) as db, db:
             db.execute('BEGIN IMMEDIATE')
+            if db.execute('SELECT reason FROM stop WHERE singleton=1').fetchone():
+                raise BudgetDenied('provider attempts halted')
             duplicate = db.execute('SELECT 1 FROM claims WHERE turn_id=? AND slot=?',
                                    (turn_id, slot)).fetchone()
             if duplicate:
@@ -89,3 +93,22 @@ class AttemptLedger:
                 (result, input_tokens, output_tokens, turn_id, slot)).rowcount
             if changed != 1:
                 raise BudgetDenied('attempt missing or already settled')
+
+    def halt(self, reason):
+        with closing(sqlite3.connect(self.path, timeout=30)) as db, db:
+            db.execute('INSERT OR IGNORE INTO stop VALUES (1,?)', (reason,))
+
+    def totals(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            attempts, known, inputs, outputs, reserved = db.execute("""
+                SELECT COUNT(*),COUNT(CASE WHEN actual_input_tokens IS NOT NULL
+                    AND actual_output_tokens IS NOT NULL THEN 1 END),
+                    SUM(actual_input_tokens),SUM(actual_output_tokens),COALESCE(SUM(reserved),0)
+                FROM claims
+            """).fetchone()
+            return {
+                'attempts': attempts, 'with_actual_token_usage': known,
+                'input_tokens': (inputs or 0) if known == attempts else None,
+                'output_tokens': (outputs or 0) if known == attempts else None,
+                'reserved_nanodollars': reserved,
+            }

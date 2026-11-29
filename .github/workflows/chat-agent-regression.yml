@@ -18,9 +18,60 @@ on:
       - 'frontend/src/**'
       - '.github/workflows/chat-agent-regression.yml'
   workflow_dispatch:
+    inputs:
+      run_real_gemini:
+        description: Run the explicitly budgeted full Gemini experiment
+        type: boolean
+        default: false
+      repetitions:
+        description: Complete paired repetitions approved in the allocation
+        type: choice
+        options: ['1', '2', '3']
+        default: '3'
 permissions:
   contents: read
 jobs:
+  real-gemini:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_real_gemini && github.repository == 'Yeargao/shelter_complete_ready' && github.ref == 'refs/heads/improve/chatbot-shared-migration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    concurrency:
+      group: shelter-real-gemini-research
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - name: Read the committed allocation from the trusted improvement branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p research-output
+          for wait_number in $(seq 1 24); do
+            gh api "repos/$GITHUB_REPOSITORY/contents/research/gemini_budget.json?ref=improve/chatbot-shared-migration" --jq .content |
+              base64 --decode > research-output/allocation.json
+            if jq -e --argjson run "$GITHUB_RUN_ID" --argjson attempt "$GITHUB_RUN_ATTEMPT" \
+                '.allocations | any(.run_id == $run and .run_attempt == $attempt)' research-output/allocation.json >/dev/null; then
+              break
+            fi
+            sleep 10
+          done
+      - name: Run authenticated scenarios with the bound paid transport
+        env:
+          CHATBOT_TEST_GEMINI_API_KEY: ${{ secrets.CHATBOT_TEST_GEMINI_API_KEY }}
+          RESEARCH_REPETITIONS: ${{ inputs.repetitions }}
+        run: python tests/run_real_chatbot_experiment.py --ledger research-output/allocation.json --output research-output --repetitions "$RESEARCH_REPETITIONS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-gemini-research
+          path: research-output/
+          if-no-files-found: error
   backend:
     runs-on: ubuntu-latest
     steps:

@@ -45,7 +45,9 @@ def capture(out):
         # Use software compositing as well as software rasterization. Rounded
         # edges can differ by one channel value when the compositor varies.
         browser=pw.chromium.launch(args=['--disable-gpu','--disable-lcd-text',
-                                        '--disable-gpu-rasterization','--force-color-profile=srgb'])
+                                        '--disable-gpu-rasterization','--force-color-profile=srgb',
+                                        '--num-raster-threads=1','--disable-partial-raster',
+                                        '--disable-threaded-animation'])
         for label,password,path in PAGES:
             for width,height in [(1280,900),(390,844)]:
                 context=browser.new_context(viewport={'width':width,'height':height},timezone_id='Asia/Taipei',locale='zh-TW',reduced_motion='reduce')
@@ -66,6 +68,7 @@ def capture(out):
                     if font_failures:
                         raise RuntimeError('Visual comparison font load failed: ' + '; '.join(font_failures))
                     page.add_style_tag(content='.chat-launcher,.chat-dialog{visibility:hidden!important}')
+                    page.mouse.move(0, 0)
                     page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
                     geometry=page.locator('main.content').evaluate("""main =>
                         [main, ...main.querySelectorAll('*')].flatMap(element => {
@@ -105,7 +108,7 @@ def compare(before,after,out):
             'exact_matches':sum(x['changed_pixels']==0 for x in rows),'total':len(rows)}
     (out/'summary.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
     print(json.dumps(report))
-    return int(any(x['changed_pixels'] for x in rows))
+    return int(any(x['changed_pixels'] or x['geometry_match'] is not True for x in rows))
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('mode',choices=['capture','compare']);p.add_argument('--out',type=Path,required=True);p.add_argument('--before',type=Path);p.add_argument('--after',type=Path)
     a=p.parse_args()

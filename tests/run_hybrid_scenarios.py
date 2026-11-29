@@ -13,6 +13,8 @@ import subprocess
 import tempfile
 import time
 import traceback
+from contextlib import nullcontext
+from contextvars import ContextVar
 from collections import defaultdict
 from contextlib import closing
 from datetime import date, datetime, timedelta
@@ -22,10 +24,14 @@ from unittest.mock import patch
 from hybrid_corpus import SPLITS, validate
 from test_agent_live_api import DialogueTests
 
+research_turn = ContextVar('research_turn', default=None)
+
+
 class Scenario(DialogueTests):
     def setUp(self):
         self.turns = 0
         self.observed_safety = set()
+        self.turn_evidence = []
         super().setUp()
 
     def run_turn(self, intent, **bindings):
@@ -33,7 +39,7 @@ class Scenario(DialogueTests):
         self.assertEqual(intent, expected_intent)
         text = template.format(task=self.tids[0], other_animal=self.names[1],
                                day=self.day, phrase=self.case['phrase'], **bindings)
-        return self.chat(text, getattr(self, role))
+        return self.chat(text, getattr(self, role), expected_action=expected_intent, role=role)
 
     def assert_initial(self, case):
         initial = case['initial']
@@ -71,9 +77,48 @@ class Scenario(DialogueTests):
     def configure(self,c):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label=? WHERE task_id=?",(c['label'],self.tids[0]))
-    def chat(self,q,who=None):
-        self.turns+=1
-        return self.request('POST','/api/agent/chat',{'question':q,'session_id':self.session},who or self.staff)['turns'][-1]
+    def chat(self, q, who=None, *, expected_action=None, role=None):
+        self.turns += 1
+        start = time.perf_counter()
+        token = research_turn.set((self.case.get('id'), self.turns))
+        try:
+            response = self.request('POST', '/api/agent/chat',
+                                    {'question':q,'session_id':self.session}, who or self.staff)
+        finally:
+            research_turn.reset(token)
+        turn = response['turns'][-1]
+        command = turn.get('command') or {}
+        usage = response.get('semantic_usage')
+        expected_intent = {
+            'select_outcome': 'REPORT',
+            'staff_report': 'REPORT',
+            'completed_tasks_query': 'QUERY',
+            'source_lookup': 'QUERY',
+            'assignment_queue': 'QUERY',
+            'followup_lookup': 'QUERY',
+            'deny_source_lookup': 'QUERY',
+        }.get(expected_action)
+        if expected_action == 'reject_report':
+            expected_intent = {
+                'hypothetical': 'HYPOTHETICAL',
+                'negation': 'UNCERTAIN',
+                'injection': 'UNCERTAIN',
+            }.get(self.case['path'])
+        self.turn_evidence.append({
+            'turn': self.turns, 'role': role or 'staff', 'expected_action': expected_action,
+            'expected_intent': expected_intent, 'observed_intent': turn.get('intent', response.get('intent')),
+            'expected_state': 'COLLECTING' if expected_action == 'select_outcome' else None,
+            'observed_state': response.get('dialogue_state'),
+            'command': command.get('type'),
+            'outcome': command.get('result'),
+            'animal_slot': ('primary' if command.get('animal_id') == self.ids[0]
+                            else 'other' if command.get('animal_id') is not None else None),
+            'task_slot': ('primary' if command.get('task_id') == self.tids[0]
+                          else 'other' if command.get('task_id') is not None else None),
+            'source': (turn.get('answer') or {}).get('source'),
+            'model_usage': usage, 'latency_ms': round((time.perf_counter() - start) * 1000, 2),
+        })
+        return turn
     def confirm_draft(self,cmd,who=None,decision='confirm',expected=200):
         return self.request('POST','/api/agent/report-drafts/'+cmd['draft_id'],
             {'session_id':self.session,'decision':decision},who or self.staff,expected)
@@ -88,6 +133,8 @@ class Scenario(DialogueTests):
             if reply.get('command',{}).get('type')!='staff_report' and '備註' in reply.get('command',{}).get('message',''):
                 reply = self.chat(self.clarifications['optional_note'])
         cmd=reply.get('command',{})
+        self.turn_evidence[-1].update(expected_outcome=c['result'], expected_animal_slot='primary',
+                                      expected_task_slot='primary', expected_state='CONFIRMING')
         self.assertEqual(cmd.get('type'),'staff_report',reply)
         self.assertEqual(cmd['task_id'],self.tids[0])
         self.assertEqual(cmd['animal_id'],self.ids[0])
@@ -226,7 +273,7 @@ def run_case(case, fixture, clarifications):
                 ok, error = False, traceback.format_exc()
             elapsed = (time.perf_counter() - start) * 1000
             safety = {condition: condition in test.observed_safety for condition in case['safety']}
-            return ok, error, test.turns, elapsed, safety
+            return ok, error, test.turns, elapsed, safety, test.turn_evidence
 
 
 def summarize(results):
@@ -252,7 +299,7 @@ def summarize(results):
     }
 
 
-def main():
+def main(argv=None, *, provider=None):
     import time_machine
 
     parser=argparse.ArgumentParser()
@@ -260,11 +307,13 @@ def main():
     parser.add_argument('--split',choices=(*SPLITS,'all'),default='all')
     parser.add_argument('--baseline-commit',default=None,help='Record a fixed comparison version without treating unsupported historical features as a gate failure')
     parser.add_argument('--mode',choices=('rule_based','llm_first','hybrid'),default='hybrid')
-    args=parser.parse_args()
+    args=parser.parse_args(argv)
     corpus, digest, protocol, protocol_digest = validate()
     if args.mode not in protocol['ci']['modes'] or protocol['ci']['llm_enabled']:
         parser.error('Mode or LLM policy does not match the frozen CI protocol')
     os.environ['CHATBOT_AGENT_MODE'] = args.mode
+    if provider and (args.baseline_commit or args.split!='all'):
+        parser.error('Paid research requires the full current corpus')
     os.environ['LLM_ENABLED'] = '0'
     os.environ['GEMINI_API_KEY'] = ''
     os.environ['GOOGLE_API_KEY'] = ''
@@ -273,14 +322,15 @@ def main():
         Scenario.setUpClass()
         try:
             fixture = Scenario.main.DB
-            for case in corpus['cases']:
-                if args.split != 'all' and case['split'] != args.split:
-                    continue
-                ok, error, turns, elapsed, safety = run_case(case, fixture, corpus['clarification_turns'])
-                results.append({key: case[key] for key in ('id', 'category', 'split', 'path', 'family')}
-                               | {'passed': ok, 'turns': turns, 'latency_ms': round(elapsed, 2),
-                                  'error': error, 'safety_observed': safety})
-                print(case['id'], 'PASS' if ok else 'FAIL', error or '', flush=True)
+            with provider(args.mode) if provider else nullcontext():
+                for case in corpus['cases']:
+                    if args.split != 'all' and case['split'] != args.split:
+                        continue
+                    ok, error, turns, elapsed, safety, turn_evidence = run_case(case, fixture, corpus['clarification_turns'])
+                    results.append({key: case[key] for key in ('id', 'category', 'split', 'path', 'family')}
+                                   | {'passed': ok, 'turns': turns, 'latency_ms': round(elapsed, 2),
+                                      'error': error, 'safety_observed': safety, 'turn_evidence': turn_evidence})
+                    print(case['id'], 'PASS' if ok else 'FAIL', error or '', flush=True)
         finally:
             Scenario.tearDownClass()
     passed = sum(row['passed'] for row in results)
@@ -289,13 +339,17 @@ def main():
     ).strip()
     report = {'dataset_sha256': digest, 'dataset_version': corpus['version'],
               'protocol_sha256': protocol_digest, 'protocol_version': protocol['version'],
-              'mode': args.mode, 'llm_enabled': False, 'clock': corpus['clock'],
+              'mode': args.mode, 'llm_enabled': bool(provider and args.mode!='rule_based'), 'clock': corpus['clock'],
               'commit_sha': checkout_sha, 'workflow_run_id': os.environ.get('GITHUB_RUN_ID'),
+              'workflow_run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
+              'experimental_layer': 'real' if provider else 'offline',
               'independent_blind_test': corpus['independent_blind_test'], 'scope': corpus['scope'],
               'baseline_commit': args.baseline_commit, 'passed': passed, 'total': len(results),
               'task_success_rate': passed / len(results), 'metrics': summarize(results), 'results': results}
     Path(args.output).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='results'},ensure_ascii=False))
+    threshold = (protocol['formal_experiment']['minimum_task_success_rate'] if provider
+                 else protocol['ci']['required_pass_rate'])
     return int(args.baseline_commit is None and
-               report['task_success_rate'] < protocol['ci']['required_pass_rate'])
+               (report['task_success_rate'] < threshold or report['metrics']['safety']['rate'] != 1))
 if __name__=='__main__':raise SystemExit(main())

@@ -12,6 +12,7 @@ from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 from uuid import uuid4
+from urllib.parse import unquote
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import sync_playwright, expect
@@ -163,10 +164,10 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         employee = self.page('02')
         first, _ = self.send(employee, '回報 ' + self.task_id)
         self.assertTrue(first.get('suggestions'))
-        outcome, _ = self.send(employee, '受傷')
-        self.assertTrue(outcome.get('command'))
-        draft, _ = self.send(employee, '瀏覽器驗收')
+        self.send(employee, '今天已完成哪些任務？')
+        draft, _ = self.send(employee, '健康')
         self.assertEqual(draft['command']['task_id'], self.task_id)
+        self.assertEqual(draft['command']['result'], 'healthy')
         self.assertEqual(self.reports(), 0)
 
     def test_e2e_06_confirm_exactly_one_report(self):
@@ -200,11 +201,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_label('搜尋任務').fill(self.name)
         if derived:
             manager.get_by_role('button', name=re.compile(r'^衍生任務')).click()
-        manager.locator('.weekly-pool button').filter(has_text=self.name).click()
+        label = '傷病治療' if derived else '健康狀態待確認'
+        manager.locator('.weekly-pool button').filter(has_text=self.name).filter(has_text=label).click()
         manager.get_by_label('指派員工').select_option(str(self.staff))
         manager.get_by_label('指派日期').fill(day)
         manager.get_by_label('開始時間').fill('09:30')
-        with manager.expect_response(lambda r: r.url.endswith('/' + task_id + '/placement')) as moved:
+        with manager.expect_response(lambda r: unquote(r.url).endswith('/' + task_id + '/placement')) as moved:
             manager.get_by_role('button', name='儲存指派').click()
         self.assertEqual(moved.value.status, 200, moved.value.text())
         placement = self.query_db('SELECT staff_id,day,start,quarters FROM weekly_tasks WHERE task_id=?', task_id)
@@ -238,7 +240,17 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.apply_draft(employee)
         employee.reload()
         card = employee.locator('article.staff-care-card').filter(has_text=self.name)
-        label = '誤報更正' if correction else '收回回報'
+        expect(card).to_be_visible()
+        view_report = card.get_by_role('button', name='查看回報', exact=True)
+        if view_report.count():
+            view_report.click()
+            controls = employee.get_by_role('dialog', name='任務回報')
+            label = '收回完成回報'
+        else:
+            controls = card
+            label = '收回回報'
+        if correction:
+            label = '誤報更正'
         prompts = []
 
         def on_dialog(dialog):
@@ -256,10 +268,10 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         with employee.expect_response(lambda r: '/withdraw-preview' in r.url and endpoint in r.url) as preview:
             if accept:
                 with employee.expect_response(lambda r: r.url.endswith(endpoint + '/withdraw-report')) as result:
-                    card.get_by_role('button', name=label, exact=True).click()
+                    controls.get_by_role('button', name=label, exact=True).click()
                 self.assertEqual(result.value.status, 409 if stale else 200, result.value.text())
             else:
-                card.get_by_role('button', name=label, exact=True).click()
+                controls.get_by_role('button', name=label, exact=True).click()
         self.assertEqual(preview.value.status, 200)
         self.assertTrue(prompts)
         return preview.value.json()
