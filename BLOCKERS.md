@@ -28,3 +28,5 @@
 - D-B01 OPEN: initial document synchronization scope incomplete; see stages/DOCUMENT_SYNC.md. Container GitHub DNS unavailable; run new CI remotely. Existing UNKNOWN groups require explicit review before final acceptance.
 
 - D-B02 OPEN: four managed groups remain UNKNOWN, graph impact traversal truncated, unmapped sources and broader API/semantic lifecycle checks remain; strict final gate not passed. See current CHECKPOINT and D-E03.
+
+- D-B03 OPEN: full documentation coverage, runtime OpenAPI/semantic consistency, actual content reviews, paired work metrics and safe cleanup not completed; latest 12/12 draft gate does not certify them. N2 business changes not attempted in this increment; offline baseline unchanged. B-03 still blocks real Gemini. Container clone DNS unavailable; remote CI succeeded.

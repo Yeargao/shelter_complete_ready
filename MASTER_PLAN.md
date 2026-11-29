@@ -135,3 +135,5 @@ Gemini 累計上限 3,000 次、估算 USD 5。每次失敗最多額外重試 2 
 
 ## Document synchronization increment
 Document sync requirements and strict gate: [contract](stages/DOCUMENT_SYNC.md).
+
+- Document sync current contract: stages/DOCUMENT_SYNC.md. Complete remaining scope, review coverage and paired workload measurement before claiming full document lifecycle acceptance; original N2/N3/NF requirements unchanged.

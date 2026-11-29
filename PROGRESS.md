@@ -150,3 +150,5 @@ E-28：上述最新結論與完整 Run 及量測證據見 TEST_EVIDENCE.md、FIN
 
 ## Document synchronization increment
 Document tooling D-E02/D-E03 verified incrementally; active state in [CHECKPOINT](CHECKPOINT.md).
+
+- D-E05: four document-tool increments now have latest 12/12 contract tests and nine workflow successes. Strict gate and full review coverage remain pending; active state in CHECKPOINT.md. N2 baseline rerun unchanged.

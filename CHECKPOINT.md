@@ -7,9 +7,9 @@
 - N3 state: NOT_STARTED
 - NF state: NOT_STARTED
 - Base main observed at handoff: `945d5a3b35774aa838f5cf11b941126c80eaa969`.
-- N1 implemented; document synchronization initial CI passed (D-E02); graph-aware extension CI passed (D-E03); strict gate and active-state protection draft CI passed (D-E04); reviewed exceptions, route references and generated summary submitted for CI; N2 incomplete (N-E05); N3/NF not started. No frontend changes, paid Gemini or main merge.
-- Last verified N2 program SHA: `0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62`; incoming tip `7079dd64fcab6ac4c6a64304334e1e41b403b7d3`. Compare only documents/generated graph. Document tooling baseline 82ee748 (nine workflows success); new changes require new tests.
-- Next: verify latest Document consistency and Graphify Actions; inspect registry artifact, resolve actual link/impact failures, complete missing synchronization features in stages/DOCUMENT_SYNC.md, then N2 (registry, multi-intent/DST, metrics, freeze and visual gate). Historical Gemini budget still unreconciled; paid entry disabled.
+- N1 implemented; document synchronization four increments implemented and draft CI passed (D-E05); full document coverage/strict gate remain incomplete. N2 unchanged business code, IN_PROGRESS; N3/NF not started.
+- Latest tested code SHA: `ada0488922e1fe36f397e9e51c71eba0a19a04e5` (9 workflow successes; strict non-draft and real Gemini skipped). Graphify generated tip `93c21ee950cd9683dd8937a2a1d2db96fa174737`; source fingerprint `687e62d1de8393a134ddffb333d37506bec78edc2251067e498272699830ea17`.
+- Next: run strict audit on latest derived tip (`python scripts/document_sync.py --base 945d5a3b35774aa838f5cf11b941126c80eaa969 --index graphify-out --output document-registry.json --summary document-impact.md --final`), review all four UNKNOWN groups against source, resolve bounded graph truncation/unmapped paths with explicit receipts, add complete runtime API/registry/design/document references, evaluate paired workload and safe cleanup. Then resume N2 using only development cases; topic-switch and implicit intent each 5/25 exact, registry currently only two bounded functions. Complete N2 schema/execution integration, full 300 review/freeze/metrics and chatbot visual acceptance before N3. Real Gemini remains blocked by historical budget reconciliation.
 - Local clone failed DNS in current container; remote connector used. No local full-suite claims. All previous checkpoint text below is historical, not current commands.
 
 ---
