@@ -8,15 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "6c756111a208d7bd88cb781261c26005c8c8c8ec02d0dcb39043a8d0d2174293",
-      "document_blob": "351b9014892590ef8e921d6c3dd7d07b02b9711f",
-      "reason": "Lifecycle tool/runtime contract increment documented; complete content review and coverage outstanding."
+      "source_fingerprint": "30e2ec79cea244c8e5ad5c7e61d64182bf3713c29a33e68d9b8897c77e8c6535",
+      "document_blob": "98cda0a30de40fd90296125a24a2ff352147167f",
+      "reason": "User-authorized early N3 development; full content review and acceptance pending."
     },
     "semantic": {
       "status": "pending",
       "source_fingerprint": "a7378f4bba6c3b52f6259b8661b797b7337c016c029d022150b274c2ba206dfb",
       "document_blob": "d4d25bf02bedd97ad6acd480c0be9f5f65f45733",
       "reason": "N2 explicit improvement and independent date-slot regression; complete semantic and frontend acceptance remains pending."
+    },
+    "n3": {
+      "status": "pending",
+      "source_fingerprint": "73555b79912a4d6a0c7c39aabea52953749accc16b25a9d8d243cefd3f19ddc2",
+      "document_blob": "cd264d853ce37108f656ee9a073720ea68aac4d5",
+      "reason": "User-authorized early N3 development; full content review and acceptance pending."
     }
   },
   "coverage": {},

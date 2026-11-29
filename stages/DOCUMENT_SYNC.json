@@ -146,6 +146,28 @@
           "symbol": "final_errors"
         }
       ]
+    },
+    {
+      "id": "n3",
+      "document": "stages/N3_UX.md",
+      "sources": [
+        "frontend/src/pages/ResourcePage.tsx",
+        "frontend/src/pages/ResourceBoard.css",
+        "frontend/src/mobile.css",
+        "frontend/src/pages/StaffHome.tsx",
+        "tests/capture_n3_ux.py",
+        "tests/test_chatbot_browser_acceptance.py",
+        ".github/workflows/n3-ux.yml",
+        ".github/workflows/chatbot-research-validation.yml"
+      ],
+      "authorities": [
+        "frontend/src/pages/ResourcePage.tsx",
+        "frontend/src/mobile.css"
+      ],
+      "tests": [
+        "tests/capture_n3_ux.py",
+        "tests/test_chatbot_browser_acceptance.py"
+      ]
     }
   ],
   "immutable": [

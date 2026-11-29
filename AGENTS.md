@@ -1,6 +1,6 @@
 # 開發與中斷恢復規則
 
-目前開發分支及 PR 以 CHECKPOINT.md 頂部 Active Checkpoint 為唯一現行狀態；舊分支及 PR 僅作歷史證據。以最新 CHECKPOINT.md 為準，先完成 N2，再開始 N3；全部必要驗收通過後方可正常整合 main 並核對 Vercel。禁止 Force Push、使用正式資料庫、改動無關功能及降低既有門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌與 Artifacts。
+目前開發分支及 PR 以 CHECKPOINT.md 頂部 Active Checkpoint 為唯一現行狀態；舊分支及 PR 僅作歷史證據。以最新 CHECKPOINT.md 為準。使用者於 2026-11-29 明確要求直接開始 N3，允許獨立 N3 開發先行；N2 仍未驗收，全部必要驗收通過後方可正常整合 main 並核對 Vercel。禁止 Force Push、使用正式資料庫、改動無關功能及降低既有門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌與 Artifacts。
 
 ## 恢復順序
 
@@ -43,7 +43,7 @@ gh run list --branch (git branch --show-current) --limit 20 --json databaseId,he
 
 ## 階段限制
 
-Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗證。原189、研究資料切分、Gemini 台帳、權限、正式確認及視覺門檻保持。N2 未完成前禁止前端改版；N3 與 N2 獨立驗收。歷史 Gemini 未對帳時禁用付費研究。
+Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗證。原189、研究資料切分、Gemini 台帳、權限、正式確認及視覺門檻保持。依 2026-11-29 使用者明確授權，N3 可先行開發；N2 與 N3 獨立驗收，不得宣告 N2 完成或進入 NF。歷史 Gemini 未對帳時禁用付費研究。
 
 ## Dependency-aware document synchronization
 

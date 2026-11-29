@@ -39,3 +39,5 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 
 
 - D/N2 continuation: pending receipt binds source fingerprint and document blob, cannot certify CURRENT. Runtime contract comes from actual isolated FastAPI OpenAPI and registry, not inferred static docs. Registry is linked to server authorization and actual service evidence; model may propose only permitted candidates. Preserve existing care aliases, narrow new observation route to explicit 好轉; retain original date regression and add separate natural-language date case. Intermediate syntax/regression failures retained in N-E06; no gate weakened.
+
+- N3 early start: explicit user instruction on 2026-11-29 overrides development order only. No claim of N2 acceptance. New UI comparisons use fixed N2 source; historical zero-difference test remains intact on fixed source, not relaxed for N2.

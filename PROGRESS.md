@@ -160,3 +160,7 @@ Document tooling D-E02/D-E03 verified incrementally; active state in [CHECKPOINT
 
 ## Latest continuation (N-E07 / D-E07)
 N1 done; document sync lifecycle/runtime contract and fresh audit verified incrementally, strict acceptance incomplete. N2 IN_PROGRESS: eight high-level functions, safe slot resume and explicit improvement candidate, 139/235 intent and 81/180 dev exact, 86 draft tests; all nine source workflows success. N3/NF NOT_STARTED. Latest tested SHA 2e70a6fd1383fe923070b869433e510342f409a9; see CHECKPOINT.md and TEST_EVIDENCE.md. No corpus freeze or validation/held-out candidate execution.
+
+
+## N3 authorized early start
+N3 IN_PROGRESS on explicit user instruction 2026-11-29; N2 IN_PROGRESS, NF NOT_STARTED. Capture independent six-width baseline before frontend changes. No acceptance waiver.

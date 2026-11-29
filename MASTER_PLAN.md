@@ -140,3 +140,7 @@ Document sync requirements and strict gate: [contract](stages/DOCUMENT_SYNC.md).
 
 
 - Latest N2/D-E07 increment: runtime OpenAPI/function contract snapshots, stronger history/lifecycle protection, eight high-level chat registry entries with only two existing model schemas, safe pending-slot resume and bounded observation improvement. Nine workflows passed on 2e70a6fd1383fe923070b869433e510342f409a9; strict document gate remains incomplete, N2 full semantic scope and metrics/freeze/chatbot visual remain required. No changes to original acceptance thresholds.
+
+
+## N3 ordering authorization (2026-11-29)
+User explicitly requested direct progression to N3. Only sequence changes: N3 development may proceed while N2 remains IN_PROGRESS. Preserve old pixel evidence and fixed N2 baseline; N3 has separate responsive/interaction acceptance. NF and main merge remain blocked until both gates and strict document audit pass.

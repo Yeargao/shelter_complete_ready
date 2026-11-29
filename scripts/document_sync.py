@@ -279,7 +279,11 @@ def active_state(content, expected_branch=None, expected_pr=None):
         errors.append("invalid active phase")
     if state.get("N2 gate") not in ("IN_PROGRESS", "VERIFIED", "BLOCKED"):
         errors.append("invalid N2 gate")
-    if state.get("N2 gate") != "VERIFIED" and (
+    authorized_parallel = ("- N3 early-start authorization: USER_2026-11-29" in active.splitlines()
+                           and state.get("Active phase") == "N3"
+                           and state.get("N3 state") == "IN_PROGRESS"
+                           and state.get("NF state") == "NOT_STARTED")
+    if state.get("N2 gate") != "VERIFIED" and not authorized_parallel and (
             state.get("N3 state") != "NOT_STARTED" or state.get("NF state") != "NOT_STARTED"
             or state.get("Active phase") in ("N3", "NF")):
         errors.append("N3/NF cannot start before N2 verification")
@@ -288,6 +292,10 @@ def active_state(content, expected_branch=None, expected_pr=None):
 
 def final_errors(report):
     errors = []
+    if report.get("active_state") and report["active_state"].get("N2 gate") != "VERIFIED":
+        errors.append("final acceptance requires N2 verification; early N3 start is not acceptance")
+    if report.get("active_state") and report["active_state"].get("N3 state") != "VERIFIED":
+        errors.append("final acceptance requires N3 verification")
     if report["graphify"]["status"] != "fresh":
         errors.append("final acceptance requires fresh Graphify")
     if report["pending"]:

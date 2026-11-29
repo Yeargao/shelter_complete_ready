@@ -95,6 +95,21 @@ class DocumentSyncTest(unittest.TestCase):
         _, errors = sync.active_state(text.replace("N3 state: NOT_STARTED", "N3 state: IN_PROGRESS"))
         self.assertIn("N3/NF cannot start before N2 verification", errors)
 
+    def test_user_authorized_early_n3_is_development_only(self):
+        active = ("- Active branch: improve/current\n- Active PR: 6\n- Active phase: N3\n"
+                  "- N2 gate: IN_PROGRESS\n- N3 state: IN_PROGRESS\n- NF state: NOT_STARTED\n"
+                  "- N3 early-start authorization: USER_2026-11-29\n")
+        state, errors = sync.active_state(active)
+        self.assertEqual(errors, [])
+        _, errors = sync.active_state(active.replace("NF state: NOT_STARTED", "NF state: IN_PROGRESS"))
+        self.assertTrue(errors)
+        _, errors = sync.active_state(active.replace("USER_2026-11-29", "UNKNOWN"))
+        self.assertTrue(errors)
+        report = {"active_state": state, "graphify": {"status": "fresh"}, "pending": [],
+                  "unmapped_changed_source": [], "graph_impact": {}, "protected_review": []}
+        self.assertIn("final acceptance requires N2 verification; early N3 start is not acceptance", sync.final_errors(report))
+        self.assertIn("final acceptance requires N3 verification", sync.final_errors(report))
+
     def test_final_gate_rejects_unreviewed_documents_and_prior_graph(self):
         report = {"graphify": {"status": "prior_graph_only"}, "pending": [{"id": "a"}],
                   "unmapped_changed_source": [], "graph_impact": {}, "protected_review": []}
