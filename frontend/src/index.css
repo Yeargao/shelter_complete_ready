@@ -76,3 +76,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 .app-shell .data-table a{display:inline-flex;align-items:center;min-height:24px}
 .app-shell :is([role="region"][tabindex="0"]):focus-visible{outline:3px solid var(--ds-focus);outline-offset:-3px}
 @media(max-width:680px){.app-shell summary{min-height:44px;align-content:center}.ux-camera-dialog button{min-height:44px}}
+
+/* N3 visual review: keep the compact rail legible and avoid vertical logout text. */
+@media(min-width:681px) and (max-width:800px){.app-shell .sidebar .brand>div:last-child,.app-shell .sidebar .sidebar-label,.app-shell .sidebar-footer>div{display:none}.app-shell .sidebar-footer{padding:8px 0}.app-shell .sidebar-footer button{font-size:0;padding:8px!important;width:100%;white-space:nowrap}.app-shell .sidebar-footer button::before{content:'登出';font-size:12px}.app-shell .sidebar .brand{justify-content:center;margin-inline:0}}

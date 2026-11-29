@@ -44,3 +44,5 @@ N3 early-start is explicitly user authorized. The N2 semantic contract and histo
 N3-02 intentionally changes the shell and animal UI. Historical N2 non-chatbot zero-pixel workflow now replays fixed source 2e70a6f, not changed N3 source. N3 current source is captured separately. This does not satisfy missing N2 chatbot-specific acceptance.
 
 N3-03 chat presentation and interaction changes do not change Python semantic routing or transaction services; historical N2 visual source remains fixed. Current N3 overlay screenshots and actual confirmation regressions are separate evidence.
+
+N3 follow-up avoids retrying an already received chat response if subsequent status synchronization fails; no changes to model or server behavior.

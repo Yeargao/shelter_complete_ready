@@ -26,6 +26,8 @@
 
 - N3-03 submitted: chat recovery/clear/scroll, localized animal forms and camera focus, evaluation table regions, shared target sizing and paired axe WCAG diagnostics; exact CI evidence pending. N2 remains unverified; NF not started.
 
+- N3-03 follow-up: correct AgentEvaluation TS1005; tablet rail, settled model evaluation capture and paired scripted journeys; new CI required. Earlier failing run IDs 46257352325/46257352467/46257352296 preserved.
+
 ---
 
 # Historical checkpoint snapshots

@@ -30,3 +30,5 @@ A pending document receipt explicitly sets `status: pending` and binds the sourc
 N3 source mapping includes navigation, design and animal pages; historical N2 visual replay uses its fixed source. N3 has separate current-source paired capture; pending reviews remain pending.
 
 N3-03 adds chat, form, camera and evaluation authorities and automated axe diagnostics to N3 mapping. Pending source receipts are not semantic certification.
+
+N3 paired scripted interaction-cost test now belongs to N3 source mapping; no claim of real user evaluation.

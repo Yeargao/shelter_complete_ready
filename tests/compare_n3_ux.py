@@ -63,6 +63,10 @@ def compare(root):
         return {v['id'] for v in r['axe']['violations'] if v['impact'] in ('critical','serious')}
     new=[(page,width,sorted(severe(after[page,width])-severe(before[page,width]))) for page,width in after if severe(after[page,width])-severe(before[page,width])]
     if new:
+        for page,width,rules in new:
+            for v in after[page,width]['axe']['violations']:
+                if v['id'] in rules:
+                    print(json.dumps({'page':page,'width':width,'rule':v['id'],'examples':v['nodes'][:2]},ensure_ascii=False))
         raise SystemExit('New serious/critical axe rules: '+str(new))
 
 
