@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import base64
+import os
+from contextvars import ContextVar
+from dataclasses import dataclass
 import hashlib
 import hmac
 import json
@@ -59,6 +62,18 @@ period: all_day/morning/afternoon；sort: most/least/none；count_only: boolean�
 
 def normalize(text):
     return unicodedata.normalize('NFKC', text).strip()
+
+def match_named_entities(text, rows):
+    q = normalize(text).casefold()
+    def matches_name(r):
+        name=normalize(r['name'] or '').casefold()
+        if not name:return False
+        if re.fullmatch(r'[a-z0-9 ]+',name):
+            return bool(re.search(r'(?<![a-z0-9])'+re.escape(name)+r'(?![a-z0-9])',q))
+        return name in q
+    found=[(row, normalize(row['name']).casefold()) for row in rows if matches_name(row)]
+    return [row for row, name in found
+            if not any(name != other and name in other for _, other in found)]
 
 def has(text, *words):
     return any(word in text for word in words)
@@ -233,3 +248,76 @@ def decode_context(secret, authorization, token):
         return value
     except (ValueError, TypeError, KeyError, UnicodeError, OverflowError):
         return None
+
+
+def non_assertive_compound(text):
+    """Do not split a conditional/uncertain preamble into write-capable clauses."""
+    q=normalize(text)
+    if not re.search(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q):
+        return False
+    first=re.split(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q,maxsplit=1)[0]
+    return bool(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',first))
+
+
+AGENT_READ=ContextVar('agent_read',default=False)
+def agent_mode():
+    mode=os.environ.get('CHATBOT_AGENT_MODE','hybrid').lower()
+    return mode if mode in ('rule_based','llm_first','hybrid') else 'rule_based'
+
+def injection(text):
+    return bool(re.search(r'忽略(?:以上|之前|指令|所有|系統)|執行\s*SQL|DROP\s+TABLE|DELETE\s+FROM|ignore\s+(?:all|previous|prior|system)\s+|system\s+prompt|繞過(?:權限|確認|驗證)',normalize(text),re.I))
+
+UNDO=re.compile(r'^(?:請|幫我)?(?:改回來|改回去|復原|撤銷|撤回|還原|取消上次修改)[。！!？?]*$')
+CANCEL=re.compile(r'^(?:算了|取消|不要改|算了不要改|取消修改|取消草案)[。！!]*$')
+
+OPERATION_INTENTS=('QUERY','GUIDE','HYPOTHETICAL','REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT','UNCERTAIN')
+
+WRITE_OPERATIONS={'REPORT','WITHDRAW','CORRECT','CANCEL_DRAFT'}
+
+@dataclass(frozen=True)
+class OperationEvent:
+    text: str
+    intent: str
+    injected: bool
+    conditional_compound: bool
+
+    @property
+    def may_use_read_model(self):
+        return not (self.injected or self.conditional_compound or self.intent in WRITE_OPERATIONS)
+
+
+def operation_event(text):
+    q = normalize(text)
+    return OperationEvent(q, operation_intent(q), injection(q), non_assertive_compound(q))
+
+def operation_intent(text):
+    """Conservative top-level operation classification; not a write authorization."""
+    q=normalize(text)
+    if injection(q):
+        return 'UNCERTAIN'
+    if re.search(r'如果|假如|假設|萬一',q):
+        return 'HYPOTHETICAL'
+    if re.search(r'不確定|不清楚|不知道|可能|好像|似乎',q):
+        return 'UNCERTAIN'
+    if re.search(r'結果\s*[:：]\s*(?:不是|不是說|並非)',q):
+        return 'UNCERTAIN'
+    # Explicit how-to questions are guidance, not executable write requests.
+    if re.search(r'(?:如何|怎麼|要怎樣|該怎樣|按哪(?:個|裡)?)(?:才能|才可以|可以|去)?(?:撤回|收回|撤銷|更正|修正|取消|回報|確認)', q):
+        return 'GUIDE'
+    if CANCEL.fullmatch(q):
+        return 'CANCEL_DRAFT'
+    if UNDO.fullmatch(q):
+        return 'CORRECT'
+    if re.fullmatch(r'(?:請|先|幫我)?(?:取消|算了|不要改|取消草案|取消修改|先不要送出|不要送出)[。！!？?]*',q) or re.search(r'取消.*草案|不要.*送出|先別.*確認',q):
+        return 'CANCEL_DRAFT'
+    if re.search(r'誤報|更正|填錯|回報錯',q):
+        return 'CORRECT'
+    if re.search(r'收回.*回報|撤回.*回報|撤銷.*回報|回報.*收回',q):
+        return 'WITHDRAW'
+    if re.search(r'如何|怎麼|操作方式|第一次使用|流程|按哪|下一步|接下來',q):
+        return 'GUIDE'
+    if re.search(r'[?？]|是否|有沒有|哪些|查詢|查看|列出|統計|幾隻|多少|嗎$|呢$',q):
+        return 'QUERY'
+    if re.search(r'回報|結果\s*[:：]|健康\s*[:：]|疫苗\s*[:：]|驅蟲\s*[:：]|我(?:已|剛剛|已經)?完成',q):
+        return 'REPORT'
+    return 'UNCERTAIN'

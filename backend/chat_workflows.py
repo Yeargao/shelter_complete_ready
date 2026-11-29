@@ -188,6 +188,36 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
             records=list(db.execute(sql+' ORDER BY r.reported_at DESC LIMIT 8',args))
             lines.append(a['name']+'｜目前可核對的回報（最近最多八筆）：')
             if not records:lines.append('沒有符合權限的已完成回報。')
+            preview=bool(re.search(r'預覽|影響|會取消|會保留',q))
+            chosen=[r for r in records if r['task_id'] in q]
+            if preview and not chosen and len(records)==1:chosen=records
+            if preview and not chosen and records:
+                lines.append('請選擇要預覽的回報，以及收回完成回報或誤報更正。')
+                return reply('\n'.join(lines),page,[prompt(
+                    f"{care.display_label(r['label'])} · {r['reported_at'][:10]} · "+mode,
+                    f"預覽動物 #{a['id']} {mode} 影響 任務 {r['task_id']}")
+                    for r in records for mode in ('收回完成回報','誤報更正')],sources=['動物 #'+str(a['id'])],target=a['id'],topic='withdraw')
+            if preview and len(chosen)==1:
+                record=chosen[0]
+                mode='correction' if re.search(r'誤報|更正',q) else 'completion'
+                plan=reversal.build_withdrawal_plan(db,record,None if manager else staff,current.isoformat(),mode)
+                lines.append('唯讀影響預覽（尚未執行；正式操作時須重新核對最新資料）')
+                if plan['blocked']:
+                    lines.append(plan['blocked'])
+                else:
+                    lines.append('原任務：'+('取消' if plan['original_state']=='cancelled' else '恢復待辦')+'；'+('保留指派' if plan['retain_assignment'] else '不保留指派'))
+                    for child in plan['children']:
+                        lines.append(('取消' if child['action']=='remove' else '保留')+' '+child['label']+'：'+child['reason']+('；釋放 '+str(child['released_quarters']*15)+' 分鐘工時' if child['released_quarters'] else ''))
+                    if not plan['children']:lines.append('沒有符合來源關係的衍生任務。')
+                    lines.append('醫療資料：'+('保留真實醫療紀錄' if mode=='completion' else '可能復原 '+('、'.join(plan['clinical_changes']) or '無需變更')))
+                    if plan['preserved']:lines.append('版本衝突或後續來源須保留：'+'、'.join(plan['preserved']))
+                    if plan['policy']['requires_review']:lines.append('須由管理者核對：'+str(plan['policy']['reason']))
+                    if not plan['policy']['allowed']:lines.append('目前角色不能自行執行。')
+                response,target=reply('\n'.join(lines),page,sources=['任務 '+record['task_id']],target=a['id'],topic='withdraw')
+                if not plan['blocked'] and plan['policy']['allowed']:
+                    response['_preview_spec']={'task_id':record['task_id'],'animal_id':a['id'],'mode':mode,
+                                               'plan_hash':plan['plan_hash'],'staff_id':None if manager else staff}
+                return response,target
             for record in records:
                 policy=reversal.status(db,record,None if manager else staff,current.isoformat())
                 state='須管理者審核' if policy['requires_review'] else '可收回'

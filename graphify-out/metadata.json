@@ -1,0 +1,11 @@
+{
+  "source_sha": "a6ec55aa731776417fe92f188235db0c5e38db4d",
+  "graphify_upstream_sha": "5d962d2da8a9d8f50d632aaa8686d63dcf2450ff",
+  "graphify_version": "0.9.123",
+  "scope": "committed allowlisted source only; offline tree-sitter; no LLM",
+  "source_files": 129,
+  "nodes": 1699,
+  "edges": 4195,
+  "graph_sha256": "31cb081e519c205caf026461b8a82ec564327e259c8280e567773472a948d3b1",
+  "html_available": true
+}

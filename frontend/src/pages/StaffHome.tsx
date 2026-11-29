@@ -1,6 +1,7 @@
 import {useStored} from '../components/common/smartState';
 
 import { useEffect, useRef, useState } from 'react';
+import {useChatPageContext} from '../components/common/chatPageContext';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type WeeklyTask, type PhotoObservation } from '../services/api';
@@ -52,21 +53,22 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
  const displayPriority=t.display_priority??t.priority;
  const refresh=async()=>{await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos',t.animal_id]});};
  const [withdrawNotice,setWithdrawNotice]=useState('');
- const withdraw=useMutation({mutationFn:(body:{mode:'completion'|'correction';reason?:string})=>api.withdrawReport(t.task_id,body),onSuccess:async(data)=>{
+ const withdraw=useMutation({mutationFn:async(mode:'completion'|'correction')=>{
+  const plan=await api.withdrawPreview(t.task_id,mode);
+  if(plan.blocked||!plan.policy.allowed)throw Error(plan.blocked||plan.policy.reason||'目前不可收回');
+  const detail=plan.children.map(c=>(c.action==='remove'?'取消 ':'保留 ')+c.label+'：'+c.reason).join('\n');
+  if(!window.confirm((mode==='completion'?'僅收回任務完成紀錄，保留已登錄的醫療資料？':'確認原回報為誤報？')+'\n'+(detail||'無實際衍生任務')))return null;
+  const reason=mode==='correction'?window.prompt('請填寫更正原因（其他有效醫療紀錄不會被覆蓋）'):undefined;
+  if(mode==='correction'&&!reason?.trim())return null;
+  return api.withdrawReport(t.task_id,{mode,reason:reason??undefined,preview_id:plan.preview_id});
+ },onSuccess:async(data)=>{
+  if(!data)return;
   setCachedSummary(null);
   setWithdrawNotice(data.preserved.length?'已收回；其他有效紀錄涉及的資料已保留，請管理者核對：'+data.preserved.join('、'):'已收回，任務恢復待辦。');
   setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');await refresh();
  }});
  const canWithdraw=Boolean(t.withdrawal?.allowed);
- const undo=(mode:'completion'|'correction')=>{
-  if(mode==='completion'){
-   if(window.confirm('僅收回任務完成紀錄，保留已登錄的醫療資料？'+
-    ' 預計取消 '+(t.withdrawal?.cancel_count??0)+' 組尚未執行的專屬衍生任務，保留 '+(t.withdrawal?.retain_count??0)+' 組有其他來源或已執行的任務（最終以後端交易檢查為準）。'))withdraw.mutate({mode});
-  }else{
-   const reason=window.prompt('確認原回報為誤報，請填寫更正原因（其他有效醫療紀錄不會被覆蓋）');
-   if(reason?.trim())withdraw.mutate({mode,reason});
-  }
- };
+ const undo=(mode:'completion'|'correction')=>withdraw.mutate(mode);
  const report=useMutation({
   mutationFn:async(value:string)=>{
    setUpload(undefined);
@@ -192,6 +194,7 @@ export default function StaffHome({userId}:{userId:number}) {
  const visibleTasks=tasks.filter(t=>taskFilter==='all'||(taskFilter==='done'?t.state==='done':t.state!=='done'&&t.state!=='cancelled'));
  const nextTask=periodTasks.filter(t=>t.state!=='done'&&t.day===today&&t.start_time).sort((a,b)=>(a.start_time??'').localeCompare(b.start_time??''))[0];
  const selected=visibleTasks.find(task=>task.task_id===selectedId&&days.includes(task.day??''));
+ useChatPageContext({page:'staff_home',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{status:taskFilter}});
  const go=(date:string)=>{setDay(date);setSelectedId(undefined);};
  return <section className="space-y-4">
   <h1>照護人員工作台</h1>

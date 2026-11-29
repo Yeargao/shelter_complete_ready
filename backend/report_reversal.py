@@ -4,6 +4,9 @@ The weekly report transaction is the only writer of report effects. Legacy
 reports lack reliable before-images; they may be reviewed but never guessed.
 """
 import json
+import sqlite3
+import hashlib
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import care_workflow as care
 
@@ -16,6 +19,14 @@ def rows(db, sql, args=()):
 
 
 def migrate(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS ai_reversal_previews (
+        preview_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, session_id TEXT,
+        animal_id INTEGER NOT NULL, task_id TEXT NOT NULL, mode TEXT NOT NULL,
+        plan_hash TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL)""")
+    columns={r[1] for r in db.execute('PRAGMA table_info(ai_reversal_previews)')}
+    for name,kind in (('chat_session_id','TEXT'),('chat_session_version','INTEGER')):
+        if name not in columns:db.execute('ALTER TABLE ai_reversal_previews ADD COLUMN '+name+' '+kind)
+    db.execute("CREATE INDEX IF NOT EXISTS ai_reversal_previews_owner ON ai_reversal_previews(user_id,task_id)")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_effects (
         task_id TEXT PRIMARY KEY, before_payload TEXT NOT NULL, after_payload TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_dependencies (
@@ -263,3 +274,134 @@ def restore_clinical(db, record):
                 db.execute('DELETE FROM deworming_events WHERE animal_id=? AND intake_date=? AND completed_date=?',
                            (aid,row['intake_date'],row['completed_date']))
     return sorted(set(preserved))
+
+
+def child_decisions(db,record,groups):
+    """The same decision used by preview and the real withdrawal transaction."""
+    decisions=[]
+    for group in groups:
+        if group['started']:
+            decision,reason='retain','衍生任務已開始或完成，保留實際照護'
+        elif group['uncertain']:
+            decision,reason='retain','舊回報來源不完整，須人工核對'
+        elif not group['exclusive']:
+            decision,reason='retain','另有有效來源、人工建立，或不能確認為本回報專屬'
+        elif independent_clinical_source(db,group,record):
+            decision,reason='retain','醫療資料仍有獨立照護需求'
+        else:
+            decision,reason='remove_pending','僅本回報產生，且沒有其他有效照護需求'
+        decisions.append((group,decision,reason))
+    return decisions
+
+
+def preview_fingerprint(db, animal_id, task_id, sid, today, mode):
+    """Conservative same-animal fingerprint, including version counters and active sources."""
+    tables = {}
+    selectors = {
+        'weekly_tasks': 'animal_id=?',
+        'weekly_issues': 'animal_id=?',
+        'weekly_events': 'animal_id=?',
+        **{table:'task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)'
+           for table in ('weekly_reports','weekly_report_effects','weekly_report_owned_tasks',
+             'weekly_new_tasks','weekly_health_report_baseline','ai_task_versions',
+             'weekly_task_operation_history','weekly_report_withdrawals')},
+        **{table:'parent_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?) OR child_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)'
+           for table in ('weekly_report_dependencies','weekly_retained_dependencies')},
+    }
+    canonical=lambda x:json.dumps(x,ensure_ascii=False,sort_keys=True,separators=(',',':'))
+    for table, where in selectors.items():
+        tables[table]=sorted(rows(db,'SELECT * FROM '+table+' WHERE '+where,(animal_id,)*where.count('?')),key=canonical)
+    animal=dict(db.execute('SELECT id,is_active,intake_date FROM animals WHERE id=?',(animal_id,)).fetchone())
+    state={'animal':animal,'clinical':snapshot(db,animal_id),'tables':tables,
+           'task_id':task_id,'staff':sid,'day':today,'mode':mode}
+    for table in MEDICAL_TABLES:
+        state['clinical'][table]=sorted(state['clinical'][table],key=canonical)
+    return hashlib.sha256(canonical(state).encode()).hexdigest()
+
+
+def store_preview(db,uid,animal_id,task_id,mode,plan_hash,session_id=None,chat_session_id=None,chat_session_version=None):
+    created=datetime.now(timezone.utc)
+    pid=uuid4().hex
+    db.execute('DELETE FROM ai_reversal_previews WHERE expires_at<=?',(created.isoformat(),))
+    db.execute("""INSERT INTO ai_reversal_previews
+        (preview_id,user_id,session_id,animal_id,task_id,mode,plan_hash,created_at,expires_at,chat_session_id,chat_session_version)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",(pid,uid,session_id,animal_id,task_id,mode,plan_hash,
+        created.isoformat(),(created+timedelta(minutes=15)).isoformat(),chat_session_id,chat_session_version))
+    return pid
+
+
+def authorization_context(authorization):
+    """Bind a preview to the authenticated login without retaining bearer credentials."""
+    return hashlib.sha256(authorization.strip().encode('utf-8')).hexdigest()
+
+
+def validate_preview(db,pid,uid,record,sid,today,mode,session_id,consume=True):
+    p=db.execute('SELECT * FROM ai_reversal_previews WHERE preview_id=? AND user_id=?',(pid,uid)).fetchone()
+    if (not p or p['task_id']!=record['task_id'] or p['animal_id']!=record['animal_id']
+        or not session_id or p['session_id']!=session_id
+        or p['mode']!=mode or datetime.fromisoformat(p['expires_at'])<=datetime.now(timezone.utc)
+        or p['plan_hash']!=preview_fingerprint(db,record['animal_id'],record['task_id'],sid,today,mode)):
+        raise ValueError('逆向操作預覽已失效，請重新核對最新影響')
+    if p['chat_session_id'] is not None:
+        session=db.execute('SELECT session_version,auth_context,expires_at FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
+                           (uid,p['chat_session_id'])).fetchone()
+        if (not session or session['session_version']!=p['chat_session_version'] or session['auth_context']!=session_id
+            or not session['expires_at'] or datetime.fromisoformat(session['expires_at'])<=datetime.now(timezone.utc)):
+            raise ValueError('對話版本已變動，請重新核對逆向預覽')
+    # Consumption and the real operation share the same transaction. On any
+    # writer/policy error the deletion rolls back with the rest of the operation.
+    if consume and db.execute('DELETE FROM ai_reversal_previews WHERE preview_id=?',(pid,)).rowcount!=1:
+        raise ValueError('逆向操作預覽已使用')
+
+
+def build_withdrawal_plan(db,record,sid,today,mode='completion'):
+    """Read-only preview: simulate correction on a private in-memory snapshot.
+    The live database is never written, including when restore_clinical fails.
+    """
+    if mode not in ('completion','correction'):
+        raise ValueError('請選擇收回完成回報或誤報更正')
+    if db.in_transaction:
+        raise ValueError('請使用獨立唯讀連線產生預覽')
+    clone=sqlite3.connect(':memory:')
+    clone.row_factory=sqlite3.Row
+    try:
+        db.backup(clone)
+        r=clone.execute("""SELECT r.*,t.animal_id,t.label,t.staff_id AS assigned_staff_id,t.day,a.is_active
+            FROM weekly_reports r JOIN weekly_tasks t ON t.task_id=r.task_id
+            JOIN animals a ON a.id=t.animal_id WHERE r.task_id=? AND t.state='done'
+            AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",(record['task_id'],sid,sid,sid)).fetchone()
+        if not r:
+            raise ValueError('找不到可收回的本人回報')
+        fingerprint=preview_fingerprint(clone,r['animal_id'],r['task_id'],sid,today,mode)
+        policy=status(clone,r,sid,today)
+        groups=dependencies(clone,r)
+        before=snapshot(clone,r['animal_id'])
+        preserved=[]
+        if mode=='correction' and not policy['can_correct']:
+            return {'plan_hash':fingerprint,'mode':mode,'policy':policy,'blocked':'缺少原始快照或入所期間已變更，請人工核對醫療資料',
+                    'children':[],'clinical_changes':{},'preserved':list(FIELDS)+list(MEDICAL_TABLES)}
+        if mode=='correction':
+            preserved=restore_clinical(clone,r)
+        after=snapshot(clone,r['animal_id'])
+        changes={f:{'before':before['fields'][f],'after':after['fields'][f]}
+                 for f in FIELDS if before['fields'][f]!=after['fields'][f]}
+        for table in MEDICAL_TABLES:
+            removed=sum(row not in after[table] for row in before[table])
+            if removed:changes[table]={'removed_records':removed}
+        children=[]
+        for group,decision,reason in child_decisions(clone,r,groups):
+            for child in group['tasks']:
+                remove=decision=='remove_pending' and child['state']=='pending'
+                children.append({'task_id':child['task_id'],'label':care.display_label(child['label']),
+                    'state':child['state'],'action':'remove' if remove else 'retain',
+                    'reason':reason,'assigned':child['staff_id'] is not None,
+                    'released_quarters':child['quarters'] if remove and child['staff_id'] is not None else 0})
+        cross_day=r['reported_at'][:10]!=today
+        return {'plan_hash':fingerprint,'mode':mode,'policy':policy,'blocked':None,'children':children,
+                'original_state':'cancelled' if not r['is_active'] else 'pending',
+                'retain_assignment':bool(r['assigned_staff_id'] is not None and (not cross_day or not r['is_active'])),
+                'cross_day':cross_day,'animal_exited':not bool(r['is_active']),
+                'clinical_changes':changes,'preserved':preserved,
+                'unchanged_clinical':[f for f in (*FIELDS,*MEDICAL_TABLES) if f not in changes]}
+    finally:
+        clone.close()

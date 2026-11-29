@@ -76,14 +76,15 @@ async def auth_guard(request:Request,call_next):
   return JSONResponse(status_code=403,content={'detail':'請在個人工作台查看與回報任務'})
  task_action=path.removeprefix('/api/schedule/tasks/').split('/') if path.startswith('/api/schedule/tasks/') else []
  own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','summary','withdraw-report','photo-analysis'}
- if uid!=1 and request.method in ('POST','PATCH','DELETE','PUT') and path not in ('/api/stage2/answer','/api/chat','/api/agent/chat','/api/smart/handover') and not own_task_action:
+ draft_action=request.method=='POST' and (path=='/api/agent/report-drafts' or (path.startswith('/api/agent/report-drafts/') and len(path.split('/'))==5))
+ if uid!=1 and request.method in ('POST','PATCH','DELETE','PUT') and path not in ('/api/stage2/answer','/api/chat','/api/agent/chat','/api/smart/handover') and not own_task_action and not draft_action:
   return JSONResponse(status_code=403,content={'detail':'此操作僅管理者可執行'})
  request.state.user_id=uid
  # Removed modules are no longer executable through old cached clients.
  if path.startswith(('/api/smart/rules','/api/smart/workflows','/api/smart/inbox')) or path in ('/api/smart/monitor','/api/smart/handover'):
   return JSONResponse(status_code=410,content={'detail':'此功能已移除'})
  response=await call_next(request)
- if response.status_code<300 and not path.endswith('/photo-analysis') and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/agent/actions','/api/tasks')) or path=='/api/smart/task'):
+ if response.status_code<300 and not path.endswith('/photo-analysis') and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
  return response
 

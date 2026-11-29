@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 import llm_service as llm
 import chat_intent as ci
+import chat_telemetry
 import chat_queries as cq
 from care_workflow import display_label, result_title
 
@@ -252,23 +253,12 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
         animals = list(db.execute('SELECT id,name FROM animals ORDER BY id'))
         staff = list(db.execute('SELECT id,name FROM staff WHERE profile_id=1 ORDER BY id'))
         q = ci.normalize(question)
-        def matches(rows):
-            def matches_name(r):
-                name=ci.normalize(r['name'] or '').casefold()
-                if not name:return False
-                if re.fullmatch(r'[a-z0-9 ]+',name):
-                    return bool(re.search(r'(?<![a-z0-9])'+re.escape(name)+r'(?![a-z0-9])',q.casefold()))
-                return name in q.casefold()
-            found=[r for r in rows if matches_name(r)]
-            if found:
-                # Ignore a shorter name only when it is contained in another matched name.
-                found=[r for r in found if not any(r['name']!=other['name'] and r['name'] in other['name'] for other in found)]
-            return found
-        am,sm = matches(animals),matches(staff)
+        am,sm = ci.match_named_entities(q,animals),ci.match_named_entities(q,staff)
         staff_match=re.search(r'(?:員工|照顧人員|照護人員)\s*#?\s*(\d{1,6})(?!\d)',q)
         animal_q=q if not staff_match else q[:staff_match.start()]+q[staff_match.end():]
-        aid_match=re.search(r'(?:動物\s*#?|#)\s*([0-9]{1,18})(?!\d)',animal_q)
-        aid=int(aid_match[1]) if aid_match else am[0]['id'] if len(am)==1 else None
+        animal_ids=set(re.findall(r'(?:動物\s*#?|#)\s*([0-9]{1,18})(?!\d)',animal_q))
+        aid_match=next(iter(animal_ids),None)
+        aid=int(aid_match) if aid_match else am[0]['id'] if len(am)==1 else None
         staff_id=sm[0]['id'] if len(sm)==1 else None
         if staff_match and not sm:
             row=db.execute('SELECT id FROM staff WHERE id=? AND profile_id=1',(int(staff_match[1]),)).fetchone()
@@ -276,9 +266,10 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
         tids=[r for r in db.execute("""SELECT task_id,staff_id FROM weekly_tasks
             WHERE length(task_id)>4 AND instr(?,task_id)>0""",(q,))
               if re.search(r'(?<![A-Za-z0-9_:-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:-])',q)]
-        if len(tids)>1 or (len(am)>1 and not aid_match) or len(sm)>1:
+        if len(tids)>1 or len(animal_ids)>1 or (len(am)>1 and not aid_match) or len(sm)>1:
             return {},'找到多個符合的查詢對象，請提供單一動物、員工或任務編號。',q
-        if aid_match and am and not any(r['id']==aid for r in am):
+        matched_name=next((ci.normalize(r['name']).casefold() for r in am if r['id']==aid),None)
+        if aid_match and am and (not matched_name or any(ci.normalize(r['name']).casefold()!=matched_name for r in am)):
             return {},'動物名稱與編號不一致，請確認。',q
         if aid is not None and animal_scope(db,sid,f'動物 #{aid}',None) is None:
             return {},'目前沒有可查看的動物紀錄。請提供已授權的動物名稱或編號。',q
@@ -295,9 +286,11 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
         return {'animal_id':aid,'staff_id':staff_id,'task_id':tids[0]['task_id'] if tids else None},None,redacted
 
     def ask_single(body: Question, request: Request):
-        question = ci.normalize(body.question)
+        event = ci.operation_event(body.question)
+        question = event.text
         if not question:
             raise HTTPException(422,'請輸入問題')
+        operation = event.intent
         source,error,model_data,token = 'db',None,None,None
         current = today()
         auth = request.headers.get('Authorization','')
@@ -332,18 +325,18 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 # Local routing handles common questions without spending quota.
                 local=ci.local_intent(question,animal=entities['animal_id'] is not None,
                                       staff=entities['staff_id'] is not None,task=entities['task_id'] is not None)
-                blocked=ci.blocked(question)
+                blocked=ci.blocked(question) or not event.may_use_read_model
                 continuation = re.fullmatch(r'(?:那|所以|另外|請問|他|她|牠|它|這隻|這個|該員工|該動物|大後天|大前天|今天|明天|後天|昨天|前天|明日|今日|上午|下午|早上|本週|下週|上週|全天|整天|的|呢|嗎|[\s?？。！!])*',question)
                 if local['intent']=='unknown' and animal_follow and prior and prior.get('animal_id'):
                     local={'intent':'animal_health','period':'all_day','sort':'none','count_only':False}
                 if local['intent']=='unknown' and follow and not blocked and continuation:
                     local={'intent':prior['intent'],'period':'all_day','sort':prior.get('sort','none'),'count_only':prior.get('count_only',False)}
                 routed_by='local'
-                if local['intent']=='unknown' and not blocked:
+                if not blocked and (ci.agent_mode()=='llm_first' or (ci.agent_mode()=='hybrid' and local['intent']=='unknown')):
                     parsed,error=llm.generate_tool(legacy.connect,ci.PROMPT,
                         {'question':redacted,'role':'manager' if sid is None else 'caregiver',
                          'previous_intent':prior['intent'] if prior else None},ci.TOOL_SCHEMA,ci.validate_tool)
-                    if parsed is not None:
+                    if parsed is not None and (parsed['intent']!='unknown' or local['intent']=='unknown'):
                         local=parsed
                         routed_by='gemini_function'
                         if temporal['period']=='all_day' and not ci.has(question,'全天','整天','上下午','上午','下午'):
@@ -435,7 +428,7 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                     state={key:plan[key] for key in ('intent','start','end','period','sort','count_only','explicit_date','animal_id','staff_id','task_id','species','labels')}
                     state.update(extra)
                     token=ci.encode_context(legacy.AUTH_SECRET,auth,state)
-        if model_data:
+        if model_data and ci.agent_mode()!='rule_based' and not ci.AGENT_READ.get():
             def validate(answer):
                 order=answer['order']
                 if not isinstance(order,list) or not order or any(
@@ -458,11 +451,13 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
         return {'answer':'\n'.join(lines),'source':source,'sources':sources,
                 'context':token,'fallback_reason':error,
                 'intent':plan['intent'] if plan else 'unknown',
+                'operation_intent': 'QUERY' if plan and plan['intent']!='unknown' and operation=='UNCERTAIN' else operation,
                 'intent_source':plan['routed_by'] if plan else 'local',
                 'query':{key:plan[key] for key in ('start','end','period','sort')} if plan else None,
                 'queried_at':datetime.now(TAIPEI).isoformat()}
 
     @router.post('/chat')
+    @chat_telemetry.measured
     def ask(body: Question, request: Request):
         question=ci.normalize(body.question)
         # Read-only route remains read-only, including compound inputs.
@@ -492,6 +487,6 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 'sources':list(dict.fromkeys(s for a in answers for s in a['sources'])),
                 'source':'gemini' if any(a['source']=='gemini' for a in answers) else 'db' if any(a['source']=='db' for a in answers) else 'rules',
                 'fallback_reason':next((a['fallback_reason'] for a in answers if a['fallback_reason']),None),
-                'intent':'multi','intent_source':'local_multi','context':ctx}
+                'intent':'multi','operation_intent':ci.operation_intent(question),'intent_source':'local_multi','context':ctx}
 
     return router

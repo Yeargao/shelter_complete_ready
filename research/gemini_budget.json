@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "history": {
+    "reconciled": false,
+    "attempts": null,
+    "estimated_nanodollars": null,
+    "sources": ["TEST_EVIDENCE.md#?-workflow-gemini-??"]
+  },
+  "allocations": []
+}

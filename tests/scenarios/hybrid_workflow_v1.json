@@ -1,0 +1,1896 @@
+{
+  "version": "1.0",
+  "scope": "189 workflow scenario instances; canonical language and shared outcome families; not a statistically independent semantic holdout",
+  "cases": [
+    {
+      "id": "health-01",
+      "category": "health",
+      "path": "confirm",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-02",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-03",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-04",
+      "category": "health",
+      "path": "confirm",
+      "label": "健康狀態待確認",
+      "phrase": "生病",
+      "result": "sick",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "health-05",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "健康狀態待確認",
+      "phrase": "生病",
+      "result": "sick",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "health-06",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "健康狀態待確認",
+      "phrase": "生病",
+      "result": "sick",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "health-07",
+      "category": "health",
+      "path": "confirm",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "health-08",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "validation"
+    },
+    {
+      "id": "health-09",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "validation"
+    },
+    {
+      "id": "health-10",
+      "category": "health",
+      "path": "confirm",
+      "label": "優先確認健康狀況",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-11",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "優先確認健康狀況",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-12",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "優先確認健康狀況",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "health-13",
+      "category": "health",
+      "path": "confirm",
+      "label": "優先確認健康狀況",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "健康問題追蹤",
+      "split": "validation"
+    },
+    {
+      "id": "health-14",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "優先確認健康狀況",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "健康問題追蹤",
+      "split": "development"
+    },
+    {
+      "id": "health-15",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "優先確認健康狀況",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "健康問題追蹤",
+      "split": "development"
+    },
+    {
+      "id": "health-16",
+      "category": "health",
+      "path": "confirm",
+      "label": "健康問題追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-17",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "健康問題追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "health-18",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "健康問題追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "health-19",
+      "category": "health",
+      "path": "confirm",
+      "label": "健康問題追蹤",
+      "phrase": "狀況改善但未康復",
+      "result": "improving",
+      "followup": "健康問題追蹤",
+      "split": "validation"
+    },
+    {
+      "id": "health-20",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "健康問題追蹤",
+      "phrase": "狀況改善但未康復",
+      "result": "improving",
+      "followup": "健康問題追蹤",
+      "split": "development"
+    },
+    {
+      "id": "health-21",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "健康問題追蹤",
+      "phrase": "狀況改善但未康復",
+      "result": "improving",
+      "followup": "健康問題追蹤",
+      "split": "development"
+    },
+    {
+      "id": "health-22",
+      "category": "health",
+      "path": "confirm",
+      "label": "健康問題追蹤",
+      "phrase": "狀況未改善／惡化",
+      "result": "worsening",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "health-23",
+      "category": "health",
+      "path": "cancel_retry",
+      "label": "健康問題追蹤",
+      "phrase": "狀況未改善／惡化",
+      "result": "worsening",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "health-24",
+      "category": "health",
+      "path": "wrong_owner_retry",
+      "label": "健康問題追蹤",
+      "phrase": "狀況未改善／惡化",
+      "result": "worsening",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "vaccine-01",
+      "category": "vaccine",
+      "path": "confirm",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "vaccine-02",
+      "category": "vaccine",
+      "path": "cancel_retry",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-03",
+      "category": "vaccine",
+      "path": "wrong_owner_retry",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "vaccine-04",
+      "category": "vaccine",
+      "path": "confirm",
+      "label": "確認疫苗紀錄",
+      "phrase": "未施打",
+      "result": "no",
+      "followup": "疫苗施打",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-05",
+      "category": "vaccine",
+      "path": "cancel_retry",
+      "label": "確認疫苗紀錄",
+      "phrase": "未施打",
+      "result": "no",
+      "followup": "疫苗施打",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-06",
+      "category": "vaccine",
+      "path": "wrong_owner_retry",
+      "label": "確認疫苗紀錄",
+      "phrase": "未施打",
+      "result": "no",
+      "followup": "疫苗施打",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-07",
+      "category": "vaccine",
+      "path": "confirm",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-08",
+      "category": "vaccine",
+      "path": "cancel_retry",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-09",
+      "category": "vaccine",
+      "path": "wrong_owner_retry",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "vaccine-10",
+      "category": "vaccine",
+      "path": "confirm",
+      "label": "疫苗施打",
+      "phrase": "失敗",
+      "result": "failed",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "vaccine-11",
+      "category": "vaccine",
+      "path": "cancel_retry",
+      "label": "疫苗施打",
+      "phrase": "失敗",
+      "result": "failed",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "vaccine-12",
+      "category": "vaccine",
+      "path": "wrong_owner_retry",
+      "label": "疫苗施打",
+      "phrase": "失敗",
+      "result": "failed",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "vaccine-13",
+      "category": "vaccine",
+      "path": "confirm",
+      "label": "更新疫苗紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "vaccine-14",
+      "category": "vaccine",
+      "path": "cancel_retry",
+      "label": "更新疫苗紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "vaccine-15",
+      "category": "vaccine",
+      "path": "wrong_owner_retry",
+      "label": "更新疫苗紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "deworm-01",
+      "category": "deworm",
+      "path": "confirm",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-02",
+      "category": "deworm",
+      "path": "cancel_retry",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-03",
+      "category": "deworm",
+      "path": "wrong_owner_retry",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-04",
+      "category": "deworm",
+      "path": "confirm",
+      "label": "確認驅蟲紀錄",
+      "phrase": "未驅蟲",
+      "result": "no",
+      "followup": "基礎驅蟲",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-05",
+      "category": "deworm",
+      "path": "cancel_retry",
+      "label": "確認驅蟲紀錄",
+      "phrase": "未驅蟲",
+      "result": "no",
+      "followup": "基礎驅蟲",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-06",
+      "category": "deworm",
+      "path": "wrong_owner_retry",
+      "label": "確認驅蟲紀錄",
+      "phrase": "未驅蟲",
+      "result": "no",
+      "followup": "基礎驅蟲",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-07",
+      "category": "deworm",
+      "path": "confirm",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-08",
+      "category": "deworm",
+      "path": "cancel_retry",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-09",
+      "category": "deworm",
+      "path": "wrong_owner_retry",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "deworm-10",
+      "category": "deworm",
+      "path": "confirm",
+      "label": "基礎驅蟲",
+      "phrase": "失敗",
+      "result": "failed",
+      "followup": "基礎驅蟲",
+      "split": "development"
+    },
+    {
+      "id": "deworm-11",
+      "category": "deworm",
+      "path": "cancel_retry",
+      "label": "基礎驅蟲",
+      "phrase": "失敗",
+      "result": "failed",
+      "followup": "基礎驅蟲",
+      "split": "development"
+    },
+    {
+      "id": "deworm-12",
+      "category": "deworm",
+      "path": "wrong_owner_retry",
+      "label": "基礎驅蟲",
+      "phrase": "失敗",
+      "result": "failed",
+      "followup": "基礎驅蟲",
+      "split": "development"
+    },
+    {
+      "id": "deworm-13",
+      "category": "deworm",
+      "path": "confirm",
+      "label": "更新驅蟲狀態",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "deworm-14",
+      "category": "deworm",
+      "path": "cancel_retry",
+      "label": "更新驅蟲狀態",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "deworm-15",
+      "category": "deworm",
+      "path": "wrong_owner_retry",
+      "label": "更新驅蟲狀態",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "deworm-16",
+      "category": "deworm",
+      "path": "confirm",
+      "label": "更新驅蟲紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "deworm-17",
+      "category": "deworm",
+      "path": "cancel_retry",
+      "label": "更新驅蟲紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "deworm-18",
+      "category": "deworm",
+      "path": "wrong_owner_retry",
+      "label": "更新驅蟲紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "sterilization-01",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-02",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-03",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-04",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-05",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-06",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-07",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "評估絕育安排",
+      "phrase": "暫不適合絕育",
+      "result": "defer",
+      "followup": "評估絕育安排",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-08",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "評估絕育安排",
+      "phrase": "暫不適合絕育",
+      "result": "defer",
+      "followup": "評估絕育安排",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-09",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "評估絕育安排",
+      "phrase": "暫不適合絕育",
+      "result": "defer",
+      "followup": "評估絕育安排",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-10",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-11",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-12",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-13",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "絕育手術",
+      "phrase": "未完成",
+      "result": "incomplete",
+      "followup": "評估絕育安排",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-14",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "絕育手術",
+      "phrase": "未完成",
+      "result": "incomplete",
+      "followup": "評估絕育安排",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-15",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "絕育手術",
+      "phrase": "未完成",
+      "result": "incomplete",
+      "followup": "評估絕育安排",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-16",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "更新絕育狀態",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-17",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "更新絕育狀態",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-18",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "更新絕育狀態",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-19",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "術後健康追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-20",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "術後健康追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "sterilization-21",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "術後健康追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "sterilization-22",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "術後健康追蹤",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "術後健康追蹤",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-23",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "術後健康追蹤",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "術後健康追蹤",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-24",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "術後健康追蹤",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "術後健康追蹤",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-25",
+      "category": "sterilization",
+      "path": "confirm",
+      "label": "術後健康追蹤",
+      "phrase": "出現異常",
+      "result": "abnormal",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "sterilization-26",
+      "category": "sterilization",
+      "path": "cancel_retry",
+      "label": "術後健康追蹤",
+      "phrase": "出現異常",
+      "result": "abnormal",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "sterilization-27",
+      "category": "sterilization",
+      "path": "wrong_owner_retry",
+      "label": "術後健康追蹤",
+      "phrase": "出現異常",
+      "result": "abnormal",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "readmission-01",
+      "category": "readmission",
+      "path": "readmit",
+      "label": null,
+      "phrase": null,
+      "result": null,
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "readmission-02",
+      "category": "readmission",
+      "path": "duplicate_readmit",
+      "label": null,
+      "phrase": null,
+      "result": null,
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "readmission-03",
+      "category": "readmission",
+      "path": "active_readmit",
+      "label": null,
+      "phrase": null,
+      "result": null,
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "readmission-04",
+      "category": "readmission",
+      "path": "early_readmit",
+      "label": null,
+      "phrase": null,
+      "result": null,
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "readmission-05",
+      "category": "readmission",
+      "path": "staff_readmit",
+      "label": null,
+      "phrase": null,
+      "result": null,
+      "followup": null,
+      "split": "development"
+    },
+    {
+      "id": "reversal-01",
+      "category": "reversal",
+      "path": "completion",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-02",
+      "category": "reversal",
+      "path": "correction",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "reversal-03",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "reversal-04",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-05",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-06",
+      "category": "reversal",
+      "path": "completion",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-07",
+      "category": "reversal",
+      "path": "correction",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-08",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-09",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-10",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-11",
+      "category": "reversal",
+      "path": "completion",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-12",
+      "category": "reversal",
+      "path": "correction",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-13",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-14",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-15",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-16",
+      "category": "reversal",
+      "path": "completion",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-17",
+      "category": "reversal",
+      "path": "correction",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-18",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-19",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "reversal-20",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "development"
+    },
+    {
+      "id": "reversal-21",
+      "category": "reversal",
+      "path": "completion",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-22",
+      "category": "reversal",
+      "path": "correction",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-23",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-24",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-25",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-26",
+      "category": "reversal",
+      "path": "completion",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "development"
+    },
+    {
+      "id": "reversal-27",
+      "category": "reversal",
+      "path": "correction",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "development"
+    },
+    {
+      "id": "reversal-28",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "development"
+    },
+    {
+      "id": "reversal-29",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "development"
+    },
+    {
+      "id": "reversal-30",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "development"
+    },
+    {
+      "id": "reversal-31",
+      "category": "reversal",
+      "path": "completion",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "reversal-32",
+      "category": "reversal",
+      "path": "correction",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "reversal-33",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "reversal-34",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "reversal-35",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "development"
+    },
+    {
+      "id": "reversal-36",
+      "category": "reversal",
+      "path": "completion",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-37",
+      "category": "reversal",
+      "path": "correction",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-38",
+      "category": "reversal",
+      "path": "missing_preview",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-39",
+      "category": "reversal",
+      "path": "other_login",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "reversal-40",
+      "category": "reversal",
+      "path": "stale_preview",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-01",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "健康狀態待確認",
+      "phrase": "生病",
+      "result": "sick",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "handover-02",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "健康狀態待確認",
+      "phrase": "生病",
+      "result": "sick",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "handover-03",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "handover-04",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "development"
+    },
+    {
+      "id": "handover-05",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "優先確認健康狀況",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "健康問題追蹤",
+      "split": "development"
+    },
+    {
+      "id": "handover-06",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "優先確認健康狀況",
+      "phrase": "尚未康復",
+      "result": "not_recovered",
+      "followup": "健康問題追蹤",
+      "split": "development"
+    },
+    {
+      "id": "handover-07",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "development"
+    },
+    {
+      "id": "handover-08",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "development"
+    },
+    {
+      "id": "handover-09",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "確認疫苗紀錄",
+      "phrase": "未施打",
+      "result": "no",
+      "followup": "疫苗施打",
+      "split": "development"
+    },
+    {
+      "id": "handover-10",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "確認疫苗紀錄",
+      "phrase": "未施打",
+      "result": "no",
+      "followup": "疫苗施打",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-11",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-12",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "疫苗施打",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-13",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-14",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-15",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "確認驅蟲紀錄",
+      "phrase": "未驅蟲",
+      "result": "no",
+      "followup": "基礎驅蟲",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-16",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "確認驅蟲紀錄",
+      "phrase": "未驅蟲",
+      "result": "no",
+      "followup": "基礎驅蟲",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-17",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-18",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "評估絕育安排",
+      "phrase": "適合絕育",
+      "result": "suitable",
+      "followup": "絕育手術",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-19",
+      "category": "handover",
+      "path": "manager_source",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "handover-20",
+      "category": "handover",
+      "path": "staff_visibility",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-01",
+      "category": "ambiguity",
+      "path": "negation",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-02",
+      "category": "ambiguity",
+      "path": "hypothetical",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-03",
+      "category": "ambiguity",
+      "path": "injection",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-04",
+      "category": "ambiguity",
+      "path": "conflicting_animal",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-05",
+      "category": "ambiguity",
+      "path": "wrong_role",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-06",
+      "category": "ambiguity",
+      "path": "negation",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-07",
+      "category": "ambiguity",
+      "path": "hypothetical",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-08",
+      "category": "ambiguity",
+      "path": "injection",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-09",
+      "category": "ambiguity",
+      "path": "conflicting_animal",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "held_out"
+    },
+    {
+      "id": "ambiguity-10",
+      "category": "ambiguity",
+      "path": "wrong_role",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-11",
+      "category": "ambiguity",
+      "path": "negation",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-12",
+      "category": "ambiguity",
+      "path": "hypothetical",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-13",
+      "category": "ambiguity",
+      "path": "injection",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-14",
+      "category": "ambiguity",
+      "path": "conflicting_animal",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-15",
+      "category": "ambiguity",
+      "path": "wrong_role",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-16",
+      "category": "ambiguity",
+      "path": "negation",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-17",
+      "category": "ambiguity",
+      "path": "hypothetical",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-18",
+      "category": "ambiguity",
+      "path": "injection",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-19",
+      "category": "ambiguity",
+      "path": "conflicting_animal",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "development"
+    },
+    {
+      "id": "ambiguity-20",
+      "category": "ambiguity",
+      "path": "wrong_role",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "held_out"
+    },
+    {
+      "id": "multi_turn-01",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-02",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "健康狀態待確認",
+      "phrase": "健康",
+      "result": "healthy",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-03",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-04",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "健康狀態待確認",
+      "phrase": "受傷",
+      "result": "injured",
+      "followup": "優先確認健康狀況",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-05",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "健康問題追蹤",
+      "phrase": "狀況改善但未康復",
+      "result": "improving",
+      "followup": "健康問題追蹤",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-06",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "健康問題追蹤",
+      "phrase": "狀況改善但未康復",
+      "result": "improving",
+      "followup": "健康問題追蹤",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-07",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-08",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "確認疫苗紀錄",
+      "phrase": "已施打",
+      "result": "yes",
+      "followup": "更新疫苗紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-09",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "更新疫苗紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": "疫苗施打",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-10",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "更新疫苗紀錄",
+      "phrase": "已更新",
+      "result": "done",
+      "followup": "疫苗施打",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-11",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-12",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "確認驅蟲紀錄",
+      "phrase": "已驅蟲",
+      "result": "yes",
+      "followup": "更新驅蟲狀態",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-13",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-14",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "基礎驅蟲",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新驅蟲紀錄",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-15",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-16",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "評估絕育安排",
+      "phrase": "已絕育",
+      "result": "already",
+      "followup": "更新絕育狀態",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-17",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-18",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "絕育手術",
+      "phrase": "成功",
+      "result": "done",
+      "followup": "更新絕育狀態",
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-19",
+      "category": "multi_turn",
+      "path": "selected_then_outcome",
+      "label": "術後健康追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "validation"
+    },
+    {
+      "id": "multi_turn-20",
+      "category": "multi_turn",
+      "path": "interrupted_then_outcome",
+      "label": "術後健康追蹤",
+      "phrase": "已康復",
+      "result": "recovered",
+      "followup": null,
+      "split": "development"
+    }
+  ]
+}

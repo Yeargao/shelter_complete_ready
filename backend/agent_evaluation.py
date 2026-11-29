@@ -9,18 +9,24 @@ from uuid import uuid4
 from fastapi import HTTPException
 import chat_agent as agent
 import chat_intent as ci
+from weekly_schema import migrate_schema
 
 def fixture():
     db=sqlite3.connect(':memory:',check_same_thread=False)
     db.row_factory=sqlite3.Row
     db.executescript("""
-      CREATE TABLE animals(id INTEGER PRIMARY KEY,name TEXT,is_active INTEGER,intake_date TEXT,health_status TEXT,vaccinated TEXT,dewormed TEXT);
-      INSERT INTO animals VALUES(1,'Lulu',1,'2020-01-01','unknown','unknown','unknown'),(2,'Mimi',1,'2020-01-01','healthy','unknown','unknown');
+      CREATE TABLE animals(id INTEGER PRIMARY KEY,name TEXT,is_active INTEGER,intake_date TEXT,health_status TEXT,vaccinated TEXT,dewormed TEXT,sterilized TEXT DEFAULT 'unknown');
+      INSERT INTO animals(id,name,is_active,intake_date,health_status,vaccinated,dewormed) VALUES(1,'Lulu',1,'2020-01-01','unknown','unknown','unknown'),(2,'Mimi',1,'2020-01-01','healthy','unknown','unknown');
       CREATE TABLE deworming_events(animal_id INTEGER,intake_date TEXT,completed_date TEXT,source TEXT,PRIMARY KEY(animal_id,intake_date));
       CREATE TABLE vaccination_records(id INTEGER PRIMARY KEY,animal_id INTEGER,vaccine_type TEXT,administered_date TEXT,next_due_date TEXT,source TEXT,UNIQUE(animal_id,vaccine_type,administered_date));
-      CREATE TABLE weekly_events(id INTEGER PRIMARY KEY,animal_id INTEGER,event TEXT);
+      CREATE TABLE staff(id INTEGER PRIMARY KEY,profile_id INTEGER,skills TEXT,attending INTEGER,
+        weekly_hours REAL,available_hours REAL,scheduled_hours REAL,shift_start TEXT,shift_end TEXT,break_start TEXT,break_end TEXT);
+      INSERT INTO staff(id,profile_id) VALUES(1,1);
     """)
-    agent.migrate(db);db.commit()
+    with db:
+        migrate_schema(db)
+        agent.migrate(db)
+        db.execute('INSERT INTO weekly_staff_accounts(user_id,staff_id) VALUES(2,1)')
     return db
 
 def evaluate():
@@ -153,20 +159,14 @@ def evaluate():
     import care_workflow as care
     from care_dialogue_cases import DIALOGUES
     import care_dialogue as cd
-    db.executescript("""
-      CREATE TABLE staff(id INTEGER PRIMARY KEY,profile_id INTEGER);
-      INSERT INTO staff VALUES(1,1);
-      CREATE TABLE weekly_staff_accounts(user_id INTEGER,staff_id INTEGER);
-      INSERT INTO weekly_staff_accounts VALUES(2,1);
-      CREATE TABLE weekly_tasks(task_id TEXT PRIMARY KEY,animal_id INTEGER,label TEXT,day TEXT,state TEXT,staff_id INTEGER);
-    """)
     recognition=[];transitions=[]
     for label,phrase,expected_code,expected_next in DIALOGUES:
         tid=uuid4().hex;sid=uuid4().hex;actual=None;preview='';correct=False;transition=False
         try:
             with db:
                 db.execute('DELETE FROM weekly_tasks')
-                db.execute("INSERT INTO weekly_tasks VALUES (?,?,?,?,'pending',1)",(tid,1,label,agent.today().isoformat()))
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,day,state,staff_id,skill,priority,quarters,earliest)
+                    VALUES (?,?,?,?,'pending',1,'fixture',3,1,?)""",(tid,1,label,agent.today().isoformat(),agent.today().isoformat()))
             q='Lulu '+phrase
             first=send(q+' 下一步',staff,sid)
             preview=first.get('answer',{}).get('answer','')

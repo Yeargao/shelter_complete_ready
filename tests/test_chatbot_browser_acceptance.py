@@ -1,0 +1,412 @@
+"""Browser acceptance on a disposable, freshly initialized runner database.
+
+Run only with the isolated FastAPI/Vite servers started by the CI workflow.
+No Gemini or production endpoints are needed.
+"""
+import json
+import os
+import re
+import sqlite3
+import unittest
+import unicodedata
+from contextlib import closing
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
+from urllib.parse import unquote
+from zoneinfo import ZoneInfo
+
+from playwright.sync_api import sync_playwright, expect
+
+ORIGIN = "http://127.0.0.1:8000"
+
+
+class ChatbotBrowserAcceptance(unittest.TestCase):
+    def setUp(self):
+        path = Path(os.environ["SHELTER_DB_PATH"]).resolve()
+        if not path.is_file() or path.name != "chatbot-e2e.sqlite3":
+            self.fail("An isolated chatbot-e2e.sqlite3 is required")
+        day = datetime.now(ZoneInfo("Asia/Taipei")).date().isoformat()
+        name = "BrowserFixture" + uuid4().hex[:8]
+        task_id = uuid4().hex
+        with closing(sqlite3.connect(path, timeout=15)) as db, db:
+            animal = db.execute(
+                """INSERT INTO animals(name,species,breed,age_months,sex,health_status,
+                vaccinated,dewormed,sterilized,intake_date,is_active)
+                VALUES (?,'dog','Mixed',12,'female','unknown','unknown','unknown','unknown',?,1)""",
+                (name, day),
+            ).lastrowid
+            prior_account = db.execute('SELECT staff_id FROM weekly_staff_accounts WHERE user_id=2').fetchone()
+            staff = db.execute("""INSERT INTO staff(profile_id,name,skills,available_hours,scheduled_hours,
+                attending,weekly_hours,shift_start,shift_end,break_start,break_end)
+                VALUES (1,?,?,8,0,1,40,'08:00','17:00','12:00','13:00')""",
+                (name + 'Assignee', json.dumps(['health:observation', 'health:veterinary']))).lastrowid
+            db.execute("DELETE FROM weekly_staff_accounts WHERE user_id=2")
+            db.execute("INSERT INTO weekly_staff_accounts VALUES (?,?)", (2, staff))
+            db.execute(
+                """INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start,state)
+                VALUES (?,?,'健康狀態待確認','health:observation',1,1,?,?,?,?,36,'pending')""",
+                (task_id, animal, day, day, day, staff),
+            )
+
+        def reports():
+            with closing(sqlite3.connect(path, timeout=15)) as db:
+                return db.execute("SELECT COUNT(*) FROM weekly_reports WHERE task_id=?", (task_id,)).fetchone()[0]
+
+        def login(page, password):
+            page.goto(ORIGIN)
+            page.get_by_label("密碼").fill(password)
+            page.get_by_role("button", name="登入", exact=True).click()
+            expect(page.get_by_role("button", name="收容所助理")).to_be_visible(timeout=60000)
+            page.get_by_role("button", name="收容所助理").click()
+            expect(page.get_by_role("dialog")).to_be_visible()
+
+        def send(page, question):
+            previous_count = page.locator(".chat-turn").count()
+            page.get_by_label("輸入問題").fill(question)
+            with page.expect_response(lambda r: r.url.endswith("/api/agent/chat") and r.request.method == "POST", timeout=30000) as response:
+                page.get_by_role("button", name="送出", exact=True).click()
+            self.assertEqual(response.value.status, 200)
+            turn = response.value.json()["turns"][-1]
+            expect(page.locator(".chat-turn")).to_have_count(previous_count + len(response.value.json()["turns"]), timeout=30000)
+            self.assertEqual(unicodedata.normalize("NFKC", turn["question"]), unicodedata.normalize("NFKC", question))
+            expect(page.locator(".chat-turn").last.locator(".chat-question")).to_have_text(turn["question"], timeout=30000)
+            return turn, page.locator(".chat-turn").last
+
+        def decide(page, card, draft_id, button):
+            with page.expect_response(lambda r: r.url.endswith("/api/agent/report-drafts/" + draft_id) and r.request.method == "POST", timeout=30000) as response:
+                card.get_by_role("button", name=button, exact=True).click()
+            self.assertEqual(response.value.status, 200)
+            return response.value.json()
+
+        self.db_path, self.day, self.animal, self.name, self.task_id, self.staff = path, day, animal, name, task_id, staff
+        self.prior_account = prior_account
+        self.reports, self.login, self.send, self.decide = reports, login, send, decide
+        self.addCleanup(self.clean_business_fixture)
+        playwright = sync_playwright().start()
+        self.addCleanup(playwright.stop)
+        self.browser = playwright.chromium.launch()
+        self.addCleanup(self.browser.close)
+
+    def clean_business_fixture(self):
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('DELETE FROM weekly_reports WHERE task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)',
+                       (self.animal,))
+            for table in ('weekly_issues', 'weekly_tasks', 'animals'):
+                key = 'id' if table == 'animals' else 'animal_id'
+                db.execute(f'DELETE FROM {table} WHERE {key}=?', (self.animal,))
+
+            db.execute('DELETE FROM staff_daily_shifts WHERE staff_id=?', (self.staff,))
+            db.execute('DELETE FROM weekly_staff_accounts WHERE user_id=2 AND staff_id=?', (self.staff,))
+            if self.prior_account:
+                db.execute('INSERT OR IGNORE INTO weekly_staff_accounts VALUES (2,?)', self.prior_account)
+            db.execute('DELETE FROM staff WHERE id=?', (self.staff,))
+
+    def page(self, password, *, mobile=False):
+        context = self.browser.new_context(
+            viewport={'width': 390 if mobile else 1280, 'height': 844 if mobile else 900},
+            timezone_id='Asia/Taipei', is_mobile=mobile, has_touch=mobile)
+        self.addCleanup(context.close)
+        page = context.new_page()
+        self.login(page, password)
+        output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:
+            filename = f'{self._testMethodName}-{password}-{len(self.browser.contexts)}.png'
+            self.addCleanup(lambda: page.screenshot(path=str(Path(output) / filename), animations='disabled'))
+        return page
+
+    def query_db(self, sql, *args):
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db:
+            return db.execute(sql, args).fetchall()
+
+    def api(self, page, method, path, data=None, expected=200):
+        token = page.evaluate("sessionStorage.getItem('shelter_token')")
+        response = page.request.fetch(ORIGIN + path, method=method, data=data,
+                                      headers={'Authorization': 'Bearer ' + token})
+        self.assertEqual(response.status, expected, response.text())
+        return response.json()
+
+    def make_draft(self, page):
+        text = '回報 ' + self.task_id + ' 結果：受傷 備註：瀏覽器驗收'
+        turn, card = self.send(page, text)
+        draft = turn['command']
+        self.assertEqual(draft['type'], 'staff_report')
+        self.assertEqual(draft['task_id'], self.task_id)
+        return draft, card
+
+    def apply_draft(self, page):
+        draft, card = self.make_draft(page)
+        if self._testMethodName in ('test_e2e_06_confirm_exactly_one_report',
+                                    'test_e2e_17_mobile_chat_layout_and_confirmation'):
+            output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+            if output:
+                card.screenshot(path=str(Path(output) / (self._testMethodName + '-pending.png')),
+                                animations='disabled')
+        self.assertEqual(self.reports(), 0)
+        applied = self.decide(page, card, draft['draft_id'], '確認執行')
+        self.assertEqual(applied['status'], 'applied')
+        self.assertEqual(self.reports(), 1)
+        return applied
+
+    def test_e2e_01_manager_login_and_authorization(self):
+        manager = self.page('01')
+        self.api(manager, 'GET', '/api/schedule/overview')
+        self.assertEqual(manager.request.get(ORIGIN + '/api/schedule/overview').status, 401)
+
+    def test_e2e_02_caregiver_login_and_authorization(self):
+        employee = self.page('02')
+        expect(employee.get_by_role('heading', name='照護人員工作台')).to_be_visible()
+        self.api(employee, 'GET', '/api/schedule/overview', expected=403)
+
+    def test_e2e_03_open_chat_with_page_context(self):
+        manager = self.page('01')
+        with manager.expect_request(lambda x: x.url.endswith('/api/agent/chat')) as request:
+            turn, _ = self.send(manager, self.name + ' 資料')
+        self.assertIn(self.name, turn['answer']['answer'])
+        payload = request.value.post_data_json
+        self.assertIn('page_context', payload)
+        self.assertEqual(self.reports(), 0)
+
+    def test_e2e_04_query_animal_and_task_without_writing_report(self):
+        manager = self.page('01')
+        animal, _ = self.send(manager, self.name + ' 資料')
+        self.assertIn('#' + str(self.animal), animal['answer']['answer'])
+        task, _ = self.send(manager, '任務完成狀態 ' + self.task_id)
+        self.assertIn('待辦', task['answer']['answer'])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('pending',)])
+        self.assertEqual(self.reports(), 0)
+
+    def test_e2e_05_multi_turn_selection(self):
+        employee = self.page('02')
+        first, _ = self.send(employee, '回報 ' + self.task_id)
+        self.assertTrue(first.get('suggestions'))
+        self.send(employee, '今天已完成哪些任務？')
+        draft, _ = self.send(employee, '健康')
+        self.assertEqual(draft['command']['task_id'], self.task_id)
+        self.assertEqual(draft['command']['result'], 'healthy')
+        self.assertEqual(self.reports(), 0)
+
+    def test_e2e_06_confirm_exactly_one_report(self):
+        self.apply_draft(self.page('02'))
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
+
+    def test_e2e_07_cancel_draft_without_report(self):
+        employee = self.page('02')
+        draft, card = self.make_draft(employee)
+        cancelled = self.decide(employee, card, draft['draft_id'], '取消')
+        self.assertEqual(cancelled['status'], 'cancelled')
+        self.assertEqual(self.reports(), 0)
+        self.assertEqual(self.query_db('SELECT status FROM ai_report_drafts WHERE draft_id=?', draft['draft_id']),
+                         [('cancelled',)])
+
+    def test_e2e_08_query_real_followup(self):
+        child = self.apply_draft(self.page('02'))['followups'][0]['task_id']
+        manager = self.page('01')
+        turn, _ = self.send(manager, '任務依賴 ' + self.task_id)
+        self.assertIn(child, turn['answer']['answer'])
+        self.assertEqual(self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id),
+                         [(child,)])
+
+    def place_from_pool(self, manager, task_id, *, derived):
+        day = self.query_db('SELECT earliest FROM weekly_tasks WHERE task_id=?', task_id)[0][0]
+        day = max(self.day, day)
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+            db.execute("""INSERT OR REPLACE INTO staff_daily_shifts VALUES
+                (?, ?, 1, '08:00','17:00','12:00','13:00',0,8)""", (self.staff, day))
+        manager.goto(ORIGIN + '/resources')
+        manager.get_by_label('搜尋任務').fill(self.name)
+        if derived:
+            manager.get_by_role('button', name=re.compile(r'^衍生任務')).click()
+        label = '傷病治療' if derived else '健康狀態待確認'
+        manager.locator('.weekly-pool button').filter(has_text=self.name).filter(has_text=label).click()
+        manager.get_by_label('指派員工').select_option(str(self.staff))
+        manager.get_by_label('指派日期').fill(day)
+        manager.get_by_label('開始時間').fill('09:30')
+        with manager.expect_response(lambda r: unquote(r.url).endswith('/' + task_id + '/placement')) as moved:
+            manager.get_by_role('button', name='儲存指派').click()
+        self.assertEqual(moved.value.status, 200, moved.value.text())
+        placement = self.query_db('SELECT staff_id,day,start,quarters FROM weekly_tasks WHERE task_id=?', task_id)
+        self.assertEqual(placement[0][:3], (self.staff, day, 38))
+        self.assertGreater(placement[0][3], 0)
+        return day
+
+    def test_e2e_09_manager_assigns_from_pool(self):
+        manager = self.page('01')
+        self.api(manager, 'PATCH', '/api/schedule/tasks/' + self.task_id + '/placement',
+                 {'staff_id': None})
+        self.place_from_pool(manager, self.task_id, derived=False)
+
+    def test_e2e_10_assigned_followup_visible_to_caregiver(self):
+        employee, manager = self.page('02'), self.page('01')
+        child = self.apply_draft(employee)['followups'][0]['task_id']
+        day = self.place_from_pool(manager, child, derived=True)
+        employee.reload()
+        employee.get_by_label('排程日期').fill(day)
+        expect(employee.get_by_text(self.name, exact=False).first).to_be_visible()
+        unrelated = self.page('03')
+        self.api(unrelated, 'POST', '/api/schedule/tasks/' + child + '/report',
+                 {'result': 'recovered'}, expected=403)
+
+    def test_e2e_11_report_persists_clinical_state_and_provenance(self):
+        employee = self.page('02', mobile=True)
+        employee.get_by_role('button', name='關閉聊天').click()
+        card = employee.locator('article.staff-care-card').filter(has_text=self.name)
+        card.get_by_role('button', name='填寫回報', exact=True).click()
+        form = employee.get_by_role('dialog', name='任務回報')
+        form.get_by_role('button', name='受傷', exact=True).click()
+        form.get_by_label('情況說明（選填）').fill('Native browser report')
+        self.assertEqual(self.reports(), 0)
+        endpoint = '/api/schedule/tasks/' + self.task_id + '/report'
+        with employee.expect_response(lambda r: r.url.endswith(endpoint) and r.request.method == 'POST') as report:
+            form.get_by_role('button', name='送出回報', exact=True).click()
+        self.assertEqual(report.value.status, 200, report.value.text())
+        self.assertEqual(self.reports(), 1)
+        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('injured',)])
+        self.assertEqual(len(self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)), 1)
+
+    def reversal(self, employee, *, accept, stale=False, correction=False):
+        self.apply_draft(employee)
+        employee.reload()
+        card = employee.locator('article.staff-care-card').filter(has_text=self.name)
+        expect(card).to_be_visible()
+        view_report = card.get_by_role('button', name='查看回報', exact=True)
+        if view_report.count():
+            view_report.click()
+            controls = employee.get_by_role('dialog', name='任務回報')
+            label = '收回完成回報'
+        else:
+            controls = card
+            label = '收回回報'
+        if correction:
+            label = '誤報更正'
+        prompts = []
+
+        def on_dialog(dialog):
+            prompts.append(dialog.message)
+            if stale:
+                with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+                    db.execute('UPDATE animals SET health_status=health_status WHERE id=?', (self.animal,))
+            if accept:
+                dialog.accept('browser correction' if dialog.type == 'prompt' else None)
+            else:
+                dialog.dismiss()
+
+        employee.on('dialog', on_dialog)
+        endpoint = '/api/schedule/tasks/' + self.task_id
+        with employee.expect_response(lambda r: '/withdraw-preview' in r.url and endpoint in r.url) as preview:
+            if accept:
+                with employee.expect_response(lambda r: r.url.endswith(endpoint + '/withdraw-report')) as result:
+                    controls.get_by_role('button', name=label, exact=True).click()
+                self.assertEqual(result.value.status, 409 if stale else 200, result.value.text())
+            else:
+                with employee.expect_event('dialog'):
+                    controls.get_by_role('button', name=label, exact=True).click()
+        self.assertEqual(preview.value.status, 200)
+        self.assertTrue(prompts)
+        return preview.value.json()
+
+    def test_e2e_12_preview_cancel_has_no_business_effect(self):
+        plan = self.reversal(self.page('02'), accept=False)
+        self.assertTrue(plan['preview_id'])
+        # Completion withdrawal retains treatment while the animal remains injured.
+        child = self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)[0][0]
+        self.assertEqual({row['task_id']: row['action'] for row in plan['children']}[child], 'retain')
+        self.assertEqual(self.reports(), 1)
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
+
+    def test_e2e_13_withdraw_through_ui(self):
+        plan = self.reversal(self.page('02'), accept=True)
+        self.assertEqual(self.reports(), 0)
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('pending',)])
+        for child in plan['children']:
+            if child['action'] == 'remove':
+                self.assertFalse(self.query_db('SELECT 1 FROM weekly_tasks WHERE task_id=?', child['task_id']))
+            else:
+                self.assertTrue(self.query_db('SELECT 1 FROM weekly_tasks WHERE task_id=?', child['task_id']))
+
+    def test_e2e_14_refuse_stale_preview_through_ui(self):
+        self.reversal(self.page('02'), accept=True, stale=True)
+        self.assertEqual(self.reports(), 1)
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
+
+    def test_e2e_15_second_tab_cannot_apply_old_draft(self):
+        first = self.page('02')
+        session = first.evaluate("Object.fromEntries(['shelter_token','shelter_session'].map(k => [k,sessionStorage.getItem(k)]))")
+        second = first.context.new_page()
+        second.add_init_script(f'for (const [key,value] of Object.entries({json.dumps(session)})) sessionStorage.setItem(key,value);')
+        second.goto(ORIGIN)
+        second.get_by_role('button', name='收容所助理').click()
+        expect(second.get_by_role('dialog')).to_be_visible()
+        obsolete, _ = self.make_draft(first)
+        with first.expect_request(lambda request: request.url.endswith('/api/agent/chat')) as sent:
+            self.make_draft(first)
+        sid = sent.value.post_data_json['session_id']
+        self.apply_draft(second)
+        self.api(first, 'POST', '/api/agent/report-drafts/' + obsolete['draft_id'],
+                 {'session_id': sid, 'decision': 'confirm'}, expected=409)
+        self.assertEqual(self.reports(), 1)
+
+    def test_e2e_16_cross_role_handover_with_real_provenance(self):
+        employee, manager = self.page('02'), self.page('01')
+        child = self.apply_draft(employee)['followups'][0]['task_id']
+        before, _ = self.send(manager, '哪些衍生任務尚未指派？')
+        self.assertIn(child, before['answer']['answer'])
+        day = self.place_from_pool(manager, child, derived=True)
+        fresh = self.page('02')
+        fresh.get_by_label('排程日期').fill(day)
+        expect(fresh.get_by_text(self.name, exact=False).first).to_be_visible()
+        after, _ = self.send(fresh, '任務來源 ' + child)
+        self.assertIn('1 筆', after['answer']['answer'])
+
+    def test_correction_restores_clinical_state(self):
+        self.reversal(self.page('02'), accept=True, correction=True)
+        self.assertEqual(self.reports(), 0)
+        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('unknown',)])
+
+    def test_readmission_preserves_id_and_creates_new_stay(self):
+        manager = self.page('01')
+        self.api(manager, 'POST', f'/api/animals/{self.animal}/exit',
+                 {'exit_date': self.day, 'exit_reason': 'adoption'})
+        manager.goto(ORIGIN + '/animals/new')
+        manager.get_by_label('離所動物編號').select_option(str(self.animal))
+        manager.get_by_label('重新入所日期').fill(self.day)
+        manager.get_by_role('button', name=f'以原編號重新入所 #{self.animal}').click()
+        manager.wait_for_url(ORIGIN + f'/animals/{self.animal}')
+        self.assertEqual(self.query_db('SELECT is_active,intake_date FROM animals WHERE id=?', self.animal),
+                         [(1, self.day)])
+        self.assertEqual(self.query_db('SELECT COUNT(*) FROM animal_stay_history WHERE animal_id=?', self.animal), [(1,)])
+
+    def test_e2e_17_mobile_chat_layout_and_confirmation(self):
+        employee = self.page('02', mobile=True)
+        box = employee.get_by_role('dialog').bounding_box()
+        viewport = employee.evaluate('innerWidth')
+        self.assertGreater(box['width'], 0)
+        self.assertGreaterEqual(box['x'], 0)
+        self.assertLessEqual(box['x'] + box['width'], viewport + 1)
+        self.apply_draft(employee)
+
+    def test_e2e_18_offline_zero_provider_attempts(self):
+        employee = self.page('02')
+        before = self.query_db('SELECT COUNT(*) FROM llm_attempts')
+        self.apply_draft(employee)
+        self.assertEqual(self.query_db('SELECT COUNT(*) FROM llm_attempts'), before)
+
+    def test_two_roles_cancel_and_confirm_report(self):
+        manager, employee = self.page('01'), self.page('02', mobile=True)
+        turn, _ = self.send(manager, self.name + ' 資料')
+        self.assertIn(self.name, turn['answer']['answer'])
+        draft, card = self.make_draft(employee)
+        self.assertEqual(self.reports(), 0)
+        self.assertEqual(self.decide(employee, card, draft['draft_id'], '取消')['status'], 'cancelled')
+        self.assertEqual(self.reports(), 0)
+        self.apply_draft(employee)
+        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('injured',)])
+        self.assertEqual(len(self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)), 1)
+        turn, _ = self.send(manager, '待指派照護任務')
+        self.assertIn('answer', turn)
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

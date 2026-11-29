@@ -1,0 +1,63 @@
+name: Hybrid workflow scenario acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'tests/scenarios/**'
+      - 'tests/run_hybrid_scenarios.py'
+      - 'tests/hybrid_corpus.py'
+      - 'tests/test_agent_live_api.py'
+      - '.github/workflows/chatbot-hybrid-scenarios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [rule_based, llm_first, hybrid]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - name: Run all frozen workflow scenarios without Gemini
+        run: python tests/run_hybrid_scenarios.py --mode ${{ matrix.mode }} --output hybrid-scenarios-${{ matrix.mode }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-scenarios-${{ matrix.mode }}
+          path: hybrid-scenarios-${{ matrix.mode }}.json
+          if-no-files-found: error
+  paired-analysis:
+    needs: isolated
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: hybrid-scenarios-*
+          path: reports
+          merge-multiple: true
+      - run: python tests/test_chatbot_experiment_metrics.py
+      - name: Compute paired metrics and explicit threshold status
+        run: python tests/analyze_chatbot_experiment.py reports/hybrid-scenarios-llm_first.json reports/hybrid-scenarios-hybrid.json reports/hybrid-scenarios-rule_based.json --output paired-offline.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-offline
+          path: paired-offline.json
+          if-no-files-found: error

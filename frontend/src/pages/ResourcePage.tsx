@@ -1,6 +1,7 @@
 import {useStored,smartRequest,type Check} from '../components/common/smartState';
 
 import { useEffect, useRef, useState } from 'react';
+import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type Placement, type Plan, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
@@ -33,6 +34,7 @@ export default function ResourcePage() {
  const plan=plans[day];
  const setPlan=(value:Plan|undefined)=>setPlans(p=>{const next={...p};if(value)next[day]=value;else delete next[day];return next});
  const [selected,setSelected]=useState<WeeklyTask>();
+ useChatPageContext({page:'resources',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{pool:poolTab}});
  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:680px)').matches);
  useEffect(()=>{const media=window.matchMedia('(max-width:680px)');const changed=()=>setMobile(media.matches);
   media.addEventListener('change',changed);return()=>media.removeEventListener('change',changed);},[]);
@@ -55,13 +57,17 @@ export default function ResourcePage() {
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
- const adminWithdraw=useMutation({mutationFn:({id,mode,reason,reviewed}:{id:string;mode:'completion'|'correction';reason:string;reviewed:boolean})=>api.withdrawReport(id,{mode,reason,acknowledge_downstream:reviewed}),onSuccess:async(data)=>{setSelected(undefined);setNotice(data.preserved.length?'已收回，其他有效資料已保留：'+data.preserved.join('、'):'已收回回報，請核對待辦及排程');await refresh();}});
- const reviewReport=(t:WeeklyTask,mode:'completion'|'correction')=>{
-  const reviewed=Boolean(t.withdrawal?.requires_review);
-  if(reviewed&&!window.confirm('須確認後續已執行照護不可被取消：'+t.withdrawal?.reason))return;
+ const adminWithdraw=useMutation({mutationFn:async({id,mode}:{id:string;mode:'completion'|'correction'})=>{
+  const plan=await api.withdrawPreview(id,mode);
+  if(plan.blocked||!plan.policy.allowed)throw Error(plan.blocked||plan.policy.reason||'目前不可收回');
+  const reviewed=plan.policy.requires_review;
+  const detail=plan.children.map(c=>(c.action==='remove'?'取消 ':'保留 ')+c.label+'：'+c.reason).join('\n');
+  if(!window.confirm((reviewed?'須確認後續已執行照護不可被取消：'+plan.policy.reason:'請核對逆向操作影響')+'\n'+(detail||'無實際衍生任務')))return null;
   const reason=window.prompt(mode==='correction'?'確認原回報為誤報，請填寫更正原因':'僅收回完成紀錄，保留醫療資料；請填寫原因');
-  if(reason?.trim())adminWithdraw.mutate({id:t.task_id,mode,reason,reviewed});
- };
+  if(!reason?.trim())return null;
+  return api.withdrawReport(id,{mode,reason,acknowledge_downstream:reviewed,preview_id:plan.preview_id});
+ },onSuccess:async(data)=>{if(!data)return;setSelected(undefined);setNotice(data.preserved.length?'已收回，其他有效資料已保留：'+data.preserved.join('、'):'已收回回報，請核對待辦及排程');await refresh();}});
+ const reviewReport=(t:WeeklyTask,mode:'completion'|'correction')=>adminWithdraw.mutate({id:t.task_id,mode});
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const event=useMutation({mutationFn:({id,date}:{id:string;date?:string})=>api.taskEvent(id,date?{event:'delay',earliest:date}:{event:'start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const saveShift=useMutation({mutationFn:api.saveShift,onSuccess:refresh});

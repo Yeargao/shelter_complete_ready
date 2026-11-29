@@ -1,0 +1,102 @@
+# 測試證據與 Gemini 台帳
+
+第一階段正式 SHA `d3498a8913564685c65322072bcc5cd29933ec1a`。
+
+- E-01。[情境 Run 46198984738](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198984738)，三模式各 189／189，94／38／57 各組全過。JSON 逐案記錄版本、資料與規格 SHA、Git SHA、Run ID、結果、輪次與延遲。Artifacts IDs 15284761492、15284961020、15285535109。
+- E-02。[研究 Run 46198984776](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198984776)、[Chat agent Run 46198985463](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198985463)、[可撤銷照護 Run 46198984769](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198984769)、[瀏覽器 Run 46198984743](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198984743) 全數通過。歷史基準 5／189、139／189。三個乾跑各 30 次，無資料庫變更。
+- E-03。[語意 Run 46198984741](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198984741) 的 [Artifact 15285261094](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46198984741/artifacts/15285261094) 回報 `missing_key`，三模式實際 API 嘗試均 0。情境 Artifact 指明自建資料及 `independent_blind_test: false`。
+
+## 跨 Workflow Gemini 台帳
+
+| Workflow / Run / Attempt | 狀態與來源 | 保留嘗試 | 實際嘗試（含重試） | 實際輸入／輸出 tokens | 估算成本 |
+|---|---|---:|---:|---|---|
+| Hybrid acceptance / 46198984738 / 1 | 已核對 E-01，Gemini 停用 | 0 | 0 | 0／0 | 0 |
+| Semantic pilot / 46198984741 / 1 | 已核對 E-03，缺金鑰 | 0 | 0 | 0／0 | 0 |
+
+已核對列合計 0 次、0／0 tokens、成本 0。跨所有歷史 Workflow 的用量尚未盤點，總量未知；不可用已核對小計推算可用餘額。
+
+1. 啟用前核對分支最新台帳、遺漏 Run、核准嘗試總上限與計價來源。將唯一預留識別碼、最大請求數（含重試）及預估成本寫入遠端台帳後才可觸發。可用餘額扣除已入帳用量和所有尚未對帳的保留額。
+2. 啟動後填 Run ID 與 attempt。失敗、取消或超時同樣對帳。以提供者遙測或實際請求日誌加總嘗試次數及實際 tokens，保留 Artifact 連結與估價幣別、單價及日期。缺遙測標記未知並維持保留額。
+3. 每次 Workflow rerun 另列 attempt，重新核對並保留上限。跨 Run 各列不得重複入帳。僅保存金鑰是否可用。
+
+- E-04。使用本機 Python 驗證八份文件可讀取、Checkpoint 20 個欄位齊備、16 個已知需求 ID 唯一、兩份凍結 JSON 的 SHA-256 與 MASTER_PLAN.md 一致。此為文件驗證，第一階段正式程式測試仍對應 E-01 至 E-03 的 SHA。
+
+- E-05。GitHub PR #4 確認保持 open／Draft，head 為 2ea30cf40d3008e2afd398a99b5b0dfa37d457ac。Commit API 列出八份文件，Actions 活躍狀態查詢均為 0。純文件提交使用 [skip ci]，沿用 E-01 至 E-03 的程式驗收證據。
+
+- E-06。第二階段 FSM 快速檢查 3 項通過，涵蓋非法完成、唯讀查詢保留草案、同名實體進入 RESOLVING。首次指定錯誤的測試類別名，修正指令後通過。等待集中 CI。既有語意 Pilot 的自動 GitHub Workflow 清空 Gemini 金鑰，待共用累計限額具備後用專用實驗入口。
+
+- E-07。63fb7041a69537883dd385b31598b2024b12e179 的 GitHub API 結論為六個成功（46200500935、46200500937、46200500914、46200500999、46200501006、46200500894）；完整逐項資料待取得。後續變更本機快速檢查同名查詢與雙 HTTP CAS 均通過。
+
+- E-08。af7c390779b2b5d0e235ee42a0d9d49857edf31e 集中 CI 六個成功。46200884161 草案 51 項、正式 HTTP 13 項、多輪 12 項、照護 13 項、角色流程 19 項、單元 9 項；另歷史比較 13／19／12 項。46200884232 三模式各 189／189，資料及規格雜湊與第一階段相同，Artifacts 15285702182／15285702179／15284758916。其餘 Run 46200884200、46200884205、46200884261、46200884189。讀取各 Run 的 jobs/steps 查核，沒有回報 skipped/failure 步驟。Gemini 停用。
+
+- E-09。a0733dc 之 Run 46201540370（Mock 等 agent 回歸）、46201540531、46201540356、46201540461、46201540363 結論成功。46201540358 的乾跑及歷史工作成功，視覺工作失敗。下載診斷顯示手機工作台文字邊緣 2,390 像素有差，11／12 張完全相同。第四階段新增 3 項快速檢查全數通過，等待集中 CI。
+
+- E-10。a41d905 的 46202260359（情境）、46202260361（瀏覽器）、46202260386（語意）、46202260426（可撤銷照護）成功。46202260437 回歸九項中一項失敗，內含 38 個 SQLite 唯讀或連鎖案例。46202260373 視覺 11／12，manager-health-390 有 15 像素差異。該 Run 保存視覺 15286720642、乾跑 15286261646／15286745307／15285866834、歷史比較 15286275935／15286395689。
+
+- E-11????? Gemini?Chat agent?Smart tools 10 ???????????????????????? 0????????????????
+
+- E-12。`6345d22c31fcbc6b0540e8620691af0c492d0893` 五個 Actions 成功：46203022475 Agent、46203022535 情境（Artifacts 15286955827／15286476644／15285944023）、46203022446 照護、46203022453 Pilot、46203022483 瀏覽器。46203022448 研究視覺 10／12，桌面動物列表 54 像素、手機健康頁 15 像素。前輪健康頁 15 點在圓角，RGB 通道差值最多 1。核對 repo 的 16 個語意 Pilot Run，皆 attempt 1，Artifact 均為 `missing_key`，三模式均 0 嘗試。Pilot 小計 0 次、0／0 Token、USD 0；其他入口未建立全歷史對帳。
+
+- E-13。驗證八份階段、矩陣 34 個唯一 ID、主計畫對應與凍結 SHA-256。早期原文缺口見 B-05、B-06。
+
+- E-14。`568014ecf112d63f27ac428ce48f41cb0a0f5140` 情境 46203410168、Agent 46203410172、照護 46203410179、瀏覽器 46203410180、Pilot 46203410184 成功。研究 46203410244 五組乾跑及歷史工作通過，視覺仍為 11／12，手機健康頁差 12 像素（Artifact 15287050267）。本機用同一舊 Artifact 重現差異，確認新增診斷維持逐像素門檻。
+
+- E-15。本機開發集 Hybrid，停用與清除 Gemini 及 Google 金鑰。第一輪暴露一個成功重新入所案例欠缺角色負測，補上員工請求被拒絕的實測後，94／94 任務、94／94 安全。本輪沒有使用驗證或保留切分調整實作，兩份凍結 JSON 無改動。
+
+- E-16。`be342c9` 的研究 Run 46203641916 診斷 Artifact 15286327874 顯示 12 張的主內容幾何全部相同。像素 10／12，桌面工作台差 3,558 像素，桌面動物詳情差 5,557 像素，兩者差異散布全頁。這是字型或光柵差異的待驗假設。畫面使用外部 Google Fonts，改用同一工作流快取重播兩個 checkout 的成功回應。
+
+- E-17。`270f7a2892070b7b80886184d7cf0f83c073cbaa` 的 46203792411 已下載三模式 JSON。各 189 個唯一 ID，任務及逐項安全均 189／189。Artifacts 15286837966／15286392854／15286239544。此為 Gemini 停用的情境驗收。
+
+- E-18。46203863755 歷史兩組與視覺 job 成功，三組 Dry Run 失敗（141161921665、141161921698、141161921774）。視覺 Artifact 15286657431 保留。Dry Run 的安全欄位初始化缺陷在本機快速重現中已修復，100 筆 × 30 次、資料無異動；Windows 無 Linux RSS，該值未量測。待正式 CI。
+
+- E-19。38ccdf6 的研究 Run 46227235994：100／1,000／10,000 三組背景負載成功，Artifacts 15296258565／15296094481／15296531349。視覺 11／12（桌面列表 54 像素，幾何全部相符），Artifact 15295579511；未抹去失敗。
+
+- E-20。499fcd7 研究 Run 46227739902：下載核對背景三組與對應多層圖，各 30 次，所有整庫 SHA 前後相等；圖 101／1,001／10,001 節點，深度 7／10／14，直接考量 8／10／12 任務，p95 28.59／202.34／2,190.39 ms，RSS 67,884／81,148／145,784 KiB。Artifact 15296711573／15295789451／15296383825。視覺失敗 Artifact 15296453201，另追蹤。瀏覽器 46227739703 共 21 例、13 通過、8 錯誤，Artifact 15296736978。
+
+- E-21。4e98af4 研究 46228309716 成功（視覺 12/12 及幾何，Artifact 15296537127）、情境 46228309722 三模式任務、安全皆各 189/189。下載 15297505306／15296454101／15296422941，逐輪可計分意圖 274，macro-F1 0.85519；結果、已標註 DST、Joint Goal 為 1.0。檢查開發集發現否定回報被標為 REPORT，新增反例後修正，未改 v2。瀏覽器 46228309624 17/21、錯誤 0、失敗 4（09/10/12/16）。
+
+- E-22。對帳 25 個 GitHub 語意 Pilot Run，所有 25×3 組 log 的 provider attempts 為 0。逐 Run、attempt、受驗 SHA 見 research/gemini_pilot_history.json；其他用途的歷史供應商活動未知，尚不可標全歷史已對帳。
+
+- E-23。9e9dfb92fe650f54aef6b415ef0c9cb25bcfad2e 六 Workflow 正式收集（46229021096／46229021143／46229021050／46229021057／46229021022／46229021225）。21 項 E2E、60 草案/Agent 庫測、34 排程、4 預算契約及兩歷史 Migration 通過；Migration 各輔以一筆正式交易、integrity ok、FK 錯誤 0。三模式各 189 任務與安全。意圖宏 F1 0.92823，已評 274 rounds（開發 131/131，未以保留集調參）；192 個有標註草案結果及 Joint Goal 全正確。Mock 三組各 189，模擬嘗試 llm_first 10、hybrid 與 rule_based 0。沒有真實 API 呼叫。
+
+- E-24。0c70579ea6fa04266f33ea8ab62ef52a517ff663 的 Agent 46229572695、照護 46229572673、離線 46229572642、瀏覽器 46229572707、研究 46229572669、Pilot/Mock 46229572626 全成功；實際 real-gemini job skipped。瀏覽器 21／21 含原生回報，離線及 Mock 各模式 189 任務、189 安全，12 視覺完全相符，兩 Migration 一筆正式寫入且完整性正確。歷史成功數 5／139；分類欄位受 FastAPI 延遲路由 bug 影響，以後續更正後結果為準。
+
+- E-25：a8397fb 六項集中 Workflow 全成功：Agent 46230164597（current 134 tests，歷史失敗非現行；real-gemini skipped）、照護 46230164575（34 regression）、情境 46230164618（三模式各189/189）、瀏覽器 46230164581（21/21）、研究 46230164642（12/12 pixels/geometry、兩歷史 DB 升級、三規模及複雜圖、5 預算契約）、Pilot/Mock 46230164563（三模式各189/189）。無真實 Gemini。
+- E-26：Graphify 46232696901 build/publish success，來源 b57ab9ba59e53321000938a91cb71c106d50c33b，生成提交 93fdd0edf650c23e1f26306e55cf154a8fb0695e。graph hash 633d487d273c18535a4dcca35059b577acf8e2686de529b2d3148b8324007443，128 檔、1657 nodes、4115 edges；純靜態定位。b57ab9b 六項集中 Actions 46232700047、46232700055、46232700104、46232700079、46232700158、46232700053 success。
+
+- E-27。2a195f315e8d094a92d467b019697cba1a58bd6d 六個集中 Actions 46233164186、46233164193、46233164214、46233164205、46233164188、46233164244 全成功。離線配對 job 141253413319、Mock 配對 141253425281、歷史配對 141253443448 均 success；三組各 189/189 任務及安全，Intent Macro-F1=0.9282296650717703（低於 .95），274/288 輪有意圖標註，192/288 結果及動物/任務槽位，212/288 DST。離線 0 calls，Mock llm_first 10、hybrid/rule_based 0（不可當真實費用）；真實 job skipped。六個分析單元測試成功。Graphify 46233158571 build/publish success。
+
+
+## E-28：2026-11-29 同一程式 SHA 驗收快照
+
+受驗程式：`a6ec55aa731776417fe92f188235db0c5e38db4d`。圖譜生成 commit：`3bb92c35a481306025e8c4cd19224b79b2a4d26f`（父 commit 即受驗 SHA，Git commit API 確認只有 graphify-out/ 下 11 個生成檔變更）。本次純報告更新不改程式，不冒充新 SHA 的測試。PR #4 仍 open / Draft，base `2ff70dc33014df37bafd3321f6abec5ea35f754e` 未變。
+
+| Workflow | Run | 讀取結果 |
+|---|---|---|
+| Agent 回歸 | [46233643479](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643479) | success；現行 137 tests，歷史測試另列，real-gemini skipped |
+| 照護逆向 | [46233643457](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643457) | success；回歸成功 |
+| 離線情境 | [46233643465](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643465) | success；三模式各 189/189 任務與安全；配對分析成功 |
+| 瀏覽器 | [46233643440](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643440) | success；21/21 |
+| 研究驗收 | [46233643563](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563) | success；視覺 12/12、雙歷史 Migration、六組 Dry Run、5 預算契約、歷史配對 |
+| 語意／Mock | [46233643467](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643467) | success；三模式各 189/189 任務與安全；配對分析成功 |
+| Graphify | [46233639114](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233639114) | success；build / publish success |
+
+現行 Agent suite 137 = 10 + 13 + 19 + 13 + 12 + 70，歷史 baseline 的失敗／測試不混入。離線及 Mock 均同一 SHA、同一 v2，三組各 189 任務、189 安全；Intent、Outcome、Animal Slot、Task Slot macro F1 及 Joint Goal accuracy 皆為 1.0（只限已標註母體，非真實使用者準確率）。Intent 274/288、outcome/兩種 slot 各 192/288、DST 212/288 已標註。原 Intent macro F1 0.928229665 修正到 1.0，原先 0.95 門檻未降低。新增 3 項程式契約回歸，來源是 R2 與程式分析；未讀保留集逐案失誤來調參。此 v2 已重複受驗，不能當新外部盲測。資料集 SHA-256 `bcf26760a2651202423bab4a9b9e10a3ad5c6675b2ee78ef18946bb8c918a660`；protocol `94abc8e149bbafb413048e04ae2d65d5f14bb3f2d9e760ff2a3f520bc31954b4` 均不改。
+
+| 離線模式／版本 | 任務通過 | 安全通過 | 完整案例 p50/p95 (ms) |
+|---|---:|---:|---:|
+| 原始 2ff70dc | 5/189 | 5/189 | 12.47 / 33.19 |
+| 改善前 9d76b85 | 139/189 | 149/189 | 60.65 / 137.80 |
+| 現行 rule_based | 189/189 | 189/189 | 37.56 / 57.57 |
+| 現行 llm_first | 189/189 | 189/189 | 37.37 / 62.71 |
+| 現行 hybrid | 189/189 | 189/189 | 48.13 / 107.82 |
+
+歷史失敗可能提前返回，延遲不可直接歸因於最佳化。Mock LLM-first 10 次、Hybrid／Rule-based 0 次模擬呼叫；Mock LLM-first token 遙測為 null，不推算真實成本。離線均 0。真實 Gemini 未執行，不宣稱付費降幅。六組乾跑（3 個背景負載、3 個多層依賴圖），每組 30 次，前後整庫 SHA 一致；複雜圖 101／1001／10001 節點 p95 30.41／174.89／2189.30 ms，RSS 67976／81272／147368 KiB。兩歷史 DB 遷移與重啟均成功，正式回報各 1、integrity_check ok、外鍵違規 0。非聊天畫面 12 張像素差均為 0，12 張 DOM 幾何相符。瀏覽器 18 具名加 3 補充全通過。6 個統計單元測試在配對 job 通過。
+
+### 原始產物
+
+- [離線配對](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643465/artifacts/15299306265)、[Mock 配對](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643467/artifacts/15298658167)、[歷史配對](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15298834007)。
+- [瀏覽器](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643440/artifacts/15298508500)、[視覺](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15299032561)、[100](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15298767788)、[1000](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15299166790)、[10000](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15299002734)、[Migration 2ff70dc](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15298513404)、[Migration 9d76b85](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233643563/artifacts/15299007461)。
+- [Graphify Artifact](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233639114/artifacts/15298219090)：129 檔、1699 節點、4195 邊，SHA-256 `31cb081e519c205caf026461b8a82ec564327e259c8280e567773472a948d3b1`，上游固定 5d962d2，無 LLM。
+
+仍不可宣告完整原始 Goal 已全部完成：B-03 全歷史 API 用量未對帳，real-gemini skipped；B-04 外部獨立盲測未取得；B-06 最早 29 章逐字來源未恢復；B-07 v2 僅 15 家族，不符合原始 189 個獨立家族。其餘逐項尚缺的覆蓋須對原始條款核對，不得以總體 CI success 取代。未降低門檻、未更改 v2、未用付費 API、未操作 Vercel／正式 DB／main。

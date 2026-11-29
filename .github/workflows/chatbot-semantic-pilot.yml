@@ -1,0 +1,93 @@
+name: Chatbot semantic router pilot
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/chatbot_semantic_pilot.json'
+      - 'tests/run_chatbot_semantic_pilot.py'
+      - 'tests/run_mock_chatbot_experiment.py'
+      - 'tests/run_hybrid_scenarios.py'
+      - 'backend/care_dialogue.py'
+      - 'backend/llm_service.py'
+      - '.github/workflows/chatbot-semantic-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mock-workflow:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [rule_based, llm_first, hybrid]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - run: python tests/run_mock_chatbot_experiment.py --mode ${{ matrix.mode }} --output mock-${{ matrix.mode }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-workflow-mock-${{ matrix.mode }}
+          path: mock-${{ matrix.mode }}.json
+          if-no-files-found: error
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'pydantic>=2,<3' 'httpx>=0.28,<1' 'google-genai>=2.34,<3' tzdata
+      - name: Evaluate bounded synthetic semantic pilot
+        env:
+          GEMINI_API_KEY: ''
+          GOOGLE_API_KEY: ''
+          LLM_ENABLED: '1'
+          LLM_DATA_APPROVED: '1'
+          LLM_MAX_REQUESTS_PER_DAY: '8'
+          LLM_MAX_REQUESTS_PER_MINUTE: '8'
+          CHATBOT_PILOT_REPORT: ${{ runner.temp }}/chatbot-semantic-pilot-report.json
+        run: python tests/run_chatbot_semantic_pilot.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chatbot-semantic-pilot-report
+          path: ${{ runner.temp }}/chatbot-semantic-pilot-report.json
+          if-no-files-found: error
+          retention-days: 7
+  paired-analysis:
+    needs: mock-workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: full-workflow-mock-*
+          path: reports
+          merge-multiple: true
+      - run: python tests/test_chatbot_experiment_metrics.py
+      - name: Compute paired metrics and explicit threshold status
+        run: python tests/analyze_chatbot_experiment.py reports/mock-llm_first.json reports/mock-hybrid.json reports/mock-rule_based.json --output paired-mock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paired-mock
+          path: paired-mock.json
+          if-no-files-found: error
