@@ -15,6 +15,7 @@ import dialogue_state as dst
 import chat_workflow_queries as workflow_queries
 import care_workflow as care
 import care_dialogue as cd
+import chat_semantic as semantic
 import chat_drafts as drafts
 from chat_workflows import guide as work_guide, DIRECT_REPORT_TASKS, reverse_topic
 import report_reversal as reversal
@@ -444,6 +445,67 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                            and not (uid==1 and re.search(r'(?:生病|受傷)了(?:之後|以後)?(?:下一步|接下來|該怎麼|要怎麼)',q) and not re.search(r'回報|結果|健康狀態待確認|傷病治療',q))
                            and (is_next or not QUERY.search(q))
                            and not re.search(r'[:：=]|備註|說明|照片|圖片|今天.*日期|明天',phrase))
+                # A mixed observation must not fall through to the read-only date-range
+                # parser just because a later clause expresses uncertain future plans.
+                comparison=semantic.local_comparison(phrase)
+                scoped_uncertainty=(cd.UNCERTAIN.search(phrase) and
+                    any(re.search(p,phrase) for p in cd.GROUP_HINTS.values()) and
+                    re.search(r'今天|今日|昨天|昨日|前天|比之前|比上次|觀察|休養|追蹤',phrase))
+                if (not explicit_report and not is_next and not cd.READ.search(phrase)
+                    and not QUERY.search(q) and not ci.injection(q) and not reverse_topic(q)
+                    and not re.search(r'如果|假如|假設|萬一|不要|取消|診斷|用藥|劑量|備註|照片',phrase)
+                    and (comparison or scoped_uncertainty)):
+                    with read_only_connection(legacy.connect) as db:
+                        try:
+                            aid=resolve(db,phrase)
+                        except ValueError:
+                            result.append(message(original,'請指定可辨識的單一動物名稱或編號。'));continue
+                        if aid is None and active and re.search(r'牠|它|這隻|該動物',phrase) and not re.search(r'[A-Za-z0-9]',phrase):
+                            aid=active
+                        if uid==1 and aid is not None and comparison:
+                            result.append(turn(original,intent='REPORT',command={'type':'clarify','message':'這段描述可能是狀況改善但未康復。管理者不可代替員工回報；請由被指派的照護人員在工作台確認。'}));continue
+                        if uid!=1 and aid is not None:
+                            own=db.execute("""SELECT t.task_id FROM weekly_tasks t
+                                JOIN weekly_staff_accounts a ON a.staff_id=t.staff_id
+                                WHERE a.user_id=? AND t.animal_id=? AND t.day=?
+                                AND t.state IN ('pending','in_progress')""",(uid,aid,today().isoformat()))
+                            valid=[]
+                            for item in own:
+                                try:
+                                    row=drafts.task(db,uid,item['task_id'],today())
+                                except HTTPException:
+                                    continue
+                                if row['label'] in care.RULES:
+                                    valid.append(dict(row))
+                            labels=cd.matching_labels(phrase)
+                            options=list(dict.fromkeys((r['label'],code) for r in valid
+                                if r['label'] in labels for code in care.allowed(r['label'])))
+                            names=[r[0] for r in db.execute('SELECT name FROM animals UNION SELECT name FROM staff') if r[0]]
+                        else:
+                            valid=[];options=[];names=[]
+                    if uid!=1 and aid is not None:
+                        if comparison:
+                            chosen=[('健康問題追蹤',comparison[0])]
+                        elif options:
+                            parsed=semantic.model_selection(legacy.connect,phrase,options,names)
+                            chosen=[options[parsed.candidate]] if parsed and parsed.function=='report_care_task' else []
+                        else:
+                            chosen=[]
+                        if chosen:
+                            matches=[(r,code) for r in valid for label,code in chosen if r['label']==label and code in care.allowed(label)]
+                            if not matches:
+                                result.append(message(original,'目前沒有符合這個回報結果且今日指派給你的任務。請核對個人工作台，或聯絡管理者確認健康問題追蹤是否已指派。'));continue
+                            if active!=aid:
+                                ctx=None;missing=None
+                            active=aid
+                            result.append(turn(original,intent='REPORT',command={'type':'clarify','message':'你描述的結果符合下列照護回報候選。是否要進行回報？請先選擇正確任務及結果；尚未建立或送出回報草案。'},
+                                suggestions=[{'label':care.display_label(r['label'])+'／'+care.result_title(r['label'],code),
+                                    'question':f"回報 {r['task_id']} 結果：{care.result_title(r['label'],code)}"} for r,code in matches]))
+                            continue
+                        if scoped_uncertainty:
+                            result.append(message(original,'請確認動物目前的實際照護結果，而不是未來計畫；確認前不會建立或送出回報。' if options else '目前沒有符合條件、今日指派給你的可回報任務。請核對個人工作台或聯絡管理者。'));continue
+                    if comparison or scoped_uncertainty:
+                        result.append(message(original,'請確認這是要回報目前照護結果，還是查詢紀錄，並提供可辨識的動物名稱或編號。'));continue
                 # Subject-free local outcome phrases can reuse a verified animal;
                 # arbitrary unknown text or names cannot select the previous animal.
                 contextual_pairs=cd.choices(phrase,list(care.RULES)) if active and uid!=1 and candidate else []
