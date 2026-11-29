@@ -100,3 +100,5 @@
 - [Graphify Artifact](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46233639114/artifacts/15298219090)：129 檔、1699 節點、4195 邊，SHA-256 `31cb081e519c205caf026461b8a82ec564327e259c8280e567773472a948d3b1`，上游固定 5d962d2，無 LLM。
 
 仍不可宣告完整原始 Goal 已全部完成：B-03 全歷史 API 用量未對帳，real-gemini skipped；B-04 外部獨立盲測未取得；B-06 最早 29 章逐字來源未恢復；B-07 v2 僅 15 家族，不符合原始 189 個獨立家族。其餘逐項尚缺的覆蓋須對原始條款核對，不得以總體 CI success 取代。未降低門檻、未更改 v2、未用付費 API、未操作 Vercel／正式 DB／main。
+
+- N-E01（新計畫基線盤點）：GitHub Compare `a6ec55aa731776417fe92f188235db0c5e38db4d...945d5a3b35774aa838f5cf11b941126c80eaa969` 顯示 ahead 6，含原始碼修改，metadata 仍指向 a6ec55a。GitHub API 核對該歷史 SHA 六項 Run 46233643465/46233643457/46233643479/46233643467/46233643563/46233643440 均 success；此為歷史證據，不作新計畫驗收。main 945d5a3 的 Vercel combined status success；本次新程式未測，API 付費呼叫 0。
