@@ -168,7 +168,7 @@ def local_comparison(text):
             return None
         comparative = (re.search(r'比(?:昨天|昨日|前天|之前|上次|先前|早上|上午)', clause)
                        and re.search(r'好(?:一點|一些|多了|些)|改善|好轉|比較好', clause))
-        explicit = re.search(r'(?:已有|有|稍有|略有|明顯)(?:改善|好轉)(?:了)?$', clause)
+        explicit = re.search(r'(?:已有|有)好轉(?:了)?$', clause) and not re.search(r'不是|談不上|不算', clause)
         if comparative or explicit:
             improvement = True
         if re.search(r'(?:還|仍|尚)?(?:沒有|沒|未|不曾)(?:完全|徹底)?(?:恢復|康復|痊癒|好(?:起來|了)?)', clause):

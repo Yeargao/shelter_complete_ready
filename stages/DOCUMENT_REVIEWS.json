@@ -14,8 +14,8 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "26654d48ce1172327f3cc62494a632e5cecd901597ff67f4d087f22893e6071a",
-      "document_blob": "11af9bc8ad219a965c346993645733ffa3ddb856",
+      "source_fingerprint": "a7378f4bba6c3b52f6259b8661b797b7337c016c029d022150b274c2ba206dfb",
+      "document_blob": "d4d25bf02bedd97ad6acd480c0be9f5f65f45733",
       "reason": "N2 explicit improvement and independent date-slot regression; complete semantic and frontend acceptance remains pending."
     }
   },
