@@ -1,8 +1,8 @@
 # research-experiments
 
-Source SHA: `b57ab9ba59e53321000938a91cb71c106d50c33b`
+Source SHA: `2a195f315e8d094a92d467b019697cba1a58bd6d`
 
-Matched 49 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 54 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -11,13 +11,18 @@ Static extraction only; verify all edges against source.
 - hybrid_corpus.py — `tests/hybrid_corpus.py:L1`
 - run_hybrid_scenarios.py — `tests/run_hybrid_scenarios.py:L1`
 - run_real_chatbot_experiment.py — `tests/run_real_chatbot_experiment.py:L1`
+- acceptance_snapshot() — `tests/analyze_chatbot_experiment.py:L150`
 - classifications() — `tests/analyze_chatbot_experiment.py:L11`
-- clustered_interval() — `tests/analyze_chatbot_experiment.py:L99`
-- compare() — `tests/analyze_chatbot_experiment.py:L117`
+- clustered_interval() — `tests/analyze_chatbot_experiment.py:L184`
+- compact_report() — `tests/analyze_chatbot_experiment.py:L171`
+- compare() — `tests/analyze_chatbot_experiment.py:L202`
 - Compute reproducible secondary metrics from paired scenario reports. — `tests/analyze_chatbot_experiment.py:L1`
-- Exploratory paired bootstrap. Sample whole families with replacement. — `tests/analyze_chatbot_experiment.py:L100`
+- No savings when the denominator or either measurement is unknown. — `tests/analyze_chatbot_experiment.py:L134`
+- Exploratory paired bootstrap. Sample whole families with replacement. — `tests/analyze_chatbot_experiment.py:L185`
+- reduction() — `tests/analyze_chatbot_experiment.py:L133`
 - summarize() — `tests/analyze_chatbot_experiment.py:L46`
 - timings() — `tests/analyze_chatbot_experiment.py:L38`
+- validated_index() — `tests/analyze_chatbot_experiment.py:L140`
 - fingerprint_database() — `tests/benchmark_reversal_preview.py:L39`
 - graph_fixture() — `tests/benchmark_reversal_preview.py:L7`
 - main() — `tests/benchmark_reversal_preview.py:L46`
@@ -36,21 +41,24 @@ Static extraction only; verify all edges against source.
 - run_case() — `tests/run_hybrid_scenarios.py:L258`
 - Scenario — `tests/run_hybrid_scenarios.py:L32`
 - .assert_final() — `tests/run_hybrid_scenarios.py:L60`
-- .assert_initial() — `tests/run_hybrid_scenarios.py:L46`
-- .assert_report() — `tests/run_hybrid_scenarios.py:L147`
-- .chat() — `tests/run_hybrid_scenarios.py:L82`
-- .command() — `tests/run_hybrid_scenarios.py:L130`
-- .configure() — `tests/run_hybrid_scenarios.py:L79`
 
 ## Edges
+- analyze_chatbot_experiment.py → acceptance_snapshot() (contains; EXTRACTED)
 - analyze_chatbot_experiment.py → classifications() (contains; EXTRACTED)
 - analyze_chatbot_experiment.py → clustered_interval() (contains; EXTRACTED)
+- analyze_chatbot_experiment.py → compact_report() (contains; EXTRACTED)
 - analyze_chatbot_experiment.py → compare() (contains; EXTRACTED)
+- analyze_chatbot_experiment.py → reduction() (contains; EXTRACTED)
 - analyze_chatbot_experiment.py → summarize() (contains; EXTRACTED)
 - analyze_chatbot_experiment.py → timings() (contains; EXTRACTED)
+- analyze_chatbot_experiment.py → validated_index() (contains; EXTRACTED)
+- compare() → acceptance_snapshot() (calls; EXTRACTED)
 - compare() → clustered_interval() (calls; EXTRACTED)
+- compare() → reduction() (calls; EXTRACTED)
 - compare() → summarize() (calls; EXTRACTED)
+- compare() → validated_index() (calls; EXTRACTED)
 - Compute reproducible secondary metrics from paired scenario reports. → analyze_chatbot_experiment.py (rationale_for; EXTRACTED)
+- No savings when the denominator or either measurement is unknown. → reduction() (rationale_for; EXTRACTED)
 - Exploratory paired bootstrap. Sample whole families with replacement. → clustered_interval() (rationale_for; EXTRACTED)
 - summarize() → classifications() (calls; EXTRACTED)
 - summarize() → timings() (calls; EXTRACTED)
@@ -66,7 +74,6 @@ Static extraction only; verify all edges against source.
 - main() → validate() (calls; EXTRACTED)
 - main() → Scenario (calls; EXTRACTED)
 - main() → .assert_final() (calls; INFERRED)
-- main() → .assert_initial() (calls; INFERRED)
 - Measure the existing real SQLite dry-run preview without mutating live records. → benchmark_reversal_preview.py (rationale_for; EXTRACTED)
 - Add actual task and report edges, all scoped to the benchmark animal. → graph_fixture() (rationale_for; EXTRACTED)
 - hybrid_corpus.py → allocate() (contains; EXTRACTED)
@@ -76,10 +83,3 @@ Static extraction only; verify all edges against source.
 - hybrid_corpus.py → validate() (contains; EXTRACTED)
 - allocate() → family() (calls; EXTRACTED)
 - build() → allocate() (calls; EXTRACTED)
-- build() → describe() (calls; EXTRACTED)
-- build() → family() (calls; EXTRACTED)
-- Author and validate the frozen workflow-instance corpus. → hybrid_corpus.py (rationale_for; EXTRACTED)
-- Minimize changes to the original assignments while keeping whole families. → allocate() (rationale_for; EXTRACTED)
-- validate() → build() (calls; EXTRACTED)
-- validate() → family() (calls; EXTRACTED)
-- run_hybrid_scenarios.py → hybrid_corpus.py (imports_from; EXTRACTED)
