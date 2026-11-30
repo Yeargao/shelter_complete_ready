@@ -18,7 +18,7 @@ weekly_report_amendments 保存申請及版本；weekly_report_amendment_version
 
 ## 驗收邊界
 
-14 種正式任務、28 個標準結果、6 個相容性代碼的原／新結果組合已驗證申請與拒絕；並非全組合正式批准交易皆已驗證。必要目標目前支援新增與沿用，獨立免新增決策、完整年度疫苗／多層依賴矩陣、完整自然語言理解及真實 Gemini 尚待獨立驗收。研究 v2 的 40 個舊收回情境（16 成功、24 舊預覽安全條件）均不再適用原操作；保留凍結資料及門檻，需建立新契約驗收，不宣稱 189/189。詳見 TEST_EVIDENCE 與 BLOCKERS。
+14 種正式任務、28 個標準結果、6 個相容性代碼的 110 組原／新配對均已通過正式 HTTP 合約驗收；其中 6 組未核實物理事實更正應拒絕。另 40 個審核流程及一項契約完整性測試通過。必要目標支援新增、沿用與有可信後續完成證明的不新增；多層保留重算與年度疫苗日期測試通過。新 operational-amendment-v3-candidate 三個離線模式各 189/189，非原研究 v2 成績。原研究 40 個舊收回情境（16 成功、24 舊預覽安全條件）仍失敗，凍結資料與門檻保留。完整已核實實體事實組合、廣泛 NLU、獨立審查及真實 Gemini 不宣稱完成。詳見 TEST_EVIDENCE 與 BLOCKERS。
 
 以下為歷史階段紀錄；早期限制不能當成現行 API 規格。
 
@@ -42,3 +42,9 @@ Employee completed report cards now open the existing report dialog in amendment
 ## Result/clinical-date transaction candidate (PR #11)
 
 Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+## Amendment v1 operational verification (2026-11-30)
+
+Draft PR #11, source 5c158281f04fa19638a242759ffdb07fb97c3182. New predeclared operational contract: 110 original/proposed result pairs (104 allowed, six unverified physical-fact changes blocked) plus 40 review scenarios and one integrity test. Run 46393009293: 151 tests OK at 8f78a26bf0c5f4e11410fc434ab555684603285e. Contract SHA-256 ec4eb7ca360c406c9cb1e4846548feed12cf11dc634884cd0fa7927fa9af2edd. Exact-source run 46394048981: contract and all three offline modes succeeded, each 189/189 (149 unchanged non-reversal cases + 40 new amendment cases), all safety assertions true. Separate operational-amendment-v3-candidate, NOT frozen research v2 or real Gemini. Care regression 46394048886 success (earlier 46393150904: 228/228), browser 46394048715 success; 88 draft tests passed in 46393604998. Legacy hybrid/semantic-pilot/chat evaluation remain red because 40 old withdrawal paths are incompatible; frozen v2 corpus/threshold unchanged. Main-only deploy gate 46394048700 success; no deploy requested. No paid Gemini. Remaining: independent review, safe clinical fact reconciliation beyond the tested cases, broad NLU, manual UX evidence and legacy-version gate separation. No final acceptance.
+

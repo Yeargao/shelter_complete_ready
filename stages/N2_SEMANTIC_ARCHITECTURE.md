@@ -57,3 +57,8 @@ N3 test fixture is an isolated visual/interaction fixture; it does not replace o
 ## 異常回報 UI 候選（PR #11）
 
 本次員工與管理者工作台已改用異常回報 API。現行 Chatbot Function Registry、逆向預覽與自然語言舊流程仍未遷移，不宣稱 N2 或全面停用收回已完成。舊版凍結研究資料與門檻不修改；新瀏覽器測試獨立驗證異常申請、審核及過期預覽保護。
+
+
+## PR #11 current offline amendment routing
+
+`backend/chat_amendment.py` resolves only owned completed tasks by ID, animal/task label and date; ambiguous matches require selection, missing result/reason require clarification. Version observed by employee and confirmation bound to same session; submit uses shared service. Legacy withdrawal public routes deny. 88 draft tests passed; new 189-case three-mode offline acceptance passed. This is bounded deterministic NLU, not completion of general N2 or paid model validation.

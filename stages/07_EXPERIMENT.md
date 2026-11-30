@@ -32,3 +32,8 @@
 ## V9 safety-policy execution revision
 
 Original v2 frozen dataset and acceptance JSON unchanged. Direct-withdrawal results for six physical-care cases failed in cdbb1d8 (three offline modes). A distinct `v9-manager-verified-synthetic-misreport` product acceptance execution policy checks employee denial, authenticated correction request, manager evidence, exact record void where needed and approved withdrawal, then checks the same final-state assertions. All 189 cases and the 100% threshold remain. Select `--reversal-policy v2-direct-withdrawal` to reproduce original execution; historical comparisons and real-model experiments retain original policy. Mixed-policy paired analysis is rejected. Revised path contains extra HTTP steps; its latency and success are not directly comparable to prior v2 execution. No new paid experiment authorized or run. Candidate results not yet measured.
+
+
+## Separate operational amendment policy (2026-11-30)
+
+Frozen v2 files, splits and thresholds remain unchanged. The current source no longer implements 40 legacy withdrawal journeys. `tests/scenarios/amendment_acceptance_v1.json` is a separate predeclared contract, SHA256 ec4eb7ca360c406c9cb1e4846548feed12cf11dc634884cd0fa7927fa9af2edd. `tests/run_amendment_workflows.py` runs 149 unchanged v2 non-reversal journeys and 40 new amendment journeys using real HTTP on disposable DB, 100% required and all safety assertions. Run 46394048981 each offline mode 189/189. No comparison of differing policy scores as the same experiment; no actual Gemini calls. Original legacy evaluation remains red on current code and must be reported separately.

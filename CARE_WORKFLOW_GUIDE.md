@@ -65,7 +65,7 @@
 
 ## 五、異常回報（Draft PR #11 候選規格）
 
-員工在本人已完成任務開啟「異常回報」，核對原始及有效版本，選擇更正結果、日期或備註，填原因及證據，提交待審。管理者在資源配置的申請區核對差異、預覽衍生影響、逐項確認後批准或拒絕；原任務仍已完成，待辦取消保留資料列與歷史。已開始或完成的衍生任務及獨立醫療事實須保留。未核實醫療資料不可自動更改。Chatbot 支援明確任務 ID 的異常申請、確認及狀態查詢；舊公開直接收回端點已停用。完整驗收限制見 stages/REPORT_AMENDMENT_REVIEW.md。
+員工在本人已完成任務開啟「異常回報」，核對原始及有效版本，選擇更正結果、日期或備註，填原因及證據，提交待審。管理者在資源配置的申請區核對差異、預覽衍生影響、逐項確認後批准或拒絕；原任務仍已完成，待辦取消保留資料列與歷史。已開始或完成的衍生任務及獨立醫療事實須保留。未核實醫療資料不可自動更改。Chatbot 支援本人任務 ID、動物名稱、任務名稱及日期解析、候選選擇、結果及原因補問、明確確認與狀態查詢；舊公開直接收回端點已停用。完整驗收限制見 stages/REPORT_AMENDMENT_REVIEW.md。
 
 ## 歷史五、舊逆向狀態規格（已被異常回報取代，不是操作指引）
 
@@ -146,3 +146,8 @@ Employee completed report cards now open the existing report dialog in amendment
 ## Result/clinical-date transaction candidate (PR #11)
 
 Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+### 異常回報候選補充（2026-11-30）
+
+必要目標可新增、沿用或在後續可信獨立完成照護已符合必要條件時選擇不新增；不得僅憑目前健康狀態略過。保留中間節點須重新計算下游影響。可信施打日期更正同步調整來源明確的年度任務；隔日重試不可誤用年度任務。完整配對與流程驗收見 stages/REPORT_AMENDMENT_REVIEW.md。

@@ -1,3 +1,19 @@
+# Active Checkpoint (2026-11-30)
+
+- Active branch: feature/report-amendment-review-full
+- Active PR: 11
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Do not merge or deploy.
+- Latest tested runtime: 5c158281f04fa19638a242759ffdb07fb97c3182; new operational 189/189 in each offline mode, 151 contract tests, care and browser success. See TEST_EVIDENCE.
+- Graphify-first: prior metadata 433265acb4ca6c6f56be6eef44127845f7214090 stale; workflow graph and research topics used for navigation, actual sources read. No exact retrieval workload measurement. Fresh CI graph/audit required.
+- No paid Gemini; frozen v2 unchanged; historical policy conflict, independent review and broader N2/N3 evidence remain pending.
+
+---
+
 ## Amendment integration remote evidence (2026-11-30)
 
 Draft PR #11, feature/report-amendment-review-full. Main verified unchanged 663729fb69285f60f704f7e53988d0aafc2991fd; no merge, force push or production deploy. Candidate ba1a0d713c4183825e6ca9cb86b2d208d1f39e51: care regression run 46390158759 job 141750314956, 223/223 pass; chat run 46390159000 job 141750314149, 86/86 draft tests pass but frozen evaluation fails. Candidate f7fc362cd5839a23d0d4759fd605788d9141d049: browser run 46390430845 job 141751372189, 28/28 pass, actual diagnostics artifact 15363860622; care run 46390430747 job 141751220602, 222/224 pass (40 weekly, 15 history, 27 care, 96/98 recovery, 13 dialogue, 19 workflow, 12 followups). Two errors were old minimal schema missing start and rollback fixture expecting DELETE; cb41bd880ac61ff380ba231b2b703bff331d5769 updates existing-column cancellation, row retention and UPDATE rollback trigger. Exact-source re-run pending. Chat run 46390430752 job 141751220885: 86/86 draft tests pass, 10/11 other tests pass, frozen evaluation fails. Graphify 46390430824 and document 46390430780 fail; no review receipt forged or threshold lowered. Frozen 149/189 reflects 40 old reversal cases no longer exercising intended contract, not 40 direct-success cases: 16 success and 24 denial-preview conditions. New replacement acceptance remains open. No real Gemini run or production data access.

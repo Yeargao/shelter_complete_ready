@@ -27,3 +27,8 @@ Backend changes now also trigger N3 responsive UX on main PRs because backend re
 ## Amendment UI candidate (PR #11)
 
 Reuse StaffHome report dialog and existing controls for amendment submission; ResourcePage adds request history and explicit preview/review. Direct withdrawal buttons on both pages removed, backend legacy API and chatbot still outstanding. No general layout/CSS redesign. Browser run 46386049533: 24/27, three test errors (two ambiguous navigation locators, one remaining removed helper call); corrected navigation to actual resources route and retained the legacy clinical regression through its API while the legacy API remains live. New exact source CI required. Evidence references only, new photo upload and result/date approval still pending.
+
+
+## PR #11 current amendment UI
+
+StaffHome reuses reporting dialog with private evidence photos and effective/original versions. ResourcePage shows preview, explicit decisions, proven no-add and stale protection. Browser run 46394048715 succeeded; no general redesign or manual device/accessibility acceptance claimed.

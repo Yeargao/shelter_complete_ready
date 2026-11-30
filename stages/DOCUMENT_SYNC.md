@@ -43,3 +43,8 @@ Deployment Gate documentation is managed in the authority map with scripts/deplo
 ## V9 authority coverage supplement
 
 The care guide also depends on the concrete weekly schedule, report journal, recovery services and regression fixtures. Research documentation depends on scenario execution, benchmark and comparison contracts. The updated authority map binds pending reviews to exact source fingerprints; pending is not reviewed and cannot satisfy strict final acceptance. PR #7 active checkpoint is updated without claiming N2/N3 verified.
+
+
+## Amendment scope extension
+
+Map amendment backend, bounded chat, UI/photo and new acceptance contract to managed groups; add separate amendment review group and seven live OpenAPI route checks. Freeze the new operational contract separately from prior v2. Source-bound pending receipts represent scoped review only; strict independent final review remains required.

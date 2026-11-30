@@ -1,3 +1,11 @@
+## Current amendment blockers (2026-11-30)
+
+- AM-B01 PARTIAL: 110 pair and 40 flow contract passed; no-add proof, cascade choice and annual date tested. Unverified physical facts remain blocked. Full verified clinical reconciliation is not certified.
+- AM-B02 PARTIAL: public withdrawal shutdown, photos, owner-scoped offline name/date/result/reason collection and confirmation implemented; unrestricted NLU and real Gemini not certified.
+- AM-B03 PENDING: document source mappings and content synchronized; matching draft receipts and fresh exact-source audit required. Independent strict review not certified.
+- AM-B04 PARTIAL: new three-mode operational acceptance 189/189 each; legacy frozen v2 still fails 40 retired contracts on current source. Do not alter original corpus or thresholds; separate historical and current acceptance.
+- AM-B05 CLOSED: clinical cancellation schema/rollback regression passed in subsequent 228-test suite.
+
 ## Amendment continuation blockers (2026-11-30, Draft PR #11)
 
 - AM-B01 PARTIAL: result/note/date transactions and physical-fact safeguards implemented, full apply matrix (including annual and multi-level dependencies, independent no-add decisions and verified treatment changes) not independently validated.
