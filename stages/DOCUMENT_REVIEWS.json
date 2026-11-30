@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "c78cf6e5ccaf316dd86430f84efa50de8b08b1457d3f2040a76b81c4b3c27639",
-      "document_blob": "22713f950bd5f1a455b67cc9c56fdfdba912db12",
-      "reason": "Exact candidate source/doc hashes; CI trigger and validation scope updated, full independent content/acceptance review remains outstanding."
+      "source_fingerprint": "49de02c292fef1657765fa5eef66f5108466eb688f582a5b1cf5ddd743b53d25",
+      "document_blob": "7de3fe7babab13e98bffb11f6a64e14fa4fbd4ff",
+      "reason": "Candidate scope and limitations documented in CARE_WORKFLOW_GUIDE.md; exact source fingerprint from CI 46350534198 and note-only scope regression 46350534149. Full independent content/coverage review, unmapped module registration, migration acceptance and release remain pending; not a reviewed receipt."
     },
     "research": {
       "status": "pending",

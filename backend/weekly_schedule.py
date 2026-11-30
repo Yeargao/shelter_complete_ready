@@ -1227,6 +1227,11 @@ def mount(legacy):
                 (task_id,sid,sid,sid)).fetchone()
             if not record:
                 raise HTTPException(404, '找不到可收回的本人回報')
+            if db.execute("""SELECT 1 FROM weekly_report_amendments q
+                JOIN weekly_report_instances i ON i.report_id=q.report_id
+                WHERE i.task_id=? AND i.status='active'
+                AND q.status IN ('pending','awaiting_impact','amended')""",(task_id,)).fetchone():
+                raise HTTPException(409,'已有異常回報申請或更正版本，不可使用舊版收回操作')
             if not body.preview_id:
                 raise HTTPException(409,'請先取得有效的逆向操作預覽')
             try:

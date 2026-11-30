@@ -52,7 +52,11 @@ class RouteTests(unittest.TestCase):
         self.client=TestClient(app); self.addCleanup(self.client.close)
 
     @staticmethod
-    def migrate(db): history.migrate(db); recovery.migrate(db)
+    def migrate(db):
+        import report_amendment
+        history.migrate(db)
+        recovery.migrate(db)
+        report_amendment.migrate(db)
     def request(self,method,path,uid=42,**kw):
         return self.client.request(method,'/api/schedule'+path,headers={'X-Test-Uid':str(uid)},**kw)
     def submit(self,uid=42): return self.request('POST','/tasks/t/corrections',uid,json={'mode':'correction','reason':'核對'})

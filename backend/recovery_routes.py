@@ -7,6 +7,84 @@ from pydantic import BaseModel, Field
 
 
 def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
+    import report_amendment as amendment
+
+    class AmendmentInput(BaseModel):
+        report_id: str = Field(min_length=1,max_length=64)
+        proposed_result: str = Field(min_length=1,max_length=64)
+        reason: str = Field(min_length=1,max_length=2000)
+        proposed_note: str | None = Field(default=None,max_length=4000)
+        proposed_date: str | None = Field(default=None,max_length=10)
+        evidence_reference: str = Field(default='',max_length=2000)
+
+    class AmendmentRejection(BaseModel):
+        reason: str = Field(min_length=1,max_length=2000)
+
+    @router.get('/tasks/{task_id}/amendment-options')
+    def amendment_options(task_id: str, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try: return amendment.options(db,task_id,sid)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.get('/amendments')
+    def list_amendments(request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            return amendment.list_requests(db,request.state.user_id,sid is None)
+
+    @router.post('/tasks/{task_id}/amendments')
+    def submit_amendment(task_id: str, body: AmendmentInput, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return amendment.submit(db,task_id,request.state.user_id,sid,**body.model_dump())
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/amendments/{request_id}/reject')
+    def reject_amendment(request_id: str, body: AmendmentRejection, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return amendment.reject(db,request_id,request.state.user_id,sid is None,body.reason)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/amendments/{request_id}/preview')
+    def preview_amendment(request_id: str, request: Request):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return amendment.preview(db,request_id,request.state.user_id,sid is None,
+                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat())
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    class AmendmentApply(BaseModel):
+        impact_version: str = Field(min_length=64,max_length=64)
+        decisions: dict[str,str]
+        reason: str = Field(min_length=1,max_length=2000)
+        idempotency_key: str = Field(min_length=1,max_length=128)
+        confirm: bool
+
+    @router.post('/amendments/{request_id}/apply')
+    def apply_amendment(request_id: str, body: AmendmentApply, request: Request):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return amendment.apply(db,request_id,request.state.user_id,sid is None,
+                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat(),**body.model_dump())
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
     class CorrectionInput(BaseModel):
         mode: str = 'correction'
         reason: str = Field(min_length=1,max_length=2000)
@@ -34,6 +112,11 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
+            if db.execute("""SELECT 1 FROM weekly_report_amendments q
+                JOIN weekly_report_instances i ON i.report_id=q.report_id
+                WHERE i.task_id=? AND i.status='active'
+                AND q.status IN ('pending','awaiting_impact','amended')""",(task_id,)).fetchone():
+                raise HTTPException(409,'已有異常回報申請或更正版本，不可使用舊版申請')
             try: return recovery.request_correction(db,task_id,request.state.user_id,sid,body.mode,body.reason)
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc

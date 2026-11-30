@@ -75,7 +75,7 @@ async def auth_guard(request:Request,call_next):
  if uid!=1 and (path=='/api/tasks' or path.startswith('/api/staff/assignments')):
   return JSONResponse(status_code=403,content={'detail':'請在個人工作台查看與回報任務'})
  task_action=path.removeprefix('/api/schedule/tasks/').split('/') if path.startswith('/api/schedule/tasks/') else []
- own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','summary','withdraw-report','photo-analysis','corrections'}
+ own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','summary','withdraw-report','photo-analysis','corrections','amendments'}
  recovery_action=path.split('/')
  own_recovery_action=request.method=='POST' and len(recovery_action)==6 and recovery_action[:3]==['','api','schedule'] and bool(recovery_action[4]) and ((recovery_action[3]=='corrections' and recovery_action[5]=='decision') or (recovery_action[3]=='reversal-notifications' and recovery_action[5]=='read'))
  draft_action=request.method=='POST' and (path=='/api/agent/report-drafts' or (path.startswith('/api/agent/report-drafts/') and len(path.split('/'))==5))
@@ -86,7 +86,7 @@ async def auth_guard(request:Request,call_next):
  if path.startswith(('/api/smart/rules','/api/smart/workflows','/api/smart/inbox')) or path in ('/api/smart/monitor','/api/smart/handover'):
   return JSONResponse(status_code=410,content={'detail':'此功能已移除'})
  response=await call_next(request)
- if response.status_code<300 and not path.endswith('/photo-analysis') and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
+ if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
  return response
 

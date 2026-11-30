@@ -98,6 +98,117 @@ class WeeklyTests(unittest.TestCase):
             'break_end':'10:00','available_hours':hours,'scheduled_hours':0,
         })
 
+    def test_amendment_intake_matrix_all_standard_results(self):
+        # Isolated fixture: validate the intake contract, not clinical execution.
+        import care_workflow as care
+        import report_history
+        import report_amendment
+        self.assertEqual(len(care.RULES),14)
+        self.assertEqual(sum(map(len,care.RULES.values())),28)
+        cases=0
+        with self.main.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for index,(label,rules) in enumerate(care.RULES.items()):
+                for original,_,_ in rules:
+                    tid=f'amendment-matrix-{index}-{original}'
+                    db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,state,staff_id)
+                        VALUES (?,1,?,'admin:records',3,1,?,'done',1)""",(tid,label,MONDAY))
+                    db.execute('INSERT INTO weekly_reports VALUES (?,?,?,?,?)',(tid,1,original,'original note',MONDAY+'T09:00:00+08:00'))
+                    rid=report_history.record_submission(db,tid,1,'2026-11-01',2)
+                    choices=report_amendment.options(db,tid,1)['choices']
+                    self.assertEqual({c['code'] for c in choices},{rule[0] for rule in rules})
+                    proposed=[code for code,_,_ in rules if code!=original] or [original]
+                    for code in proposed:
+                        with self.subTest(label=label,original=original,proposed=code):
+                            request=report_amendment.submit(db,tid,2,1,rid,code,'correct report',
+                                proposed_note='correct note' if code==original else None)
+                            self.assertEqual(request['original_result'],original)
+                            self.assertEqual(request['proposed_result'],code)
+                            report_amendment.reject(db,request['request_id'],1,True,'matrix review')
+                            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],original)
+                            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+                            cases+=1
+            self.assertEqual(cases,40)
+
+    def test_amendment_intake_review_is_non_mutating(self):
+        tid=next(t['task_id'] for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
+        self.place(tid,1)
+        base='/api/schedule/tasks/'+tid
+        self.request('POST',base+'/report',{'result':'yes'},self.staff)
+        def clinical_schedule_snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_report_instances',
+                                      'weekly_report_instance_dependencies','vaccination_records','deworming_events')}
+        before=clinical_schedule_snapshot()
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        self.assertEqual(options['original_result'],'yes')
+        self.assertEqual({x['code'] for x in options['choices']},{'yes','no'})
+        self.request('GET',base+'/amendment-options',headers=self.other,expected=403)
+        body={'report_id':options['report_id'],'proposed_result':'no','reason':'誤按已施打'}
+        self.request('POST',base+'/amendments',body,self.other,expected=403)
+        self.request('POST',base+'/amendments',body,self.manager,expected=403)
+        self.request('POST',base+'/amendments',{**body,'proposed_result':'invalid'},self.staff,expected=409)
+        created=self.request('POST',base+'/amendments',body,self.staff).json()
+        self.assertEqual(created['status'],'pending')
+        self.request('POST',base+'/corrections',{'mode':'correction','reason':'舊入口'},self.staff,expected=409)
+        self.request('POST',base+'/withdraw-report',{'mode':'completion'},self.staff,expected=409)
+        self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json()['request_id'],created['request_id'])
+        self.request('POST',base+'/amendments',{**body,'reason':'另一個原因'},self.staff,expected=409)
+        url='/api/schedule/amendments/'+created['request_id']
+        self.assertEqual(len(self.request('GET','/api/schedule/amendments',headers=self.staff).json()),1)
+        self.assertEqual(self.request('GET','/api/schedule/amendments',headers=self.other).json(),[])
+        self.request('POST',url+'/preview',headers=self.staff,expected=403)
+        preview=self.request('POST',url+'/preview').json()
+        self.assertEqual(preview['request']['status'],'awaiting_impact')
+        self.assertEqual(preview['impact']['old_rule_target'],'更新疫苗紀錄')
+        self.assertEqual(preview['impact']['new_rule_target'],'疫苗施打')
+        self.assertFalse(preview['impact']['application_available'])
+        self.assertEqual(clinical_schedule_snapshot(),before)
+        self.request('POST',url+'/reject',{'reason':'證據不足'},self.staff,expected=403)
+        rejected=self.request('POST',url+'/reject',{'reason':'證據不足'}).json()
+        self.assertEqual(rejected['status'],'rejected')
+        self.assertEqual(clinical_schedule_snapshot(),before)
+
+    def test_amendment_note_only_apply_version_history(self):
+        tid=next(t['task_id'] for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
+        self.place(tid,1)
+        base='/api/schedule/tasks/'+tid
+        self.request('POST',base+'/report',{'result':'yes','note':'original'},self.staff)
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',base+'/amendments',{'report_id':options['report_id'],
+            'proposed_result':'yes','proposed_note':'corrected','reason':'備註誤植'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        preview=self.request('POST',url+'/preview').json()
+        self.assertTrue(preview['impact']['application_available'],preview)
+        body={'impact_version':preview['impact_version'],
+              'decisions':{t['task_id']:'retain' for t in preview['impact']['tasks']},
+              'reason':'核對備註','idempotency_key':'note-only-test','confirm':True}
+        self.request('POST',url+'/apply',body,self.staff,expected=403)
+        self.request('POST',url+'/apply',{**body,'confirm':False},expected=409)
+        self.request('POST',url+'/apply',{**body,'decisions':{'invalid':'cancel'}},expected=409)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET priority=priority+1 WHERE task_id=?',(tid,))
+        self.request('POST',url+'/apply',body,expected=409)
+        preview=self.request('POST',url+'/preview').json()
+        body.update(impact_version=preview['impact_version'],
+                    decisions={t['task_id']:'retain' for t in preview['impact']['tasks']})
+        result=self.request('POST',url+'/apply',body).json()
+        self.assertEqual(result['status'],'amended')
+        self.assertEqual(self.request('POST',url+'/apply',body).json(),result)
+        current=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        self.assertEqual(current['submission_note'],'original')
+        self.assertEqual(current['original_note'],'corrected')
+        self.assertIsNotNone(current['base_version_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT result,note FROM weekly_report_instances WHERE report_id=?',
+                (options['report_id'],)).fetchone()),('yes','original'))
+            self.assertEqual(tuple(db.execute('SELECT result,note FROM weekly_reports WHERE task_id=?',
+                (tid,)).fetchone()),('yes','corrected'))
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_write_guard').fetchone()[0],0)
+
     def test_retired_weekly_tasks_and_one_click_vaccine_reports(self):
         check = next(t for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
         for label in ('疫苗紀錄待確認','補做驅蟲'):
