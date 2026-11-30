@@ -90,3 +90,9 @@ button.weekly-task:hover,.weekly-event:hover,.weekly-event[aria-pressed="true"]{
  .weekly-assignment-guide{font-size:13px;line-height:1.6;color:#40596b;margin:0}
  .weekly-assignment-mobile>small{font-size:13px;color:#40596b;overflow-wrap:anywhere}
 }
+
+/* Drag-only feedback: never changes resting manager card geometry. */
+.weekly-slots>div[data-drop]{position:relative}
+.weekly-slots>div[data-drop="allowed"][data-hover="true"]::after{content:"";position:absolute;left:2px;right:2px;top:0;height:var(--preview-height);border:2px dashed #23875d;border-radius:6px;background:#23875d20;pointer-events:none;z-index:5}
+.weekly-slots>div[data-drop="blocked"][data-hover="true"]{outline:2px solid #b42318;outline-offset:-2px}
+.schedule-target-preview:not(:empty){position:fixed;z-index:39;left:50%;top:1rem;transform:translateX(-50%);max-width:calc(100vw - 2rem);padding:8px 12px;border:1px solid #607789;border-radius:8px;color:#18232d;background:#fff;pointer-events:none;box-shadow:0 2px 12px #0002}

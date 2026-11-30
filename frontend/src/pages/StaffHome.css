@@ -86,3 +86,5 @@
 .weekly-scroll--personal-week .weekly-event--three-lines[data-personal-minutes="30"]{font-size:18px}
 .weekly-scroll--personal-week .weekly-event--three-lines[data-personal-minutes="60"]{font-size:24px}
 @media(min-width:681px){.weekly-event--staff-inline .staff-care-card>.staff-care-action-column{align-self:center;align-content:center}.weekly-event--staff-inline .staff-care-card .staff-care-action-column>.staff-report-actions{flex-wrap:nowrap}.weekly-event--staff-inline .staff-care-card .staff-care-action-column .staff-report-actions>button{min-height:28px}}
+
+.weekly-scroll--personal-week .weekly-event--three-lines>span{white-space:nowrap;max-width:none;overflow:visible;text-overflow:clip}

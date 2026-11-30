@@ -240,11 +240,12 @@ export default function ResourcePage() {
     {[preview.error,apply.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
     {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><ul className="ux-workload">
      {workers.map(w=>{
-      const assigned=tasks.filter(t=>t.staff_id===w.id&&t.day===day&&t.state!=='cancelled').reduce((total,t)=>total+t.hours,0);
+      const daily=tasksByShift.get(w.id+':'+day)??[];
+      const assigned=daily.reduce((total,t)=>total+t.hours,0);
       const shift=ranges.find(s=>s.id===w.id&&s.day===day);
       const remaining=shift?.assignable_hours;
       const total=remaining===undefined?undefined:assigned+remaining;
-      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={assigned} max={total}/>}</li>;
+      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>{shift?.attending?`${shift.shift_start}–${shift.shift_end}`:'未出勤'} · {daily.length} 件 · 已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={assigned} max={total}/>}</li>;
      })}
     </ul></details>}
     {plan&&<section className="weekly-plan space-y-2"><h3>調整方案 · CP-SAT {plan.solver_status}</h3>
@@ -290,6 +291,7 @@ export default function ResourcePage() {
      drag={{start:beginDrag,end:endDrag,
       canMove:t=>!mobile&&t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
       reason:dragged?(s,d,tick)=>dropReason(dragged,s,d,tick):undefined,
+      duration:dragged?.hours,
       hover:setDropIssue,
       drop:(id,column,start,reason)=>{setDropIssue(reason);if(id&&id===dragTaskId.current&&!reason&&column.sid)drop(id,column.sid,column.day,start);endDrag();}}}/>}
    </div>

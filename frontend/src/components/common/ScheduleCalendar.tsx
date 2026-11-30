@@ -1,3 +1,4 @@
+import {useRef} from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import type {WeeklyShift, WeeklyTask} from '../../services/api';
 import {gridTime, lunchBreak, timeGrid} from './scheduleDates';
@@ -13,6 +14,7 @@ type DragControls = {
  reason?:(shift:WeeklyShift|undefined,day:string,start:number)=>string;
  drop:(id:string,column:ScheduleColumn,start:string,reason:string)=>void;
  hover:(reason:string)=>void;
+ duration?:number;
 };
 
 export const priorityName = ['優先處理','待確認','一般處理','一般','例行'];
@@ -21,6 +23,9 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
  columns:ScheduleColumn[]; shifts:WeeklyShift[]; tasks:WeeklyTask[];
  onTask:(task:WeeklyTask)=>void; drag?:DragControls; selectedId?:string; renderInline?:(task:WeeklyTask)=>ReactNode;
 }) {
+ const target=useRef<HTMLDivElement|null>(null);
+ const live=useRef<HTMLDivElement|null>(null);
+ const clearTarget=()=>{if(target.current){delete target.current.dataset.hover;target.current=null;}if(live.current)live.current.textContent='';};
  const placed = tasks.filter(t=>t.day&&t.start_time&&t.state!=='cancelled'
   &&columns.some(c=>c.day===t.day&&c.sid===t.staff_id));
  const activeShifts = shifts.filter(s=>columns.some(c=>c.day===s.day&&c.sid===s.id));
@@ -39,7 +44,12 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
  // Endpoints are authoritative: a 13:30–14:30 task spans all four quarter-hour cells.
  const taskEnd=(task:WeeklyTask)=>task.end_time?timeGrid(task.end_time):timeGrid(task.start_time)+task.hours*4;
  if(!columns.length)return <p className="muted">此處沒有可顯示的員工班表</p>;
- return <div className={`weekly-scroll${columns.length===7?' weekly-scroll--seven':''}${!drag&&!renderInline?' weekly-scroll--personal-week':''}`} role="region" aria-label="排程時間表" tabIndex={0}>
+ return <div className={`weekly-scroll${columns.length===7?' weekly-scroll--seven':''}${!drag&&!renderInline?' weekly-scroll--personal-week':''}`} role="region" aria-label="排程時間表" tabIndex={0}
+  onDragOver={drag?.reason?e=>{const rect=e.currentTarget.getBoundingClientRect();const edge=36;
+   const dx=e.clientX<rect.left+edge?-12:e.clientX>rect.right-edge?12:0;
+   const dy=e.clientY<rect.top+edge?-12:e.clientY>rect.bottom-edge?12:0;
+   if(dx||dy)e.currentTarget.scrollBy(dx,dy);}:undefined}
+  onDragEnd={clearTarget}>
   <div className="weekly-calendar" style={{'--slot-height':`${rowHeight}px`,'--lunch-height':`${lunchHeight}px`} as React.CSSProperties}>
    <div className="weekly-times"><header>臺灣時間</header>{gridTicks.map(tick=><div key={tick}
     className={tick%4===0?'hour-line':''} style={{height:slotHeight(tick),boxSizing:'border-box'}} data-lunch={tick===lunchBreak[0]||undefined}>{tick%4===0||tick===lunchBreak[0]||tick===lunchBreak[1]?gridTime(tick):''}</div>)}</div>
@@ -48,9 +58,14 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
     const shift=activeShifts.find(s=>s.id===column.sid&&s.day===column.day);
     const lanes=timelineColumns(daily.map(t=>({task_id:t.task_id,s:timeGrid(t.start_time),e:taskEnd(t)})));
     const laneCount=Math.max(1,...Array.from(lanes.values()).map(l=>l.count));
+    const laneWidth=Math.max(260,...daily.map(t=>{
+     const duration=taskEnd(t)-timeGrid(t.start_time);
+     const font=duration>=4?24:duration>=2?18:12;
+     return Math.max(t.animal_name.length,displayTaskLabel(t.label).length)*font+36;
+    }));
     const progress=`完成 ${daily.filter(t=>t.state==='done').length}/${daily.length}`;
     const assigned=daily.reduce((total,t)=>total+t.hours,0).toFixed(2);
-    return <div className="weekly-column" key={column.day+'-'+column.sid} data-date={column.day} style={!drag&&!renderInline?{minWidth:Math.max(260,laneCount*260)}:undefined}>
+    return <div className="weekly-column" key={column.day+'-'+column.sid} data-date={column.day} style={!drag&&!renderInline?{minWidth:laneCount*laneWidth}:undefined}>
      <header><strong>{column.title}</strong>
       {drag?<><small>已排 {assigned}h</small><small>可再排 {shift?.assignable_hours?.toFixed(2)??'—'}h</small></>:
        <small title="已排時數／今日可用時數">已排／可用 {assigned}/{shift?.daily_capacity_hours?.toFixed(2)??'—'}h</small>}
@@ -59,10 +74,15 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
       {gridTicks.map(tick=>{
        const reason=drag?.reason?.(shift,column.day,tick);
        const lunch=tick>=lunchBreak[0]&&tick<lunchBreak[1];
-       return <div key={tick} className={tick%4===0?'hour-line':''} style={{height:slotHeight(tick),boxSizing:'border-box'}} data-drop={reason===undefined?undefined:reason?'blocked':'allowed'}
+       return <div key={tick} className={tick%4===0?'hour-line':''} style={{height:slotHeight(tick),boxSizing:'border-box','--preview-height':`${Math.max(0,gridOffset(tick+(drag?.duration??0)*4)-gridOffset(tick))}px`} as React.CSSProperties} data-drop={reason===undefined?undefined:reason?'blocked':'allowed'}
         data-lunch={lunch||undefined} title={reason||(lunch?'11:30–13:30 休息，暫停派工':undefined)}
-        onDragOver={drag&&reason!==undefined?e=>{e.preventDefault();drag.hover(reason);}:undefined}
-        onDrop={drag&&reason!==undefined?e=>{e.preventDefault();e.stopPropagation();drag.drop(e.dataTransfer.getData('text/plain'),column,gridTime(tick),reason);}:undefined}>
+        onDragOver={drag&&reason!==undefined?e=>{e.preventDefault();e.dataTransfer.dropEffect=reason?'none':'move';
+         if(target.current!==e.currentTarget){clearTarget();target.current=e.currentTarget;target.current.dataset.hover='true';}
+         const description=`${shift?.name??column.title} · ${column.day} · ${gridTime(tick)}–${gridTime(tick+(drag.duration??0)*4)} · ${reason||'可放置'}`;
+         if(live.current&&live.current.textContent!==description)live.current.textContent=description;
+         drag.hover(reason);}:undefined}
+        onDragLeave={drag&&reason!==undefined?e=>{if(target.current===e.currentTarget&&!e.currentTarget.contains(e.relatedTarget as Node|null))clearTarget();}:undefined}
+        onDrop={drag&&reason!==undefined?e=>{e.preventDefault();e.stopPropagation();clearTarget();drag.drop(e.dataTransfer.getData('text/plain'),column,gridTime(tick),reason);}:undefined}>
         {tick===lunchBreak[0]&&<span className="lunch-label">11:30–13:30 休息</span>}</div>;
       })}
       {daily.map(task=>{
@@ -93,5 +113,6 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
     </div>;
    })}
   </div>
+  {drag?.reason&&<div className="schedule-target-preview" ref={live} role="status" aria-live="polite"/>}
  </div>;
 }
