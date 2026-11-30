@@ -1,0 +1,21 @@
+# 異常回報更正：第一階段候選（不可正式部署）
+
+本分支只實作獨立申請、拒絕及非變更式影響預覽。舊功能尚未停用，前端和 Chatbot 尚未接入，正式套用交易不存在。不要將本分支視為完成品或部署至正式環境。
+
+## API（/api/schedule）
+
+- GET /tasks/{task_id}/amendment-options：讀取有效回報及 care_workflow.RULES 的標準選項。員工只可查本人回報。
+- POST /tasks/{task_id}/amendments：report_id、proposed_result、reason；選填 proposed_note、proposed_date、evidence_reference。後者僅引用既有證據，不代表照片已上傳或核驗。
+- GET /amendments：員工只可查看本人申請，管理者可查看全部。
+- POST /amendments/{request_id}/reject：管理者必須提供原因。
+- POST /amendments/{request_id}/preview：管理者同意進入等待影響確認；以既有 care_workflow、report-instance downstream、AND/OR policy 及 reversal fingerprint 建立預覽，不會改變任務或醫療資料。
+
+## 資料與安全
+
+新增 weekly_report_amendments；原有表不刪除不重建。新表保留原回報識別、任務實例、入所期間、原結果、新結果、申請人、審核人、時間及預覽版本。部分唯一索引阻止同一原回報存在多筆開放申請。相同內容的重送回傳原開放申請。寫入由現有 SQLite BEGIN IMMEDIATE 管理。申請、拒絕、預覽事件寫入既有 append-only journal。預覽不是取消許可。
+
+來源不明及跨入所期間顯示阻擋。未完成的正式套用交易必須整合正向規則、獨立醫療需求、年度疫苗、時間限制、取消／保留確認、臨床紀錄版本、快照與回滾，並驗證舊回報不再被直接收回。尚未建立有效回報更正版本的讀取投影。
+
+## 驗收
+
+tests/test_weekly_schedule.py 增加真實 HTTP 測試：選項、角色、無效結果、冪等、重複申請、預覽、拒絕以及正式照護資料不變。尚未驗證 CI 結果。完整 14 任務／28 結果的更正組合、E2E、部署、Graphify、文件同步及 Chatbot 語料仍待完成。既有回歸不刪除。
