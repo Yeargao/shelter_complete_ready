@@ -70,7 +70,7 @@ class WorkflowDialogueTests(fixture.DialogueTests):
         t=self.guidance('如何新增動物？',self.staff,('管理者權限',))
         self.assertNotIn('/animals/new',[x['path'] for x in t['links']])
     def test_staff_withdraw_guidance(self):
-        self.guidance('回報錯了如何收回回報？',self.staff,('收回回報','個人工作台','管理者'))
+        self.guidance('回報錯了如何收回回報？',self.staff,('不可自行收回','異常回報','個人工作台','管理者'))
     def test_inverse_operation_journeys(self):
         for q,words in [
             ('如何取消指派？',('取消指派','釋放','不必')),

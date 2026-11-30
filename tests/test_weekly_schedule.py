@@ -269,6 +269,36 @@ class WeeklyTests(unittest.TestCase):
             for c in children:
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(c['task_id'],)).fetchone()[0],'cancelled')
 
+    def test_amendment_photo_and_expired_approval_are_scoped(self):
+        task=self.add('健康狀態待確認')
+        self.place(task,1)
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/report',{'result':'healthy'},self.staff)
+        opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+        buf=BytesIO()
+        Image.new('RGB',(16,16),'white').save(buf,format='JPEG')
+        photo=base64.b64encode(buf.getvalue()).decode()
+        req=self.request('POST',path+'/amendments',{'report_id':opts['report_id'],'proposed_result':'healthy',
+            'proposed_note':'photo evidence','reason':'佐證','photos':[photo]},self.staff).json()
+        self.assertEqual(len(req['photo_ids']),1)
+        url='/api/schedule/amendments/'+req['request_id']
+        photo_url=url+'/photos/'+req['photo_ids'][0]
+        self.request('GET',photo_url,headers=self.other,expected=403)
+        for headers in (self.staff,self.manager):
+            response=self.request('GET',photo_url,headers=headers)
+            self.assertEqual(response.headers['content-type'],'image/jpeg')
+            self.assertIn('no-store',response.headers['cache-control'])
+        p=self.request('POST',url+'/preview').json()
+        body={'impact_version':p['impact_version'],'decisions':{},'reason':'核對',
+              'idempotency_key':'photo-expiry','confirm':True}
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_report_amendments SET reviewed_at='2000-01-01T00:00:00+00:00' WHERE request_id=?",(req['request_id'],))
+        self.request('POST',url+'/apply',body,expected=409)
+        p=self.request('POST',url+'/preview').json()
+        self.assertEqual(self.request('POST',url+'/apply',{**body,'impact_version':p['impact_version']}).json()['status'],'amended')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM task_photos WHERE task_id=?',(task,)).fetchone()[0],0)
+
     def test_retired_weekly_tasks_and_one_click_vaccine_reports(self):
         check = next(t for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
         for label in ('疫苗紀錄待確認','補做驅蟲'):

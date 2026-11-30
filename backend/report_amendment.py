@@ -557,6 +557,18 @@ def _snapshot(db,q):
 
 
 def apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempotency_key,confirm,catalog=None):
+    """Rollback every business write even if a service caller catches an error."""
+    if not db.in_transaction: raise ValueError('正式更正必須位於寫入交易')
+    db.execute('SAVEPOINT report_amendment_apply')
+    try:
+        result=_apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempotency_key,confirm,catalog)
+    except BaseException:
+        db.execute('ROLLBACK TO report_amendment_apply'); db.execute('RELEASE report_amendment_apply'); raise
+    db.execute('RELEASE report_amendment_apply')
+    return result
+
+
+def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempotency_key,confirm,catalog=None):
     """Apply a version-bound plan atomically; never reopen the source task."""
     if not manager:
         raise PermissionError('只有管理者可正式更正')

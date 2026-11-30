@@ -61,7 +61,7 @@ class FunctionRegistryTests(unittest.TestCase):
             self.assertEqual(fnv(source),0xa15984cc)
             scope={'dataclass':dataclass};exec(compile(semantic(source),'registry_excerpt','exec'),scope)
             resolve_function=scope['resolve_function']
-        for name in ('list_correction_requests','query_reversal_capability','verify_legacy_recovery'):
+        for name in ('list_correction_requests','query_amendment_capability','verify_legacy_recovery'):
             spec=resolve_function(name,'manager','QUERY')
             self.assertFalse(spec.writes);self.assertFalse(spec.confirmation)
             self.assertIsNone(spec.model_schema)

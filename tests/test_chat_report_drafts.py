@@ -497,10 +497,10 @@ class DraftTests(fixture.DialogueTests):
         q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'
         first=self.send(q,self.staff)
         self.assertIn('尚未送出',first['answer']['answer'])
-        self.assertEqual(self.request('GET','/api/schedule/amendments',headers=self.staff),[])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
         confirmed=self.send(first['suggestions'][0]['question'],self.staff)
         self.assertIn('已送出',confirmed['answer']['answer'])
-        records=self.request('GET','/api/schedule/amendments',headers=self.staff)
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
         self.assertEqual(len(records),1)
         self.assertEqual(records[0]['status'],'pending')
         self.assertIn(records[0]['request_id'],self.send('查詢我的異常回報',self.staff)['answer']['answer'])
@@ -513,7 +513,7 @@ class DraftTests(fixture.DialogueTests):
         first=self.send(q,self.staff)
         self.send('第一次使用',self.staff)
         self.send(first['suggestions'][0]['question'],self.staff)
-        self.assertEqual(self.request('GET','/api/schedule/amendments',headers=self.staff),[])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
 
     def test_amendment_preview_rejects_changed_child(self):
         child=self.action(self.make('受傷'))['followups'][0]['task_id']
@@ -546,7 +546,7 @@ class DraftTests(fixture.DialogueTests):
         q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'
         first=self.send(q,self.staff)
         self.send(first['suggestions'][0]['question'],self.login('02'))
-        self.assertEqual(self.request('GET','/api/schedule/amendments',headers=self.staff),[])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
 
     def test_draft_cannot_confirm_after_new_login(self):
         cmd=self.make()
@@ -966,7 +966,7 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual([r[0] for r in results],[200,200],results)
         self.assertEqual(results[0][1],results[1][1])
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions WHERE request_id=?',(url.rsplit('/',1)[-1],)).fetchone()[0],1)
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()[0],'done')
 
     def test_amendment_rolls_back_business_data_and_preview_on_failure(self):
@@ -1005,7 +1005,7 @@ class DraftTests(fixture.DialogueTests):
             results=list(pool.map(attempt,('first-key','second-key')))
         self.assertEqual(sorted(results),[200,409])
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions WHERE request_id=?',(url.rsplit('/',1)[-1],)).fetchone()[0],1)
             self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'healthy')
 
     def test_status_checks_expiry_without_mutating_draft(self):

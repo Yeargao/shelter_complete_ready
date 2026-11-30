@@ -491,6 +491,28 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.reports(), 1)
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
 
+    def test_e2e_amendment_health_result_cancels_only_pending_child(self):
+        employee=self.page('02')
+        form=self.amendment_form(employee)
+        form.get_by_role('button',name='健康',exact=True).click()
+        request=self.submit_amendment_ui(employee,form)
+        child=self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?',self.task_id)[0][0]
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',child),[('pending',)])
+        manager=self.page('01')
+        detail=self.manager_amendment(manager)
+        for choice in detail.get_by_role('checkbox').all():choice.check()
+        detail.get_by_role('combobox',name=re.compile('處理')).select_option('cancel')
+        detail.get_by_label('審核備註').fill('核對原本誤按')
+        output=os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:detail.screenshot(path=str(Path(output)/'amendment-result-cancel-preview.png'),animations='disabled')
+        with manager.expect_response(lambda r:r.url.endswith('/'+request['request_id']+'/apply')) as response:
+            detail.get_by_role('button',name='批准並套用').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        self.assertEqual(self.query_db('SELECT result FROM weekly_reports WHERE task_id=?',self.task_id),[('healthy',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id),[('done',)])
+        self.assertEqual(self.query_db('SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id=?',child),[('cancelled',None,None,None)])
+        self.assertEqual(self.reports(),1)
+
     def test_e2e_15_second_tab_cannot_apply_old_draft(self):
         first = self.page('02')
         session = first.evaluate("Object.fromEntries(['shelter_token','shelter_session'].map(k => [k,sessionStorage.getItem(k)]))")
