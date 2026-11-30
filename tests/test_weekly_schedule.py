@@ -348,8 +348,12 @@ class WeeklyTests(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'pending')
 
     def test_amendment_date_reschedules_bound_annual_vaccine(self):
-        task=self.add('更新疫苗紀錄')
-        self.place(task,1)
+        # Isolate a dose-owning record update from the generated record-check
+        # pool. That unrelated pending check is a deliberate clinical blocker.
+        task='isolated-annual-dose'
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start)
+                VALUES (?,1,'更新疫苗紀錄','admin:records',3,1,?,?,?,1,40)""",(task,MONDAY,MONDAY,MONDAY))
         path='/api/schedule/tasks/'+task
         self.request('POST',path+'/report',{'result':'done','administered_date':'2026-11-20'},self.staff)
         fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
