@@ -1,15 +1,19 @@
 name: Chatbot semantic router pilot
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths:
-      - 'tests/chatbot_semantic_pilot.json'
-      - 'tests/run_chatbot_semantic_pilot.py'
-      - 'tests/run_mock_chatbot_experiment.py'
-      - 'tests/run_hybrid_scenarios.py'
-      - 'backend/care_dialogue.py'
-      - 'backend/llm_service.py'
-      - '.github/workflows/chatbot-semantic-pilot.yml'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read

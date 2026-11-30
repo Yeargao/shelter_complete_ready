@@ -2,28 +2,18 @@ name: Graphify code index
 on:
   push:
     branches: [main, 'improve/**']
-    paths:
-      - 'backend/**'
-      - 'frontend/src/**'
-      - 'frontend/tests/**'
-      - 'frontend/package*.json'
-      - 'frontend/tsconfig.json'
-      - 'frontend/vite.config.ts'
-      - 'vercel.json'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'stage2_training/**'
-      - '.github/workflows/**'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/**'
-      - 'tests/**'
-      - 'scripts/**'
-      - 'stage2_training/**'
-      - 'vercel.json'
-      - '.github/workflows/**'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read

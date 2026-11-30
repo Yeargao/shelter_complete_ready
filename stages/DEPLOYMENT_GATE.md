@@ -47,3 +47,7 @@ No paid/production provider call in contract tests. Live provider credentials an
 - [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration): "To turn off automatic deployments for all branches, set the property value to false."
 - [Vercel Create a new deployment](https://vercel.com/docs/rest-api/deployments/create-a-new-deployment): "Poll readyState to track build progress." Uses explicit gitSource SHA and production target.
 - [Vercel List deployments](https://vercel.com/docs/rest-api/deployments/list-deployments): read-only production history.
+
+## 2026-11-30 deployment evidence repair (candidate)
+
+All ten evidence workflows now subscribe to evidence-relevant changes on main and main-targeted PRs, including workflow edits, to avoid an incomplete suite caused by mismatched path filters. Documentation-only and generated-index-only changes avoid redundant functional CI. The document consistency workflow on main checks ordinary consistency, not final research acceptance; the existing strict final check on non-draft PRs remains unchanged. A manual release can explicitly select `mode=production` or `deploy=true`; default is still dry-run. Requested production without the enable variable fails with an explicit error. All production requests require a successful matching-CI evidence job before the provider job, and the provider script verifies evidence again. No quota, credential, ancestry, duplicate, or provider readiness protection removed. Candidate CI and provider status not yet verified.

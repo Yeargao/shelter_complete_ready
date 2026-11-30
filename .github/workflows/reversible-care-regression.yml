@@ -2,22 +2,18 @@ name: Reversible care workflow regression
 on:
   push:
     branches: [main, improve/reversible-care-workflows]
-    paths:
-      - 'backend/**'
-      - 'tests/**'
-      - 'frontend/src/**'
-      - '.github/workflows/reversible-care-regression.yml'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'frontend/src/**'
-      - 'tests/test_weekly_schedule.py'
-      - 'tests/test_chat_workflows.py'
-      - 'tests/test_care_recovery.py'
-      - 'tests/test_recovery*.py'
-      - 'tests/test_report_history.py'
-      - '.github/workflows/reversible-care-regression.yml'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read

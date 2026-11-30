@@ -8,8 +8,8 @@ Frozen v2.0 conflict (reversal-16/17, 26/27, 36/37): old corpus expects successf
 
 # Active Checkpoint (2026-11-29)
 
-- Active branch: feature/report-amendment-review
-- Active PR: 8
+- Active branch: fix/deployment-evidence-20261130
+- Active PR: 9
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -193,3 +193,7 @@ Source 684580d508b27da8efc5408d7f6baf86d24116e3: all 34 weekly schedule tests, 1
 ## Report amendment candidate (2026-11-30)
 
 PR #8 is a draft; main remains b78fe02f6c3abaaf2b154d0829a145893db43ced. Candidate a21e79f536ee862ebdac251ebd41d62df2720384 passed reversible care regression 46350534149 after initializing the amendment migration in the isolated route fixture. Candidate documentation/Graphify audit identified stale care review and previous active branch/PR metadata. Current implementation is intake, rejection, impact preview and note-only apply; full result/date compensation, global legacy-path shutdown, UI and chatbot integration are outstanding. No production deployment or final acceptance claimed.
+
+## Deployment evidence repair candidate (2026-11-30)
+
+Pilot PR #8 merged as cdd0381361d7c49a08a3e54e3983aa588e63e607 by owner request, not formal N2/N3 acceptance. Manual deploy run 46357696458 received REQUESTED=false and ENABLED=true; actual deployment skipped. The main push ran only three of ten required functional/evidence workflows, and ready-for-review on PR #8 invoked the strict document final check. Candidate aligns triggers for complete remote evidence, preserves the strict final gate, clarifies manual production selection and adds pre-provider evidence validation. No changes to task business logic, paid API, Vercel quota policy or database. Candidate tests pending.

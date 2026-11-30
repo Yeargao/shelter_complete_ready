@@ -1,14 +1,19 @@
 name: Hybrid workflow scenario acceptance
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'tests/scenarios/**'
-      - 'tests/run_hybrid_scenarios.py'
-      - 'tests/hybrid_corpus.py'
-      - 'tests/test_agent_live_api.py'
-      - '.github/workflows/chatbot-hybrid-scenarios.yml'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read

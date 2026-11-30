@@ -78,7 +78,8 @@
         "tests/test_care_recovery.py",
         "tests/test_recovery*.py",
         "tests/test_report_history.py",
-        ".github/workflows/reversible-care-regression.yml"
+        ".github/workflows/reversible-care-regression.yml",
+        "backend/report_amendment.py"
       ],
       "authorities": [
         "backend/care_workflow.py",

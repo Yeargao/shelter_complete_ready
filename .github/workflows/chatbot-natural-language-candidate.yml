@@ -1,16 +1,19 @@
 name: Chatbot natural-language development baseline
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths:
-      - 'backend/**'
-      - 'tests/scenarios/natural_language_v1_candidate.json'
-      - 'tests/natural_language_corpus.py'
-      - 'tests/generate_runtime_contract.py'
-      - 'stages/DOCUMENT_SYNC.json'
-      - 'tests/run_natural_language_candidate.py'
-      - 'tests/test_agent_live_api.py'
-      - '.github/workflows/chatbot-natural-language-candidate.yml'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read

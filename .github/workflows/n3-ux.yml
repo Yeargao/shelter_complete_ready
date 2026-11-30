@@ -1,15 +1,19 @@
 name: N3 responsive UX
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths:
-      - 'frontend/**'
-      - 'backend/**'
-      - 'tests/test_chatbot_browser_acceptance.py'
-      - 'tests/capture_n3_ux.py'
-      - 'tests/compare_n3_ux.py'
-      - 'tests/n3_interaction_cost.py'
-      - '.github/workflows/n3-ux.yml'
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read

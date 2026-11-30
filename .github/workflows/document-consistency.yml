@@ -1,5 +1,12 @@
 name: Document consistency
 on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '*.md'
+      - 'stages/**/*.md'
+      - 'graphify-out/**'
+      - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
@@ -24,7 +31,7 @@ jobs:
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
-          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || (github.ref_name != 'main' && github.ref_name) || '' }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --summary "$RUNNER_TEMP/document-impact.md"
