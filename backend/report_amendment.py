@@ -380,12 +380,37 @@ def _unlink(db,q,tid,uid,reason):
             db.execute('DELETE FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(q['task_id'],edge['root_task_id']))
 
 
+def _satisfied_target(db,q,label,field_plan):
+    """Only an exact, later, verified completed health task can replace new work.
+    A healthy flag alone, an unrelated visit, or a cancelled task is not proof.
+    Physical care and future scheduled observations cannot be waived here.
+    """
+    if label not in ('優先確認健康狀況','健康問題追蹤','術後健康追蹤'):
+        return None
+    projected=field_plan['projected'] if field_plan and field_plan['field']=='health_status' else recovery.field_snapshot(db,q['animal_id'])['fields']['health_status']
+    if projected!='healthy': return None
+    row=db.execute("""SELECT i.report_id,i.task_id,i.reported_at,ti.instance_id,w.result
+        FROM weekly_report_instances i JOIN weekly_reports w ON w.task_id=i.task_id
+        JOIN weekly_tasks t ON t.task_id=i.task_id
+        JOIN weekly_recovery_report_stays rs ON rs.report_id=i.report_id
+        JOIN weekly_report_task_instances ri ON ri.report_id=i.report_id
+        JOIN weekly_task_instances ti ON ti.instance_id=ri.instance_id AND ti.ended_at IS NULL AND ti.disposition='live'
+        WHERE i.animal_id=? AND rs.stay_id=? AND t.label=? AND t.state='done'
+          AND i.status='active' AND i.provenance='verified_submission' AND w.result='recovered'
+          AND julianday(i.reported_at)>(SELECT julianday(reported_at) FROM weekly_report_instances WHERE report_id=?)
+        ORDER BY julianday(i.reported_at) DESC,i.report_id LIMIT 1""",
+        (q['animal_id'],q['stay_id'],label,q['report_id'])).fetchone()
+    return dict(row) if row else None
+
+
 def _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog):
     direct=[t for t in impact['tasks'] if t['direct'] and t.get('retire_source')]
     cancelled=[dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(t['task_id'],)).fetchone())
                for t in direct if decisions[t['task_id']]=='cancel']
+    override={impact['field_plan']['field']:impact['field_plan']['projected']} if impact['field_plan'] else {}
+    retained={t['task_id'] for t in impact['tasks'] if t.get('cascade') and decisions[t['task_id']]=='retain'}
     cascade=recovery.cascade_compensation.expand(db,q['animal_id'],cancelled,
-        lambda task: reversal.independent_clinical_source(db,{'tasks':[task]},q))
+        lambda task: task['task_id'] in retained or reversal.independent_clinical_source(db,{'tasks':[task]},q,override))
     valid_cascade={t['task_id'] for g,d,_ in cascade if d=='remove_pending' for t in g['tasks']}
     for t in impact['tasks']:
         if t.get('cascade') and decisions[t['task_id']]=='cancel' and t['task_id'] not in valid_cascade:
@@ -402,6 +427,11 @@ def _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog):
                 db.execute('INSERT OR IGNORE INTO weekly_new_tasks VALUES (?)',(tid,))
     for t in impact['tasks']:
         if t.get('cascade') and decisions[t['task_id']]=='cancel': _cancel(db,q,t['task_id'],uid,reason)
+    for group,decision,why in cascade:
+        for child in group['tasks']:
+            if child['task_id'] in retained and child['state']=='pending':
+                db.execute('INSERT OR IGNORE INTO weekly_new_tasks VALUES (?)',(child['task_id'],))
+                history._event(db,q['report_id'],'AMENDMENT_TASK_RETAINED',uid,'admin',reason,{'task_id':child['task_id'],'basis':why})
     target=impact.get('target_plan')
     if target:
         choice=decisions['new_target']
@@ -414,6 +444,10 @@ def _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog):
                 VALUES (?,?,?,?,?,?,?,?,?)""",(tid,q['animal_id'],target['label'],skill,0 if urgent else 3,math.ceil(hours*4),target['earliest'],target['earliest'],q['original_note'] if q['proposed_note'] is None else q['proposed_note']))
             reversal.link(db,q['task_id'],tid,created=True)
             history._event(db,q['report_id'],'AMENDMENT_TASK_ADDED',uid,'admin',reason,{'task_id':tid,'label':target['label']})
+        elif choice=='no_add':
+            proof=target.get('satisfied_by')
+            if not proof: raise ValueError('必要照護尚未完成，不可略過新增')
+            history._event(db,q['report_id'],'AMENDMENT_TARGET_ALREADY_SATISFIED',uid,'admin',reason,proof)
         elif choice.startswith('reuse:'):
             tid=choice[6:]
             reversal.link(db,q['task_id'],tid)
@@ -532,7 +566,13 @@ def _impact(db,q,today):
         candidates=[c for c in candidates if c['earliest']<=earliest and (not c['due'] or c['due']<=earliest)
                     and not db.execute('SELECT 1 FROM weekly_recovery_support_rules WHERE root_instance_id=?',(c['instance_id'],)).fetchone()
                     and not any(e['child_id']==q['task_id'] for e in task_instance_graph.reachable(db,{'animal_id':q['animal_id'],'task_id':c['task_id']})[1])]
-        target_plan={'label':new,'earliest':earliest,'allowed_decisions':['reuse:'+c['task_id'] for c in candidates] or ['add']}
+        retry=new==original['label'] and q['proposed_result'] in ('failed','defer','improving','not_recovered')
+        if retry:
+            candidates=[c for c in candidates if c['earliest']==earliest and (not c['day'] or c['day']>=earliest)]
+        proof=None if retry else _satisfied_target(db,q,new,field_plan)
+        choices=['reuse:'+c['task_id'] for c in candidates] or ['add']
+        if proof: choices.append('no_add')
+        target_plan={'label':new,'earliest':earliest,'allowed_decisions':choices,'satisfied_by':proof}
     projection=db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(q['task_id'],)).fetchone()
     if (not projection or projection['result']!=q['original_result'] or projection['note']!=q['original_note']
             or projection['staff_id']!=r['staff_id'] or projection['reported_at']!=r['reported_at']):

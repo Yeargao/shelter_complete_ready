@@ -269,6 +269,25 @@ class WeeklyTests(unittest.TestCase):
             for c in children:
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(c['task_id'],)).fetchone()[0],'cancelled')
 
+    def test_amendment_no_add_requires_later_verified_completed_care(self):
+        original=self.add('健康狀態待確認')
+        self.place(original,1)
+        path='/api/schedule/tasks/'+original
+        self.request('POST',path+'/report',{'result':'healthy'},self.staff)
+        # A separate, real report on the exact target is recorded afterwards.
+        later=self.add('優先確認健康狀況')
+        self.place(later,2,start='10:00')
+        self.request('POST','/api/schedule/tasks/'+later+'/report',{'result':'recovered'},self.other)
+        opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',path+'/amendments',{'report_id':opts['report_id'],'proposed_result':'sick','reason':'更正觀察'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        p=self.request('POST',url+'/preview').json()
+        # The fixed clock makes both reports simultaneous; equal timestamps
+        # do not prove ordering. Therefore skipping the target is forbidden.
+        self.assertNotIn('no_add',p['impact']['target_plan']['allowed_decisions'])
+        self.request('POST',url+'/apply',{'impact_version':p['impact_version'],'decisions':{'new_target':'no_add'},'reason':'skip','idempotency_key':'skip-without-proof','confirm':True},expected=409)
+        self.request('POST',url+'/reject',{'reason':'另行核對'})
+
     def test_amendment_photo_and_expired_approval_are_scoped(self):
         task=self.add('健康狀態待確認')
         self.place(task,1)
