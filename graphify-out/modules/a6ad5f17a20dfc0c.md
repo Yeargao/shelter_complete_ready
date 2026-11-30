@@ -1,6 +1,6 @@
 # .github/workflows/chatbot-hybrid-scenarios.yml
 
-Source SHA: `ea3734122a7fb670c1a762ca31f60cb8e87505d2`
+Source SHA: `c6209b2a55b25804d1365dce081abd27840b48b9`
 
 ## Purpose
 CI workflow.
