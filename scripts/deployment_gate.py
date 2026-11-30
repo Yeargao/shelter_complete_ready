@@ -1,6 +1,7 @@
 """GitHub Actions production gate for Shelter's Vercel frontend.
 
-Only the release job calls Vercel; plan, tests and CI evidence are read-only.
+Native Git integration is active; workflow plan, tests and CI evidence are read-only.
+The legacy API release command remains fail-closed while Git deployment is enabled.
 A release is NOT a certification of the research/WCAG/document final gates.
 """
 from __future__ import annotations
@@ -137,9 +138,20 @@ def verify_disabled(ref):
             raise GateError("Git auto deployment must be disabled: " + path)
 
 
+def verify_plan_policy(ref):
+    policies = [config_payload(ref, path).get("git", {}).get("deploymentEnabled")
+                for path in sorted(CONFIGS)]
+    native = {"**": False, "main": True}
+    if not (all(value is False for value in policies)
+            or all(isinstance(value, dict) and value == native
+                   and value.get("**") is False and value.get("main") is True
+                   for value in policies)):
+        raise GateError("Both Vercel configs must use the same supported deployment policy")
+
+
 def plan(base, head):
     base, head = revision(base), revision(head)
-    verify_disabled(head)
+    verify_plan_policy(head)
     before, after = manifest(base, runtime_path), manifest(head, runtime_path)
     changed = sorted(p for p in before.keys() | after.keys() if before.get(p) != after.get(p))
     a, b = tree(base), tree(head)

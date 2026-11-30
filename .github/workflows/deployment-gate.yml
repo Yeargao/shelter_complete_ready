@@ -6,23 +6,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
-      deploy:
-        description: Submit production deployment (false = dry run)
-        type: boolean
-        default: false
-      mode:
-        description: Select production explicitly (alternative to the deploy checkbox)
-        type: choice
-        options: [dry-run, production]
-        default: dry-run
       tested_sha:
         description: Optional full SHA of ancestor with ten successful workflows
         type: string
         default: ''
-      retry_failed:
-        description: Explicit retry of failed release after cooldown
-        type: boolean
-        default: false
 permissions:
   contents: read
   actions: read
@@ -35,7 +22,6 @@ jobs:
       base: ${{ steps.plan.outputs.base }}
       runtime_changed: ${{ steps.plan.outputs.runtime_changed }}
       gate_changed: ${{ steps.plan.outputs.gate_changed }}
-      requested: ${{ steps.plan.outputs.requested }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,8 +37,6 @@ jobs:
         env:
           BEFORE: ${{ github.event.pull_request.base.sha || github.event.before }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          REQUESTED: ${{ inputs.deploy == true || inputs.mode == 'production' }}
-          ENABLED: ${{ vars.VERCEL_DEPLOY_ENABLED }}
         run: |
           set -euo pipefail
           base="$BEFORE"
@@ -68,24 +52,10 @@ jobs:
           python scripts/deployment_gate.py plan --base "$base" --head "$HEAD" --output "$RUNNER_TEMP/deploy-plan.json"
           runtime="$(jq -r .runtime_changed "$RUNNER_TEMP/deploy-plan.json")"
           gate="$(jq -r .gate_changed "$RUNNER_TEMP/deploy-plan.json")"
-          requested=false
-          if [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == push && "$runtime" == true ]]; then
-            requested=true
-          elif [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" == workflow_dispatch && "$REQUESTED" == true ]]; then
-            requested=true
-          fi
-          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$requested" != true ]]; then
-            echo "::notice::Dry run only: select mode=production or deploy=true to request a production release."
-          fi
-          if [[ "$requested" == true && "$ENABLED" != true ]]; then
-            echo "::error::Production requested but repository variable VERCEL_DEPLOY_ENABLED is not true."
-            exit 1
-          fi
-          printf 'base=%s\nruntime_changed=%s\ngate_changed=%s\nrequested=%s\n' "$base" "$runtime" "$gate" "$requested" >> "$GITHUB_OUTPUT"
+          printf 'base=%s\nruntime_changed=%s\ngate_changed=%s\n' "$base" "$runtime" "$gate" >> "$GITHUB_OUTPUT"
           {
-            echo '### Vercel deployment gate plan'
-            echo "- Production requested: $requested"
-            echo "- Production enabled: $([[ "$ENABLED" == true ]] && echo true || echo false)"
+            echo '### Vercel native deployment checks (read-only)'
+            echo '- Production deployment: Vercel GitHub integration, main only'
             echo "- Vercel input changed: $runtime"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
@@ -95,7 +65,7 @@ jobs:
           if-no-files-found: error
   frontend-build:
     needs: plan
-    if: needs.plan.outputs.runtime_changed == 'true' || needs.plan.outputs.gate_changed == 'true' || needs.plan.outputs.requested == 'true'
+    if: needs.plan.outputs.runtime_changed == 'true' || needs.plan.outputs.gate_changed == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -113,7 +83,7 @@ jobs:
       - run: npm --prefix frontend test
   evidence:
     needs: plan
-    if: (startsWith(github.ref, 'refs/heads/release/') && needs.plan.outputs.gate_changed == 'true' && needs.plan.outputs.runtime_changed == 'false') || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.tested_sha != '') || needs.plan.outputs.requested == 'true'
+    if: (startsWith(github.ref, 'refs/heads/release/') && needs.plan.outputs.gate_changed == 'true' && needs.plan.outputs.runtime_changed == 'false') || (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.tested_sha != '')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -136,44 +106,3 @@ jobs:
           name: vercel-gate-evidence
           path: ${{ runner.temp }}/deploy-evidence.json
           if-no-files-found: error
-  deploy:
-    needs: [plan, frontend-build, evidence]
-    if: github.repository == 'Yeargao/shelter_complete_ready' && github.ref == 'refs/heads/main' && needs.plan.outputs.requested == 'true' && vars.VERCEL_DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    environment: production
-    concurrency:
-      group: shelter-vercel-production
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.plan.outputs.head }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Check evidence, budget and deploy once
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_DEPLOY_ENABLED: ${{ vars.VERCEL_DEPLOY_ENABLED }}
-          DAILY_CAP: ${{ vars.VERCEL_MAX_DAILY_RELEASES || '5' }}
-          BASE: ${{ needs.plan.outputs.base }}
-          HEAD: ${{ needs.plan.outputs.head }}
-          TESTED_SHA: ${{ inputs.tested_sha }}
-          RETRY: ${{ inputs.retry_failed }}
-        run: |
-          set -euo pipefail
-          args=(release --head "$HEAD" --base "$BASE" --tested-sha "$TESTED_SHA" --max-daily "$DAILY_CAP" --output "$RUNNER_TEMP/vercel-release.json")
-          if [[ "$RETRY" == true ]]; then args+=(--retry-failed); fi
-          python scripts/deployment_gate.py "${args[@]}"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: vercel-release-receipt
-          path: ${{ runner.temp }}/vercel-release.json
-          if-no-files-found: warn

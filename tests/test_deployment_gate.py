@@ -79,6 +79,29 @@ class GitFixture(unittest.TestCase):
         Path("frontend/src/App.tsx").unlink()
         self.assertIn("frontend/src/App.tsx", gate.plan(self.disabled, self.commit())["runtime_paths"])
 
+    def test_native_main_only_policy_keeps_legacy_release_disabled(self):
+        for path in gate.CONFIGS:
+            config = json.loads(Path(path).read_text())
+            config["git"]["deploymentEnabled"] = {"**": False, "main": True}
+            self.write(path, json.dumps(config))
+        native = self.commit()
+        result = gate.plan(self.disabled, native)
+        self.assertFalse(result["runtime_changed"])
+        self.assertTrue(result["gate_changed"])
+        with self.assertRaisesRegex(gate.GateError, "must be disabled"):
+            gate.verify_disabled(native)
+        for path in gate.CONFIGS:
+            config = json.loads(Path(path).read_text())
+            config["git"]["deploymentEnabled"] = {"*": False, "main": True}
+            self.write(path, json.dumps(config))
+        with self.assertRaises(gate.GateError):
+            gate.plan(native, self.commit())
+
+    def test_checked_in_native_configs(self):
+        for path in gate.CONFIGS:
+            config = json.loads((ROOT / path).read_text(encoding="utf-8"))
+            self.assertEqual(config["git"]["deploymentEnabled"], {"**": False, "main": True})
+
     def test_missing_auto_disable_fails_closed(self):
         self.write("frontend/vercel.json", "{}")
         with self.assertRaises(gate.GateError):

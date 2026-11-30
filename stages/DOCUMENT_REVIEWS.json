@@ -26,9 +26,9 @@
     },
     "deployment": {
       "status": "pending",
-      "source_fingerprint": "394dd1f1f6373e184428e47fe84787a8c1458754ada8dfe4a9d0839cd7394052",
-      "document_blob": "779d7843455b53bfd7553cf8e0bc200c0c187b49",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "2412d50465f859a7ecf3fa8883a9d48e5b6eeb2223db187255bb0b8d59dc669a",
+      "document_blob": "e981224e4a3339510e3313e3729dfb1469ac5dcb",
+      "reason": "Native main-only integration policy and read-only workflow documented; exact source and document hashes. Independent formal acceptance and live provider outcome remain pending."
     },
     "care": {
       "status": "pending",

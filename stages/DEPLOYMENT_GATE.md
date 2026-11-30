@@ -1,3 +1,15 @@
+# Vercel deployment: native Git integration (main only)
+
+## Active policy (2026-11-30)
+Owner requested restoration of native GitHub automatic deployments without a personal Vercel API token. Both root and frontend vercel.json use the identical `git.deploymentEnabled` object with `"**": false` and `"main": true`. The glob covers slash-separated branch names; Vercel documents that at least one matching true rule enables deployment. Existing install/build/output settings and API/health rewrites remain unchanged. The Vercel project must remain connected to this repository with production branch main.
+
+Develop and run remote CI on a development branch; push only the tested revision to main. Native integration may start building as soon as main changes: it does not wait for all ten Actions workflows, and provider quota, duplicate-runtime filtering and previous API cooldown rules are no longer enforced by the repository. Use a single tested main push to minimize deployments. Render backend is separate.
+
+The workflow named Vercel deployment gate is retained as read-only plan, contract tests, frontend build/test and optional historical CI verification. It has no Vercel secrets or deploy job. Its legacy Python release command remains fail-closed when native Git deployment is enabled. No credentials needed for native integration. Old dispatches must not be retried. Confirm Vercel deployment status for the exact main SHA in GitHub checks and the Vercel dashboard; a successful CI run alone is not a release receipt.
+
+Official reference: [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration). “If a branch matches multiple rules and at least one rule is `true`, a deployment will occur.”
+
+## Historical API deployment design (retired; do not follow commands below)
 # CI/CD Deployment Gate — Vercel production
 
 ## Scope and purpose

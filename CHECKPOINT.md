@@ -8,8 +8,8 @@ Frozen v2.0 conflict (reversal-16/17, 26/27, 36/37): old corpus expects successf
 
 # Active Checkpoint (2026-11-29)
 
-- Active branch: fix/deployment-evidence-20261130
-- Active PR: 9
+- Active branch: fix/native-vercel-main
+- Active PR: 10
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -197,3 +197,7 @@ PR #8 is a draft; main remains b78fe02f6c3abaaf2b154d0829a145893db43ced. Candida
 ## Deployment evidence repair candidate (2026-11-30)
 
 Pilot PR #8 merged as cdd0381361d7c49a08a3e54e3983aa588e63e607 by owner request, not formal N2/N3 acceptance. Manual deploy run 46357696458 received REQUESTED=false and ENABLED=true; actual deployment skipped. The main push ran only three of ten required functional/evidence workflows, and ready-for-review on PR #8 invoked the strict document final check. Candidate aligns triggers for complete remote evidence, preserves the strict final gate, clarifies manual production selection and adds pre-provider evidence validation. No changes to task business logic, paid API, Vercel quota policy or database. Candidate tests pending.
+
+## Native Vercel deployment restoration (2026-11-30)
+
+Owner requested main-only native GitHub deployment without token. Both config locations agree; the former API workflow is read-only. Preserve application code, rewrites, all CI and formal review requirements. Provider status must be verified separately; no claim of deployment yet.
