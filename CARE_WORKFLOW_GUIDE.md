@@ -132,3 +132,8 @@
 ### 異常回報候選：選項與版本（Draft PR #11）
 
 異常回報選項依 `care_workflow.allowed(label)` 取得，標準顯示仍依 `RULES`，額外相容性代碼以 `compatibility_only` 標記。員工提交時需帶入查詢取得的 `base_version_id`（無更正版本時為 null）；舊表單不可默默覆蓋新版本。所有合法結果配對的申請／拒絕測試由規則動態生成。這是待測候選，正式結果／日期更正、全域停用收回、UI 與 Chatbot 尚未完成。
+
+
+## Amendment UI candidate (Draft PR #11)
+
+Employee completed report cards now open the existing report dialog in amendment mode, with server-supplied options, current result/note, observed version, reason, optional date and evidence reference. Existing photos are displayed, not uploaded through this candidate. Manager resource page lists requests and permits preview/reject and explicit per-task retain confirmation for the supported note-only apply. Direct withdrawal buttons removed from these two pages; legacy API, Chatbot and clinical correction flows remain outstanding. Browser tests replace obsolete direct-withdrawal UI assertions with amendment cancel, approval and stale preview/reject assertions; existing backend legacy tests retained. No result/date approval, full dependency choices or full acceptance claimed. No changes to production deployment settings. Previous source completed 9/11 workflows; document and Graphify document audits failed. New exact SHA CI required.

@@ -209,3 +209,8 @@ Pilot PR #8 merged as cdd0381361d7c49a08a3e54e3983aa588e63e607 by owner request,
 ## Native Vercel deployment restoration (2026-11-30)
 
 Owner requested main-only native GitHub deployment without token. Both config locations agree; the former API workflow is read-only. Preserve application code, rewrites, all CI and formal review requirements. Provider status must be verified separately; no claim of deployment yet.
+
+
+## Amendment UI candidate (Draft PR #11)
+
+Employee completed report cards now open the existing report dialog in amendment mode, with server-supplied options, current result/note, observed version, reason, optional date and evidence reference. Existing photos are displayed, not uploaded through this candidate. Manager resource page lists requests and permits preview/reject and explicit per-task retain confirmation for the supported note-only apply. Direct withdrawal buttons removed from these two pages; legacy API, Chatbot and clinical correction flows remain outstanding. Browser tests replace obsolete direct-withdrawal UI assertions with amendment cancel, approval and stale preview/reject assertions; existing backend legacy tests retained. No result/date approval, full dependency choices or full acceptance claimed. No changes to production deployment settings. Previous source completed 9/11 workflows; document and Graphify document audits failed. New exact SHA CI required.
