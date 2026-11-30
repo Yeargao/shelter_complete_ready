@@ -353,6 +353,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
         initial_amendment=missing.get('amendment_confirmation') if missing else None
+        initial_amendment_collection=missing.get('amendment_collecting') if missing else None
+        if initial_amendment_collection: missing=None
         if initial_amendment:
             missing=None # confirmation is valid only on the immediately following turn
         initial_collecting=missing.get('staff_report') if missing else None
@@ -374,6 +376,18 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                if uid!=1 and len(parts)==1:
+                    import chat_amendment
+                    with read_only_connection(legacy.connect) as db:
+                        collection=chat_amendment.collect(db,uid,q,active,today(),initial_amendment_collection)
+                    if collection:
+                        if collection.get('canonical'):
+                            q=collection['canonical']
+                        else:
+                            missing={'amendment_collecting':collection['state']} if collection.get('state') else None
+                            item=turn(original,answer={'answer':collection['message'],'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=collection.get('suggestions',[]))
+                            item['intent']='CORRECT';top_intent='CORRECT'
+                            result.append(item);continue
                 if '異常回報' in q:
                     import report_amendment as amendment
                     with read_only_connection(legacy.connect) as db:
@@ -403,10 +417,13 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                           'result':code,'reason':cmd[4],'note':cmd[5]}
                             if not cmd[1]:
                                 missing={'amendment_confirmation':confirmation}
+                                top_intent='CORRECT'
                                 item=turn(original,answer={'answer':'請核對：'+care.display_label(opt['label'])+' '+care.result_title(opt['label'],opt['original_result'])+' → '+care.result_title(opt['label'],code)+'；原因：'+cmd[4]+'。尚未送出，請明確確認。','source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=[{'label':'確認送出異常回報','question':'確認送出'+q}])
+                                item['intent']='CORRECT'
                                 result.append(item);continue
                             if initial_amendment!=confirmation:
                                 result.append(message(original,'異常回報確認已失效，請重新核對內容及有效版本。'));continue
+                            top_intent='CORRECT'
                             amendment_proposals.append((len(result),opt,code,cmd[4],cmd[5]))
                             result.append(message(original,'正在核對異常回報申請。'));continue
                     result.append(message(original,'已完成任務不可收回。員工可在工作台選異常回報，或輸入「異常回報 任務ID 結果：健康 原因：原先誤按」，核對後明確確認送出。管理者請至資源配置審核。'));continue
@@ -976,7 +993,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 if answer.get('intent') and answer['intent']!='unknown':
                     handled(item,'query_shelter','read_response')
                 result.append(item)
-            except (ValueError,HTTPException) as e:
+            except (ValueError,PermissionError,HTTPException) as e:
                 detail=str(e.detail) if isinstance(e,HTTPException) else str(e)
                 if re.search(r'多個動物|單一動物編號|找不到動物|找不到指定動物|名稱與編號不一致|目前沒有可查看的動物紀錄',detail):
                     active=None;ctx=None;missing=None;topic=None

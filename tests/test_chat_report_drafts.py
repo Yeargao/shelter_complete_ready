@@ -507,6 +507,36 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'injured')
 
+    def test_chat_amendment_natural_name_date_and_missing_reason(self):
+        self.action(self.make('受傷'))
+        q=self.names[0]+'今天的健康回報寫錯了，應該是健康'
+        first=self.send(q,self.staff)
+        self.assertIn('更正原因',first['answer']['answer'])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        next_turn=self.send('原因：原先誤按',self.staff)
+        self.assertIn('尚未送出',next_turn['answer']['answer'])
+        confirmed=self.send(next_turn['suggestions'][0]['question'],self.staff)
+        self.assertIn('已送出',confirmed['answer']['answer'])
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(records),1)
+        self.assertEqual(records[0]['proposed_result'],'healthy')
+        self.assertEqual(records[0]['reason'],'原先誤按')
+
+    def test_chat_amendment_collect_result_and_unknown_name(self):
+        self.action(self.make('受傷'))
+        bad=self.send('異常回報 不存在的測試動物 改成健康 原因：誤按',self.staff)
+        self.assertIn('找不到符合條件',bad['answer']['answer'])
+        start=self.send('異常回報 '+self.tids[0],self.staff)
+        self.assertIn('請選擇更正後的結果',start['answer']['answer'])
+        chosen=self.send('結果：健康',self.staff)
+        self.assertIn('更正原因',chosen['answer']['answer'])
+        final=self.send('原因：誤按',self.staff)
+        self.assertIn('尚未送出',final['answer']['answer'])
+        self.send(final['suggestions'][0]['question'],self.other)
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        self.send(final['suggestions'][0]['question'],self.staff)
+        self.assertTrue(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+
     def test_chat_amendment_confirmation_invalid_after_dialogue_change(self):
         self.action(self.make('受傷'))
         q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'

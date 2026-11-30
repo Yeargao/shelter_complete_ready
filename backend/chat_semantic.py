@@ -63,7 +63,7 @@ FUNCTIONS = {
         ('authenticated role', 'owner-scoped query'), (('question', 'explicit user text'),), ('tests/test_recovery_v9.py',)),
     'query_amendment_capability': FunctionSpec(
         'query_amendment_capability', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
-        'Inspect the current reversal policy, never submit a withdrawal',
+        'Inspect amendment capability; direct withdrawal is retired',
         ('role-scoped task', 'current report'), (('question', 'explicit task id query'),), ('tests/test_recovery_v9.py',)),
     'verify_legacy_recovery': FunctionSpec(
         'verify_legacy_recovery', 'QUERY', ('manager',), ('question',), (), False, False, 'chat_workflow_queries.dispatch',
@@ -80,7 +80,7 @@ FUNCTIONS = {
         ('tests/test_care_workflow_dialogue.py', 'tests/test_chat_report_drafts.py')),
     'guide_report_amendment': FunctionSpec(
         'guide_report_amendment', 'WITHDRAW', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
-        'Explain authorized reversal options',
+        'Explain the amendment review route instead of direct withdrawal',
         ('scope and role checked by service',), (('question', 'user text'),),
         ('tests/test_chat_report_drafts.py',)),
     'correct_animal_record': FunctionSpec(
