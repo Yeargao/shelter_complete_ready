@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "c301cd7f9f901d021688fecd1eefcb722a4a7bc769cb862ae7b03530a7bb6286",
-      "document_blob": "21c8a9c229e96302e03f8a75f809b23b75771aae",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "68b5d50c1282d6102fa9dc4bfbe1524f4183e164c08be91260e13075dacbfded",
+      "document_blob": "5e5619331735d600e2f33dd00af0daee2870b6bb",
+      "reason": "Reviewed managed source paths and actual recovery_routes request models, seven declared OpenAPI checks, and new immutable acceptance data; exact audit fingerprints from run 46395357004. Full coverage review pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "8ba75c906b4816f72bb75cb9e0f82ef359ca31d38ef20b40453f256bb4ef6c60",
-      "document_blob": "4a4a77972de49cd7a3059bf9ab9435492be92d03",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "source_fingerprint": "4499d1d0d77f1dd665c7496fb8bed34687774ab72538edbf7d23b9ce6399b341",
+      "document_blob": "8b591aeca1c59006ea9cc03d4d887a3b2e99d72e",
+      "reason": "Reviewed bounded owner/task/date/result/reason routing, confirmation, and documented 88-draft/new operational evidence; broader NLU and independent review remain pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "b454acbd39f05c03e990b426a0190fc8e6624d5aad00d3fa3b77696c43fa6501",
-      "document_blob": "6c1b64aa368ccbb30fef9a1fed6a475bbb41ee0e",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "ac7aedb28286e1f88a6e40bd5efd2bb6b45d5e293b1aaee467b32021c96e86ef",
+      "document_blob": "94213073651cb55dad97ed50e1a9fe639a7064e1",
+      "reason": "Reviewed amendment UI/photo controls and new evaluation wording/cache scope against source, earlier browser acceptance; latest CI and independent/manual UX review pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,15 +32,21 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "a31a67eaac1121e4d46d1a3e6fe37572fef241f157b26676866f1c07138e04a4",
-      "document_blob": "7de3fe7babab13e98bffb11f6a64e14fa4fbd4ff",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "9fce61124103beaa12e97fc1441f9385e2c2274be70732b41b715979366ff709",
+      "document_blob": "28c15c49007e2b99da6d3b13ef89221c5bac8ee3",
+      "reason": "Reviewed no-add proof, retained intermediate recomputation, retry/date and physical safeguards against actual service and 110-pair/40-flow plus care regression evidence; unresolved verified clinical cases remain."
     },
     "research": {
       "status": "pending",
-      "source_fingerprint": "ba0c493dbdd9a0e3afd3d0d24eea73f51b57cb2517436e00f44d22ba82200c89",
-      "document_blob": "052c5e31b4425f4f84ebccf324abb641be1c5d14",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "source_fingerprint": "2bb02a44466941e0ff9b7914789d3e7460e99aecf7a17fe20894af35e88032eb",
+      "document_blob": "6e5bf434d4c06a868f4841307f1f73ddbbc2b761",
+      "reason": "Reviewed original frozen contract and new separate runner, source-pinned historical replay, current operational tests and 100% gate. New separation CI not yet complete; independent research review pending."
+    },
+    "amendment": {
+      "status": "pending",
+      "source_fingerprint": "5c4e81e1bb3d849969c3b842084bca378c35d86e18b0730e8875f44efeb5e162",
+      "document_blob": "91c3e30bc4b03641e511eb13d5b7ba2592326375",
+      "reason": "Reviewed current API/approval safety, known physical-fact limits, pair/flow evidence and separate operational policy; source-bound draft receipt, not independent release approval."
     }
   },
   "coverage": {},
