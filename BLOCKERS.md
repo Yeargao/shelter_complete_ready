@@ -1,11 +1,17 @@
 ## Current amendment blockers (2026-11-30)
 
-- AM-B01 PARTIAL: implemented verified vaccine/deworm omission and exact disputed-record void inside approval with rollback; 233 care regression tests passed on 6e75fe. Additional browser photo/date guard at 0415f034 pending exact CI. Conflicting clinical origins, unsupported/ambiguous combinations and later events without attributable baseline stay blocked; no global reconciliation certification.
+- AM-B01 PARTIAL: implemented verified vaccine/deworm omission and exact disputed-record void inside approval with rollback; 233 care regression tests passed on 6e75fe. Additional photo/date guard and 29/29 browser acceptance passed at d84310d. Conflicting clinical origins, unsupported/ambiguous combinations and later events without attributable baseline stay blocked; no global reconciliation certification.
 - AM-B02 PARTIAL: public withdrawal disabled; owner-scoped offline name/date/result/reason/evidence/note collection and confirmed submission, 89 draft tests pass. Broader free-form NLU and independent held-out evaluation remain uncertified. Real Gemini explicitly optional for this task; no paid run.
-- AM-B03 PENDING: source-bound draft receipts/fresh Graphify audit, independent strict review and manual UX still pending.
+- AM-B03 PARTIAL: draft document and fresh Graphify audit passed at d84310d; independent strict review and manual UX still pending.
 - AM-B04 CLOSED for versioned CI: historical v2 unchanged/pinned; current 151 contracts and three 189-case offline acceptance modes remain separately enforced at 100%.
 - AM-B05 CLOSED: cancellation preservation and rollback regression passed.
 
+
+## Remaining N3 and research scope (2026-11-30)
+
+- Automated workflow blockers CLOSED: N3 responsive UX 46402272705 and research validation 46402272803 completed success at d84310d; all 12 workflows green. No runtime changes needed.
+- N3 manual scope OPEN: 586 axe incomplete node observations and 21 small-target diagnostics require human judgment; physical devices, assistive technology and independent usability evidence not certified. N3 full gate stays IN_PROGRESS.
+- Research scope OPEN: historical baselines are not current acceptance results; 10001-node legacy graph dry-run p95 5.418 s; no real Gemini requested, no independent held-out certification. NF not started.
 
 ## Amendment continuation blockers (2026-11-30, Draft PR #11)
 
