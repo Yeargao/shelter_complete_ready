@@ -13,6 +13,7 @@ import report_history as history
 import report_reversal as reversal
 import stay_scope
 import task_journal
+import task_instance_graph
 
 
 def migrate(db):
@@ -140,19 +141,52 @@ def preview(db,request_id,uid,manager,today):
     scoped=bool(q['stay_id'] and q['stay_id']==stay_scope.current(db,q['animal_id'])
                 and task_journal.matches_report(db,q['report_id'],q['task_id'])
                 and r['provenance']=='verified_submission')
-    surgery=reversal.from_surgery(db,q['task_id'])
-    old=care.next_task(original['label'],q['original_result'],from_surgery=surgery)
-    new=care.next_task(original['label'],q['proposed_result'],from_surgery=surgery)
-    downstream=recovery.downstream(db,q['report_id'])
     blockers=[]
     if not scoped:
         blockers.append('入所期間或回報實例來源未核對')
+    # Surgery provenance is based on the recorded incoming task incarnation,
+    # never on the historical followup:/carry: naming convention.
+    edges=task_instance_graph.current_edges(db,q['animal_id'],include_schedule=True) if scoped else []
+    incoming=[e for e in edges if e['child_id']==q['task_id']]
+    surgery=any(e['parent_label']=='絕育手術' and db.execute(
+        "SELECT 1 FROM weekly_report_instances WHERE task_id=? AND status='active' AND result='done'",
+        (e['parent_id'],)).fetchone() for e in incoming)
+    if original['label']=='更新絕育狀態' and not incoming:
+        blockers.append('絕育狀態更新的來源未核對')
+    old=care.next_task(original['label'],q['original_result'],from_surgery=surgery)
+    new=care.next_task(original['label'],q['proposed_result'],from_surgery=surgery)
+    downstream=recovery.downstream(db,q['report_id'])
     if downstream['uncertain'] or downstream['cycle']:
         blockers.append('依賴來源不明或循環，須人工核對')
-    # Never turn a label comparison into permission to cancel. The existing
-    # downstream analysis uses verified report/task identities and AND/OR rules.
+    direct={e['child_id'] for e in edges if e['parent_id']==q['task_id']}
+    actual_edges={x[0] for x in db.execute('SELECT child_task_id FROM weekly_report_instance_dependencies WHERE report_id=?',(q['report_id'],))}
+    if actual_edges-direct:
+        blockers.append('存在未能對應至目前任務實例的依賴，須核對')
+    annual=[dict(x) for x in db.execute('SELECT * FROM weekly_annual_vaccine_sources WHERE report_id=?',(q['report_id'],))]
+    # Distinguish a rule-level target change from a task-level action. No
+    # automatic cancellation is authorized by this preliminary evidence.
+    tasks=[]
+    for item in downstream['tasks']:
+        t=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(item['task_id'],)).fetchone()
+        action=item['impact_action']
+        if item['task_id'] in direct and old==new and item['label']==new:
+            action='retain_common_rule'
+        elif action=='candidate_cancel_pending':
+            action='review_candidate_cancel'
+        tasks.append({**item,'instance_id':task_journal.current(db,item['task_id']),
+                      'direct':item['task_id'] in direct,'review_action':action,
+                      'earliest':t['earliest'] if t else None,'due':t['due'] if t else None,
+                      'day':t['day'] if t else None,'start':t['start'] if t else None})
+    candidates=[]
+    if new and new!=old and scoped:
+        candidates=[dict(x) for x in db.execute("""SELECT t.task_id,t.label,t.state,t.staff_id,t.day,t.start,t.earliest,t.due,i.instance_id
+            FROM weekly_tasks t JOIN weekly_task_instances i ON i.task_id=t.task_id AND i.ended_at IS NULL
+            WHERE t.animal_id=? AND i.stay_id=? AND i.disposition='live'
+                AND t.label=? AND t.state IN ('pending','in_progress') ORDER BY t.earliest,t.task_id""",
+            (q['animal_id'],q['stay_id'],new))]
     impact={'old_rule_target':old,'new_rule_target':new,'rule_target_unchanged':old==new,
-            'downstream':downstream,'clinical_fact_review':bool(recovery.fact(db,q['report_id'])),
+            'downstream':downstream,'tasks':tasks,'existing_target_candidates':candidates,
+            'annual_vaccine_sources':annual,'clinical_fact_review':bool(recovery.fact(db,q['report_id'])),
             'blockers':blockers,'application_available':False,
             'application_blocker':'正式更正交易尚未整合；此預覽不可用於取消或建立任務'}
     version=hashlib.sha256(recovery.dump({'request_id':request_id,'result':q['proposed_result'],
