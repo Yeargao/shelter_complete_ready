@@ -77,3 +77,7 @@ The bounded collector distinguishes original report date from explicit proposed 
 ## N3 residual target-only change
 
 The new CSS affects only the dashboard quota link and resource pool skill checkbox. It is explicitly N3 UI work, not a new semantic or N2 zero-difference claim. Historical pinned N2 comparison remains unchanged; source d84310d passed historical visual and current operational checks. Independent semantic/strict review remains pending.
+
+## PR #12 local injury guidance and optional note follow-up
+
+Injury observation phrases such as 扭傷、拉傷、擦傷 are interpreted by a bounded local rule, with scoped task candidates for the assigned employee and no direct report creation. Negation/uncertainty are not completion evidence. Explicit report result can produce a confirmation draft with an empty note. A note-only follow-up uses the authenticated session's live pending draft, validates the exact prior task/version/result/date inside the write transaction, invalidates the previous confirmation ID and issues a replacement; cancellation and stale/unauthorized tasks remain blocked. This is not evidence of unrestricted implicit NLU or a real Gemini evaluation.

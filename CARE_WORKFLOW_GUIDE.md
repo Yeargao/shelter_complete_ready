@@ -153,3 +153,7 @@ Version-bound result application, effective observation overrides, explicit scop
 ### 異常回報候選補充（2026-11-30）
 
 必要目標可新增、沿用或在後續可信獨立完成照護已符合必要條件時選擇不新增；不得僅憑目前健康狀態略過。保留中間節點須重新計算下游影響。可信施打日期更正同步調整來源明確的年度任務；隔日重試不可誤用年度任務。完整配對與流程驗收見 stages/REPORT_AMENDMENT_REVIEW.md。
+
+## PR #12 optional notes and consistency triage
+
+The report result, actual date when required, confirmation and amendment reason remain required. Omitted/null/blank report notes normalize to empty; amendment null retains the previous note and blank clears it. Supplementing a pending chat draft requires a new confirmation. Notification read receipts never complete a review. To inspect a user-provided, authorized SQLite snapshot without writes, run `python backend/tools/inspect_consistency_findings.py /path/to/snapshot.sqlite3`. Verify the actual source records before any approved correction; the diagnostic does not perform repair or query production remotely.

@@ -17,6 +17,7 @@
 - Second candidate: amendment presentation, personal calendar, task lookup, guide and injury event routing; exact-head CI and all independent acceptance pending.
 
 - Third candidate: notification and optional note contract; exact-head CI pending.
+- Subsequent candidates: notification RBAC, note-draft replacement, drag feedback, read-only diagnostic and expanded regression tests. Production discrepancy, measured drag performance, exact-head CI and independent N2/N3 remain pending.
 
 ---
 # Active Checkpoint (2026-11-30)

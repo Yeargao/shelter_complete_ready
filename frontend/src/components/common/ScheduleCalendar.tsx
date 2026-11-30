@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {useEffect,useRef} from 'react';
 import type { DragEvent, ReactNode } from 'react';
 import type {WeeklyShift, WeeklyTask} from '../../services/api';
 import {gridTime, lunchBreak, timeGrid} from './scheduleDates';
@@ -26,6 +26,7 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
  const target=useRef<HTMLDivElement|null>(null);
  const live=useRef<HTMLDivElement|null>(null);
  const clearTarget=()=>{if(target.current){delete target.current.dataset.hover;target.current=null;}if(live.current)live.current.textContent='';};
+ useEffect(()=>{if(!drag?.reason)clearTarget();},[Boolean(drag?.reason)]);
  const placed = tasks.filter(t=>t.day&&t.start_time&&t.state!=='cancelled'
   &&columns.some(c=>c.day===t.day&&c.sid===t.staff_id));
  const activeShifts = shifts.filter(s=>columns.some(c=>c.day===s.day&&c.sid===s.id));

@@ -471,6 +471,14 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         employee.reload()
         employee.get_by_text('我的異常回報（', exact=False).click()
         expect(employee.get_by_text('已批准', exact=False).first).to_be_visible()
+        employee.get_by_role('button',name=re.compile('異常回報通知，')).click()
+        notice=employee.locator('.notice-item').filter(has_text=self.name).filter(has_text='已批准')
+        expect(notice).to_be_visible()
+        with employee.expect_response(lambda r:'/amendment-notifications/' in r.url and r.url.endswith('/read')) as read:
+            notice.get_by_role('button',name='標記已讀').click()
+        self.assertEqual(read.value.status,200,read.value.text())
+        expect(notice.get_by_role('button',name='標記已讀')).to_have_count(0)
+        self.assertEqual(self.reports(),1)
 
     def test_e2e_14_refuse_stale_amendment_preview_through_ui(self):
         employee = self.page('02')
@@ -643,6 +651,46 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(len(self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)), 1)
         turn, _ = self.send(manager, '待指派照護任務')
         self.assertIn('answer', turn)
+
+    def test_premerge_drag_preview_and_calendar_geometry(self):
+        manager=self.page('01')
+        self.api(manager,'PATCH','/api/schedule/tasks/'+self.task_id+'/placement',{'staff_id':None})
+        with closing(sqlite3.connect(self.db_path,timeout=15)) as db,db:
+            db.execute("""INSERT OR REPLACE INTO staff_daily_shifts VALUES
+                (?, ?, 1, '08:00','17:00','12:00','13:00',0,8)""",(self.staff,self.day))
+        manager.goto(ORIGIN+'/resources')
+        manager.get_by_label('員工',exact=True).select_option(str(self.staff))
+        manager.get_by_label('日曆檢視').select_option('week')
+        manager.get_by_label('搜尋任務').fill(self.name)
+        task=manager.locator('.weekly-pool button').filter(has_text=self.name).filter(has_text='健康狀態待確認')
+        expect(task).to_be_visible()
+        transfer=manager.evaluate_handle('new DataTransfer()')
+        task.dispatch_event('dragstart',{'dataTransfer':transfer})
+        column=manager.locator('.weekly-column[data-date="'+self.day+'"]')
+        slot=column.locator('.weekly-slots>div[data-drop="allowed"]').first
+        expect(slot).to_be_attached()
+        slot.dispatch_event('dragover',{'dataTransfer':transfer})
+        expect(manager.locator('.schedule-target-preview')).to_contain_text('可放置')
+        expect(slot).to_have_attribute('data-hover','true')
+        self.assertEqual(self.query_db('SELECT staff_id FROM weekly_tasks WHERE task_id=?',self.task_id),[(None,)])
+        # Exercise actual drop handler and its authoritative backend validation.
+        with manager.expect_response(lambda r: unquote(r.url).endswith('/'+self.task_id+'/placement')) as moved:
+            slot.dispatch_event('drop',{'dataTransfer':transfer})
+        self.assertEqual(moved.value.status,200,moved.value.text())
+        card=column.locator('.weekly-event[data-manager-minutes="15"]').filter(has_text=self.name)
+        expect(card).to_be_attached()
+        self.assertAlmostEqual(card.evaluate('el=>el.getBoundingClientRect().height'),64,delta=1)
+        employee=self.page('02')
+        employee.goto(ORIGIN)
+        employee.get_by_label('日曆檢視').select_option('week')
+        personal=employee.locator('.weekly-scroll--personal-week .weekly-event[data-personal-minutes="15"]').filter(has_text=self.name)
+        expect(personal).to_be_attached()
+        dimensions=personal.evaluate("""el=>({height:el.getBoundingClientRect().height,
+            client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY})""")
+        self.assertGreaterEqual(dimensions['height'],80)
+        self.assertLessEqual(dimensions['scroll'],dimensions['client']+1)
+        self.assertNotIn(dimensions['overflow'],('auto','scroll'))
+        self.assertEqual(self.reports(),0)
 
     def test_premerge_desktop_read_only_controls(self):
         manager = self.page('01')

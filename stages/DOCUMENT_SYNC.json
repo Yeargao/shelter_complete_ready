@@ -21,7 +21,10 @@
         "tests/test_chat_report_drafts.py",
         "tests/test_chat_workflows.py",
         "tests/test_chatbot_browser_acceptance.py",
-        "backend/chat_amendment.py"
+        "backend/chat_amendment.py",
+        "backend/care_dialogue.py",
+        "backend/report_notes.py",
+        "tests/test_care_workflow_dialogue.py"
       ],
       "authorities": [
         "backend/chat_semantic.py",
@@ -83,14 +86,21 @@
         "backend/report_amendment.py",
         "tests/test_amendment_acceptance.py",
         "tests/scenarios/amendment_acceptance_v1.json",
-        ".github/workflows/amendment-contract-acceptance.yml"
+        ".github/workflows/amendment-contract-acceptance.yml",
+        "backend/report_notes.py",
+        "backend/consistency_audit.py",
+        "backend/tools/inspect_consistency_findings.py",
+        "tests/test_consistency_diagnostic.py",
+        "tests/test_care_workflow_dialogue.py",
+        "tests/test_chat_workflows.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
         "backend/report_reversal.py"
       ],
       "tests": [
-        "tests/test_care_workflow_dialogue.py"
+        "tests/test_care_workflow_dialogue.py",
+        "tests/test_consistency_diagnostic.py"
       ],
       "references": [
         {
@@ -211,7 +221,11 @@
         "frontend/src/pages/AgentEvaluation.tsx",
         "tests/n3_interaction_cost.py",
         "frontend/src/components/common/AmendmentPhotos.tsx",
-        "frontend/src/services/api.ts"
+        "frontend/src/services/api.ts",
+        "frontend/src/components/common/ScheduleCalendar.tsx",
+        "frontend/src/components/common/AmendmentCard.tsx",
+        "frontend/src/components/common/NotificationCenter.tsx",
+        "frontend/src/components/common/taskPresentation.ts"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",
@@ -277,7 +291,12 @@
         "frontend/src/pages/ResourcePage.tsx",
         "tests/test_amendment_acceptance.py",
         "tests/scenarios/amendment_acceptance_v1.json",
-        "tests/run_amendment_workflows.py"
+        "tests/run_amendment_workflows.py",
+        "backend/report_notes.py",
+        "backend/main.py",
+        "frontend/src/components/common/AmendmentCard.tsx",
+        "frontend/src/components/common/NotificationCenter.tsx",
+        "tests/test_chat_report_drafts.py"
       ],
       "authorities": [
         "backend/report_amendment.py",
@@ -409,6 +428,14 @@
         "idempotency_key",
         "confirm"
       ]
+    },
+    {
+      "path": "/api/schedule/amendment-notifications",
+      "method": "get"
+    },
+    {
+      "path": "/api/schedule/amendment-notifications/{notice_id}/read",
+      "method": "post"
     }
   ]
 }

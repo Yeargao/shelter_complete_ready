@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "c68407249554e495b130467a6abf18fbd762a8d6f70cdc546e76d4a448caf023",
-      "document_blob": "df5507839859ab06f6251cc413db2b53ebd9a809",
-      "reason": "Reviewed exact workflow change and updated operational contract: mandatory ordinary audit and fresh Graphify check retained; PR #11 only needs both maintainer label and exact checkpoint owner authorization; all other non-draft PRs and explicit research dispatch retain unchanged strict criteria, now with freshly built graph. Independent research review remains pending."
+      "source_fingerprint": "ce8216ad7dbfd363de7e26658ba66475f7985ded11cfae12d98de60f4fc99575",
+      "document_blob": "590abe2d072067df57f30d812ad12975da9797ee",
+      "reason": "Reviewed expanded exact source mappings and runtime API contract; no changes to gate thresholds, immutable fixtures or independent acceptance policy."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "b4504f80322c9dff458e9c5cefd51b45b998e0733d6db900bebcb33acf1e076c",
-      "document_blob": "e8ef7475ea79ef49a2c12d90b4bbe93430c14c5b",
-      "reason": "Reviewed desktop presentation diff and semantic contract: no agent routing, registry, backend or frozen dataset changes; evaluation panels hidden only on desktop, existing backend and CI remain. Independent semantic review pending."
+      "source_fingerprint": "b30edeb078633355e1e6a385f317b6b256b7d1f97f628f173a4dfb71d1345ec2",
+      "document_blob": "fb23c57e8d1135acf85181edbde8a4f835de96ed",
+      "reason": "Reviewed local injury rule, role-scoped draft suggestion, optional notes and live draft replacement source, existing registry guard and tests. No full NLU or independent research acceptance."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "605cce1e8211bf34c4b679723b7fb5c5d4cb44942b9b17d891a392426519a374",
-      "document_blob": "0f74b3a7544fe06c679ca1e259951046a1f4475e",
-      "reason": "Reviewed desktop layout/controls diff, responsive styles and new read-only browser assertions against N3 candidate scope. Browser workflow passed; full viewport visual comparisons and independent manual review remain pending; no claim of protected calendar geometry verification."
+      "source_fingerprint": "18c4d5d5c45e3bd393ba515e28638ce853a5bf9edf8566b02eb532bec5f976d6",
+      "document_blob": "80bdc5480780b6fb607ab2f57eb4444c73f24d6c",
+      "reason": "Reviewed staff/manager calendar source isolation, drag target validation preview, card and notification presentation, new synthetic browser test. Physical device, measured drag performance and independent visual acceptance remain pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "9361483037631c1d1a1083a89069fefde88bdcb0f025487e7de063c93b6741f9",
-      "document_blob": "05d9a47a7ad45ea46fbf00ef46eae58588127a12",
-      "reason": "Reviewed verified insertion and disputed void transaction, origin ledger, rollback and pending-date/void route guards against care guide and actual tests. Exact runtime fingerprint from 46401933455; independent and unsupported clinical combinations pending."
+      "source_fingerprint": "c73ece4d0132504951131cfc0a93cd2f0d33d4da295806d3a5b88ce9907f728a",
+      "document_blob": "76d5938de7d72640370fda13e3e0cd4f6640709b",
+      "reason": "Reviewed optional note canonicalization, exact notification route authorization, read-only diagnostic, care workflow tests and unchanged transaction authority; production finding still unknown."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "1fb16cd4cc1531c2b3f90179a73f6528c94c933ef60d66f8c27e270762ad5332",
-      "document_blob": "6c485be998cedcc094a16cffc1b620dde00b8528",
-      "reason": "Reviewed ResourcePage and StaffHome changes against amendment guide: only selector/filter, counters and progress presentation changed; amendment approvals, submissions, business rules and persistence unchanged. Existing amendment operational workflow passed; independent review and requested new amendment UI/notification work pending."
+      "source_fingerprint": "9238a7d5d488d1598602f13691d42587b1c1b4c7fa393d40a9fe2fe80ba01020",
+      "document_blob": "3d1cec5f96993fa20c0ae3b415b5d593c6c807bc",
+      "reason": "Reviewed role-scoped request-derived notices, receipt idempotency, shared card presentation and unchanged approval transactions; real production delivery and independent acceptance pending."
     }
   },
   "coverage": {},

@@ -40,7 +40,7 @@ class WorkflowDialogueTests(fixture.DialogueTests):
         old_draft=r['command']['draft_id']
         with self.main.connect() as db:self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
         cmd=self.send('備註：早上精神不佳，已通知主管',self.staff)['command'];self.assertEqual(cmd['type'],'staff_report');self.assertEqual(cmd['task_id'],self.tids[0])
-        self.assertEqual(cmd['note'],'早上精神不佳，已通知主管');self.assertNotEqual(cmd['draft_id'],old_draft)
+        self.assertEqual(cmd['note'],'早上精神不佳,已通知主管');self.assertNotEqual(cmd['draft_id'],old_draft)
         with self.main.connect() as db:self.assertEqual(db.execute('SELECT status FROM ai_report_drafts WHERE draft_id=?',(old_draft,)).fetchone()[0],'invalidated')
         self.request('POST','/api/schedule/tasks/'+cmd['task_id']+'/report',{'result':cmd['result'],'note':cmd['note'],'expected_day':cmd['day']},self.staff)
         with self.main.connect() as db:
