@@ -8,9 +8,9 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "ee07ca8313198dfc4b3146d7a246a6030fdc001e29638d396fbac048362bcd14",
-      "document_blob": "257aeba0fc2447193f885f092861573e22c9c283",
-      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
+      "source_fingerprint": "e9e0884fef064eaa165fa801e9cb60e63819536f7152d15d3229675632580d75",
+      "document_blob": "84f039df7ca9473eb5677221cf56626c2f8667e8",
+      "reason": "Explicit owner-authorized PR #12 operational release only; verified prior exact-head ordinary CI and UI evidence. Strict research gate unchanged; independent review pending."
     },
     "semantic": {
       "status": "pending",

@@ -8,7 +8,9 @@
 - NF state: NOT_STARTED
 - N3 early-start authorization: USER_2026-11-29
 - Base main: ffd0a75546010a05bae5c1132fb1b465f19a1054
-- Status: partial UI candidate, pending exact-head CI, independent visual and operational acceptance; no merge or production authorization.
+- Status: owner-authorized operational release after UI fixes; previous exact head 2ed10b7 passed all 12 PR workflows. New release authorization commit requires fresh CI; N2/N3 formal research remains IN_PROGRESS.
+- Production release authorization: PR-12 USER_2026-12-01
+- Owner authorization scope: 程式外觀問題解決了就可以了，上傳main (2026-12-01 01:45 Asia/Taipei).
 - Graphify: committed source 433265ac stale; first candidate fresh extraction completed (180 files), document audit failed, publication not established. Pending receipts refreshed from actual logs.
 - Blockers: local DNS, production discrepancy access, independent N2/N3 and manual acceptance, branch protection API 403.
 

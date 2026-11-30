@@ -59,13 +59,17 @@ jobs:
           set -euo pipefail
           if [[ "$RELEASE_LABEL" == "true" ]]; then
             # Explicit, PR-bound owner authorization; a label alone is insufficient.
-            marker="- Production release authorization: PR-${PR_NUMBER} USER_2026-11-30"
-            if [[ "$PR_NUMBER" != "11" ]] || ! grep -Fxq -- "$marker" <(sed '/^---$/q' CHECKPOINT.md); then
+            case "$PR_NUMBER" in
+              11) marker="- Production release authorization: PR-11 USER_2026-11-30" ;;
+              12) marker="- Production release authorization: PR-12 USER_2026-12-01" ;;
+              *) echo "Production-only release has no matching owner authorization" >&2; exit 1 ;;
+            esac
+            if ! grep -Fxq -- "$marker" <(sed '/^---$/q' CHECKPOINT.md); then
               echo "Production-only release has no matching owner authorization" >&2
               exit 1
             fi
             echo "production_only=true" >> "$GITHUB_OUTPUT"
-            echo 'Production release scope authorized for PR #11; N2/N3 research final acceptance remains separate and unverified.' >> "$GITHUB_STEP_SUMMARY"
+            echo "Production release scope authorized for PR #${PR_NUMBER}; N2/N3 research final acceptance remains separate and unverified." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "production_only=false" >> "$GITHUB_OUTPUT"
           fi

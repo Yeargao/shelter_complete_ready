@@ -6,8 +6,8 @@
   "runtime_source_sha": "c6209b2a55b25804d1365dce081abd27840b48b9",
   "generated_graph_commit": "a13a3eb26e1eaee4ff634f98b0a7483aa21075ad",
   "source_fingerprint": "4f13be62f0a6e8f24c309b71029aee266936cadcb11d0967f481b4c0b14f9065",
-  "status": "verification_pending_not_merge_authorization",
-  "scope": "Non-runtime requirement and evidence manifest. This commit triggers CI on the exact PR head while preserving the verified generated source index. All existing gates remain mandatory.",
+  "status": "owner_authorized_operational_release_pending_final_ci",
+  "scope": "PR #12 operational release only; research acceptance remains separate and unverified.",
   "source_workflows": [
     {
       "name": "Reversible care workflow regression",
@@ -185,8 +185,8 @@
     }
   ],
   "restrictions": {
-    "merge_main": false,
-    "production_deploy": false,
+    "merge_main": true,
+    "production_deploy": true,
     "production_database_write": false,
     "paid_model_calls": false,
     "skip_tests": false
@@ -195,5 +195,72 @@
     "Earlier source evidence does not certify a later head.",
     "Bot-generated graph-only head checks can require action; verify actual new head instead.",
     "No claim of independent N2/N3 acceptance or WCAG conformance."
+  ],
+  "owner_authorization": {
+    "date": "2026-12-01",
+    "quote": "程式外觀問題解決了就可以了，上傳main",
+    "previous_tested_head": "2ed10b74950faf2e78d4d787dc40d402580f404f"
+  },
+  "prior_exact_head_workflows": [
+    {
+      "name": "Chatbot semantic router pilot",
+      "id": 46473465897,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "id": 46473465797,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot research validation",
+      "id": 46473465880,
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "id": 46473465772,
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "id": 46473465793,
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "id": 46473465753,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "id": 46473465777,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chat agent regression",
+      "id": 46473465807,
+      "conclusion": "success"
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "id": 46473465809,
+      "conclusion": "success"
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "id": 46473465770,
+      "conclusion": "success"
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "id": 46473465738,
+      "conclusion": "success"
+    },
+    {
+      "name": "N3 responsive UX",
+      "id": 46473465846,
+      "conclusion": "success"
+    }
   ]
 }
