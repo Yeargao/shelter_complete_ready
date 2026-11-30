@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
+Source SHA: `4c6bc480620c2e86f183166dd7f958e2b4382e94`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -150,6 +150,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/run_mock_chatbot_experiment.py](modules/3e7be1b50caab161.md) — Regression or research test code.
 - [tests/run_natural_language_candidate.py](modules/95bb6fa212e81d54.md) — Regression or research test code.
 - [tests/run_real_chatbot_experiment.py](modules/403102aefaf153ea.md) — Regression or research test code.
+- [tests/schedule_drag_metrics.py](modules/18f428ed3415d6e4.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
 - [tests/test_amendment_acceptance.py](modules/8d7ac4466e727bbf.md) — Regression or research test code.

@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
+Source SHA: `4c6bc480620c2e86f183166dd7f958e2b4382e94`
 
 Matched 75 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
