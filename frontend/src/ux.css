@@ -21,3 +21,8 @@
 @media(max-width:680px){.ux-exit-dialog :is(button,input,select){min-height:44px}.ux-exit-dialog :is(input,select){font-size:16px}}
 
 .ux-camera-dialog :is(button,input):focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}
+
+/* N3 measured residual targets: no changes to the calendar or other inputs. */
+.llm-usage small a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
+.weekly-pool-panel .weekly-checkbox>input[type=checkbox]{width:24px;height:24px;min-width:24px;flex:none;margin:0;padding:0;accent-color:var(--ds-primary)}
+.weekly-pool-panel .weekly-checkbox{min-height:24px}

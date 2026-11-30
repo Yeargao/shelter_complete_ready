@@ -14,15 +14,15 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "141e5a671bdf870eed78a7ab9a19ccd3b19e3099eaefa55dad1d22492fd6c609",
-      "document_blob": "aeb2c47fea4e61dc69237accd32969cba78739af",
-      "reason": "Reviewed actual chat_amendment/chat_agent slot handling, owner filtering, date/evidence confirmation and restored owner-list regression; 89 drafts passed. Bound to audit 46401933455 runtime source and updated semantic document; independent review pending."
+      "source_fingerprint": "0046e7355f1d3077476a21d8b6482dffbbab0af3b18639a353fb80e738ee13ca",
+      "document_blob": "e8ef7475ea79ef49a2c12d90b4bbe93430c14c5b",
+      "reason": "Reviewed N3-only scoped CSS; no semantic, backend or historical N2 changes; updated semantic document distinguishes scope. Independent review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "1cba481d2a6106e6c5826da48e5de3210a297f324defc6a860bbcfe675ef472a",
-      "document_blob": "4e02e14bb8e1ddbf042bf3f85926c24e6b56f618",
-      "reason": "Reviewed ResourcePage medical preview, StaffHome existing date/evidence/photo form and new photographed browser acceptance against N3 document. Exact runtime fingerprint from 46401933455; new browser result and independent/manual review pending."
+      "source_fingerprint": "48b6dadfd4c308c3896ca7ff143c8361447a12a3e9c610b5159888aadbec9b55",
+      "document_blob": "3bd514a14fe6f33bec46e32071cdb6ea49f02c79",
+      "reason": "Reviewed d84310d actual 98-pair artifact metrics and screenshot samples, isolated two measured controls; new scoped CSS and explicit candidate-only target checks reviewed. Independent/device/manual review and new CI pending."
     },
     "deployment": {
       "status": "pending",

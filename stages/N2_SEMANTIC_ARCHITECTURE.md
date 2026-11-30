@@ -72,3 +72,8 @@ N3 test fixture is an isolated visual/interaction fixture; it does not replace o
 ## Offline clinical correction dialogue extension
 
 The bounded collector distinguishes original report date from explicit proposed clinical date, accepts date/evidence/note slots, resolves relative dates before confirmation, and binds the exact date/evidence to the observed report version and session. A failed vaccine/deworm outcome proposed as successful prompts for the missing clinical date and evidence; no business data changes on chat submission. Read-only animal-name status filtering is scoped before rendering localized statuses. Tests cover modified confirmation, pending requests, other-owner exclusion and no medical writes. No Gemini required; unrestricted free-form interpretation remains outside the tested contract.
+
+
+## N3 residual target-only change
+
+The new CSS affects only the dashboard quota link and resource pool skill checkbox. It is explicitly N3 UI work, not a new semantic or N2 zero-difference claim. Historical pinned N2 comparison remains unchanged; source d84310d passed historical visual and current operational checks. Independent semantic/strict review remains pending.

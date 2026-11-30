@@ -280,3 +280,8 @@ The bounded collector distinguishes original report date from explicit proposed 
 ## Atomic disputed record reversal candidate
 
 A manager may mark the underlying medical fact disputed without changing formal data. When an exact void preview has no clinical/dependency blockers and the employee supplied evidence, the report amendment preview includes the proposed void; the same approval savepoint archives the erroneous record, applies every explicit cancel/retain decision, creates/reuses required retry work, updates the effective version and preserves the original completed task. While an amendment is open, the independent void API cannot bypass this review. Added vaccine cancel and deworm retain rollback tests. Unknown/shared/started clinical provenance remains blocked. Fixed the new localized status filter so `我的` is not treated as an animal name; the prior CI failed the 40 new flows on that lookup, not on business transactions. New source CI required.
+
+
+## N3 measured residual target correction
+
+Downloaded exact d84310d N3 artifact; all 21 small-target observations reduce to two controls: quota link on dashboard/dashboard-chat and skill checkbox on resources across seven widths. Scoped CSS sets minimum 24 CSS px dimensions; new comparison checks all 21 candidate instances without changing historical baseline or other assertions. Candidate exact-source CI required; no broader UI/backend changes. npm ci reported 8 vulnerabilities (5 moderate, 1 high, 2 critical); advisories not identified in log, no unrelated dependency upgrade. Physical device, assistive technology, independent user testing and strict final review remain pending. No main merge/deploy.

@@ -15,6 +15,17 @@ def compare(root):
         return indexed
     before, after = load('before'), load('after')
     assert before.keys() == after.keys() and len(after) == 98, 'Missing paired captures'
+    # Require the two measured residual target families at every tested width.
+    # The fixed historical baseline is preserved; these checks apply to the candidate only.
+    targets = {'manager-dashboard': ('A', 'Google API 額度'),
+               'manager-dashboard-chat': ('A', 'Google API 額度'),
+               'manager-resources': ('INPUT', '技能符合的任務')}
+    for width in (320,360,390,768,1024,1280,1440):
+        for page,(tag,name) in targets.items():
+            controls = [c for c in after[page,width]['controls']
+                        if c['tag']==tag and name in c['name']]
+            assert len(controls)==1, f'Missing or duplicate residual target: {page} {width} {name}'
+            assert all(c['width']>=24 and c['height']>=24 for c in controls), (page,width,controls)
     out = root/'diff'
     out.mkdir(exist_ok=True)
     rows = []
