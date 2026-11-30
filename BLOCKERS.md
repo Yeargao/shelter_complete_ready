@@ -3,7 +3,7 @@
 - AM-B01 PARTIAL: 110 pair and 40 flow contract passed; no-add proof, cascade choice and annual date tested. Unverified physical facts remain blocked. Full verified clinical reconciliation is not certified.
 - AM-B02 PARTIAL: public withdrawal shutdown, photos, owner-scoped offline name/date/result/reason collection and confirmation implemented; unrestricted NLU and real Gemini not certified.
 - AM-B03 PENDING: document source mappings and content synchronized; matching draft receipts and fresh exact-source audit required. Independent strict review not certified.
-- AM-B04 PARTIAL: new three-mode operational acceptance 189/189 each; legacy frozen v2 still fails 40 retired contracts on current source. Do not alter original corpus or thresholds; separate historical and current acceptance.
+- AM-B04 PARTIAL: new three-mode operational acceptance 189/189 each; 40 retired legacy contracts remain historical failures on current source. Current/historical gate separation candidate awaiting CI.
 - AM-B05 CLOSED: clinical cancellation schema/rollback regression passed in subsequent 228-test suite.
 
 ## Amendment continuation blockers (2026-11-30, Draft PR #11)
@@ -100,3 +100,8 @@ Employee completed report cards now open the existing report dialog in amendment
 ## Result/clinical-date transaction candidate (PR #11)
 
 Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+## Versioned evaluation separation candidate (2026-11-30)
+
+Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.

@@ -138,7 +138,11 @@
         "backend/agent_evaluation.py",
         "tests/run_amendment_workflows.py",
         "tests/scenarios/amendment_acceptance_v1.json",
-        ".github/workflows/amendment-contract-acceptance.yml"
+        ".github/workflows/amendment-contract-acceptance.yml",
+        "backend/test_chat_agent.py",
+        ".github/workflows/chatbot-hybrid-scenarios.yml",
+        ".github/workflows/chatbot-semantic-pilot.yml",
+        ".github/workflows/chat-agent-regression.yml"
       ],
       "authorities": [
         "tests/research_gemini_budget.py",

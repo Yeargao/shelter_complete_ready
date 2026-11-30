@@ -37,3 +37,8 @@ Original v2 frozen dataset and acceptance JSON unchanged. Direct-withdrawal resu
 ## Separate operational amendment policy (2026-11-30)
 
 Frozen v2 files, splits and thresholds remain unchanged. The current source no longer implements 40 legacy withdrawal journeys. `tests/scenarios/amendment_acceptance_v1.json` is a separate predeclared contract, SHA256 ec4eb7ca360c406c9cb1e4846548feed12cf11dc634884cd0fa7927fa9af2edd. `tests/run_amendment_workflows.py` runs 149 unchanged v2 non-reversal journeys and 40 new amendment journeys using real HTTP on disposable DB, 100% required and all safety assertions. Run 46394048981 each offline mode 189/189. No comparison of differing policy scores as the same experiment; no actual Gemini calls. Original legacy evaluation remains red on current code and must be reported separately.
+
+
+## Versioned evaluation separation candidate (2026-11-30)
+
+Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.

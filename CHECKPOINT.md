@@ -10,7 +10,7 @@
 - Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Do not merge or deploy.
 - Latest tested runtime: 5c158281f04fa19638a242759ffdb07fb97c3182; new operational 189/189 in each offline mode, 151 contract tests, care and browser success. See TEST_EVIDENCE.
 - Graphify-first: prior metadata 433265acb4ca6c6f56be6eef44127845f7214090 stale; workflow graph and research topics used for navigation, actual sources read. No exact retrieval workload measurement. Fresh CI graph/audit required.
-- No paid Gemini; frozen v2 unchanged; historical policy conflict, independent review and broader N2/N3 evidence remain pending.
+- No paid Gemini; frozen v2 unchanged; current/historical gate separation candidate ab8693c awaiting CI; independent review and broader N2/N3 evidence remain pending.
 
 ---
 
@@ -244,3 +244,8 @@ Source f9754ee3fbac522d5b1c0b8dc1fe265ae6315424: Reversible care workflow regres
 ## Result/clinical-date transaction candidate (PR #11)
 
 Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+## Versioned evaluation separation candidate (2026-11-30)
+
+Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.
