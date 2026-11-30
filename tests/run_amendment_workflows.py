@@ -5,7 +5,7 @@ journeys through real HTTP. This is a developer-authored acceptance set,
 not an independently held-out dataset or a real-model comparison.
 """
 import argparse
-from contextlib import closing
+from contextlib import closing, nullcontext
 from datetime import datetime
 import hashlib
 import json
@@ -138,7 +138,9 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--mode',choices=('rule_based','llm_first','hybrid'),required=True)
     parser.add_argument('--output',required=True)
+    parser.add_argument('--mock',action='store_true',help='Use local simulated abstaining transport; no provider network')
     args=parser.parse_args()
+    from run_mock_chatbot_experiment import provider
     corpus,digest,protocol,protocol_digest=validate()
     unchanged=[c for c in corpus['cases'] if c['category']!='reversal']
     if len(unchanged)!=149 or len(SPEC['workflow'])!=40:raise ValueError('unexpected corpus inventory')
@@ -147,6 +149,7 @@ def main():
     with time_machine.travel(datetime.fromisoformat(corpus['clock']),tick=False):
         legacy.Scenario.setUpClass()
         try:
+          with provider(args.mode) if args.mock else nullcontext():
             fixture=legacy.Scenario.main.DB
             for case in unchanged:
                 ok,error,turns,elapsed,safety,evidence=legacy.run_case(case,fixture,corpus['clarification_turns'])
@@ -163,7 +166,7 @@ def main():
         finally:legacy.Scenario.tearDownClass()
     passed=sum(x['passed'] for x in results)
     safety=all(all(x['safety'].values()) for x in results)
-    report={'version':'operational-amendment-v3-candidate','mode':args.mode,'real_gemini':False,
+    report={'version':'operational-amendment-v3-candidate','mode':args.mode,'real_gemini':False,'experimental_layer':'mock' if args.mock else 'offline',
             'historical_v2_sha256':digest,'historical_v2_protocol_sha256':protocol_digest,
             'amendment_v1_sha256':hashlib.sha256(SPEC_PATH.read_bytes()).hexdigest(),
             'commit_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),
