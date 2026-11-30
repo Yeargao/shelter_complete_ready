@@ -619,7 +619,24 @@ class DraftTests(fixture.DialogueTests):
 
     def test_registry_enforces_model_and_role_boundaries(self):
         import chat_semantic as semantic
-        self.assertEqual(len(semantic.FUNCTIONS), 8)
+        self.assertEqual(set(semantic.FUNCTIONS), {
+            'report_care_task','query_shelter','guide_care_workflow','explain_hypothetical',
+            'withdraw_report_guidance','preview_report_reversal','correct_animal_record',
+            'cancel_draft','list_correction_requests','query_reversal_capability',
+            'verify_legacy_recovery',
+        })
+        for name in ('list_correction_requests','query_reversal_capability','verify_legacy_recovery'):
+            spec=semantic.resolve_function(name,'manager','QUERY')
+            self.assertFalse(spec.writes)
+            self.assertFalse(spec.confirmation)
+            self.assertIsNone(spec.model_schema)
+            self.assertFalse(spec.session_mutation)
+            with self.assertRaises(ValueError):
+                semantic.resolve_function(name,'manager','QUERY','QueryTimeSelection')
+        for name in ('list_correction_requests','query_reversal_capability'):
+            self.assertFalse(semantic.resolve_function(name,'caregiver','QUERY').writes)
+        with self.assertRaises(ValueError):
+            semantic.resolve_function('verify_legacy_recovery','caregiver')
         self.assertTrue(semantic.resolve_function('report_care_task','caregiver','REPORT','SemanticSelection').confirmation)
         self.assertFalse(semantic.resolve_function('cancel_draft','caregiver').writes)
         self.assertTrue(semantic.resolve_function('cancel_draft','manager').session_mutation)
@@ -934,14 +951,19 @@ class DraftTests(fixture.DialogueTests):
         def withdraw():
             with TestClient(self.main.app) as client:
                 gate.wait()
-                return client.post(endpoint + '/withdraw-report', json=body, headers=self.staff).status_code
+                response=client.post(endpoint + '/withdraw-report', json=body, headers=self.staff)
+                return response.status_code,response.json()
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             futures = [executor.submit(withdraw) for _ in range(2)]
-            status = sorted(future.result(timeout=40) for future in futures)
-        self.assertEqual(status[0], 200)
-        self.assertIn(status[1], (404, 409))
+            results = [future.result(timeout=40) for future in futures]
+        # The same authenticated request is idempotent; both callers receive
+        # the original receipt, but only one transaction may change the DB.
+        self.assertEqual([r[0] for r in results],[200,200],results)
+        self.assertEqual(results[0][1],results[1][1])
+        self.assertTrue(results[0][1]['report_id'])
         self.no_report()
+        self.request('POST',endpoint+'/withdraw-report',body,self.login('02'),expected=409)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
                                         (self.tids[0],)).fetchone()[0], 1)
@@ -1008,7 +1030,12 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
                                         (self.tids[0],)).fetchone()[0], 1)
             health = db.execute('SELECT health_status FROM animals WHERE id=?', (self.ids[0],)).fetchone()[0]
-        self.assertEqual(health, 'unknown' if winner[0] == 'correction' else 'injured')
+        # V9 replays the remaining valid event chain in both modes. This
+        # observation is not a protected performed-care fact.
+        for mode in modes:
+            self.assertEqual(previews[mode]['clinical_changes']['health_status'],
+                             {'before':'injured','after':'unknown'})
+        self.assertEqual(health, 'unknown')
 
     def test_status_checks_expiry_without_mutating_draft(self):
         cmd = self.make()

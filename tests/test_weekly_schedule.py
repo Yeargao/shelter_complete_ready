@@ -30,6 +30,10 @@ class WeeklyTests(unittest.TestCase):
     def setUp(self):
         directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
         database = directory / 'weekly.sqlite3'
+        # main imports the showcase seed when the path does not exist. This
+        # suite creates its own animal/staff identities, so copying the seed
+        # leaves unrelated legacy links and task incarnations behind.
+        database.touch(exist_ok=False)
         self.enterContext(patch.dict('os.environ', {
             'SHELTER_DB_PATH': str(database), 'SHELTER_UPLOAD_DIR': str(directory/'uploads'),
             'GEMINI_API_KEY': '', 'LLM_ENABLED': '1', 'SHELTER_PHOTO_BUCKET': '',
@@ -46,6 +50,8 @@ class WeeklyTests(unittest.TestCase):
             for table in ('assignment_snapshot','animals','staff','task_overrides','generated_tasks',
                           'vaccination_records','deworming_events','task_metadata'):
                 db.execute(f'DELETE FROM {table}')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM task_vaccination_link').fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_tasks').fetchone()[0],0)
             db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,
                 intake_date,routine_care_hours_per_day) VALUES
                 (1,'Test','dog','healthy','yes','no','yes','2026-11-01',0.25)""")

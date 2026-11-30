@@ -1209,7 +1209,10 @@ def mount(legacy):
             sid = staff_identity(db, request)
             uid=request.state.user_id
             key=body.idempotency_key or body.preview_id
-            operation_hash=reversal.recovery.operation_hash(task_id,body.model_dump())
+            # A replayed receipt is bound to the original authenticated login,
+            # just like the preview itself. A new login cannot reuse its token.
+            auth_context=reversal.authorization_context(request.headers.get('Authorization',''))
+            operation_hash=reversal.recovery.operation_hash(task_id,{**body.model_dump(),'auth_context':auth_context})
             if key:
                 try: prior=reversal.recovery.prior_operation(db,uid,key,operation_hash)
                 except ValueError as exc: raise HTTPException(409,str(exc)) from exc
@@ -1228,7 +1231,7 @@ def mount(legacy):
                 raise HTTPException(409,'請先取得有效的逆向操作預覽')
             try:
                 reversal.validate_preview(db,body.preview_id,request.state.user_id,record,sid,today().isoformat(),body.mode,
-                    reversal.authorization_context(request.headers.get('Authorization','')))
+                    auth_context)
             except ValueError as exc:
                 raise HTTPException(409,str(exc)) from exc
             policy=reversal.status(db,record,sid,today().isoformat())

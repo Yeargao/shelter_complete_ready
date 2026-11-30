@@ -221,7 +221,8 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
             for record in records:
                 policy=reversal.status(db,record,None if manager else staff,current.isoformat())
                 state='須管理者審核' if policy['requires_review'] else '可收回'
-                if not policy['allowed']:state='不可自行收回'
+                if not policy['allowed']:
+                    state='不可自行收回'+('；須管理者審核' if policy['requires_review'] else '')
                 lines.append(f"{record['day'] or record['reported_at'][:10]} · {care.display_label(record['label'])} · {state}"+('（'+policy['reason']+'）' if policy['reason'] else '')+('；可選誤報更正' if policy['allowed'] and policy['can_correct'] else '；不可自動更正醫療資料'))
                 sources.append('任務 '+record['task_id'])
         else:lines.append('提供動物名稱或 #編號，就能核對該動物可查看的回報及實際限制。')

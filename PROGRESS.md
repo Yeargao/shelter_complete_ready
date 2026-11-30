@@ -1,3 +1,11 @@
+## V9 post-main regression repair candidate (2026-11-30)
+
+Base main: `3ab98aea5040ed7d1ee3fbc0943eafbe88ad0dec`. Real CI run 46335721748: 34 weekly tests, 2 failures (legacy vaccine link and related schedule), 19 workflow tests, 1 failure (manager-review guidance). Run 46335721758: 1 frozen evaluation test failure (six physical-care cases) and 3 draft-suite failures (idempotent identical requests, mixed-mode replay, registry inventory). Frontend builds and Graphify build succeeded; deploy skipped. Prior graph metadata 433265acb4ca6c6f56be6eef44127845f7214090 is stale for this base; direct source/CI log review used.
+
+Candidate changes: prevent showcase seed from contaminating isolated weekly fixtures, keep clinical-void safety blockers; bind withdrawal receipt fingerprint to login, verify concurrent retries return the exact same receipt and one withdrawal only, reject other-login reuse; mixed modes compare live replay to both previews and still require only one winning transaction; keep explicit manager review guidance on blocked reports; verify all 11 registry names, role and model exposure. No production database, paid Gemini, Vercel settings or frozen research dataset modified.
+
+Frozen v2.0 conflict (reversal-16/17, 26/27, 36/37): old corpus expects successful direct employee withdrawal of physical care reports; V9 requires manager evidence and protects actual care. Retain original dataset, expected results, fingerprint and 100% threshold, and report these as failures. Do not mark the frozen evaluation passed or deploy without matching required evidence. A separate predeclared policy acceptance version needs review; no lowering or bypass of research/deployment gates. This candidate is awaiting actual GitHub Actions results; no complete acceptance claim.
+
 # 需求與驗收進度
 
 **最新：E-28（受驗 a6ec55a）。** 現行六項集中 Workflow 全綠，圖譜成功生成；下方第一份群組表與百分比是歷史快照，現行狀態以本節與文末 E-28 為準。原始完整分母未知，不宣稱整體百分比。
