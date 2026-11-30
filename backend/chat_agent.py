@@ -768,6 +768,29 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 display.append({'field':label,'before':'、'.join(r[field] for r in current[key]) or '無日期紀錄','after':'、'.join(r[field] for r in previous[key]) or '無日期紀錄'})
                         admin_proposals.append((len(result),old['animal_id'],{'display':display},current,'undo',old['action_id']))
                         result.append(message(q,'正在核對復原草案'));continue
+                if (uid!=1 and not reset_session and not missing and not cancel_requested
+                        and state['pending_draft_id'] and (re.fullmatch(r'(?:備註|說明)\s*[:：]\s*.*',q)
+                        or q in ('略過備註','不填備註','無備註'))):
+                    note='' if q in ('略過備註','不填備註','無備註') else re.split(r'[:：]',q,maxsplit=1)[1].strip()
+                    if len(note)>4000:
+                        result.append(message(q,'備註無效，請重新回報'));continue
+                    with read_only_connection(legacy.connect) as db:
+                        prior=drafts.load(db,uid,sid,state['pending_draft_id'])
+                        if drafts.live_status(db,prior,today(),persist=False)!='pending':
+                            raise HTTPException(409,'原回報草案已失效，請重新描述回報')
+                        t=drafts.task(db,uid,prior['task_id'],today())
+                        saved=json.loads(prior['payload'])
+                        name=db.execute('SELECT name FROM animals WHERE id=?',(t['animal_id'],)).fetchone()[0]
+                        next_step=care.describe_next(t['label'],saved['result'])
+                        if t['label']=='更新絕育狀態' and saved['result']=='done':
+                            parent=t['task_id']
+                            while parent.startswith('carry:'):parent=parent.removeprefix('carry:')
+                            next_step='術後健康追蹤' if reversal.from_surgery(db,parent) else '任務結束'
+                    active=t['animal_id'];topic='care-result:'+t['label']+':'+saved['result']
+                    result.append(turn(q,command={'type':'staff_report','task_id':t['task_id'],
+                        'animal_id':active,'name':name,'label':t['label'],'day':t['day'],
+                        'result':saved['result'],'note':note,'administered_date':saved.get('administered_date'),
+                        'next_step':next_step,'replaces_draft_id':prior['draft_id']}));continue
                 if uid!=1 and missing and missing.get('staff_report') and not missing.get('staff_date') and (re.fullmatch(r'(?:備註|說明)\s*[:：]\s*.+',q) or q in ('略過備註','不填備註','無備註')):
                     saved=missing['staff_report']
                     skip=q in ('略過備註','不填備註','無備註')
