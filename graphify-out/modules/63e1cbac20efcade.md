@@ -1,6 +1,6 @@
 # backend/chat_workflows.py
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
 ## Purpose
 Chatbot routing, parsing, state or draft services.
@@ -35,7 +35,6 @@ Preserve authentication, role scope, CAS, confirmation, budgets and factual resp
 - out: `backend/chat_intent.py` (calls)
 - out: `backend/chat_intent.py` (imports)
 - out: `backend/main.py` (indirect_call)
-- out: `backend/report_reversal.py` (calls)
 - out: `backend/report_reversal.py` (imports)
 
 ## Test leads (verify actual coverage)

@@ -1,6 +1,6 @@
 # backend/chat_workflow_queries.py
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
 ## Purpose
 Chatbot routing, parsing, state or draft services.
@@ -12,6 +12,8 @@ Preserve authentication, role scope, CAS, confirmation, budgets and factual resp
 - chat_workflow_queries.py — `backend/chat_workflow_queries.py:L1`
 - Read-only, role-scoped queries over recorded task instances, not workflow… — `backend/chat_workflow_queries.py:L1`
 - answer() — `backend/chat_workflow_queries.py:L15`
+- dispatch() — `backend/chat_workflow_queries.py:L169`
+- Server-owned trace name after actual authorized read; not a model proposal. — `backend/chat_workflow_queries.py:L170`
 
 ## Cross-module dependency leads
 - in: `backend/chat_agent.py` (calls)
@@ -21,7 +23,6 @@ Preserve authentication, role scope, CAS, confirmation, budgets and factual resp
 - out: `backend/chat_page_context.py` (calls)
 - out: `backend/chat_page_context.py` (imports)
 - out: `backend/chat_page_context.py` (imports_from)
-- out: `backend/report_reversal.py` (calls)
 - out: `backend/report_reversal.py` (imports)
 - out: `backend/task_instance_graph.py` (calls)
 - out: `backend/task_instance_graph.py` (imports)

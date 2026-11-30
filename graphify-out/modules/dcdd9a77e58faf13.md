@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -11,13 +11,13 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 ## Entry points and symbols
 - chat_agent.py — `backend/chat_agent.py:L1`
 - Local-first agent: explicit drafts, role-scoped reads and transactional… — `backend/chat_agent.py:L1`
-- action() — `backend/chat_agent.py:L1083`
-- report_draft() — `backend/chat_agent.py:L1108`
 - migrate() — `backend/chat_agent.py:L111`
-- cancel_reports() — `backend/chat_agent.py:L1142`
-- evaluation() — `backend/chat_agent.py:L1156`
-- statuses() — `backend/chat_agent.py:L1161`
+- action() — `backend/chat_agent.py:L1188`
+- report_draft() — `backend/chat_agent.py:L1213`
 - _migrate() — `backend/chat_agent.py:L122`
+- cancel_reports() — `backend/chat_agent.py:L1247`
+- evaluation() — `backend/chat_agent.py:L1261`
+- statuses() — `backend/chat_agent.py:L1266`
 - snapshot() — `backend/chat_agent.py:L143`
 - resolve() — `backend/chat_agent.py:L152`
 - describe_edit() — `backend/chat_agent.py:L173`

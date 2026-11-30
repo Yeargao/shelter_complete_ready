@@ -1,6 +1,6 @@
 # frontend/src/components/common/ScheduleCalendar.tsx
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
 ## Purpose
 Reusable UI components.
@@ -10,19 +10,20 @@ Check all consumers, responsive behavior, accessibility and semantic colors.
 
 ## Entry points and symbols
 - ScheduleCalendar.tsx — `frontend/src/components/common/ScheduleCalendar.tsx:L1`
-- .start() — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
-- .end() — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
-- .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
-- .reason() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
-- .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
-- .hover() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
-- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L18`
-- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L20`
-- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L37`
-- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L38`
-- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L40`
-- ScheduleColumn — `frontend/src/components/common/ScheduleCalendar.tsx:L8`
-- DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
+- DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
+- .start() — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
+- .end() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
+- .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
+- .reason() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
+- .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
+- .hover() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
+- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L20`
+- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L22`
+- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L28`
+- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
+- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L44`
+- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
+- ScheduleColumn — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
 
 ## Cross-module dependency leads
 - in: `frontend/src/pages/ResourcePage.tsx` (calls)

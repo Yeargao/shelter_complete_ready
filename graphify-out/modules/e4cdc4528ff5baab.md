@@ -1,6 +1,6 @@
 # .github/workflows/reversible-care-regression.yml
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
 ## Purpose
 CI workflow.
@@ -13,33 +13,33 @@ Keep branch safety, pinned provenance and permissions; never force push.
 - name — `.github/workflows/reversible-care-regression.yml:L1`
 - pull_request — `.github/workflows/reversible-care-regression.yml:L10`
 - branches — `.github/workflows/reversible-care-regression.yml:L11`
-- paths — `.github/workflows/reversible-care-regression.yml:L12`
+- paths-ignore — `.github/workflows/reversible-care-regression.yml:L12`
+- workflow_dispatch — `.github/workflows/reversible-care-regression.yml:L17`
+- permissions — `.github/workflows/reversible-care-regression.yml:L18`
+- contents — `.github/workflows/reversible-care-regression.yml:L19`
 - on — `.github/workflows/reversible-care-regression.yml:L2`
-- workflow_dispatch — `.github/workflows/reversible-care-regression.yml:L22`
-- permissions — `.github/workflows/reversible-care-regression.yml:L23`
-- contents — `.github/workflows/reversible-care-regression.yml:L24`
-- jobs — `.github/workflows/reversible-care-regression.yml:L25`
-- backend — `.github/workflows/reversible-care-regression.yml:L26`
-- runs-on — `.github/workflows/reversible-care-regression.yml:L27`
-- steps — `.github/workflows/reversible-care-regression.yml:L28`
-- uses — `.github/workflows/reversible-care-regression.yml:L29`
+- jobs — `.github/workflows/reversible-care-regression.yml:L20`
+- backend — `.github/workflows/reversible-care-regression.yml:L21`
+- runs-on — `.github/workflows/reversible-care-regression.yml:L22`
+- steps — `.github/workflows/reversible-care-regression.yml:L23`
+- uses — `.github/workflows/reversible-care-regression.yml:L24`
+- with — `.github/workflows/reversible-care-regression.yml:L25`
+- ref — `.github/workflows/reversible-care-regression.yml:L26`
+- python-version — `.github/workflows/reversible-care-regression.yml:L29`
 - push — `.github/workflows/reversible-care-regression.yml:L3`
-- with — `.github/workflows/reversible-care-regression.yml:L30`
-- ref — `.github/workflows/reversible-care-regression.yml:L31`
-- python-version — `.github/workflows/reversible-care-regression.yml:L34`
-- run — `.github/workflows/reversible-care-regression.yml:L35`
-- if — `.github/workflows/reversible-care-regression.yml:L38`
+- run — `.github/workflows/reversible-care-regression.yml:L30`
+- if — `.github/workflows/reversible-care-regression.yml:L34`
 - branches — `.github/workflows/reversible-care-regression.yml:L4`
-- frontend — `.github/workflows/reversible-care-regression.yml:L44`
-- runs-on — `.github/workflows/reversible-care-regression.yml:L45`
-- defaults — `.github/workflows/reversible-care-regression.yml:L46`
-- run — `.github/workflows/reversible-care-regression.yml:L47`
-- working-directory — `.github/workflows/reversible-care-regression.yml:L48`
-- steps — `.github/workflows/reversible-care-regression.yml:L49`
-- paths — `.github/workflows/reversible-care-regression.yml:L5`
-- node-version — `.github/workflows/reversible-care-regression.yml:L55`
-- cache — `.github/workflows/reversible-care-regression.yml:L56`
-- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L57`
+- frontend — `.github/workflows/reversible-care-regression.yml:L46`
+- runs-on — `.github/workflows/reversible-care-regression.yml:L47`
+- defaults — `.github/workflows/reversible-care-regression.yml:L48`
+- run — `.github/workflows/reversible-care-regression.yml:L49`
+- paths-ignore — `.github/workflows/reversible-care-regression.yml:L5`
+- working-directory — `.github/workflows/reversible-care-regression.yml:L50`
+- steps — `.github/workflows/reversible-care-regression.yml:L51`
+- node-version — `.github/workflows/reversible-care-regression.yml:L57`
+- cache — `.github/workflows/reversible-care-regression.yml:L58`
+- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L59`
 
 ## Cross-module dependency leads
 - No static cross-module edge found; verify imports and callers.

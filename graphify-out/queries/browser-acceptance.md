@@ -1,8 +1,8 @@
 # browser-acceptance
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
-Matched 67 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -25,22 +25,22 @@ Static extraction only; verify all edges against source.
 - staffQuestions — `frontend/src/components/common/ShelterChat.tsx:L18`
 - StaffReport — `frontend/src/components/common/ShelterChat.tsx:L26`
 - Turn — `frontend/src/components/common/ShelterChat.tsx:L27`
-- ChatbotBrowserAcceptance — `tests/test_chatbot_browser_acceptance.py:L24`
-- .api() — `tests/test_chatbot_browser_acceptance.py:L124`
-- .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L139`
-- .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L92`
-- .make_draft() — `tests/test_chatbot_browser_acceptance.py:L131`
-- .page() — `tests/test_chatbot_browser_acceptance.py:L107`
-- .place_from_pool() — `tests/test_chatbot_browser_acceptance.py:L212`
-- .query_db() — `tests/test_chatbot_browser_acceptance.py:L120`
-- .reversal() — `tests/test_chatbot_browser_acceptance.py:L406`
-- on_dialog() — `tests/test_chatbot_browser_acceptance.py:L423`
-- .setUp() — `tests/test_chatbot_browser_acceptance.py:L25`
-- decide() — `tests/test_chatbot_browser_acceptance.py:L77`
-- login() — `tests/test_chatbot_browser_acceptance.py:L57`
-- reports() — `tests/test_chatbot_browser_acceptance.py:L53`
-- send() — `tests/test_chatbot_browser_acceptance.py:L65`
-- .test_correction_restores_clinical_state() — `tests/test_chatbot_browser_acceptance.py:L500`
+- ChatbotBrowserAcceptance — `tests/test_chatbot_browser_acceptance.py:L26`
+- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L408`
+- .api() — `tests/test_chatbot_browser_acceptance.py:L126`
+- .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L141`
+- .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L94`
+- .make_draft() — `tests/test_chatbot_browser_acceptance.py:L133`
+- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L436`
+- .page() — `tests/test_chatbot_browser_acceptance.py:L109`
+- .place_from_pool() — `tests/test_chatbot_browser_acceptance.py:L214`
+- .query_db() — `tests/test_chatbot_browser_acceptance.py:L122`
+- .setUp() — `tests/test_chatbot_browser_acceptance.py:L27`
+- decide() — `tests/test_chatbot_browser_acceptance.py:L79`
+- login() — `tests/test_chatbot_browser_acceptance.py:L59`
+- reports() — `tests/test_chatbot_browser_acceptance.py:L55`
+- send() — `tests/test_chatbot_browser_acceptance.py:L67`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L423`
 
 ## Edges
 - ShelterChat.tsx → agentRequest() (contains; EXTRACTED)
@@ -70,16 +70,16 @@ Static extraction only; verify all edges against source.
 - send() → syncStatuses() (calls; EXTRACTED)
 - stop() → restoreQuestion() (calls; EXTRACTED)
 - test_chatbot_browser_acceptance.py → ChatbotBrowserAcceptance (contains; EXTRACTED)
+- ChatbotBrowserAcceptance → .amendment_form() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .api() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .apply_draft() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .clean_business_fixture() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .make_draft() (method; EXTRACTED)
+- ChatbotBrowserAcceptance → .manager_amendment() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .page() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .place_from_pool() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .query_db() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .reversal() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .setUp() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .test_correction_restores_clinical_state() (method; EXTRACTED)
+- ChatbotBrowserAcceptance → .submit_amendment_ui() (method; EXTRACTED)
+- .amendment_form() → .apply_draft() (calls; EXTRACTED)
 - .apply_draft() → .make_draft() (calls; EXTRACTED)
-- .apply_draft() → decide() (calls; EXTRACTED)
-- .apply_draft() → reports() (calls; EXTRACTED)

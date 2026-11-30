@@ -1,8 +1,8 @@
 # workflow-graph
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
-Matched 139 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 165 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -23,24 +23,24 @@ Static extraction only; verify all edges against source.
 - result_title() — `backend/care_workflow.py:L267`
 - workflow_lines() — `backend/care_workflow.py:L249`
 - answer() — `backend/chat_workflow_queries.py:L15`
+- dispatch() — `backend/chat_workflow_queries.py:L169`
 - Read-only, role-scoped queries over recorded task instances, not workflow… — `backend/chat_workflow_queries.py:L1`
-- Evidence-backed traversal of current-stay report dependencies. — `backend/task_instance_graph.py:L1`
-- reachable() — `backend/task_instance_graph.py:L5`
-- walk() — `backend/task_instance_graph.py:L24`
-- mount() — `backend/weekly_schedule.py:L21`
-- animal_photos() — `backend/weekly_schedule.py:L983`
-- apply() — `backend/weekly_schedule.py:L813`
-- as_task() — `backend/weekly_schedule.py:L233`
-- audit_task() — `backend/weekly_schedule.py:L91`
-- check_placement() — `backend/weekly_schedule.py:L897`
-- clock() — `backend/weekly_schedule.py:L74`
-- compare_animal_photos() — `backend/weekly_schedule.py:L999`
-- create_task() — `backend/weekly_schedule.py:L935`
-- daily_limit() — `backend/weekly_schedule.py:L255`
-- eligible() — `backend/weekly_schedule.py:L277`
-- ensure_weekly_schema() — `backend/weekly_schedule.py:L1351`
-- event_state() — `backend/weekly_schedule.py:L97`
-- fixed_task() — `backend/weekly_schedule.py:L273`
+- Server-owned trace name after actual authorized read; not a model proposal. — `backend/chat_workflow_queries.py:L170`
+- current_edges() — `backend/task_instance_graph.py:L9`
+- Evidence-backed traversal of the current stay's exact task incarnations. Carry… — `backend/task_instance_graph.py:L1`
+- reachable() — `backend/task_instance_graph.py:L33`
+- walk() — `backend/task_instance_graph.py:L40`
+- mount() — `backend/weekly_schedule.py:L22`
+- animal_photos() — `backend/weekly_schedule.py:L985`
+- apply() — `backend/weekly_schedule.py:L815`
+- as_task() — `backend/weekly_schedule.py:L235`
+- audit_task() — `backend/weekly_schedule.py:L92`
+- check_placement() — `backend/weekly_schedule.py:L899`
+- clock() — `backend/weekly_schedule.py:L75`
+- compare_animal_photos() — `backend/weekly_schedule.py:L1001`
+- create_task() — `backend/weekly_schedule.py:L937`
+- daily_limit() — `backend/weekly_schedule.py:L257`
+- eligible() — `backend/weekly_schedule.py:L279`
 
 ## Edges
 - care_workflow.py → allowed() (contains; EXTRACTED)
@@ -59,14 +59,21 @@ Static extraction only; verify all edges against source.
 - workflow_lines() → display_label() (calls; EXTRACTED)
 - chat_workflow_queries.py → care_workflow.py (imports; EXTRACTED)
 - chat_workflow_queries.py → answer() (contains; EXTRACTED)
+- chat_workflow_queries.py → dispatch() (contains; EXTRACTED)
 - chat_workflow_queries.py → task_instance_graph.py (imports_from; EXTRACTED)
+- chat_workflow_queries.py → current_edges() (imports; EXTRACTED)
 - chat_workflow_queries.py → reachable() (imports; EXTRACTED)
 - answer() → display_label() (calls; EXTRACTED)
 - answer() → answer() (calls; EXTRACTED)
+- answer() → current_edges() (calls; EXTRACTED)
 - answer() → reachable() (calls; EXTRACTED)
+- dispatch() → answer() (calls; EXTRACTED)
 - Read-only, role-scoped queries over recorded task instances, not workflow… → chat_workflow_queries.py (rationale_for; EXTRACTED)
+- Server-owned trace name after actual authorized read; not a model proposal. → dispatch() (rationale_for; EXTRACTED)
+- task_instance_graph.py → current_edges() (contains; EXTRACTED)
 - task_instance_graph.py → reachable() (contains; EXTRACTED)
-- Evidence-backed traversal of current-stay report dependencies. → task_instance_graph.py (rationale_for; EXTRACTED)
+- Evidence-backed traversal of the current stay's exact task incarnations. Carry… → task_instance_graph.py (rationale_for; EXTRACTED)
+- reachable() → current_edges() (calls; EXTRACTED)
 - reachable() → walk() (contains; EXTRACTED)
 - weekly_schedule.py → care_workflow.py (imports; EXTRACTED)
 - weekly_schedule.py → mount() (contains; EXTRACTED)
@@ -76,10 +83,3 @@ Static extraction only; verify all edges against source.
 - mount() → audit_task() (contains; EXTRACTED)
 - mount() → check_placement() (indirect_call; INFERRED)
 - mount() → clock() (contains; EXTRACTED)
-- mount() → compare_animal_photos() (contains; EXTRACTED)
-- mount() → create_task() (contains; EXTRACTED)
-- mount() → daily_limit() (indirect_call; INFERRED)
-- mount() → eligible() (contains; EXTRACTED)
-- mount() → ensure_weekly_schema() (indirect_call; INFERRED)
-- mount() → event_state() (contains; EXTRACTED)
-- mount() → fixed_task() (contains; EXTRACTED)

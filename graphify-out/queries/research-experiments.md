@@ -1,8 +1,8 @@
 # research-experiments
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `01e719378ccced88cbf655459cc4438c9cc28208`
 
-Matched 54 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 56 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -23,9 +23,9 @@ Static extraction only; verify all edges against source.
 - summarize() — `tests/analyze_chatbot_experiment.py:L46`
 - timings() — `tests/analyze_chatbot_experiment.py:L38`
 - validated_index() — `tests/analyze_chatbot_experiment.py:L140`
-- fingerprint_database() — `tests/benchmark_reversal_preview.py:L39`
+- fingerprint_database() — `tests/benchmark_reversal_preview.py:L48`
 - graph_fixture() — `tests/benchmark_reversal_preview.py:L7`
-- main() — `tests/benchmark_reversal_preview.py:L46`
+- main() — `tests/benchmark_reversal_preview.py:L55`
 - Measure the existing real SQLite dry-run preview without mutating live records. — `tests/benchmark_reversal_preview.py:L1`
 - Add actual task and report edges, all scoped to the benchmark animal. — `tests/benchmark_reversal_preview.py:L8`
 - allocate() — `tests/hybrid_corpus.py:L23`
@@ -35,12 +35,12 @@ Static extraction only; verify all edges against source.
 - Author and validate the frozen workflow-instance corpus. — `tests/hybrid_corpus.py:L1`
 - Minimize changes to the original assignments while keeping whole families. — `tests/hybrid_corpus.py:L24`
 - validate() — `tests/hybrid_corpus.py:L129`
-- main() — `tests/run_hybrid_scenarios.py:L316`
-- missing_capabilities() — `tests/run_hybrid_scenarios.py:L306`
+- main() — `tests/run_hybrid_scenarios.py:L365`
+- missing_capabilities() — `tests/run_hybrid_scenarios.py:L355`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
-- run_case() — `tests/run_hybrid_scenarios.py:L258`
-- Scenario — `tests/run_hybrid_scenarios.py:L32`
-- .assert_final() — `tests/run_hybrid_scenarios.py:L60`
+- Synthetic-only: retain original final-state assertions and add RBAC, evidence… — `tests/run_hybrid_scenarios.py:L165`
+- run_case() — `tests/run_hybrid_scenarios.py:L306`
+- Scenario — `tests/run_hybrid_scenarios.py:L35`
 
 ## Edges
 - analyze_chatbot_experiment.py → acceptance_snapshot() (contains; EXTRACTED)
@@ -73,7 +73,6 @@ Static extraction only; verify all edges against source.
 - main() → graph_fixture() (calls; EXTRACTED)
 - main() → validate() (calls; EXTRACTED)
 - main() → Scenario (calls; EXTRACTED)
-- main() → .assert_final() (calls; INFERRED)
 - Measure the existing real SQLite dry-run preview without mutating live records. → benchmark_reversal_preview.py (rationale_for; EXTRACTED)
 - Add actual task and report edges, all scoped to the benchmark animal. → graph_fixture() (rationale_for; EXTRACTED)
 - hybrid_corpus.py → allocate() (contains; EXTRACTED)
@@ -83,3 +82,4 @@ Static extraction only; verify all edges against source.
 - hybrid_corpus.py → validate() (contains; EXTRACTED)
 - allocate() → family() (calls; EXTRACTED)
 - build() → allocate() (calls; EXTRACTED)
+- build() → describe() (calls; EXTRACTED)
