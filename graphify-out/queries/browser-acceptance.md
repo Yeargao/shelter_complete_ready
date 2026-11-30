@@ -1,8 +1,8 @@
 # browser-acceptance
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
-Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 74 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -16,12 +16,13 @@ Static extraction only; verify all edges against source.
 - newId() — `frontend/src/components/common/ShelterChat.tsx:L28`
 - origins — `frontend/src/components/common/ShelterChat.tsx:L23`
 - bottom() — `frontend/src/components/common/ShelterChat.tsx:L58`
-- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L131`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L104`
+- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L132`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L105`
+- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L61`
 - restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L59`
-- send() — `frontend/src/components/common/ShelterChat.tsx:L82`
-- stop() — `frontend/src/components/common/ShelterChat.tsx:L62`
-- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L69`
+- send() — `frontend/src/components/common/ShelterChat.tsx:L83`
+- stop() — `frontend/src/components/common/ShelterChat.tsx:L63`
+- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L70`
 - staffQuestions — `frontend/src/components/common/ShelterChat.tsx:L18`
 - StaffReport — `frontend/src/components/common/ShelterChat.tsx:L26`
 - Turn — `frontend/src/components/common/ShelterChat.tsx:L27`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
 - reports() — `tests/test_chatbot_browser_acceptance.py:L55`
 - send() — `tests/test_chatbot_browser_acceptance.py:L67`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L423`
 
 ## Edges
 - ShelterChat.tsx → agentRequest() (contains; EXTRACTED)
@@ -56,6 +56,7 @@ Static extraction only; verify all edges against source.
 - ShelterChat() → bottom() (contains; EXTRACTED)
 - ShelterChat() → clearConversation() (contains; EXTRACTED)
 - ShelterChat() → confirm() (contains; EXTRACTED)
+- ShelterChat() → fillPrompt() (contains; EXTRACTED)
 - ShelterChat() → restoreQuestion() (contains; EXTRACTED)
 - ShelterChat() → send() (contains; EXTRACTED)
 - ShelterChat() → stop() (contains; EXTRACTED)
@@ -80,6 +81,5 @@ Static extraction only; verify all edges against source.
 - ChatbotBrowserAcceptance → .place_from_pool() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .query_db() (method; EXTRACTED)
 - ChatbotBrowserAcceptance → .setUp() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .submit_amendment_ui() (method; EXTRACTED)
 - .amendment_form() → .apply_draft() (calls; EXTRACTED)
 - .apply_draft() → .make_draft() (calls; EXTRACTED)

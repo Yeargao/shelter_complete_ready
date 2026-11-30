@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
 Matched 6 nodes; showing 6 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -11,7 +11,7 @@ Static extraction only; verify all edges against source.
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - Card() — `frontend/src/pages/EvaluationPage.tsx:L42`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L30`
-- .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L168`
+- .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 
 ## Edges
 - AmendmentCard.tsx → AmendmentCard() (contains; EXTRACTED)
@@ -63,7 +63,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/mobile.css — L9, L10, L12, L13 (17 matches)
 - frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (40 matches)
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
-- frontend/src/ux.css — L2, L3, L4, L5 (23 matches)
+- frontend/src/ux.css — L2, L3, L4, L5 (25 matches)
 - frontend/src/services/api.ts — L66 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L100, L104 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)

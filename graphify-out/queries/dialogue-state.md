@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
 Matched 48 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -19,14 +19,14 @@ Static extraction only; verify all edges against source.
 - @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
 - @radix-ui/react-slot — `frontend/package.json:L20`
-- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L791`
-- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L328`
-- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L693`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L673`
-- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L729`
-- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L851`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L912`
-- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L402`
+- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L830`
+- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L367`
+- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L732`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L712`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L768`
+- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L890`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L951`
+- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L441`
 - .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L626`
 - .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L1121`
 - clinical_hash() — `backend/chat_drafts.py:L76`

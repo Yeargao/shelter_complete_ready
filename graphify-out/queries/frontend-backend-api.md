@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
 Matched 117 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,7 +16,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom — `frontend/package.json:L15`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L711`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L750`
 - .test_literal_endpoint() — `tests/test_document_sync.py:L121`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
@@ -85,14 +85,14 @@ Static extraction only; verify all edges against source.
 - main.py → create_animal() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L6, L96, L135 (3 matches)
+- frontend/src/services/api.ts — L6, L98, L137 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
-- backend/chat_agent.py — L308, L1187, L1212, L1246 (6 matches)
+- backend/chat_agent.py — L308, L316, L1208, L1233 (7 matches)
 - backend/main.py — L60, L272, L275, L279 (44 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
-- backend/weekly_schedule.py — L611, L641, L664, L732 (19 matches)
+- backend/weekly_schedule.py — L611, L641, L664, L731 (19 matches)
 - frontend/src/App.tsx — L60, L84 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
@@ -101,5 +101,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)
-- frontend/src/pages/AgentEvaluation.tsx — L15 (1 matches)
+- frontend/src/pages/AgentEvaluation.tsx — L44 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)

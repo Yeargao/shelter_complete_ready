@@ -1,35 +1,35 @@
 # interaction-events
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
 Matched 36 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
-- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L552`
-- handled() — `backend/chat_agent.py:L313`
+- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L591`
+- handled() — `backend/chat_agent.py:L321`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L186`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L133`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L140`
 - submit() — `backend/report_amendment.py:L161`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L104`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L105`
 - HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
-- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L660`
-- .test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound() — `tests/test_chat_report_drafts.py:L597`
-- .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L626`
-- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L370`
-- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L358`
-- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L313`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L667`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L673`
-- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L894`
+- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L699`
+- .test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound() — `tests/test_chat_report_drafts.py:L636`
+- .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L665`
+- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L409`
+- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L397`
+- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L352`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L706`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L712`
+- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L933`
 - .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L423`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L193`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L626`
@@ -90,11 +90,11 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L93, L94, L96, L97 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
-- frontend/src/components/common/NotificationCenter.tsx — L16, L17, L20, L26 (4 matches)
+- frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L79, L86, L104, L105 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L139, L145, L148, L149 (14 matches)
+- frontend/src/components/common/ShelterChat.tsx — L140, L146, L149, L150 (14 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
-- frontend/src/pages/AgentEvaluation.tsx — L19 (1 matches)
+- frontend/src/pages/AgentEvaluation.tsx — L48 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

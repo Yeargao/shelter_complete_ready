@@ -1,6 +1,6 @@
 # transaction-safety
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
 Matched 109 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -24,7 +24,7 @@ Static extraction only; verify all edges against source.
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
-- ensure_weekly_schema() — `backend/weekly_schedule.py:L1268`
+- ensure_weekly_schema() — `backend/weekly_schedule.py:L1267`
 - Forecast — `frontend/src/types/index.ts:L49`
 - ForecastPoint — `frontend/src/types/index.ts:L42`
 - run_case() — `tests/run_hybrid_scenarios.py:L306`

@@ -1,8 +1,8 @@
 # workflow-graph
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
-Matched 165 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 170 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -19,8 +19,12 @@ Static extraction only; verify all edges against source.
 - next_task() — `backend/care_workflow.py:L218`
 - outcomes() — `backend/care_workflow.py:L215`
 - Care-task state machine. Keep historical treatment IDs, display 傷病治療. — `backend/care_workflow.py:L1`
+- Public directed graph derived from the report transition authority. — `backend/care_workflow.py:L275`
 - result_code() — `backend/care_workflow.py:L229`
 - result_title() — `backend/care_workflow.py:L267`
+- workflow_graph() — `backend/care_workflow.py:L274`
+- edge() — `backend/care_workflow.py:L283`
+- node() — `backend/care_workflow.py:L280`
 - workflow_lines() — `backend/care_workflow.py:L249`
 - answer() — `backend/chat_workflow_queries.py:L15`
 - dispatch() — `backend/chat_workflow_queries.py:L169`
@@ -31,16 +35,12 @@ Static extraction only; verify all edges against source.
 - reachable() — `backend/task_instance_graph.py:L33`
 - walk() — `backend/task_instance_graph.py:L40`
 - mount() — `backend/weekly_schedule.py:L22`
-- animal_photos() — `backend/weekly_schedule.py:L985`
-- apply() — `backend/weekly_schedule.py:L815`
+- animal_photos() — `backend/weekly_schedule.py:L984`
+- apply() — `backend/weekly_schedule.py:L814`
 - as_task() — `backend/weekly_schedule.py:L235`
 - audit_task() — `backend/weekly_schedule.py:L92`
-- check_placement() — `backend/weekly_schedule.py:L899`
+- check_placement() — `backend/weekly_schedule.py:L898`
 - clock() — `backend/weekly_schedule.py:L75`
-- compare_animal_photos() — `backend/weekly_schedule.py:L1001`
-- create_task() — `backend/weekly_schedule.py:L937`
-- daily_limit() — `backend/weekly_schedule.py:L257`
-- eligible() — `backend/weekly_schedule.py:L279`
 
 ## Edges
 - care_workflow.py → allowed() (contains; EXTRACTED)
@@ -50,11 +50,18 @@ Static extraction only; verify all edges against source.
 - care_workflow.py → outcomes() (contains; EXTRACTED)
 - care_workflow.py → result_code() (contains; EXTRACTED)
 - care_workflow.py → result_title() (contains; EXTRACTED)
+- care_workflow.py → workflow_graph() (contains; EXTRACTED)
 - care_workflow.py → workflow_lines() (contains; EXTRACTED)
 - describe_next() → display_label() (calls; EXTRACTED)
 - describe_next() → next_task() (calls; EXTRACTED)
 - Care-task state machine. Keep historical treatment IDs, display 傷病治療. → care_workflow.py (rationale_for; EXTRACTED)
+- Public directed graph derived from the report transition authority. → workflow_graph() (rationale_for; EXTRACTED)
 - result_code() → allowed() (calls; EXTRACTED)
+- workflow_graph() → next_task() (calls; EXTRACTED)
+- workflow_graph() → edge() (contains; EXTRACTED)
+- workflow_graph() → node() (contains; EXTRACTED)
+- edge() → node() (calls; EXTRACTED)
+- node() → display_label() (calls; EXTRACTED)
 - workflow_lines() → describe_next() (calls; EXTRACTED)
 - workflow_lines() → display_label() (calls; EXTRACTED)
 - chat_workflow_queries.py → care_workflow.py (imports; EXTRACTED)
@@ -76,10 +83,3 @@ Static extraction only; verify all edges against source.
 - reachable() → current_edges() (calls; EXTRACTED)
 - reachable() → walk() (contains; EXTRACTED)
 - weekly_schedule.py → care_workflow.py (imports; EXTRACTED)
-- weekly_schedule.py → mount() (contains; EXTRACTED)
-- mount() → animal_photos() (contains; EXTRACTED)
-- mount() → apply() (contains; EXTRACTED)
-- mount() → as_task() (contains; EXTRACTED)
-- mount() → audit_task() (contains; EXTRACTED)
-- mount() → check_placement() (indirect_call; INFERRED)
-- mount() → clock() (contains; EXTRACTED)

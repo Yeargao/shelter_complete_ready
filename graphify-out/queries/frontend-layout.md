@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
+Source SHA: `9751655ff3b33384033a1b191b602209410e7435`
 
-Matched 96 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 98 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -32,15 +32,15 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
-- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L8`
-- run() — `frontend/src/pages/AgentEvaluation.tsx:L12`
-- careFlows — `frontend/src/pages/AgentEvaluation.tsx:L5`
-- Evaluation — `frontend/src/pages/AgentEvaluation.tsx:L7`
-- Metric — `frontend/src/pages/AgentEvaluation.tsx:L6`
+- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L36`
+- run() — `frontend/src/pages/AgentEvaluation.tsx:L41`
+- Evaluation — `frontend/src/pages/AgentEvaluation.tsx:L35`
+- examples — `frontend/src/pages/AgentEvaluation.tsx:L7`
+- FlowGraph() — `frontend/src/pages/AgentEvaluation.tsx:L21`
+- renderNode() — `frontend/src/pages/AgentEvaluation.tsx:L23`
+- Metric — `frontend/src/pages/AgentEvaluation.tsx:L34`
 - AnimalCreate.tsx — `frontend/src/pages/AnimalCreate.tsx:L1`
 - AnimalCreate() — `frontend/src/pages/AnimalCreate.tsx:L2`
-- AnimalDetail.tsx — `frontend/src/pages/AnimalDetail.tsx:L1`
-- AnimalDetail() — `frontend/src/pages/AnimalDetail.tsx:L13`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -65,12 +65,14 @@ Static extraction only; verify all edges against source.
 - timelineLayout.ts → timelineColumns() (contains; EXTRACTED)
 - timelineColumns() → flush() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
-- AgentEvaluation.tsx → careFlows (contains; EXTRACTED)
 - AgentEvaluation.tsx → Evaluation (contains; EXTRACTED)
+- AgentEvaluation.tsx → examples (contains; EXTRACTED)
+- AgentEvaluation.tsx → FlowGraph() (contains; EXTRACTED)
 - AgentEvaluation.tsx → Metric (contains; EXTRACTED)
 - AgentEvaluation() → run() (contains; EXTRACTED)
+- AgentEvaluation() → FlowGraph() (calls; EXTRACTED)
+- FlowGraph() → renderNode() (contains; EXTRACTED)
 - AnimalCreate.tsx → AnimalCreate() (contains; EXTRACTED)
-- AnimalDetail.tsx → AnimalDetail() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -81,8 +83,6 @@ Static extraction only; verify all edges against source.
 - App.tsx → AgentEvaluation() (imports; EXTRACTED)
 - App.tsx → AnimalCreate.tsx (imports_from; EXTRACTED)
 - App.tsx → AnimalCreate() (imports; EXTRACTED)
-- App.tsx → AnimalDetail.tsx (imports_from; EXTRACTED)
-- App.tsx → AnimalDetail() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
@@ -93,7 +93,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (19 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
-- frontend/src/ux.css — L2, L3, L5, L7 (18 matches)
+- frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
 - frontend/src/App.tsx — L104, L105, L107, L109 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
@@ -102,4 +102,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)
-- frontend/src/components/common/NotificationCenter.tsx — L16, L17, L18, L19 (6 matches)
+- frontend/src/components/common/NotificationCenter.tsx — L21, L22, L23, L24 (8 matches)
