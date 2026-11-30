@@ -79,7 +79,7 @@ class WorkflowDialogueTests(fixture.DialogueTests):
             ('手機怎麼派工？',('底部','可用時段','儲存指派','休息')),
             ('如何取消最佳化派工預覽？',('取消','確認儲存','不會更動')),
             ('如何重新指派？',('重新檢查','儲存指派')),
-            ('昨天的回報錯了，如何更正？',('代為收回完成回報','誤報更正','跨日','醫療')),
+            ('昨天的回報錯了，如何更正？',('異常回報','審核','跨日','醫療')),
         ]:
             with self.subTest(q=q):
                 t=self.guidance(q,words=words)
@@ -92,14 +92,14 @@ class WorkflowDialogueTests(fixture.DialogueTests):
         tid=self.tids[0]
         self.request('POST','/api/schedule/tasks/'+tid+'/report',{'result':'sick','note':'觀察紀錄','expected_day':self.day},self.staff)
         q=self.names[0]+' 剛才的回報是誤報，如何收回回報？'
-        t=self.guidance(q,self.staff,(self.names[0],'可收回','誤報更正'))
+        t=self.guidance(q,self.staff,(self.names[0],'不可自行收回','異常回報'))
         self.assertNotIn('command',t)
         with self.main.connect() as db:
             self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
             db.execute('UPDATE weekly_reports SET reported_at=? WHERE task_id=?',((date.fromisoformat(self.day)-timedelta(days=1)).isoformat()+'T12:00:00',tid))
         t=self.guidance(q,self.staff,('不可自行收回','跨日回報'))
         self.assertNotIn('command',t)
-        t=self.guidance(q,words=('須管理者審核','跨日回報','誤報更正'))
+        t=self.guidance(q,words=('須管理者審核','跨日回報','異常回報'))
         self.assertNotIn('command',t)
         with self.main.connect() as db:self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
     def test_manager_resolve_guidance(self):

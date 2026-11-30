@@ -352,6 +352,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         reset_session=reset_phase is not None
         if reset_session:
             active=None;ctx=None;topic=None;missing=None
+        initial_amendment=missing.get('amendment_confirmation') if missing else None
+        if initial_amendment:
+            missing=None # confirmation is valid only on the immediately following turn
         initial_collecting=missing.get('staff_report') if missing else None
         initial_choice=missing.get('task_choice') if missing else None
         initial_candidates=missing.get('task_candidates') if missing else None
@@ -396,9 +399,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             opt=amendment.options(db,cmd[2],sid_row[0])
                             code=care.result_code(opt['label'],cmd[3]) or (cmd[3] if cmd[3] in care.allowed(opt['label']) else None)
                             if not code: raise ValueError('結果不適用此任務')
+                            confirmation={'task_id':opt['task_id'],'report_id':opt['report_id'],'base_version_id':opt['base_version_id'],
+                                          'result':code,'reason':cmd[4],'note':cmd[5]}
                             if not cmd[1]:
+                                missing={'amendment_confirmation':confirmation}
                                 item=turn(original,answer={'answer':'請核對：'+care.display_label(opt['label'])+' '+care.result_title(opt['label'],opt['original_result'])+' → '+care.result_title(opt['label'],code)+'；原因：'+cmd[4]+'。尚未送出，請明確確認。','source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=[{'label':'確認送出異常回報','question':'確認送出'+q}])
                                 result.append(item);continue
+                            if initial_amendment!=confirmation:
+                                result.append(message(original,'異常回報確認已失效，請重新核對內容及有效版本。'));continue
                             amendment_proposals.append((len(result),opt,code,cmd[4],cmd[5]))
                             result.append(message(original,'正在核對異常回報申請。'));continue
                     result.append(message(original,'已完成任務不可收回。員工可在工作台選異常回報，或輸入「異常回報 任務ID 結果：健康 原因：原先誤按」，核對後明確確認送出。管理者請至資源配置審核。'));continue
@@ -671,7 +679,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     guide_intent=ci.operation_intent(q)
                     item=turn(q,**response)
                     if reverse_topic(q)=='withdraw':
-                        handled(item,'withdraw_report_guidance','guidance')
+                        handled(item,'guide_report_amendment','guidance')
                     elif guide_intent=='HYPOTHETICAL':
                         handled(item,'explain_hypothetical','guidance')
                     elif guide_intent=='GUIDE':
@@ -1077,19 +1085,6 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                   or (candidate_menu and candidate_menu != initial_candidates))
             if cmd or (top_intent == 'UNCERTAIN' and new_report_context):
                 top_intent='REPORT'
-            # Persist an authorized chat preview only after the session CAS.
-            # Its version is the post-turn session version used by the formal UI.
-            for item in result:
-                spec=item.pop('_preview_spec',None)
-                if not spec:continue
-                fingerprint=reversal.preview_fingerprint(db,spec['animal_id'],spec['task_id'],spec['staff_id'],today().isoformat(),spec['mode'])
-                if fingerprint!=spec['plan_hash']:
-                    raise HTTPException(409,'回報或任務已變動，請重新預覽')
-                semantic.resolve_function('preview_report_reversal',role)
-                pid=reversal.store_preview(db,uid,spec['animal_id'],spec['task_id'],spec['mode'],fingerprint,
-                                           auth_context,sid,state['session_version']+1)
-                item['reversal_preview']={'preview_id':pid,'task_id':spec['task_id'],'mode':spec['mode']}
-                handled(item,'preview_report_reversal','preview_prepared')
             for position,opt,code,reason,note in amendment_proposals:
                 import report_amendment as amendment
                 semantic.resolve_function('submit_report_amendment',role)

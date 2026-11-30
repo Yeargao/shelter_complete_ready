@@ -61,8 +61,8 @@ FUNCTIONS = {
         'list_correction_requests', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
         'List correction requests visible to the authenticated user',
         ('authenticated role', 'owner-scoped query'), (('question', 'explicit user text'),), ('tests/test_recovery_v9.py',)),
-    'query_reversal_capability': FunctionSpec(
-        'query_reversal_capability', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
+    'query_amendment_capability': FunctionSpec(
+        'query_amendment_capability', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
         'Inspect the current reversal policy, never submit a withdrawal',
         ('role-scoped task', 'current report'), (('question', 'explicit task id query'),), ('tests/test_recovery_v9.py',)),
     'verify_legacy_recovery': FunctionSpec(
@@ -78,17 +78,11 @@ FUNCTIONS = {
         'Explain conditional outcomes without treating them as facts',
         ('authenticated role', 'no business mutation'), (('question', 'user text'),),
         ('tests/test_care_workflow_dialogue.py', 'tests/test_chat_report_drafts.py')),
-    'withdraw_report_guidance': FunctionSpec(
-        'withdraw_report_guidance', 'WITHDRAW', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
+    'guide_report_amendment': FunctionSpec(
+        'guide_report_amendment', 'WITHDRAW', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
         'Explain authorized reversal options',
         ('scope and role checked by service',), (('question', 'user text'),),
         ('tests/test_chat_report_drafts.py',)),
-    'preview_report_reversal': FunctionSpec(
-        'preview_report_reversal', 'WITHDRAW', _BOTH, ('task', 'mode'), (), False, False, 'report_reversal.store_preview',
-        'Persist a version-bound reversal preview, not a withdrawal',
-        ('role-scoped task', 'valid plan fingerprint', 'session CAS'),
-        (('task', 'server-resolved task'), ('mode', 'validated enum')),
-        ('tests/test_chat_report_drafts.py',), session_mutation=True),
     'correct_animal_record': FunctionSpec(
         'correct_animal_record', 'CORRECT', ('manager',), ('animal', 'changes'), ('dates',),
         True, True, 'chat_agent.draft/apply_action',

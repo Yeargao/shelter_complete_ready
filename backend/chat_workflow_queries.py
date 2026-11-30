@@ -174,7 +174,7 @@ def dispatch(db,uid,question,current,active=None,resolve=None,page=None,check_pl
     if re.fullmatch(r'(?:查詢|查看|列出)?(?:我的|所有)?更正申請(?:狀態)?[。?？]*',q):
         name='list_correction_requests'
     elif REQUEST.fullmatch(q) and '收回回報能力' in q:
-        name='query_reversal_capability'
+        name='query_amendment_capability'
     elif uid==1 and re.fullmatch(r'(?:查詢|查看|核對)歷史遷移(?:證據|完整性)?[。?？]*',q):
         name='verify_legacy_recovery'
     else:name='query_shelter'
