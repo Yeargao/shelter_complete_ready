@@ -1,97 +1,103 @@
 # navigation
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
 
-Matched 30 nodes; showing 30 nodes and up to 40 adjacent edges.
+Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
+- HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
 - react-router-dom — `frontend/package.json:L15`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L585`
-- login() — `frontend/src/App.tsx:L71`
-- login() — `backend/main.py:L60`
-- LoginInput — `backend/main.py:L42`
-- Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L334`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L750`
+- recovery_routes.py — `backend/recovery_routes.py:L1`
+- mount_recovery_routes() — `backend/recovery_routes.py:L11`
+- login() — `frontend/src/App.tsx:L72`
+- test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
+- RouteTests — `tests/test_recovery_routes.py:L19`
+- login() — `backend/main.py:L61`
+- LoginInput — `backend/main.py:L43`
+- Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L141`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .login() — `tests/test_agent_live_api.py:L25`
 - .test_removed_routes() — `tests/test_agent_live_api.py:L144`
-- .test_chat_reversal_preview_reused_by_formal_route() — `tests/test_chat_report_drafts.py:L483`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L541`
-- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L798`
-- .test_reversal_preview_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L530`
-- .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L69`
-- login() — `tests/test_chatbot_browser_acceptance.py:L57`
-- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L153`
-- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L158`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L280`
+- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L699`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L706`
+- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L980`
+- .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
+- login() — `tests/test_chatbot_browser_acceptance.py:L59`
+- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L155`
+- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L160`
+- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L282`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L13`
-- .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L67`
-- .login() — `tests/test_weekly_schedule.py:L60`
-- App.tsx — `frontend/src/App.tsx:L1`
-- App() — `frontend/src/App.tsx:L17`
-- links — `frontend/src/App.tsx:L9`
-- pageLabel() — `frontend/src/App.tsx:L11`
-- staffLinks — `frontend/src/App.tsx:L10`
+- .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L90`
+- RecoveryPropertiesUnavailable — `tests/test_recovery_properties.py:L10`
+- .login() — `tests/test_weekly_schedule.py:L66`
+- amendment_notifications() — `backend/recovery_routes.py:L44`
+- amendment_options() — `backend/recovery_routes.py:L28`
+- amendment_photo() — `backend/recovery_routes.py:L68`
+- apply_amendment() — `backend/recovery_routes.py:L106`
+- clinical_date_amend() — `backend/recovery_routes.py:L238`
 
 ## Edges
 - login() → LoginInput (references; EXTRACTED)
+- recovery_routes.py → mount_recovery_routes() (contains; EXTRACTED)
+- mount_recovery_routes() → amendment_notifications() (contains; EXTRACTED)
+- mount_recovery_routes() → amendment_options() (contains; EXTRACTED)
+- mount_recovery_routes() → amendment_photo() (contains; EXTRACTED)
+- mount_recovery_routes() → apply_amendment() (contains; EXTRACTED)
+- mount_recovery_routes() → clinical_date_amend() (contains; EXTRACTED)
+- HTTP routes mounted inside the existing authenticated schedule router. The… → recovery_routes.py (rationale_for; EXTRACTED)
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
-- App.tsx → App() (contains; EXTRACTED)
-- App.tsx → links (contains; EXTRACTED)
-- App.tsx → pageLabel() (contains; EXTRACTED)
-- App.tsx → staffLinks (contains; EXTRACTED)
-- App.tsx → react-router-dom (imports_from; EXTRACTED)
-- App() → login() (contains; EXTRACTED)
-- App() → pageLabel() (calls; EXTRACTED)
+- test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
+- test_recovery_routes.py → RouteTests (contains; EXTRACTED)
 - main.py → login() (contains; EXTRACTED)
 - main.py → LoginInput (contains; EXTRACTED)
 - login() → refresh_consistency_safely() (calls; EXTRACTED)
 - login() → token_for() (calls; EXTRACTED)
 - login() → post (references; EXTRACTED)
 - LoginInput → BaseModel (inherits; EXTRACTED)
-- Bind a preview to the authenticated login without retaining bearer credentials. → authorization_context() (rationale_for; EXTRACTED)
-- package.json → react-router-dom (imports; EXTRACTED)
-- dependencies → react-router-dom@^6.28.0 (contains; EXTRACTED)
-- App.tsx → ShelterChat.tsx (imports_from; EXTRACTED)
-- App.tsx → ShelterChat() (imports; EXTRACTED)
-- App.tsx → SmartPanels.tsx (imports_from; EXTRACTED)
-- App.tsx → ConsistencySync() (imports; EXTRACTED)
-- App.tsx → frontend_src_mobile (imports_from; EXTRACTED)
-- App.tsx → AgentEvaluation.tsx (imports_from; EXTRACTED)
-- App.tsx → AgentEvaluation() (imports; EXTRACTED)
-- App.tsx → AnimalCreate.tsx (imports_from; EXTRACTED)
-- App.tsx → AnimalCreate() (imports; EXTRACTED)
-- App.tsx → AnimalDetail.tsx (imports_from; EXTRACTED)
-- App.tsx → AnimalDetail() (imports; EXTRACTED)
-- App.tsx → AnimalList.tsx (imports_from; EXTRACTED)
-- App.tsx → AnimalList() (imports; EXTRACTED)
-- App.tsx → Dashboard.tsx (imports_from; EXTRACTED)
-- App.tsx → Dashboard() (imports; EXTRACTED)
-- App.tsx → EvaluationPage.tsx (imports_from; EXTRACTED)
-- App.tsx → EvaluationPage() (imports; EXTRACTED)
-- App.tsx → HealthPage.tsx (imports_from; EXTRACTED)
-- App.tsx → ResourcePage.tsx (imports_from; EXTRACTED)
-- App.tsx → ResourcePage() (imports; EXTRACTED)
-- App.tsx → StaffHome.tsx (imports_from; EXTRACTED)
-- App.tsx → StaffHome() (imports; EXTRACTED)
+- recovery_routes.py → read() (imports; EXTRACTED)
+- recovery_routes.py → report_notes.py (imports_from; EXTRACTED)
+- recovery_routes.py → fastapi (imports_from; EXTRACTED)
+- recovery_routes.py → fastapi_responses (imports_from; EXTRACTED)
+- recovery_routes.py → pydantic (imports_from; EXTRACTED)
+- mount_recovery_routes() → read() (calls; EXTRACTED)
+- mount_recovery_routes() → clinical_date_preview() (contains; EXTRACTED)
+- mount_recovery_routes() → clinical_records() (contains; EXTRACTED)
+- mount_recovery_routes() → clinical_void_apply() (contains; EXTRACTED)
+- mount_recovery_routes() → clinical_void_preview() (contains; EXTRACTED)
+- mount_recovery_routes() → decide_correction() (contains; EXTRACTED)
+- mount_recovery_routes() → list_amendments() (contains; EXTRACTED)
+- mount_recovery_routes() → list_care_facts() (contains; EXTRACTED)
+- mount_recovery_routes() → list_corrections() (contains; EXTRACTED)
+- mount_recovery_routes() → preview_amendment() (contains; EXTRACTED)
+- mount_recovery_routes() → preview_care_fact() (contains; EXTRACTED)
+- mount_recovery_routes() → read_amendment_notification() (contains; EXTRACTED)
+- mount_recovery_routes() → reject_amendment() (contains; EXTRACTED)
+- mount_recovery_routes() → reversal_notification_read() (contains; EXTRACTED)
+- mount_recovery_routes() → reversal_notifications() (contains; EXTRACTED)
+- mount_recovery_routes() → review_care_fact() (contains; EXTRACTED)
+- mount_recovery_routes() → submit_amendment() (contains; EXTRACTED)
+- mount_recovery_routes() → submit_correction() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L67, L101 (2 matches)
-- frontend/src/App.tsx — L7, L12, L14, L15 (5 matches)
+- frontend/src/services/api.ts — L67, L142 (2 matches)
+- frontend/src/App.tsx — L8, L13, L15, L16 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
+- frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L154 (1 matches)
+- frontend/src/components/common/ShelterChat.tsx — L155 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
-- frontend/src/pages/Dashboard.tsx — L15 (1 matches)
-- frontend/src/pages/HealthPage.tsx — L32 (1 matches)
-- frontend/src/pages/StaffHome.tsx — L42, L43, L122, L131 (5 matches)
+- frontend/src/pages/Dashboard.tsx — L13, L19 (2 matches)
+- frontend/src/pages/HealthPage.tsx — L34 (1 matches)
+- frontend/src/pages/StaffHome.tsx — L44, L45, L114, L122 (5 matches)

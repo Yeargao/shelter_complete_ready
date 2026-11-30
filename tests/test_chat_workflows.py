@@ -36,9 +36,12 @@ class WorkflowDialogueTests(fixture.DialogueTests):
     def test_staff_sick_note_and_followup(self):
         t=self.guidance(self.names[0]+' 生病了',self.staff,('個人工作台',self.names[0]))
         r=self.send(next(s['question'] for s in t['suggestions'] if '回報生病' in s['label']),self.staff)
-        self.assertIn('備註',r['command']['message'])
+        self.assertEqual(r['command']['type'],'staff_report');self.assertEqual(r['command']['note'],'')
+        old_draft=r['command']['draft_id']
         with self.main.connect() as db:self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
         cmd=self.send('備註：早上精神不佳，已通知主管',self.staff)['command'];self.assertEqual(cmd['type'],'staff_report');self.assertEqual(cmd['task_id'],self.tids[0])
+        self.assertEqual(cmd['note'],'早上精神不佳,已通知主管');self.assertNotEqual(cmd['draft_id'],old_draft)
+        with self.main.connect() as db:self.assertEqual(db.execute('SELECT status FROM ai_report_drafts WHERE draft_id=?',(old_draft,)).fetchone()[0],'invalidated')
         self.request('POST','/api/schedule/tasks/'+cmd['task_id']+'/report',{'result':cmd['result'],'note':cmd['note'],'expected_day':cmd['day']},self.staff)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'sick')

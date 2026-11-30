@@ -70,6 +70,7 @@ export type AmendmentOptions={report_id:string;task_id:string;label:string;displ
 export type AmendmentRequest={request_id:string;task_id:string;label?:string;animal_id:number;animal_name?:string;staff_name?:string;applicant_id:number;reported_at?:string;original_result:string;proposed_result:string;original_note:string;proposed_note:string|null;proposed_date:string|null;reason:string;evidence_reference:string;status:string;review_reason:string|null;photo_ids:string[]};
 export type AmendmentInput={report_id:string;base_version_id:string|null;proposed_result:string;proposed_note:string;proposed_date:string|null;reason:string;evidence_reference:string;photos?:string[]};
 export type AmendmentPreview={request:AmendmentRequest;impact_version:string;impact:{old_rule_target:string|null;new_rule_target:string|null;tasks:{task_id:string;label:string;state:string;review_action:string;allowed_decisions:string[]}[];target_plan:{label:string;earliest:string;allowed_decisions:string[];satisfied_by?:{task_id:string;report_id:string;reported_at:string}|null}|null;clinical_plan:{kind?:'verified_insert';before:Record<string,unknown>|null;after:Record<string,unknown>;schedule_changes:unknown[]}|null;clinical_void_plan:{records:{table:string;key:Record<string,unknown>;record:Record<string,unknown>}[];cancellations:{task:{task_id:string;label:string}}[]}|null;field_plan:{field:string;old_projection:string;projected:string}|null;existing_target_candidates:{task_id:string;label:string;state:string}[];blockers:string[];application_available:boolean;application_blocker:string|null}};
+export type AmendmentNotice={notice_id:string;request_id:string;kind:string;created_at:string;read_at:string|null;urgent:boolean;status:string;label:string|null;animal_name:string|null;message:string};
 export type ReversalNotice={notification_id:string;task_id:string;kind:string;payload:string;created_at:string};
 export type FactReviewItem={fact_id:string;report_id:string;animal_id:number;kind:string;status:string;task_id:string};
 export type FactReviewPreview={fact_id:string;fingerprint:string;allowed:string[];status:string;blocked_reason:string|null;payload:unknown;impact:{tasks:{task_id:string;label:string;state:string}[]}};
@@ -77,7 +78,9 @@ export type ClinicalRecord={table:'vaccination_records'|'deworming_events';key:R
 export type ClinicalDateInput={table:ClinicalRecord['table'];key:ClinicalRecord['key'];new_date:string};
 export type ClinicalDatePreview={fingerprint:string;before:Record<string,unknown>;after:Record<string,unknown>;blockers:string[];schedule_changes:{before:Record<string,unknown>;after:Record<string,unknown>}[]};
 export type ClinicalVoidPreview={fingerprint:string;blockers:string[];records:ClinicalRecord[];clinical_changes:Record<string,unknown>;cancellations:{task:{task_id:string;label:string;staff_id:number|null;quarters:number}}[];preserved_independent_doses:{key:Record<string,unknown>;record:Record<string,unknown>}[]};
+export type CareGuide={groups:{group:string;nodes:{id:string;label:string;priority:number|null}[];edges:{source:string;result:string;title:string;target:string;condition:string|null}[]}[];capabilities:{name:string;roles:string[];writes:boolean;confirmation:boolean}[]};
 export const api = {
+  careGuide:()=>request<CareGuide>('/api/agent/care-guide'),
   clinicalVoidPreview:(id:string)=>request<ClinicalVoidPreview>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-void/preview`),
   voidClinicalRecord:(id:string,body:{reason:string;evidence_reference:string;fingerprint:string;idempotency_key:string})=>request<{ok:boolean;status:string;task_remains_completed:boolean}>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-void`,{method:'POST',body:JSON.stringify(body)}),
   clinicalRecords:(id:string)=>request<ClinicalRecord[]>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-records`),
@@ -89,6 +92,8 @@ export const api = {
   amendmentOptions:(id:string)=>request<AmendmentOptions>(`/api/schedule/tasks/${encodeURIComponent(id)}/amendment-options`),
   submitAmendment:(id:string,body:AmendmentInput)=>request<AmendmentRequest>(`/api/schedule/tasks/${encodeURIComponent(id)}/amendments`,{method:'POST',body:JSON.stringify(body)}),
   amendments:()=>request<AmendmentRequest[]>('/api/schedule/amendments'),
+  amendmentNotifications:()=>request<AmendmentNotice[]>('/api/schedule/amendment-notifications'),
+  readAmendmentNotice:(id:string)=>request<{ok:boolean}>('/api/schedule/amendment-notifications/'+encodeURIComponent(id)+'/read',{method:'POST'}),
   async amendmentPhoto(id:string,photo:string) {
     const response=await fetch(base+'/api/schedule/amendments/'+encodeURIComponent(id)+'/photos/'+encodeURIComponent(photo),{headers:{Authorization:'Bearer '+sessionStorage.getItem('shelter_token')}});
     if(!response.ok)throw Error('無法讀取異常回報照片');

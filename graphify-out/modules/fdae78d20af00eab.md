@@ -1,6 +1,6 @@
 # tests/test_stage2_integration.py
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
 
 ## Purpose
 Regression or research test code.

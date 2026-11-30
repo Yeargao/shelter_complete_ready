@@ -93,3 +93,75 @@ jobs:
           name: n3-responsive-baseline-and-candidate
           path: ${{ runner.temp }}/visual
           if-no-files-found: error
+
+  schedule-drag-paired:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .drag-comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix .drag-comparison/frontend ci
+          npm --prefix frontend ci
+      - name: Measure paired synthetic drag events and resting manager geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drag"
+          for pair in "before:.drag-comparison" "after:."; do
+            name="${pair%%:*}"
+            root="${pair#*:}"
+            export SHELTER_DB_PATH="$RUNNER_TEMP/drag-$name.sqlite3"
+            touch "$SHELTER_DB_PATH"
+            (cd "$root/backend" && exec python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/drag/$name-backend.log" 2>&1 &
+            backend=$!
+            (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/drag/$name-frontend.log" 2>&1 &
+            frontend=$!
+            trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+            for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+              ready=0
+              for i in $(seq 1 90); do
+                if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+                sleep 1
+              done
+              test "$ready" = 1
+            done
+            python tests/schedule_drag_metrics.py --out "$RUNNER_TEMP/drag/$name/drag-metrics.json"
+            kill "$backend" "$frontend"
+            wait "$backend" "$frontend" || true
+            trap - EXIT
+          done
+          python tests/schedule_drag_metrics.py --compare "$RUNNER_TEMP/drag"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: schedule-drag-paired-metrics
+          path: ${{ runner.temp }}/drag
+          if-no-files-found: error

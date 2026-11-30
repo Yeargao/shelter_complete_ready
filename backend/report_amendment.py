@@ -14,6 +14,7 @@ import report_reversal as reversal
 import stay_scope
 import task_journal
 import task_instance_graph
+from report_notes import amendment_note
 
 
 def migrate(db):
@@ -63,6 +64,7 @@ def migrate(db):
         photo_id TEXT PRIMARY KEY,request_id TEXT NOT NULL,storage_key TEXT NOT NULL,sha256 TEXT NOT NULL,
         position INTEGER NOT NULL,FOREIGN KEY(request_id) REFERENCES weekly_report_amendments(request_id))""")
     db.execute('CREATE INDEX IF NOT EXISTS weekly_amendment_photos_request ON weekly_amendment_photos(request_id,position)')
+    db.execute('CREATE TABLE IF NOT EXISTS weekly_amendment_notice_reads (user_id INTEGER NOT NULL, notice_id TEXT NOT NULL, read_at TEXT NOT NULL, PRIMARY KEY(user_id,notice_id))')
     db.execute('CREATE TABLE IF NOT EXISTS weekly_report_amendment_migrations (migration TEXT PRIMARY KEY)')
     if db.execute("INSERT OR IGNORE INTO weekly_report_amendment_migrations VALUES ('controlled-note-projection-v1')").rowcount:
         # Preserve the original report-instance row. Uncontrolled legacy writes
@@ -165,6 +167,7 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
             original['base_version_id'] != base_version_id):
         raise ValueError('原回報版本已變動，請重新載入異常回報表單')
     reason=reason.strip()
+    proposed_note=amendment_note(proposed_note)
     if not reason:
         raise ValueError('請填寫異常原因')
     from care_photos import validate, save
@@ -747,3 +750,46 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
         {'request_id':request_id,'version_id':version_id,'prior_version_id':q['base_version_id'],
          'before':before,'after':after,'impact_version':impact_version})
     return _row(db,request_id)
+
+# Derived station notices: committed requests are the only event source.
+NORMAL_REMINDER=timedelta(hours=24)
+URGENT_REMINDER=timedelta(minutes=30)
+URGENT_OUTCOMES=frozenset(('sick','injured','worsening','abnormal','not_recovered'))
+def urgent_amendment(row):
+    return (row.get('label') in ('優先確認健康狀況','健康問題追蹤','術後健康追蹤')
+            or row['original_result'] in URGENT_OUTCOMES or row['proposed_result'] in URGENT_OUTCOMES)
+def amendment_notices(db,uid,manager,now=None):
+    now=now or datetime.now(timezone.utc)
+    read={r['notice_id']:r['read_at'] for r in db.execute(
+        'SELECT notice_id,read_at FROM weekly_amendment_notice_reads WHERE user_id=?',(uid,))}
+    notices=[]
+    def add(row,kind,at,message):
+        nid=row['request_id']+':'+kind
+        notices.append({'notice_id':nid,'request_id':row['request_id'],'kind':kind,
+            'created_at':at,'read_at':read.get(nid),'urgent':urgent_amendment(row),
+            'status':row['status'],'label':row.get('label'),'animal_name':row.get('animal_name'),
+            'message':message})
+    for row in list_requests(db,uid,manager):
+        if manager:
+            add(row,'submitted',row['created_at'],'新異常回報：'+row['reason'])
+            created=datetime.fromisoformat(row['created_at'])
+            limit=URGENT_REMINDER if urgent_amendment(row) else NORMAL_REMINDER
+            pending=row['status'] in ('pending','awaiting_impact')
+            end=now if pending else datetime.fromisoformat(row['reviewed_at']) if row['reviewed_at'] else created
+            if end-created>=limit:
+                add(row,'overdue',(created+limit).isoformat(),
+                    '緊急異常回報已超過 30 分鐘' if urgent_amendment(row) else '異常回報已超過 24 小時')
+        elif row['status'] in ('amended','rejected'):
+            if row['status']=='amended':
+                plan=json.loads(row['confirmed_plan'] or '{}')
+                msg='已批准；更正結果：'+care.result_title(row.get('label') or '',row['proposed_result'])
+                msg+='；新增 '+str(sum(v=='add' for v in plan.values()))+'、取消 '+str(sum(v=='cancel' for v in plan.values()))+'、保留 '+str(sum(v=='retain' for v in plan.values()))+'、沿用 '+str(sum(isinstance(v,str) and v.startswith('reuse:') for v in plan.values()))
+            else:
+                msg='未通過；原回報維持有效'
+            if row['review_reason']:msg+='；審核說明：'+row['review_reason']
+            add(row,'decision',row['reviewed_at'] or row['created_at'],msg)
+    return sorted(notices,key=lambda n:(n['created_at'],n['notice_id']),reverse=True)
+def acknowledge_amendment_notice(db,uid,manager,notice_id):
+    if not any(n['notice_id']==notice_id for n in amendment_notices(db,uid,manager)):
+        raise PermissionError('找不到本人通知')
+    db.execute('INSERT OR IGNORE INTO weekly_amendment_notice_reads VALUES (?,?,?)',(uid,notice_id,recovery.stamp()))

@@ -1,8 +1,8 @@
 # semantic-parser
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
 
-Matched 57 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 58 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,9 +10,10 @@ Static extraction only; verify all edges against source.
 - care_dialogue_cases.py — `backend/care_dialogue_cases.py:L1`
 - chat_intent.py — `backend/chat_intent.py:L1`
 - chat_semantic.py — `backend/chat_semantic.py:L1`
-- SemanticSelection — `backend/chat_semantic.py:L126`
+- SemanticSelection — `backend/chat_semantic.py:L140`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
+- injury_observation() — `backend/care_dialogue.py:L108`
 - matching_labels() — `backend/care_dialogue.py:L37`
 - model_choice() — `backend/care_dialogue.py:L83`
 - next_text() — `backend/care_dialogue.py:L92`
@@ -40,10 +41,10 @@ Static extraction only; verify all edges against source.
 - .may_use_read_model() — `backend/chat_intent.py:L285`
 - Read-only chat intent parsing, dates and authenticated conversation state. — `backend/chat_intent.py:L1`
 - High precision local routing; unknown queries may use the model. — `backend/chat_intent.py:L167`
-- Do not split a conditional/uncertain preamble into write-capable clauses. — `backend/chat_intent.py:L254`
 
 ## Edges
 - care_dialogue.py → choices() (contains; EXTRACTED)
+- care_dialogue.py → injury_observation() (contains; EXTRACTED)
 - care_dialogue.py → matching_labels() (contains; EXTRACTED)
 - care_dialogue.py → model_choice() (contains; EXTRACTED)
 - care_dialogue.py → next_text() (contains; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - local_intent() → normalize() (calls; EXTRACTED)
 - match_named_entities() → matches_name() (contains; EXTRACTED)
 - match_named_entities() → normalize() (calls; EXTRACTED)
-- matches_name() → normalize() (calls; EXTRACTED)

@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -11,13 +11,13 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 ## Entry points and symbols
 - chat_agent.py — `backend/chat_agent.py:L1`
 - Local-first agent: explicit drafts, role-scoped reads and transactional… — `backend/chat_agent.py:L1`
-- action() — `backend/chat_agent.py:L1083`
-- report_draft() — `backend/chat_agent.py:L1108`
 - migrate() — `backend/chat_agent.py:L111`
-- cancel_reports() — `backend/chat_agent.py:L1142`
-- evaluation() — `backend/chat_agent.py:L1156`
-- statuses() — `backend/chat_agent.py:L1161`
+- action() — `backend/chat_agent.py:L1209`
 - _migrate() — `backend/chat_agent.py:L122`
+- report_draft() — `backend/chat_agent.py:L1234`
+- cancel_reports() — `backend/chat_agent.py:L1268`
+- evaluation() — `backend/chat_agent.py:L1282`
+- statuses() — `backend/chat_agent.py:L1287`
 - snapshot() — `backend/chat_agent.py:L143`
 - resolve() — `backend/chat_agent.py:L152`
 - describe_edit() — `backend/chat_agent.py:L173`
@@ -30,8 +30,9 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - mount() — `backend/chat_agent.py:L297`
 - turn() — `backend/chat_agent.py:L302`
 - message() — `backend/chat_agent.py:L307`
-- chat() — `backend/chat_agent.py:L310`
-- handled() — `backend/chat_agent.py:L313`
+- care_guide() — `backend/chat_agent.py:L309`
+- chat() — `backend/chat_agent.py:L318`
+- handled() — `backend/chat_agent.py:L321`
 - today() — `backend/chat_agent.py:L38`
 - stamp() — `backend/chat_agent.py:L40`
 - dump() — `backend/chat_agent.py:L42`

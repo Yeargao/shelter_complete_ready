@@ -1,8 +1,8 @@
 # intent-router
 
-Source SHA: `433265acb4ca6c6f56be6eef44127845f7214090`
+Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
 
-Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 88 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,14 +20,15 @@ Static extraction only; verify all edges against source.
 - migrate() — `backend/chat_agent.py:L111`
 - _migrate() — `backend/chat_agent.py:L122`
 - mount() — `backend/chat_agent.py:L297`
-- action() — `backend/chat_agent.py:L1083`
-- cancel_reports() — `backend/chat_agent.py:L1142`
-- chat() — `backend/chat_agent.py:L310`
-- handled() — `backend/chat_agent.py:L313`
-- evaluation() — `backend/chat_agent.py:L1156`
+- action() — `backend/chat_agent.py:L1209`
+- cancel_reports() — `backend/chat_agent.py:L1268`
+- care_guide() — `backend/chat_agent.py:L309`
+- chat() — `backend/chat_agent.py:L318`
+- handled() — `backend/chat_agent.py:L321`
+- evaluation() — `backend/chat_agent.py:L1282`
 - message() — `backend/chat_agent.py:L307`
-- report_draft() — `backend/chat_agent.py:L1108`
-- statuses() — `backend/chat_agent.py:L1161`
+- report_draft() — `backend/chat_agent.py:L1234`
+- statuses() — `backend/chat_agent.py:L1287`
 - turn() — `backend/chat_agent.py:L302`
 - normalize_date() — `backend/chat_agent.py:L45`
 - parse_edit() — `backend/chat_agent.py:L67`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - snapshot() — `backend/chat_agent.py:L143`
 - stamp() — `backend/chat_agent.py:L40`
 - today() — `backend/chat_agent.py:L38`
-- agent_mode() — `backend/chat_intent.py:L263`
 
 ## Edges
 - chat_agent.py → ActionInput (contains; EXTRACTED)
@@ -74,6 +74,7 @@ Static extraction only; verify all edges against source.
 - mount() → migrate() (calls; EXTRACTED)
 - mount() → action() (contains; EXTRACTED)
 - mount() → cancel_reports() (contains; EXTRACTED)
+- mount() → care_guide() (contains; EXTRACTED)
 - mount() → chat() (contains; EXTRACTED)
 - mount() → evaluation() (contains; EXTRACTED)
 - mount() → message() (contains; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - mount() → turn() (contains; EXTRACTED)
 - action() → apply_action() (calls; EXTRACTED)
 - action() → migrate() (calls; EXTRACTED)
-- action() → today() (calls; EXTRACTED)

@@ -47,6 +47,29 @@ class RetrievalTests(unittest.TestCase):
         self.run_git("add", "PROGRESS.md")
         self.run_git("commit", "-qm", "docs")
         self.assertEqual(gr.verify(self.index)["status"], "fresh")
+    def test_publication_guard_retains_fresh_index_across_evidence_commit(self):
+        meta=json.loads((self.index/"metadata.json").read_text(encoding="utf-8"))
+        meta["manifest_version"]=1
+        (self.index/"metadata.json").write_text(json.dumps(meta),encoding="utf-8")
+        for filename in ("INDEX.md","MODULES.md","GRAPH_REPORT.md"):
+            (self.index/filename).write_text("generated",encoding="utf-8")
+        for directory in ("queries","modules"):
+            (self.index/directory).mkdir()
+            (self.index/directory/"entry.md").write_text("generated",encoding="utf-8")
+        self.assertTrue(gr.committed_index_current(self.index))
+        (self.root/"stages").mkdir()
+        (self.root/"stages/PREMERGE_ACCEPTANCE.json").write_text("{}",encoding="utf-8")
+        self.run_git("add","stages/PREMERGE_ACCEPTANCE.json")
+        self.run_git("commit","-qm","verification evidence")
+        self.assertTrue(gr.committed_index_current(self.index))
+        (self.index/"graph.json").write_text("{}",encoding="utf-8")
+        self.assertFalse(gr.committed_index_current(self.index))
+        (self.index/"graph.json").write_bytes(json.dumps(self.graph).encode())
+        (self.root/"backend/a.py").write_text("def entry(): return 2",encoding="utf-8")
+        self.run_git("add","backend/a.py")
+        self.run_git("commit","-qm","source change")
+        self.assertFalse(gr.committed_index_current(self.index))
+
     def test_dirty_and_stale(self):
         (self.root/"backend/a.py").write_text("def entry():\n    return 2\n", encoding="utf-8")
         self.assertEqual(gr.verify(self.index)["status"], "dirty_source")

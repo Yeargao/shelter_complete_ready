@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.concurrency import run_in_threadpool
 import logging
 from pydantic import BaseModel, Field
+from report_notes import OptionalNote
 from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -77,7 +78,7 @@ async def auth_guard(request:Request,call_next):
  task_action=path.removeprefix('/api/schedule/tasks/').split('/') if path.startswith('/api/schedule/tasks/') else []
  own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','summary','withdraw-report','photo-analysis','corrections','amendments'}
  recovery_action=path.split('/')
- own_recovery_action=request.method=='POST' and len(recovery_action)==6 and recovery_action[:3]==['','api','schedule'] and bool(recovery_action[4]) and ((recovery_action[3]=='corrections' and recovery_action[5]=='decision') or (recovery_action[3]=='reversal-notifications' and recovery_action[5]=='read'))
+ own_recovery_action=request.method=='POST' and len(recovery_action)==6 and recovery_action[:3]==['','api','schedule'] and bool(recovery_action[4]) and ((recovery_action[3]=='corrections' and recovery_action[5]=='decision') or (recovery_action[3] in ('reversal-notifications','amendment-notifications') and recovery_action[5]=='read'))
  draft_action=request.method=='POST' and (path=='/api/agent/report-drafts' or (path.startswith('/api/agent/report-drafts/') and len(path.split('/'))==5))
  if uid!=1 and request.method in ('POST','PATCH','DELETE','PUT') and path not in ('/api/stage2/answer','/api/chat','/api/agent/chat','/api/smart/handover') and not own_task_action and not draft_action and not own_recovery_action:
   return JSONResponse(status_code=403,content={'detail':'此操作僅管理者可執行'})
@@ -556,7 +557,7 @@ class TaskChange(BaseModel):
  state:str=Field(pattern='^(pending|done|removed)$')
  result:str|None=None
  resolved:str|None=None
- note:str|None=None
+ note:OptionalNote=''
  administered_date:str|None=None
  edit_report:bool=False
 @app.get('/api/animals/{animal_id}/vaccinations')
@@ -617,7 +618,6 @@ def change_task(item:TaskChange,request:Request):
     if item.result not in ('healthy','sick','injured'):raise HTTPException(422,'請選擇健康、生病或受傷')
    elif item.label=='優先確認健康狀況':
     if item.resolved not in ('yes','no'):raise HTTPException(422,'請同時回報健康問題是否解決')
-    if item.resolved=='no' and not (item.note or '').strip():raise HTTPException(422,'健康問題未解決時必須填寫追蹤備註')
    elif item.result not in ('yes','no'):raise HTTPException(422,'請選擇是或否')
    # Completion/results can have already created clinical records and follow-ups.
    # Changing those events would require a separate audited correction workflow.
@@ -657,7 +657,6 @@ def change_task(item:TaskChange,request:Request):
    item.state='pending'
   if item.label=='優先確認健康狀況':
    item.result=None
-   if item.state=='done' and item.resolved=='no' and not (item.note or '').strip():raise HTTPException(422,'健康問題未解決時必須填寫追蹤備註')
   column=('health_status' if item.label=='健康狀態待確認' else 'vaccinated' if item.label in ('確認疫苗紀錄','疫苗紀錄待確認','疫苗施打') else 'sterilized' if item.label=='評估絕育安排' else 'dewormed' if item.label in ('確認驅蟲紀錄','基礎驅蟲') else None)
   if column and item.state=='done':
    old=c.execute(f'SELECT {column} FROM animals WHERE id=?',(item.animal_id,)).fetchone()[0]

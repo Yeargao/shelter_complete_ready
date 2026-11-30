@@ -5,6 +5,7 @@ Approval is intentionally routed through the existing compensation endpoint.
 from fastapi import HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from report_notes import AmendmentNote
 
 
 def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
@@ -14,7 +15,7 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         report_id: str = Field(min_length=1,max_length=64)
         proposed_result: str = Field(min_length=1,max_length=64)
         reason: str = Field(min_length=1,max_length=2000)
-        proposed_note: str | None = Field(default=None,max_length=4000)
+        proposed_note: AmendmentNote = Field(default=None,max_length=4000)
         proposed_date: str | None = Field(default=None,max_length=10)
         evidence_reference: str = Field(default='',max_length=2000)
         base_version_id: str | None = Field(default=None,min_length=1,max_length=64)
@@ -38,6 +39,21 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
             db.execute('BEGIN')
             sid=staff_identity(db,request)
             return amendment.list_requests(db,request.state.user_id,sid is None)
+
+    @router.get('/amendment-notifications')
+    def amendment_notifications(request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            return amendment.amendment_notices(db,request.state.user_id,sid is None)
+    @router.post('/amendment-notifications/{notice_id}/read')
+    def read_amendment_notification(notice_id: str, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: amendment.acknowledge_amendment_notice(db,request.state.user_id,sid is None,notice_id)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+        return {'ok':True}
 
     @router.post('/tasks/{task_id}/amendments')
     def submit_amendment(task_id: str, body: AmendmentInput, request: Request):

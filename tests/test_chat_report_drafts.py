@@ -27,6 +27,102 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_amendment_notification_scope_and_independent_read(self):
+        self.action(self.make('受傷'))
+        url,body=self.amendment_preview()
+        rid=url.rsplit('/',1)[1]
+        path='/api/schedule/amendment-notifications'
+        def find(headers,kind):
+            return next((x for x in self.request('GET',path,headers=headers)
+                         if x['request_id']==rid and x['kind']==kind),None)
+        submitted=find(self.manager,'submitted')
+        self.assertIsNotNone(submitted)
+        self.assertIsNone(submitted['read_at'])
+        self.assertIsNone(find(self.staff,'submitted'))
+        self.request('POST',path+'/'+submitted['notice_id']+'/read',headers=self.other,expected=403)
+        for _ in range(2):
+            self.request('POST',path+'/'+submitted['notice_id']+'/read',headers=self.manager)
+        self.assertIsNotNone(find(self.manager,'submitted')['read_at'])
+        self.assertEqual(find(self.manager,'submitted')['status'],'awaiting_impact')
+        self.request('POST',url+'/apply',body,self.manager)
+        decision=find(self.staff,'decision')
+        self.assertIsNotNone(decision)
+        self.assertIn('已批准',decision['message'])
+        self.assertIsNone(find(self.other,'decision'))
+        self.request('POST',path+'/'+decision['notice_id']+'/read',headers=self.staff)
+        self.assertIsNotNone(find(self.staff,'decision')['read_at'])
+
+    def test_notification_reminder_boundary_and_rejection(self):
+        from datetime import datetime
+        import report_amendment as amendment
+        self.action(self.make('健康'))
+        url,_=self.amendment_preview(note='補充正常照護紀錄')
+        rid=url.rsplit('/',1)[1]
+        with self.main.connect() as db:
+            start=datetime.fromisoformat(db.execute('SELECT created_at FROM weekly_report_amendments WHERE request_id=?',(rid,)).fetchone()[0])
+            def notices(delta):
+                return [n for n in amendment.amendment_notices(db,1,True,start+delta) if n['request_id']==rid]
+            self.assertEqual([n['kind'] for n in notices(timedelta(hours=24,seconds=-1))],['submitted'])
+            self.assertEqual({n['kind'] for n in notices(timedelta(hours=24))},{'submitted','overdue'})
+        self.request('POST',url+'/reject',{'reason':'核對後維持原紀錄'},self.manager)
+        decision=next(n for n in self.request('GET','/api/schedule/amendment-notifications',headers=self.staff) if n['request_id']==rid)
+        self.assertIn('未通過',decision['message'])
+        self.assertIn('核對後維持原紀錄',decision['message'])
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'healthy')
+            self.assertFalse(any(n['request_id']==rid and n['kind']=='overdue' for n in amendment.amendment_notices(db,1,True,start+timedelta(days=2))))
+
+    def test_urgent_notification_boundary_and_idempotency(self):
+        from datetime import datetime
+        import report_amendment as amendment
+        self.action(self.make('受傷'))
+        url,_=self.amendment_preview()
+        rid=url.rsplit('/',1)[1]
+        with self.main.connect() as db:
+            start=datetime.fromisoformat(db.execute('SELECT created_at FROM weekly_report_amendments WHERE request_id=?',(rid,)).fetchone()[0])
+            def get(delta):
+                return [n for n in amendment.amendment_notices(db,1,True,start+delta) if n['request_id']==rid]
+            self.assertEqual([n['kind'] for n in get(timedelta(minutes=29,seconds=59))],['submitted'])
+            self.assertEqual({n['kind'] for n in get(timedelta(minutes=30))},{'submitted','overdue'})
+            self.assertEqual(get(timedelta(minutes=30)),get(timedelta(minutes=30)))
+            self.assertTrue(all(n['urgent'] for n in get(timedelta(minutes=30))))
+
+    def test_optional_note_empty_inputs_and_idempotency(self):
+        cmd=self.send('回報 '+self.tids[0]+' 結果：受傷',self.staff)['command']
+        self.assertEqual(cmd['type'],'staff_report')
+        self.assertEqual(cmd['note'],'')
+        self.no_report()
+        endpoint='/api/schedule/tasks/'+self.tids[0]+'/report'
+        for payload in ({'result':'injured'}, {'result':'injured','note':None},
+                        {'result':'injured','note':'   '}, {'result':'injured','note':''}):
+            self.request('POST',endpoint,payload,self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+
+    def test_injury_event_suggestions_are_role_scoped_and_read_only(self):
+        name=self.names[0]
+        manager=self.send(name+' 扭傷 下一步',self.manager)
+        self.assertIn('管理者不可代替員工回報',manager['answer']['answer'])
+        for event in ('扭傷','拉傷','擦傷','燙傷','撕裂傷'):
+            employee=self.send(name+' '+event,self.staff)
+            self.assertEqual(employee['command']['type'],'clarify',employee)
+            self.assertEqual(len(employee['suggestions']),1,employee)
+            self.assertIn(self.tids[0],employee['suggestions'][0]['question'])
+        for event in ('沒有扭傷','好像扭傷'):
+            employee=self.send(name+' '+event,self.staff)
+            self.assertEqual(employee['command']['type'],'clarify')
+            self.assertFalse(employee.get('suggestions'))
+        employee=self.send(name+' 扭傷',self.staff)
+        employee=self.send('牠扭傷',self.staff)
+        self.assertEqual(len(employee['suggestions']),1,employee)
+        self.assertIn(self.tids[0],employee['suggestions'][0]['question'])
+        employee=self.send(self.names[1]+' 扭傷',self.staff)
+        self.assertFalse(employee.get('suggestions'))
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
+
     def test_mixed_observation_with_uncertain_future_is_not_date_query(self):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))

@@ -19,7 +19,7 @@ export default function ResourceOverview() {
   ['今日未完成任務', data.pending_tasks, '件'],
   ['本週派工狀態', data.schedule_status==='applied'?'已套用':'待更新', ''],
  ];
- return <section className="panel space-y-3">
+ return <section className="panel space-y-3 shelter-resource-overview">
   <h2>即時資源概況</h2>
   <p className="muted">{data.date}（臺灣時間）</p>
   <div className="ux-alert-grid">
@@ -32,7 +32,7 @@ export default function ResourceOverview() {
     <span>{label}</span><strong>{value} <small>{unit}</small></strong>
    </div>)}
   </div>
-  <details><summary>規則式資源估算</summary>
+  <details className="overview-resource-estimate"><summary>規則式資源估算</summary>
    <p>每日飼料需求 {data.daily_food_kg} kg，基礎照護需求 {data.daily_care_hours} 小時。</p>
   </details>
  </section>;

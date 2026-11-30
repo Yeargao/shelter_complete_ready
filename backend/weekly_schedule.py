@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from report_notes import OptionalNote
 import llm_service
 import care_workflow as care
 import report_reversal as reversal
@@ -705,8 +706,7 @@ def mount(legacy):
                     item['withdrawal'] = {'allowed':False,'can_correct':False,'can_request':False,
                         'requires_review':True,'reason':'已完成任務不可收回，請使用異常回報'}
                 # Display colours only; solver priorities remain unchanged.
-                colours = {'優先確認健康狀況':0, '健康狀態待確認':1,
-                           '健康問題追蹤':5, '疫苗施打':3, '確認疫苗紀錄':3, '基礎驅蟲':3}
+                colours = care.DISPLAY_PRIORITIES
                 if item['label'] in colours:
                     item['display_priority'] = colours[item['label']]
                 elif item['is_derived']:
@@ -929,7 +929,7 @@ def mount(legacy):
         earliest: date
         due: date
         priority: int = Field(ge=0, le=4)
-        note: str = Field(default='', max_length=2000)
+        note: OptionalNote = Field(default='', max_length=2000)
 
 
     @router.post('/tasks')
@@ -1013,7 +1013,7 @@ def mount(legacy):
 
     class ReportInput(BaseModel):
         result: str
-        note: str = Field(default='', max_length=4000)
+        note: OptionalNote = Field(default='', max_length=4000)
         administered_date: date | None = None
         photos: list[str] = Field(default_factory=list, max_length=4)
         expected_day: date | None = None

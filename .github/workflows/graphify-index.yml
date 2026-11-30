@@ -110,6 +110,15 @@ jobs:
             exit "$rc"
           fi
           git checkout --detach "$remote_sha"
+          # Keep an already verified committed index for the exact source fingerprint.
+          # A verification/evidence commit must not create another untested bot head.
+          if python scripts/graphify_retrieval.py --index graphify-out --revision "$remote_sha" publish-needed; then
+            echo "Source graph already fresh and intact; no generated branch write."
+            exit 0
+          else
+            rc=$?
+            if [ "$rc" != 2 ]; then exit "$rc"; fi
+          fi
           # These folders contain generated files only; remove obsolete generated entries.
           mkdir -p graphify-out/queries graphify-out/modules
           find graphify-out/queries graphify-out/modules -maxdepth 1 -type f -name '*.md' -delete
@@ -124,5 +133,5 @@ jobs:
           git diff --cached --quiet && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Refresh Graphify derived index [skip ci]"
+          git commit -m "Refresh Graphify derived index"
           git push origin "HEAD:refs/heads/$branch"

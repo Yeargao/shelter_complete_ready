@@ -6,6 +6,7 @@ import hashlib
 import json
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError
+from report_notes import OptionalNote
 import care_workflow as care
 import report_reversal as reversal
 
@@ -15,7 +16,7 @@ TTL = timedelta(minutes=30)
 
 class Payload(BaseModel):
     result: str
-    note: str = Field(default='', max_length=4000)
+    note: OptionalNote = Field(default='', max_length=4000)
     administered_date: date | None = None
 
 def now():
@@ -130,6 +131,8 @@ def live_status(db,row,current, *, persist=True):
 
 def prepare(db,uid,sid,cmd,current,collecting=False):
     """Persist a validated server-generated command, never client-submitted data."""
+    cmd=dict(cmd)
+    replacement=cmd.pop('replaces_draft_id',None)
     status='collecting' if collecting else 'pending'
     old=None
     if cmd.get('draft_id'):
@@ -141,6 +144,14 @@ def prepare(db,uid,sid,cmd,current,collecting=False):
         or (old and (old['task_id']!=t['task_id'] or old['result']!=cmd['result']))):
         raise HTTPException(409,'任務資料已變動，請重新查詢')
     payload=validate_payload(db,t,{k:cmd.get(k) for k in ('result','note','administered_date')},current,collecting)
+    if replacement:
+        prior=load(db,uid,sid,replacement)
+        before=json.loads(prior['payload'])
+        if (collecting or old or live_status(db,prior,current)!='pending'
+                or prior['task_id']!=t['task_id'] or prior['animal_id']!=t['animal_id']
+                or before['result']!=payload['result']
+                or before.get('administered_date')!=payload.get('administered_date')):
+            raise HTTPException(409,'原回報草案已變動，請重新查詢')
     if old:
         if status=='pending':
             transition(db,old,'pending')

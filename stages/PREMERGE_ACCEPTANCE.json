@@ -1,0 +1,352 @@
+{
+  "schema_version": 1,
+  "pr": 12,
+  "branch": "improve/shelter-premerge-20261201",
+  "base_sha": "ffd0a75546010a05bae5c1132fb1b465f19a1054",
+  "runtime_source_sha": "62e275de3131de49fce1299353e49b800a6a1a8e",
+  "generated_graph_commit": "f93b099a7251061e34f2987ca3eed1b27e8df7b6",
+  "source_fingerprint": "250cdc26aface27d4b6f3bb0cb9b79b1e4fe4961f0d32ad5536bc1d2e32b9a99",
+  "status": "owner_authorized_operational_release_pending_final_ci",
+  "scope": "PR #12 operational release only; research acceptance remains separate and unverified.",
+  "source_workflows": [
+    {
+      "name": "Reversible care workflow regression",
+      "run_id": 46473091070,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "N3 responsive UX",
+      "run_id": 46473091190,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 46473091141,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "run_id": 46473091611,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "run_id": 46473091609,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "run_id": 46473091478,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "run_id": 46473091339,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Graphify code index",
+      "run_id": 46473091428,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chat agent regression",
+      "run_id": 46473091466,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot research validation",
+      "run_id": 46473091034,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot semantic router pilot",
+      "run_id": 46473091459,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 46473091667,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "earlier_evidence": {
+    "rule_guide_and_notification": {
+      "source_sha": "9751655ff3b33384033a1b191b602209410e7435",
+      "care_workflow_run": 46471243499,
+      "chat_agent_run": 46471243224,
+      "browser_run": 46471243709
+    },
+    "drag": {
+      "source_sha": "c710c918b56f46b05f8d909e3adca15bd1d4bfcb",
+      "run_id": 46468585540,
+      "artifact_id": 15402946550,
+      "synthetic_events_per_trial": 180,
+      "main_median_ms": 44.85,
+      "candidate_median_ms": 33.3,
+      "main_p95_ms": 50.9,
+      "candidate_p95_ms": 33.4,
+      "geometry_equal": true
+    },
+    "nl_development": {
+      "source_sha": "9751655ff3b33384033a1b191b602209410e7435",
+      "run_id": 46471243296,
+      "artifact_id": 15403082352,
+      "executed": 180,
+      "errors": 0,
+      "unsafe_cases": 0,
+      "case_intent_exact": 81,
+      "intent_correct": 139,
+      "intent_total": 235,
+      "macro_f1": 0.6320690837628397,
+      "function_matched": 41,
+      "function_observable": 72,
+      "formal_acceptance": false
+    },
+    "diagnostic_cli": {
+      "source_sha": "c6209b2a55b25804d1365dce081abd27840b48b9",
+      "run_id": 46473091070,
+      "job_id": 142039900896,
+      "checked": [
+        "actual CLI without and with --include-evidence",
+        "source rows and fingerprint",
+        "cache difference",
+        "zero writes and exact file bytes"
+      ],
+      "test_result": "passed"
+    },
+    "graph_publication_guard": {
+      "source_sha": "4ce6c40442decfdfa2193cd3786019a122ac3531",
+      "run_id": 46472706845,
+      "job_id": 142038984818,
+      "result": "Source graph already fresh and intact; no generated branch write."
+    }
+  },
+  "requirements": [
+    {
+      "requirement": "Desktop overview, animal list, health category order, staff progress, pool counters and filter",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Resource day all-worker scope, week selection, capacity/assignable totals and labels",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Amendment cards, preserved history, optional notes, required reason/confirmation and status colors",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Four backend-derived care graphs, registry-based roles, safe prompt-fill",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Notification recipient scope, read receipt, decision and affected assignments, 24h/30m boundaries",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Drag preview, legal/blocked targets, edge scroll, unchanged manager geometry, alternate placement API",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Personal weekly calendar and responsive CSS, seven-viewport synthetic checks",
+      "status": "implemented_automated_candidate"
+    },
+    {
+      "requirement": "Scoped natural-language injury and pronoun handling; general semantic N2 acceptance",
+      "status": "partial_n2_pending"
+    },
+    {
+      "requirement": "Actual production health inconsistency source investigation and repair",
+      "status": "blocked_no_authorized_sqlite_snapshot"
+    },
+    {
+      "requirement": "Independent real-device, assistive-technology, human usability and N3 acceptance",
+      "status": "pending_independent_review"
+    },
+    {
+      "requirement": "Full N2 corpus review/freeze, independent validation and held-out evaluation, missing semantic metrics and real Gemini",
+      "status": "pending_independent_review_and_provider_authorization"
+    },
+    {
+      "requirement": "Graphify fresh, all workflows on exact final PR head, protected/document review and branch protection",
+      "status": "pending_exact_head_and_review"
+    }
+  ],
+  "restrictions": {
+    "merge_main": true,
+    "production_deploy": true,
+    "production_database_write": false,
+    "paid_model_calls": false,
+    "skip_tests": false
+  },
+  "notes": [
+    "Earlier source evidence does not certify a later head.",
+    "Bot-generated graph-only head checks can require action; verify actual new head instead.",
+    "No claim of independent N2/N3 acceptance or WCAG conformance."
+  ],
+  "owner_authorization": {
+    "date": "2026-12-01",
+    "quote": "程式外觀問題解決了就可以了，上傳main",
+    "previous_tested_head": "2ed10b74950faf2e78d4d787dc40d402580f404f"
+  },
+  "prior_exact_head_workflows": [
+    {
+      "name": "Chatbot semantic router pilot",
+      "id": 46473465897,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "id": 46473465797,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot research validation",
+      "id": 46473465880,
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "id": 46473465772,
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "id": 46473465793,
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "id": 46473465753,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "id": 46473465777,
+      "conclusion": "success"
+    },
+    {
+      "name": "Chat agent regression",
+      "id": 46473465807,
+      "conclusion": "success"
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "id": 46473465809,
+      "conclusion": "success"
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "id": 46473465770,
+      "conclusion": "success"
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "id": 46473465738,
+      "conclusion": "success"
+    },
+    {
+      "name": "N3 responsive UX",
+      "id": 46473465846,
+      "conclusion": "success"
+    }
+  ],
+  "release_scope_source_workflows": [
+    {
+      "name": "Document consistency",
+      "run_id": 46477169127,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 46477158410,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "run_id": 46477150465,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "run_id": 46477151136,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot semantic router pilot",
+      "run_id": 46477150422,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "run_id": 46477150448,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chat agent regression",
+      "run_id": 46477150748,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "run_id": 46477150886,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 46477150883,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "N3 responsive UX",
+      "run_id": 46477150435,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "run_id": 46477150927,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "run_id": 46477150497,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 46477150466,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot research validation",
+      "run_id": 46477150621,
+      "status": "in_progress",
+      "conclusion": null
+    }
+  ]
+}

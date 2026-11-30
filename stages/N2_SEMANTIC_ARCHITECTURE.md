@@ -77,3 +77,11 @@ The bounded collector distinguishes original report date from explicit proposed 
 ## N3 residual target-only change
 
 The new CSS affects only the dashboard quota link and resource pool skill checkbox. It is explicitly N3 UI work, not a new semantic or N2 zero-difference claim. Historical pinned N2 comparison remains unchanged; source d84310d passed historical visual and current operational checks. Independent semantic/strict review remains pending.
+
+## PR #12 local injury guidance and optional note follow-up
+
+Injury observation phrases such as 扭傷、拉傷、擦傷 are interpreted by a bounded local rule, with scoped task candidates for the assigned employee and no direct report creation. Negation/uncertainty are not completion evidence. Explicit report result can produce a confirmation draft with an empty note. A note-only follow-up uses the authenticated session's live pending draft, validates the exact prior task/version/result/date inside the write transaction, invalidates the previous confirmation ID and issues a replacement; cancellation and stale/unauthorized tasks remain blocked. This is not evidence of unrestricted implicit NLU or a real Gemini evaluation.
+
+## PR #12 rule-derived guide and remaining operational acceptance (2026-12-01)
+
+The four care graphs are generated from backend RULES/GROUPS/next_task, with explicit annual vaccine, sterilization provenance and readmission edges; task color authority is shared with the schedule. A read-only authenticated guide route exposes public workflow and role/confirmation metadata from the registry. Chat suggestions and common prompt examples only populate the composer; explicit send and existing server confirmation remain required. Injury observations support scoped explicit pronoun references and additional injury vocabulary; candidate task selection is limited to today's owned legal tasks. Affected-assignment notifications reuse the existing outbox and shared query in the bell; no new write authority or offline push. Added HTTP rule graph, 24h/30m boundary, rejection and browser prompt-fill regression tests. Exact-head CI pending. No real production SQLite access, paid model invocation, independent manual acceptance or deployment.

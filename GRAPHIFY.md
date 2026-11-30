@@ -76,3 +76,7 @@ The existing Graphify build also runs the document consistency check against the
 ### V9 修復分支驗收
 
 同 repo 的 main PR 亦以實際 head SHA 建立唯讀隔離圖譜，產出 artifact 並檢查文件。PR 不執行 publish；原 improve 分支的生成圖譜發布機制不變。此為部署閘門十項 CI 同版本證據補強，不降低 fresh 或 strict 條件。
+
+## PR #12 exact-head verification and consistency diagnostics
+
+Graphify still builds and audits on CI; the publisher now keeps an intact committed index when the indexed source fingerprint is unchanged. The generated-only commit message no longer requests skip CI. A separate non-source verification manifest can trigger all existing PR workflows on the final tree without a bot-generated moving HEAD. No acceptance criteria are relaxed. Added publication guard regression on evidence-only commit, corrupted graph and modified source. Read-only diagnostic --include-evidence now compares live and cached findings, emits limited source records without notes/photos, and fingerprints the evidence. It never repairs production or makes medical conclusions. Resource pool counts follow the same search and skill predicates as the list; daily totals derive from backend capacity/availability and assigned tasks. Latest source CI pending.

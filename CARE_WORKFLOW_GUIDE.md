@@ -153,3 +153,15 @@ Version-bound result application, effective observation overrides, explicit scop
 ### 異常回報候選補充（2026-11-30）
 
 必要目標可新增、沿用或在後續可信獨立完成照護已符合必要條件時選擇不新增；不得僅憑目前健康狀態略過。保留中間節點須重新計算下游影響。可信施打日期更正同步調整來源明確的年度任務；隔日重試不可誤用年度任務。完整配對與流程驗收見 stages/REPORT_AMENDMENT_REVIEW.md。
+
+## PR #12 optional notes and consistency triage
+
+The report result, actual date when required, confirmation and amendment reason remain required. Omitted/null/blank report notes normalize to empty; amendment null retains the previous note and blank clears it. Supplementing a pending chat draft requires a new confirmation. Notification read receipts never complete a review. To inspect a user-provided, authorized SQLite snapshot without writes, run `python backend/tools/inspect_consistency_findings.py /path/to/snapshot.sqlite3`. Verify the actual source records before any approved correction; the diagnostic does not perform repair or query production remotely.
+
+## PR #12 rule-derived guide and remaining operational acceptance (2026-12-01)
+
+The four care graphs are generated from backend RULES/GROUPS/next_task, with explicit annual vaccine, sterilization provenance and readmission edges; task color authority is shared with the schedule. A read-only authenticated guide route exposes public workflow and role/confirmation metadata from the registry. Chat suggestions and common prompt examples only populate the composer; explicit send and existing server confirmation remain required. Injury observations support scoped explicit pronoun references and additional injury vocabulary; candidate task selection is limited to today's owned legal tasks. Affected-assignment notifications reuse the existing outbox and shared query in the bell; no new write authority or offline push. Added HTTP rule graph, 24h/30m boundary, rejection and browser prompt-fill regression tests. Exact-head CI pending. No real production SQLite access, paid model invocation, independent manual acceptance or deployment.
+
+## PR #12 exact-head verification and consistency diagnostics
+
+Graphify still builds and audits on CI; the publisher now keeps an intact committed index when the indexed source fingerprint is unchanged. The generated-only commit message no longer requests skip CI. A separate non-source verification manifest can trigger all existing PR workflows on the final tree without a bot-generated moving HEAD. No acceptance criteria are relaxed. Added publication guard regression on evidence-only commit, corrupted graph and modified source. Read-only diagnostic --include-evidence now compares live and cached findings, emits limited source records without notes/photos, and fingerprints the evidence. It never repairs production or makes medical conclusions. Resource pool counts follow the same search and skill predicates as the list; daily totals derive from backend capacity/availability and assigned tasks. Latest source CI pending.
