@@ -27,6 +27,8 @@ def migrate_schema(db):
         withdrawn_at TEXT NOT NULL, payload TEXT NOT NULL)""")
     db.execute('CREATE TABLE IF NOT EXISTS weekly_new_tasks (task_id TEXT PRIMARY KEY)')
     reversal.migrate(db)
+    import report_amendment
+    report_amendment.migrate(db)
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_task_operation_history (
         id INTEGER PRIMARY KEY, task_id TEXT NOT NULL, user_id INTEGER, operation TEXT NOT NULL,
         occurred_at TEXT NOT NULL, before_payload TEXT NOT NULL)""")
