@@ -12,6 +12,8 @@ import unicodedata
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from io import BytesIO
+from PIL import Image
 from uuid import uuid4
 from urllib.parse import unquote
 from zoneinfo import ZoneInfo
@@ -94,7 +96,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM weekly_reports WHERE task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)',
                        (self.animal,))
-            for table in ('weekly_issues', 'weekly_tasks', 'animals'):
+            for table in ('weekly_issues', 'weekly_tasks', 'vaccination_records', 'deworming_events', 'animals'):
                 key = 'id' if table == 'animals' else 'animal_id'
                 db.execute(f'DELETE FROM {table} WHERE {key}=?', (self.animal,))
 
@@ -512,6 +514,52 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id),[('done',)])
         self.assertEqual(self.query_db('SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id=?',child),[('cancelled',None,None,None)])
         self.assertEqual(self.reports(),1)
+
+    def test_e2e_verified_vaccine_amendment_with_photo(self):
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+            db.execute("UPDATE weekly_tasks SET label='疫苗施打',skill='health:veterinary' WHERE task_id=?",(self.task_id,))
+            db.execute("UPDATE animals SET vaccinated='no' WHERE id=?",(self.animal,))
+        employee=self.page('02')
+        endpoint='/api/schedule/tasks/'+self.task_id
+        self.api(employee,'POST',endpoint+'/report',{'result':'failed'})
+        employee.reload()
+        card=employee.locator('article.staff-care-card').filter(has_text=self.name)
+        card.get_by_role('button',name='異常回報',exact=True).click()
+        form=employee.get_by_role('dialog',name='異常回報')
+        expect(form.get_by_role('button',name='失敗',exact=True)).to_have_attribute('aria-pressed','true')
+        form.get_by_role('button',name='成功',exact=True).click()
+        form.get_by_label('希望更正的日期（選填）').fill(self.day)
+        form.get_by_label('證據參照（既有照片或紀錄編號，選填）').fill('isolated verified medical evidence')
+        photo=BytesIO()
+        Image.new('RGB',(48,48),'white').save(photo,format='JPEG')
+        form.locator('input[type=file][multiple]').set_input_files({'name':'proof.jpg','mimeType':'image/jpeg','buffer':photo.getvalue()})
+        expect(form.get_by_role('button',name='清除照片')).to_be_visible()
+        opts=self.api(employee,'GET',endpoint+'/amendment-options')
+        request=self.submit_amendment_ui(employee,form)
+        self.assertEqual(len(request['photo_ids']),1)
+        self.assertEqual(self.query_db('SELECT administered_date FROM vaccination_records WHERE animal_id=?',self.animal),[])
+        manager=self.page('01')
+        fact=next(f for f in self.api(manager,'GET','/api/schedule/care-facts') if f['task_id']==self.task_id)
+        url='/api/schedule/care-facts/'+fact['fact_id']
+        p=self.api(manager,'GET',url+'/preview')
+        self.api(manager,'POST',url+'/review',{'decision':'verified_performed','reason':'核實原始證據',
+            'evidence_reference':'isolated browser fixture','fingerprint':p['fingerprint'],'idempotency_key':uuid4().hex})
+        detail=self.manager_amendment(manager)
+        expect(detail.get_by_text('已核實醫療紀錄補登',exact=False)).to_be_visible()
+        expect(detail.get_by_alt_text('異常回報佐證照片')).to_be_visible()
+        for choice in detail.get_by_role('checkbox').all():choice.check()
+        for choice in detail.get_by_role('combobox',name=re.compile('處理')).all():choice.select_option('cancel')
+        detail.get_by_role('combobox',name=re.compile('新衍生任務')).select_option(index=1)
+        detail.get_by_label('審核備註').fill('核實疫苗施作與日期')
+        output=os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:detail.screenshot(path=str(Path(output)/'verified-vaccine-amendment-review.png'),animations='disabled')
+        with manager.expect_response(lambda r:r.url.endswith('/'+request['request_id']+'/apply')) as response:
+            detail.get_by_role('button',name='批准並套用').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        self.assertEqual(self.query_db('SELECT administered_date FROM vaccination_records WHERE animal_id=?',self.animal),[(self.day,)])
+        self.assertEqual(self.query_db('SELECT result FROM weekly_report_instances WHERE report_id=?',opts['report_id']),[('failed',)])
+        self.assertEqual(self.query_db('SELECT result FROM weekly_reports WHERE task_id=?',self.task_id),[('done',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id),[('done',)])
 
     def test_e2e_15_second_tab_cannot_apply_old_draft(self):
         first = self.page('02')

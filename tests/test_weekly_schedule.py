@@ -731,6 +731,12 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(len(records),1)
         self.assertTrue(records[0]['matches'])
         self.assertTrue(records[0]['verified'])
+        # A pending report amendment must not be bypassed by a separate date write.
+        pending=self.clinical_amendment_request(endpoint,'done',MONDAY)[0]
+        self.request('POST',fact_url+'/clinical-records/amend',{'table':table,'key':records[0]['key'],
+            'new_date':MONDAY,'reason':'bypass attempt','evidence_reference':'fixture',
+            'fingerprint':'0'*64,'idempotency_key':'bypass-'+task},expected=409)
+        self.request('POST',pending+'/reject',{'reason':'fixture cleanup'})
 
     def test_verified_failed_vaccine_amendment_creates_exact_record_once(self):
         self.assert_verified_insert('疫苗施打','vaccination_records','administered_date')
