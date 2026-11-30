@@ -66,6 +66,25 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
 
+    class AmendmentApply(BaseModel):
+        impact_version: str = Field(min_length=64,max_length=64)
+        decisions: dict[str,str]
+        reason: str = Field(min_length=1,max_length=2000)
+        idempotency_key: str = Field(min_length=1,max_length=128)
+        confirm: bool
+
+    @router.post('/amendments/{request_id}/apply')
+    def apply_amendment(request_id: str, body: AmendmentApply, request: Request):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return amendment.apply(db,request_id,request.state.user_id,sid is None,
+                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat(),**body.model_dump())
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
     class CorrectionInput(BaseModel):
         mode: str = 'correction'
         reason: str = Field(min_length=1,max_length=2000)
