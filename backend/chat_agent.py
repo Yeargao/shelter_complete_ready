@@ -358,6 +358,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         cancel_requested=False
         admin_cancel=False
         admin_proposals=[]
+        amendment_proposals=[]
         cancelled_turns=[]
         resolving=False
         for index,q in enumerate(parts):
@@ -370,6 +371,37 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                if '異常回報' in q:
+                    import report_amendment as amendment
+                    with read_only_connection(legacy.connect) as db:
+                        if re.fullmatch(r'(?:查詢|查看|列出)?(?:我的|所有)?異常回報(?:申請)?(?:狀態|紀錄)?[。?？]*',q):
+                            rows=amendment.list_requests(db,uid,uid==1)
+                            answer='異常回報：'+str(len(rows))+' 筆'+''.join('\n'+x['request_id']+'｜'+x['task_id']+'｜'+x['status'] for x in rows[:50])
+                            item=turn(original,answer={'answer':answer,'source':'db','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None})
+                            result.append(handled(item,'query_report_amendment','read_response'));continue
+                        impact_match=re.fullmatch(r'(?:查詢|查看|預覽)異常回報(?:影響)?\s+([a-f0-9]{32})[。?？]*',q)
+                        if impact_match:
+                            request_row=amendment._row(db,impact_match[1])
+                            if uid!=1 and request_row['applicant_id']!=uid: raise ValueError('只能查看本人申請')
+                            if uid!=1 or request_row['status'] not in ('pending','awaiting_impact'): answer='申請狀態：'+request_row['status']+'。衍生任務正式審核須由管理者執行。'
+                            else:
+                                plan,_=amendment._impact(db,request_row,today().isoformat())
+                                answer='原規則：'+str(plan['old_rule_target'])+'；新規則：'+str(plan['new_rule_target'])+''.join('\n'+care.display_label(t['label'])+'：'+t['review_action'] for t in plan['tasks'])+'\n'+('可由管理者於資源配置審核' if plan['application_available'] else '尚須核對：'+'、'.join(plan['blockers']))
+                            item=turn(original,answer={'answer':answer,'source':'db','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None})
+                            result.append(handled(item,'query_report_amendment','read_response'));continue
+                        cmd=re.fullmatch(r'(確認送出)?異常回報\s+(?:任務\s*)?([A-Za-z0-9_:-]{1,160})\s+(?:結果|改成)\s*[:：]?\s*(.+?)\s+原因\s*[:：]\s*(.+?)(?:\s+備註\s*[:：]\s*(.*))?',q)
+                        if cmd and uid!=1 and len(parts)==1 and not cd.UNCERTAIN.search(q) and not QUERY.search(q):
+                            sid_row=db.execute('SELECT staff_id FROM weekly_staff_accounts WHERE user_id=?',(uid,)).fetchone()
+                            if not sid_row: raise ValueError('找不到員工帳號')
+                            opt=amendment.options(db,cmd[2],sid_row[0])
+                            code=care.result_code(opt['label'],cmd[3]) or (cmd[3] if cmd[3] in care.allowed(opt['label']) else None)
+                            if not code: raise ValueError('結果不適用此任務')
+                            if not cmd[1]:
+                                item=turn(original,answer={'answer':'請核對：'+care.display_label(opt['label'])+' '+care.result_title(opt['label'],opt['original_result'])+' → '+care.result_title(opt['label'],code)+'；原因：'+cmd[4]+'。尚未送出，請明確確認。','source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=[{'label':'確認送出異常回報','question':'確認送出'+q}])
+                                result.append(item);continue
+                            amendment_proposals.append((len(result),opt,code,cmd[4],cmd[5]))
+                            result.append(message(original,'正在核對異常回報申請。'));continue
+                    result.append(message(original,'已完成任務不可收回。員工可在工作台選異常回報，或輸入「異常回報 任務ID 結果：健康 原因：原先誤按」，核對後明確確認送出。管理者請至資源配置審核。'));continue
                 candidate_ids=missing.get('task_candidates') if uid!=1 and missing else None
                 numeric=re.fullmatch(r'(?:第\s*)?([0-9]{1,2})(?:\s*(?:項|個))?',q)
                 if candidate_ids and numeric:
@@ -1058,6 +1090,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                            auth_context,sid,state['session_version']+1)
                 item['reversal_preview']={'preview_id':pid,'task_id':spec['task_id'],'mode':spec['mode']}
                 handled(item,'preview_report_reversal','preview_prepared')
+            for position,opt,code,reason,note in amendment_proposals:
+                import report_amendment as amendment
+                semantic.resolve_function('submit_report_amendment',role)
+                try:
+                    submitted=amendment.submit(db,opt['task_id'],uid,opt['staff_id'],opt['report_id'],code,reason,proposed_note=note,base_version_id=opt['base_version_id'])
+                except (PermissionError,ValueError) as exc:
+                    raise HTTPException(409,str(exc)) from exc
+                result[position]=handled(turn(result[position]['question'],answer={'answer':'異常回報已送出，待管理者審核。申請編號：'+submitted['request_id']+'；原回報仍有效。','source':'db','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None}),'submit_report_amendment','submitted')
             updated=datetime.now(TZ)
             updated_rows=db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=?,missing_json=?,guide_topic=?,
                 active_task_id=?,pending_draft_id=?,intent=?,dialogue_state=?,auth_context=?,session_version=session_version+1,

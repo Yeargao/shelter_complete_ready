@@ -11,6 +11,7 @@ import ScheduleCalendar from '../components/common/ScheduleCalendar';
 
 import {displayTaskLabel,taskChoices,reportText} from '../components/common/taskPresentation';
 import TaskPhotos from '../components/common/TaskPhotos';
+import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import CameraCapture,{preparePhoto,photoFile} from '../components/common/CameraCapture';
 import './StaffHome.css';
 
@@ -58,10 +59,10 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
  const [amendReason,setAmendReason]=useState('');
  const [evidence,setEvidence]=useState('');
  const [amendNotice,setAmendNotice]=useState('');
- const options=useMutation({mutationFn:()=>api.amendmentOptions(t.task_id),onSuccess:data=>{setChoice(data.original_result);setNote(data.original_note);}});
+ const options=useMutation({mutationFn:()=>api.amendmentOptions(t.task_id),onSuccess:data=>{setChoice(data.original_result);setNote(data.original_note);setDose(data.effective_date??'');}});
  const amendment=useMutation({mutationFn:async()=>{
   if(!options.data)throw Error('請先載入目前回報版本');
-  return api.submitAmendment(t.task_id,{report_id:options.data.report_id,base_version_id:options.data.base_version_id,proposed_result:choice,proposed_note:note,proposed_date:dose||null,reason:amendReason,evidence_reference:evidence});
+  return api.submitAmendment(t.task_id,{report_id:options.data.report_id,base_version_id:options.data.base_version_id,proposed_result:choice,proposed_note:note,proposed_date:dose&&dose!==options.data.effective_date?dose:null,reason:amendReason,evidence_reference:evidence,photos:await Promise.all(files.map(encodePhoto))});
  },onSuccess:async()=>{setAmendNotice('異常回報已送出，待管理員審核；原回報仍有效。');cancelReport();await qc.invalidateQueries({queryKey:['report-amendments']});}});
  const openAmendment=(e:React.MouseEvent<HTMLButtonElement>)=>{reportTrigger.current=e.currentTarget;setAmending(true);setReportOpen(true);setChoice('');setNote('');setDose('');setAmendReason('');setEvidence('');options.reset();amendment.reset();options.mutate();};
  const report=useMutation({
@@ -147,8 +148,8 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
      </div>}
      {(t.label==='更新疫苗紀錄'||(amending&&['確認疫苗紀錄','疫苗施打','基礎驅蟲'].includes(t.label)))&&<label>{amending?'希望更正的日期（選填）':'實際施打日期（已有可信紀錄可留空）'}<input type="date" max={taipeiToday()} value={dose} onChange={e=>setDose(e.target.value)}/></label>}
      {(amending||needsNote(result)||photoTask)&&<label>情況說明（選填）<textarea maxLength={4000} value={note} onChange={e=>setNote(e.target.value)}/></label>}
-     {!amending&&(needsNote(result)||photoTask)&&<>
-      <CameraCapture albumLimit={4-files.length} disabled={report.isPending||files.length>=4} onPhoto={data=>setFiles(prev=>prev.length<4?[...prev,photoFile(data)]:prev)}/>
+     {(amending||needsNote(result)||photoTask)&&<>
+      <CameraCapture albumLimit={4-files.length} disabled={report.isPending||amendment.isPending||files.length>=4} onPhoto={data=>setFiles(prev=>prev.length<4?[...prev,photoFile(data)]:prev)}/>
       <div className="flex flex-wrap gap-2">{files.map((file,i)=><PhotoPreview key={file.name+i} file={file}/>)}</div>
       {files.length>0&&<button type="button" className="secondary" onClick={()=>setFiles([])}>清除照片</button>}
      </>}
@@ -197,7 +198,7 @@ export default function StaffHome({userId}:{userId:number}) {
   <details className="panel"><summary>我的異常回報（{amendments.data?.filter(a=>['pending','awaiting_impact'].includes(a.status)).length??0} 筆待處理）</summary>
    {amendments.isLoading&&<p role="status">載入申請中…</p>}{amendments.error&&<ErrorView error={amendments.error}/>}
    {amendments.data?.length===0&&<p className="muted">尚無異常回報</p>}
-   {amendments.data?.map(a=><div key={a.request_id}><p>{displayTaskLabel(a.label??a.task_id)} · {a.animal_name??a.animal_id} · {correctionStatus(a.status)}</p><p>{reportText(a.original_result,null,a.label)} → {reportText(a.proposed_result,null,a.label)}；{a.reason}</p><p>{a.proposed_note??''} {a.review_reason??''}</p></div>)}
+   {amendments.data?.map(a=><div key={a.request_id}><p>{displayTaskLabel(a.label??a.task_id)} · {a.animal_name??a.animal_id} · {correctionStatus(a.status)}</p><p>{reportText(a.original_result,null,a.label)} → {reportText(a.proposed_result,null,a.label)}；{a.reason}</p><p>{a.proposed_note??''} {a.review_reason??''}</p><AmendmentPhotos request={a}/></div>)}
   </details>
   {(corrections.data?.length??0)>0&&<details className="panel"><summary>我的更正申請</summary>{corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · {correctionStatus(c.status)} · {c.reason} {c.decision_reason??''}</p>{c.status==='pending'&&<button type="button" className="secondary" disabled={cancelCorrection.isPending} onClick={()=>cancelCorrection.mutate(c.request_id)}>撤回申請</button>}</div>)}{cancelCorrection.error&&<ErrorView error={cancelCorrection.error}/>}</details>}
   {(notices.data?.length??0)>0&&<details className="panel" open><summary>任務更正通知</summary>{notices.data?.map(n=><p key={n.notification_id}>{n.kind.startsWith('annual_vaccine_rescheduled:')?'疫苗日期已更正，原指派已釋放':'指派已取消'}：{n.task_id} <button type="button" className="secondary" disabled={readNotice.isPending} onClick={()=>readNotice.mutate(n.notification_id)}>已讀</button></p>)}{readNotice.error&&<ErrorView error={readNotice.error}/>}</details>}

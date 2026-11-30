@@ -67,8 +67,8 @@ export type PhotoObservation={species:'dog'|'cat'|'other'|'unknown';breed:string
 export type CarePhoto={photo_id:string;task_id:string;staff_id:number;uploaded_at:string;label:string;note:string;result:string};
 export type CorrectionRequest={request_id:string;report_id:string;task_id:string;label?:string;animal_id?:number;applicant_id:number;mode:'completion'|'correction';reason:string;status:string;decision_reason?:string|null};
 export type AmendmentOptions={report_id:string;task_id:string;label:string;display_label:string;original_result:string;original_note:string;submission_result:string;submission_note:string;effective_date:string|null;base_version_id:string|null;choices:{code:string;title:string;compatibility_only:boolean}[]};
-export type AmendmentRequest={request_id:string;task_id:string;label?:string;animal_id:number;animal_name?:string;staff_name?:string;applicant_id:number;reported_at?:string;original_result:string;proposed_result:string;original_note:string;proposed_note:string|null;proposed_date:string|null;reason:string;evidence_reference:string;status:string;review_reason:string|null};
-export type AmendmentInput={report_id:string;base_version_id:string|null;proposed_result:string;proposed_note:string;proposed_date:string|null;reason:string;evidence_reference:string};
+export type AmendmentRequest={request_id:string;task_id:string;label?:string;animal_id:number;animal_name?:string;staff_name?:string;applicant_id:number;reported_at?:string;original_result:string;proposed_result:string;original_note:string;proposed_note:string|null;proposed_date:string|null;reason:string;evidence_reference:string;status:string;review_reason:string|null;photo_ids:string[]};
+export type AmendmentInput={report_id:string;base_version_id:string|null;proposed_result:string;proposed_note:string;proposed_date:string|null;reason:string;evidence_reference:string;photos?:string[]};
 export type AmendmentPreview={request:AmendmentRequest;impact_version:string;impact:{old_rule_target:string|null;new_rule_target:string|null;tasks:{task_id:string;label:string;state:string;review_action:string;allowed_decisions:string[]}[];target_plan:{label:string;earliest:string;allowed_decisions:string[]}|null;clinical_plan:{before:Record<string,unknown>;after:Record<string,unknown>;schedule_changes:unknown[]}|null;field_plan:{field:string;old_projection:string;projected:string}|null;existing_target_candidates:{task_id:string;label:string;state:string}[];blockers:string[];application_available:boolean;application_blocker:string|null}};
 export type ReversalNotice={notification_id:string;task_id:string;kind:string;payload:string;created_at:string};
 export type FactReviewItem={fact_id:string;report_id:string;animal_id:number;kind:string;status:string;task_id:string};
@@ -89,6 +89,11 @@ export const api = {
   amendmentOptions:(id:string)=>request<AmendmentOptions>(`/api/schedule/tasks/${encodeURIComponent(id)}/amendment-options`),
   submitAmendment:(id:string,body:AmendmentInput)=>request<AmendmentRequest>(`/api/schedule/tasks/${encodeURIComponent(id)}/amendments`,{method:'POST',body:JSON.stringify(body)}),
   amendments:()=>request<AmendmentRequest[]>('/api/schedule/amendments'),
+  async amendmentPhoto(id:string,photo:string) {
+    const response=await fetch(base+'/api/schedule/amendments/'+encodeURIComponent(id)+'/photos/'+encodeURIComponent(photo),{headers:{Authorization:'Bearer '+sessionStorage.getItem('shelter_token')}});
+    if(!response.ok)throw Error('無法讀取異常回報照片');
+    return response.blob();
+  },
   previewAmendment:(id:string)=>request<AmendmentPreview>(`/api/schedule/amendments/${encodeURIComponent(id)}/preview`,{method:'POST'}),
   rejectAmendment:(id:string,reason:string)=>request<AmendmentRequest>(`/api/schedule/amendments/${encodeURIComponent(id)}/reject`,{method:'POST',body:JSON.stringify({reason})}),
   applyAmendment:(id:string,body:{impact_version:string;decisions:Record<string,string>;reason:string;idempotency_key:string;confirm:boolean})=>request<AmendmentRequest>(`/api/schedule/amendments/${encodeURIComponent(id)}/apply`,{method:'POST',body:JSON.stringify(body)}),

@@ -49,6 +49,14 @@ FUNCTIONS = {
         (('query_intent', 'allowed query enum'), ('time_roles', 'literal ordinal roles'),
          ('period', 'enum'), ('sort', 'enum'), ('count_only', 'bool')),
         ('tests/test_agent_live_api.py', 'tests/test_chat_report_drafts.py'), 'QueryTimeSelection'),
+    'submit_report_amendment': FunctionSpec(
+        'submit_report_amendment','CORRECT',('caregiver',),('task','result','reason','base_version'),('note',),True,True,
+        'report_amendment.submit','Submit an explicitly confirmed request, never change the effective report',
+        ('owner-scoped completed report','explicit confirmation','observed base version'),(('task','server resolved ID'),('result','allowed outcome'),('reason','explicit text')),
+        ('tests/test_chat_report_drafts.py',)),
+    'query_report_amendment': FunctionSpec(
+        'query_report_amendment','QUERY',_BOTH,('question',),(),False,False,'report_amendment.list_requests/_impact',
+        'Read scoped amendment status or proposed impact',('authenticated role',),(('question','explicit text'),),('tests/test_chat_report_drafts.py',)),
     'list_correction_requests': FunctionSpec(
         'list_correction_requests', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
         'List correction requests visible to the authenticated user',

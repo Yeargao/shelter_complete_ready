@@ -9,6 +9,7 @@ import { ErrorView } from '../components/common/States';
 import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalendar';
 import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
 import TaskPhotos from '../components/common/TaskPhotos';
+import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import {displayTaskLabel,healthTaskLabels,reportText} from '../components/common/taskPresentation';
 
 const skills = [
@@ -337,7 +338,7 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
    <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{active.reported_at??'未知'}</p>
    <p>更正前：{reportText(active.original_result,null,active.label)} {active.original_note}</p>
    <p>希望更正成：{reportText(active.proposed_result,null,active.label)} {active.proposed_note??active.original_note}</p>
-   {active.proposed_date&&<p>希望更正日期：{active.proposed_date}</p>}<p>異常原因：{active.reason}</p><p>證據參照：{active.evidence_reference||'無'}</p>
+   {active.proposed_date&&<p>希望更正日期：{active.proposed_date}</p>}<p>異常原因：{active.reason}</p><p>證據參照：{active.evidence_reference||'無'}</p><AmendmentPhotos request={active}/>
    <button type="button" className="secondary" disabled={busy} onClick={()=>preview.mutate(active.request_id)}>分析衍生任務</button>
    {preview.isPending&&<p role="status">分析中…</p>}
    {plan&&<><p>規則變更：{plan.impact.old_rule_target?displayTaskLabel(plan.impact.old_rule_target):'無'} → {plan.impact.new_rule_target?displayTaskLabel(plan.impact.new_rule_target):'無'}</p>

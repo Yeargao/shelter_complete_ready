@@ -170,62 +170,19 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
     inverse=reverse_topic(q)
     if inverse=='withdraw':
         page=[link('/resources','資源配置')] if manager else [link('/','個人工作台')]
-        lines=[
-            ('在資源配置切換原指派日期，開啟已回報的任務詳細資料，按「代為收回完成回報」或「誤報更正」，填寫原因；若需要審核，核對後續照護後確認。' if manager else
-             '在個人工作台選擇原指派日期，開啟本人已回報的任務，依系統顯示按「收回回報」或「誤報更正」。'),
-            '實際已完成的醫療照護只應收回完成登錄，不可當成誤報。確定內容錯誤才選「誤報更正」；其他有效回報及真實醫療紀錄必須保留。',
-            '尚未執行且沒有其他來源的衍生任務可取消並釋放工時；有其他有效來源則保留。跨日、問題已結案、動物已離所、後續任務已開始或完成、來源不明時，請由管理者核對。',
-            '缺少原始資料快照的舊回報不可自動復原醫療資料。聊天只提供指引，不會直接收回或更正紀錄。']
-        a=select_target()
-        sources=[]
+        lines=['已完成任務不可自行收回或直接誤報更正，須管理者審核異常回報。',
+               '員工：在個人工作台選已完成任務，按異常回報並填寫希望更正的結果、原因及證據。',
+               '管理者：在資源配置開啟異常回報審核，核對前後差異及衍生任務。跨日回報、實際醫療及後續照護均須保留可信紀錄。']
+        a=select_target(); sources=[]
         if a:
-            sql="""SELECT r.*,t.label,t.day,t.animal_id,a.is_active FROM weekly_reports r
-                   JOIN weekly_tasks t ON t.task_id=r.task_id JOIN animals a ON a.id=t.animal_id
-                   WHERE t.animal_id=? AND t.state='done'"""
+            sql="""SELECT r.*,t.label FROM weekly_reports r JOIN weekly_tasks t ON t.task_id=r.task_id
+                WHERE t.animal_id=? AND t.state='done'"""
             args=[a['id']]
-            if not manager:
-                sql+=' AND r.staff_id=? AND t.staff_id=?';args.extend([staff,staff])
-            records=list(db.execute(sql+' ORDER BY r.reported_at DESC LIMIT 8',args))
-            lines.append(a['name']+'｜目前可核對的回報（最近最多八筆）：')
-            if not records:lines.append('沒有符合權限的已完成回報。')
-            preview=bool(re.search(r'預覽|影響|會取消|會保留',q))
-            chosen=[r for r in records if r['task_id'] in q]
-            if preview and not chosen and len(records)==1:chosen=records
-            if preview and not chosen and records:
-                lines.append('請選擇要預覽的回報，以及收回完成回報或誤報更正。')
-                return reply('\n'.join(lines),page,[prompt(
-                    f"{care.display_label(r['label'])} · {r['reported_at'][:10]} · "+mode,
-                    f"預覽動物 #{a['id']} {mode} 影響 任務 {r['task_id']}")
-                    for r in records for mode in ('收回完成回報','誤報更正')],sources=['動物 #'+str(a['id'])],target=a['id'],topic='withdraw')
-            if preview and len(chosen)==1:
-                record=chosen[0]
-                mode='correction' if re.search(r'誤報|更正',q) else 'completion'
-                plan=reversal.build_withdrawal_plan(db,record,None if manager else staff,current.isoformat(),mode)
-                lines.append('唯讀影響預覽（尚未執行；正式操作時須重新核對最新資料）')
-                if plan['blocked']:
-                    lines.append(plan['blocked'])
-                else:
-                    lines.append('原任務：'+('取消' if plan['original_state']=='cancelled' else '恢復待辦')+'；'+('保留指派' if plan['retain_assignment'] else '不保留指派'))
-                    for child in plan['children']:
-                        lines.append(('取消' if child['action']=='remove' else '保留')+' '+child['label']+'：'+child['reason']+('；釋放 '+str(child['released_quarters']*15)+' 分鐘工時' if child['released_quarters'] else ''))
-                    if not plan['children']:lines.append('沒有符合來源關係的衍生任務。')
-                    lines.append('醫療資料：'+('保留真實醫療紀錄' if mode=='completion' else '可能復原 '+('、'.join(plan['clinical_changes']) or '無需變更')))
-                    if plan['preserved']:lines.append('版本衝突或後續來源須保留：'+'、'.join(plan['preserved']))
-                    if plan['policy']['requires_review']:lines.append('須由管理者核對：'+str(plan['policy']['reason']))
-                    if not plan['policy']['allowed']:lines.append('目前角色不能自行執行。')
-                response,target=reply('\n'.join(lines),page,sources=['任務 '+record['task_id']],target=a['id'],topic='withdraw')
-                if not plan['blocked'] and plan['policy']['allowed']:
-                    response['_preview_spec']={'task_id':record['task_id'],'animal_id':a['id'],'mode':mode,
-                                               'plan_hash':plan['plan_hash'],'staff_id':None if manager else staff}
-                return response,target
-            for record in records:
-                policy=reversal.status(db,record,None if manager else staff,current.isoformat())
-                state='須管理者審核' if policy['requires_review'] else '可收回'
-                if not policy['allowed']:
-                    state='不可自行收回'+('；須管理者審核' if policy['requires_review'] else '')
-                lines.append(f"{record['day'] or record['reported_at'][:10]} · {care.display_label(record['label'])} · {state}"+('（'+policy['reason']+'）' if policy['reason'] else '')+('；可選誤報更正' if policy['allowed'] and policy['can_correct'] else '；不可自動更正醫療資料'))
-                sources.append('任務 '+record['task_id'])
-        else:lines.append('提供動物名稱或 #編號，就能核對該動物可查看的回報及實際限制。')
+            if not manager: sql+=' AND r.staff_id=?';args.append(staff)
+            lines.append(a['name']+'｜已完成回報：')
+            for row in db.execute(sql+' ORDER BY r.reported_at DESC LIMIT 8',args):
+                lines.append(care.display_label(row['label'])+' · '+str(row['reported_at'])+' · '+row['task_id'])
+                sources.append('任務 '+row['task_id'])
         return reply('\n'.join(lines),page,sources=sources,target=a['id'] if a else active,topic='withdraw')
     if inverse:
         if not manager:return role_denied()
