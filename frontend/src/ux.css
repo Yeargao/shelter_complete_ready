@@ -26,3 +26,19 @@
 .llm-usage small a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
 .weekly-pool-panel .weekly-checkbox>input[type=checkbox]{width:24px;height:24px;min-width:24px;flex:none;margin:0;padding:0;accent-color:var(--ds-primary)}
 .weekly-pool-panel .weekly-checkbox{min-height:24px}
+
+/* Desktop presentation changes; keep mobile resource estimates and evaluation accessible. */
+.ux-animal-list-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.ux-animal-list-heading .ux-list-controls{align-items:end;max-width:100%;margin-left:auto}
+@media(max-width:680px){.ux-animal-list-heading .ux-list-controls{margin-left:0;width:100%}.ux-animal-list-heading .ux-list-controls label{min-width:0;flex:1 1 150px}}
+@media(min-width:681px){
+ .shelter-resource-overview .overview-resource-estimate,.desktop-hidden-evaluation{display:none}
+ .shelter-resource-overview progress,.staff-progress-panel progress,.ux-workload progress{border-radius:999px;overflow:hidden}
+ .shelter-resource-overview progress::-webkit-progress-bar,.staff-progress-panel progress::-webkit-progress-bar,.ux-workload progress::-webkit-progress-bar{border-radius:999px}
+ .shelter-resource-overview progress::-webkit-progress-value,.staff-progress-panel progress::-webkit-progress-value,.ux-workload progress::-webkit-progress-value{border-radius:999px}
+ .shelter-resource-overview progress::-moz-progress-bar,.staff-progress-panel progress::-moz-progress-bar,.ux-workload progress::-moz-progress-bar{border-radius:999px}
+ .weekly-pool-tabs>button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;white-space:normal;overflow-wrap:anywhere;min-width:0}
+ .weekly-pool-tabs>button>span{max-width:100%;text-align:center;line-height:1.25}
+ .staff-progress-panel .ux-stats{font-size:16px}.staff-progress-panel .ux-stats b{font-size:19px}
+}
+@media(min-width:801px){.shelter-resource-overview .overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

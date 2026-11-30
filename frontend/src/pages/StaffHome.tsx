@@ -205,7 +205,7 @@ export default function StaffHome({userId}:{userId:number}) {
   {corrections.error&&<ErrorView error={corrections.error}/>}{notices.error&&<ErrorView error={notices.error}/>}
   <section className="panel weekly-board-panel space-y-3" data-personal-calendar-user={userId}>
    <h2>個人日曆</h2>
-   {worker&&!query.isLoading&&<div className="ux-progress-panel">
+   {worker&&!query.isLoading&&<div className="ux-progress-panel staff-progress-panel">
     <div className="ux-heading"><strong>{weekly?'本週':day===today?'今日':'當日'}任務進度</strong><span>{doneCount}/{periodTasks.length} 已完成</span></div>
     <progress aria-label="任務完成進度" value={doneCount} max={periodTasks.length||1}/>
     <div className="ux-stats"><span>全部 <b>{periodTasks.length}</b></span><span className="ux-success">已完成 <b>{doneCount}</b></span><span className="ux-warning">待完成 <b>{periodTasks.length-doneCount}</b></span></div>

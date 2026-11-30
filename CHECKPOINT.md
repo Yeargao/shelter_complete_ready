@@ -1,3 +1,18 @@
+# Active Checkpoint (2026-12-01)
+
+- Active branch: improve/shelter-premerge-20261201
+- Active PR: 12
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: ffd0a75546010a05bae5c1132fb1b465f19a1054
+- Status: partial UI candidate, pending exact-head CI, independent visual and operational acceptance; no merge or production authorization.
+- Graphify: committed source 433265ac stale; compared and read actual source; fresh rebuild pending.
+- Blockers: local DNS, production discrepancy access, independent N2/N3 and manual acceptance, branch protection API 403.
+
+---
 # Active Checkpoint (2026-11-30)
 
 - Active branch: feature/report-amendment-review-full
@@ -293,3 +308,7 @@ Tested source `017de22e3d044cb3b7b6884c11522271ab6852e1`: all 12 workflows compl
 - Chatbot isolated browser acceptance: [46404427130](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427130) — success
 - Chatbot research validation: [46404427517](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427517) — success
 - N3 responsive UX: [46404427251](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251) — success
+
+## 2026-12-01 pre-merge partial candidate (not accepted)
+
+Base main ffd0a75546010a05bae5c1132fb1b465f19a1054; no open PR at initial inspection. New branch improve/shelter-premerge-20261201; expected PR #12 (verify actual number after creation). Desktop presentation candidate: dashboard three-column metrics and rounded progress, desktop-only removal of resource-estimate and AI regression panels, animal list controls moved to heading with responsive wrap, health category display order and text colors, pool two-line counters, day all-worker selector with skill-filter reset and week selection retained, workload wording and staff progress. No task priorities, backend, protected research corpus, calendar card geometry, production data, or deployment settings intentionally changed. Existing regression evaluation remains available on mobile and through backend/CI. Added isolated browser test for read-only controls; not yet executed. Existing manager calendar geometry, per-viewport acceptance, drag performance, notification workflow, implicit NLU and data discrepancy require further work. Local clone DNS failed; remote read/write connector works. Committed Graphify source 433265ac is 65 commits behind base; used old topic pages only as navigation and compared actual source. No fresh graph or visual baseline measured locally. Main baseline: 12 successful workflows, real Gemini skipped. Branch protection read returned 403. No paid calls. Do not merge, mark ready, or deploy. Pending new CI and document reviews; no PASS claim for candidate.

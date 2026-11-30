@@ -115,10 +115,10 @@ export default function ResourcePage() {
  const historical=days.length>0&&days[days.length-1]<taipeiToday();
  const pool=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active&&[t.label,t.animal_name,t.animal_id].join(' ').toLowerCase().includes(search.replace('傷病治療','優先確認健康狀況').toLowerCase()));
  const go=(date:string)=>{setDay(date);setShift(undefined);setSelected(undefined);setNotice('');setDropIssue('');};
- const focusedWorker=workers.find(w=>w.id===sid);
+ const focusedWorker=view==='week'?workers.find(w=>w.id===sid):undefined;
  const completedPool=tasks.filter(t=>t.state==='done'&&[t.label,displayTaskLabel(t.label),t.animal_name,t.animal_id].join(' ').toLowerCase().includes(search.toLowerCase()));
  const visiblePool=(poolTab==='done'?completedPool:pool.filter(t=>poolTab==='derived'?t.is_derived:!t.is_derived))
-  .filter(t=>!eligibleOnly||focusedWorker?.skills.includes(t.skill));
+  .filter(t=>!eligibleOnly||!focusedWorker||focusedWorker.skills.includes(t.skill));
  const choose=(t:WeeklyTask,trigger?:HTMLElement)=>{
   if(move.isPending)return;
   selectionTrigger.current=trigger??(document.activeElement instanceof HTMLElement?document.activeElement:null);
@@ -201,9 +201,9 @@ export default function ResourcePage() {
     </form></details>
     <input aria-label="搜尋任務" placeholder="搜尋動物或任務" value={search} onChange={e=>setSearch(e.target.value)}/>
     <div className="weekly-pool-tabs" aria-label="任務類別">
-     <button type="button" aria-pressed={poolTab==='pending'} className={poolTab==='pending'?'':'secondary'} onClick={()=>setPoolTab('pending')}>未指派（{pool.filter(t=>!t.is_derived).length}）</button>
-     <button type="button" aria-pressed={poolTab==='derived'} className={poolTab==='derived'?'':'secondary'} onClick={()=>setPoolTab('derived')}>衍生任務（{pool.filter(t=>t.is_derived).length}）</button>
-     <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}>已完成（{completedPool.length}）</button>
+     <button type="button" aria-pressed={poolTab==='pending'} className={poolTab==='pending'?'':'secondary'} onClick={()=>setPoolTab('pending')}><span>未指派</span><span className="weekly-pool-count">（{pool.filter(t=>!t.is_derived).length} 件）</span></button>
+     <button type="button" aria-pressed={poolTab==='derived'} className={poolTab==='derived'?'':'secondary'} onClick={()=>setPoolTab('derived')}><span>衍生任務</span><span className="weekly-pool-count">（{pool.filter(t=>t.is_derived).length} 件）</span></button>
+     <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}><span>已完成</span><span className="weekly-pool-count">（{completedPool.length} 件）</span></button>
     </div>
     <label className="weekly-checkbox"><input type="checkbox" checked={eligibleOnly} disabled={!focusedWorker} onChange={e=>setEligibleOnly(e.target.checked)}/>只顯示{focusedWorker? ` ${focusedWorker.name} `:'所選員工'}技能符合的任務</label>
     <div className="weekly-pool">{visiblePool.map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={!mobile&&t.state==='pending'}
@@ -221,8 +221,8 @@ export default function ResourcePage() {
      <button className="secondary" disabled={navigating} onClick={()=>go(taipeiToday())}>今天</button>
      <button className="secondary" disabled={navigating} onClick={()=>go(addDays(day,view==='day'?1:7))}>{view==='day'?'後一天':'下一週'}</button>
      <input aria-label="排程日期" type="date" disabled={navigating} value={day} onChange={e=>{if(e.target.value)go(e.target.value);}}/>
-     <select aria-label="日曆檢視" value={view} onChange={e=>setView(e.target.value==='day'?'day':'week')}><option value="day">日檢視</option><option value="week">週檢視</option></select>
-     <select aria-label="員工" value={sid??''} onChange={e=>setWorker(Number(e.target.value))}>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
+     <select aria-label="日曆檢視" value={view} onChange={e=>{const next=e.target.value==='day'?'day':'week';setView(next);if(next==='day')setEligibleOnly(false);}}><option value="day">日檢視</option><option value="week">週檢視</option></select>
+     <select aria-label="員工" value={view==='day'?'all':sid??''} disabled={view==='day'} onChange={e=>setWorker(Number(e.target.value))}>{view==='day'?<option value="all">全部</option>:workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
      <button disabled={navigating||historical||week.isPending} onClick={()=>preview.mutate()}>七天最佳化派工</button>
     </div>
     {week.isLoading&&<p role="status">正在載入排程…</p>}
@@ -236,7 +236,7 @@ export default function ResourcePage() {
       const shift=ranges.find(s=>s.id===w.id&&s.day===day);
       const remaining=shift?.assignable_hours;
       const total=remaining===undefined?undefined:assigned+remaining;
-      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>已排 {assigned.toFixed(2)}h · 尚可派 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={assigned} max={total}/>}</li>;
+      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={assigned} max={total}/>}</li>;
      })}
     </ul></details>}
     {plan&&<section className="weekly-plan space-y-2"><h3>調整方案 · CP-SAT {plan.solver_status}</h3>
