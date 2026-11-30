@@ -24,7 +24,7 @@ const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'Gemi
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
-type Turn={reversal_preview?:{preview_id:string;task_id:string;mode:'completion'|'correction'};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
+type Turn={links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 async function agentRequest<T>(path:string,body?:object,signal?:AbortSignal):Promise<T>{
  const res=await fetch((import.meta.env.VITE_API_URL||'').replace(/\/+$/,'')+'/api/agent'+path,{method:body?'POST':'GET',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('shelter_token')},...(body?{body:JSON.stringify(body)}:{})});
@@ -152,7 +152,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
       <p className="chat-question" aria-label={`你的問題：${t.question}`}>{t.question}</p>
       {t.answer&&<article className="chat-answer">
        <p><span className="sr-only">助理：</span>{t.answer.answer}</p>
-       {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>{if(t.reversal_preview)sessionStorage.setItem('shelter-chat-reversal',JSON.stringify(t.reversal_preview));dialog.current?.close()}}>{l.label}</Link>)}</div>:null}
+       {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:null}
        <small>{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>

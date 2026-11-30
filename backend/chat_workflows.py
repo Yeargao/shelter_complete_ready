@@ -315,8 +315,8 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
             if not manager:return role_denied()
             return reply('請在總覽核對收容所資源設定及實際盤點；目前可直接查詢系統登錄庫存與估算需求。若頁面未提供庫存編輯，請由管理者依既有設定流程更新，不會透過聊天自行扣庫存。',[link('/','總覽')],[prompt('查詢庫存','飼料庫存還剩多少？')])
         if re.search(r'取消|收回|撤回|復原|改回|更正',q) and re.search(r'回報|任務',q):
-            if manager:return reply('請在資源配置開啟對應任務，依實際狀態選擇取消指派、恢復待辦、代為收回完成回報或誤報更正。',[link('/resources','資源配置')])
-            return reply('請在個人工作台核對自己的回報；若要更動指派或已有後續照護，請聯絡管理者。',[link('/','個人工作台')])
+            if manager:return reply('請在資源配置核對任務狀態：尚未執行的任務可取消指派；誤標執行中且實際未開始才可恢復待辦。已完成任務不可收回，須由員工提出異常回報，管理者審核並確認衍生任務影響後更正。',[link('/resources','資源配置')])
+            return reply('請在個人工作台核對自己的任務。已完成任務不可自行收回；請提出異常回報，由管理者審核並確認更正。若要更動指派，請聯絡管理者。',[link('/','個人工作台')])
         if re.search(r'結案|解除異常|異常處理完成',q):
             if not manager:return role_denied()
             return reply('請至資源配置，找出該筆已完成任務的待處理異常，確認實際問題已處理，再於任務詳細資料按「標記已解決」。結案不是自動將動物判定為健康；健康登錄仍須核對。',[link('/resources','資源配置')])

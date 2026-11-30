@@ -14,15 +14,15 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "ef4f9039f2628dfedb0f1b9745abfc78182000cda0edd3235cd5aae9a02b2e0a",
-      "document_blob": "df2fe391d58c7e385f43ace8a57e94b13ee83243",
-      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
+      "source_fingerprint": "c651db6db0b3f2f0988d507861d2fc41de185332eb29ae744b9accfba4a1bfaa",
+      "document_blob": "080cdc6f9cca1a4dac52d98a38a793028110ba95",
+      "reason": "Scoped review: remove uncalled client request wrappers and obsolete reversal-preview handoff; correction guidance and route rejection tested on the new candidate. Independent N2/content review remains pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "ceb32ae0d8654067e64a3941bc6f0bedeaafe03de16e92fb8144b734fd907dba",
-      "document_blob": "87db4b52f322b1bae4c6188154c0b0af6a78bccb",
-      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
+      "source_fingerprint": "405c69039f09a7984ea0241ef87328e35115a8cdd96db7819723c231fd97b2e4",
+      "document_blob": "88f4e105b550886e7aa0e51b1f605f912ee33b9d",
+      "reason": "Scoped review: retire only the unsafe legacy global reset UI and uncalled service wrappers; remaining model evaluation display and core UI retained. Paired browser and independent accessibility review pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "a9fdaf627ce21b2ad78a83a20cf43b6ea35c6c4f752e33c209a623f55c2fed48",
-      "document_blob": "c6162750c75fdf77c76552c31055dad166603aa4",
-      "reason": "Fixed CLI argument registration order and added real subprocess regression including source evidence and read-only byte equality. Independent review remains pending."
+      "source_fingerprint": "bad74fd359822c1f44038763c54348209136877b662e4469403e04a5b3ffce0b",
+      "document_blob": "893c46e72e435e001ba2c5e68b3b70fffc13450c",
+      "reason": "Scoped review: completed task correction guidance and global demo reset retirement aligned to existing amendment workflow. Historical sections remain marked historical. New no-write regression and full care CI pending."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "71b2d88f1ef44d23fcc4105f2935600430e329015663078727f4b0738e8cee40",
-      "document_blob": "e31abdb25f5d9d32f8953b4385c4dcd14c858d32",
-      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
+      "source_fingerprint": "da1949d6168fc71ce1059cbfc73bf9efc6e8d203c2753177c79071a6d5008168",
+      "document_blob": "71f52b58670ef40832e5895349aeb53d87b139dd",
+      "reason": "Scoped review: legacy global reset endpoints now fail closed; completed task amendment semantics unchanged, historical CLI and records preserved. New authenticated denial and no-write regression pending."
     }
   },
   "coverage": {},

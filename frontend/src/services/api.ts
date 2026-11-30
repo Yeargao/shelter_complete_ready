@@ -1,4 +1,4 @@
-import type { Animal, AnimalInput, ModuleResult } from "../types";
+import type { Animal, AnimalInput } from "../types";
 
 const base = import.meta.env.VITE_API_URL || "";
 
@@ -103,7 +103,6 @@ export const api = {
   rejectAmendment:(id:string,reason:string)=>request<AmendmentRequest>(`/api/schedule/amendments/${encodeURIComponent(id)}/reject`,{method:'POST',body:JSON.stringify({reason})}),
   applyAmendment:(id:string,body:{impact_version:string;decisions:Record<string,string>;reason:string;idempotency_key:string;confirm:boolean})=>request<AmendmentRequest>(`/api/schedule/amendments/${encodeURIComponent(id)}/apply`,{method:'POST',body:JSON.stringify(body)}),
   corrections:()=>request<CorrectionRequest[]>('/api/schedule/corrections'),
-  requestCorrection:(id:string,mode:'completion'|'correction',reason:string)=>request<CorrectionRequest>(`/api/schedule/tasks/${encodeURIComponent(id)}/corrections`,{method:'POST',body:JSON.stringify({mode,reason})}),
   decideCorrection:(id:string,decision:'rejected'|'withdrawn',reason='')=>request<{ok:boolean}>(`/api/schedule/corrections/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision,reason})}),
   reversalNotifications:()=>request<ReversalNotice[]>('/api/schedule/reversal-notifications'),
   readReversalNotice:(id:string)=>request<{ok:boolean}>(`/api/schedule/reversal-notifications/${encodeURIComponent(id)}/read`,{method:'POST'}),
@@ -112,16 +111,6 @@ export const api = {
   compareCarePhotos:(id:number,previous_id:string,current_id:string)=>request<PhotoObservation>(`/api/schedule/animals/${id}/photo-compare`,{method:'POST',body:JSON.stringify({previous_id,current_id})}),
   auditData:(scope:'all'|'health'|'resources'='all',animalId?:number)=>request<{findings:AuditFinding[];model_groups:number;warning:string|null;checked_count:number;checked_at:string|null;initial:boolean}>('/api/ai-tools/quality?'+new URLSearchParams({scope,...(animalId===undefined?{}:{animal_id:String(animalId)})})),
   comparePhotos:(photo:string)=>request<{mode:string;warning:string|null;results:PhotoMatch[];processed:number;skipped:number;remote_skipped:number;limit:number}>('/api/ai-tools/photos',{method:'POST',body:JSON.stringify({photo})}),
-  withdrawPreview:(id:string,mode:'completion'|'correction')=>{
-    let hint:{task_id:string;mode:string;preview_id:string}|null=null;
-    try{hint=JSON.parse(sessionStorage.getItem('shelter-chat-reversal')||'null')}catch{}
-    const matched=hint?.task_id===id&&hint?.mode===mode;
-    if(matched)sessionStorage.removeItem('shelter-chat-reversal');
-    return request<{preview_id:string;blocked:string|null;policy:{allowed:boolean;requires_review:boolean;reason:string|null};children:{label:string;action:string;reason:string;released_quarters:number}[];clinical_changes:Record<string,unknown>}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-preview?mode=${mode}${matched?'&preview_id='+encodeURIComponent(hint!.preview_id):''}`);
-  },
-  withdrawReport:(id:string,body:{mode:'completion'|'correction';reason?:string;acknowledge_downstream?:boolean;preview_id:string;correction_request_id?:string;idempotency_key?:string})=>request<{ok:boolean;preserved:string[]}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-report`,{method:'POST',body:JSON.stringify(body)}),
-  chat:(question:string,context:string|null,signal:AbortSignal)=>request<ChatAnswer>('/api/chat',
-    {method:'POST',body:JSON.stringify({question,context}),signal}),
   llmUsage:()=>request<LlmUsage>('/api/llm/usage'),
   taskSummary:(id:string)=>request<CareSummary>(`/api/schedule/tasks/${encodeURIComponent(id)}/summary`,{method:'POST'}),
   week:(week:string)=>request<Week>(`/api/schedule/week?week=${week}&rolling=true`),
@@ -159,37 +148,17 @@ export const api = {
     xhr.send(JSON.stringify(body));
    });
   },
-  animalNeeds:()=>request<Array<{id:number;name:string;species:string;food_grams_per_day:number|null;routine_care_hours_per_day:number|null;resource_source?:string}>>('/api/resources/animal-needs'),
-  batchReassign:(task_ids:string[],staff_id:number)=>request<{results:object[];count:number}>('/api/staff/assignments/batch',{method:'POST',body:JSON.stringify({task_ids,staff_id})}),
-  reassign:(task_id:string,staff_id:number)=>request<object>(`/api/staff/assignments/${encodeURIComponent(task_id)}`,{method:'PATCH',body:JSON.stringify({staff_id})}),
-  staffAssignments:()=>request<{assignments:Array<{task_id:string;animal_id:number;animal_name:string;staff_id:number|null;staff_name:string|null;category:string;label:string;date:string|null;hours:number;state:string;start_time?:string|null;end_time?:string|null;result?:string|null;resolved?:string|null;note?:string|null;administered_date?:string|null}>;planning_start:string;reset_mode?:boolean;note:string}>("/api/staff/assignments"),
   healthTasks:()=>request<Task[]>("/api/schedule/health-tasks"),
   tasks:()=>request<Task[]>("/api/tasks"),
-  setTask:(body:{animal_id:number;label:string;state:"pending"|"done"|"removed";result?:"healthy"|"sick"|"injured"|"yes"|"no";resolved?:"yes"|"no";note?:string;administered_date?:string;edit_report?:boolean})=>request<object>("/api/tasks",{method:"PUT",body:JSON.stringify(body)}),
-  staff:(profile_id:number)=>request<Staff[]>(`/api/resources/staff?profile_id=${profile_id}`),
-  createStaff:(body:Omit<Staff,"id">)=>request<Staff>("/api/resources/staff",{method:"POST",body:JSON.stringify(body)}),
   updateStaff:(id:number,body:Omit<Staff,"id">)=>request<Staff>(`/api/resources/staff/${id}`,{method:"PUT",body:JSON.stringify(body)}),
-  deleteStaff:(id:number)=>request<{deleted:boolean}>(`/api/resources/staff/${id}`,{method:"DELETE"}),
   animals: (q = "", species = "", dataset = "user", skip = 0, limit = 50) => request<Animal[]>(`/api/animals?q=${encodeURIComponent(q)}&species=${encodeURIComponent(species)}&dataset=${encodeURIComponent(dataset)}&skip=${skip}&limit=${limit}`),
-  summary: () => request<Record<string, unknown>>("/api/stats/summary"),
   evaluation: () => request<Record<string, unknown>>("/api/model/evaluation"),
   stage2Evaluation: () => request<any>("/api/stage2/evaluation?days=30"),
   animal: (id: number) => request<Animal>(`/api/animals/${id}`),
   create: (animal: AnimalInput) => request<Animal>("/api/animals", { method: "POST", body: JSON.stringify(animal) }),
   update: (id: number, animal: Partial<AnimalInput>) => request<Animal>(`/api/animals/${id}`, { method: "PATCH", body: JSON.stringify(animal) }),
-  adoption: (id: number) => request<ModuleResult>(`/api/adoption/predict?animal_id=${id}`, { method: "POST" }),
-  health: (id: number) => request<ModuleResult>(`/api/health/assess?animal_id=${id}`, { method: "POST" }),
   resourceOverview: () => request<{date:string;current_count:number;capacity:number;remaining_capacity:number;daily_food_kg:number;daily_care_hours:number;available_hours:number;pending_tasks:number;urgent_tasks:number;open_issues:number;schedule_status:string}>('/api/schedule/overview'),
-  profiles: () => request<ShelterProfile[]>("/api/resources/profiles"),
-  createProfile: (body: Omit<ShelterProfile, "id" | "shelter_id">) => request<ShelterProfile>("/api/resources/profiles", { method: "POST", body: JSON.stringify(body) }),
-  updateProfile: (id: number, body: Omit<ShelterProfile, "id" | "shelter_id">) => request<ShelterProfile>(`/api/resources/profiles/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
-  deleteProfile: (id: number) => request<{ deleted: boolean }>(`/api/resources/profiles/${id}`, { method: "DELETE" }),
   exitAnimal: ({id,exit_date,exit_reason}:{id:number;exit_date:string;exit_reason:string}) => request<{ exited: boolean }>(`/api/animals/${id}/exit`, { method: "POST", body:JSON.stringify({exit_date,exit_reason}) }),
   exitedAnimals: (q = "") => request<Animal[]>(`/api/animals/exited?q=${encodeURIComponent(q)}`),
   readmitAnimal: ({id,intake_date}:{id:number;intake_date:string}) => request<Animal>(`/api/animals/${id}/readmit`, { method: "POST", body:JSON.stringify({intake_date}) }),
-  animalStays: (id: number) => request<Array<{intake_date:string;exit_date:string|null;exit_reason:string|null}>>(`/api/animals/${id}/stays`),
-  resetTasksPending: () => request<{reset:boolean;tasks_reset:number;derived_tasks_cleared:number}>("/api/tasks/reset-pending", { method: "POST" }),
-  healthBatch: () => request<Array<Record<string, unknown>>>("/api/health/batch"),
-  demoSnapshot: () => request<Record<string, unknown>>("/api/demo/snapshot"),
-  demoResetA: () => request<{mode:string;backup:string;message:string}>("/api/demo/reset/A",{method:"POST",body:JSON.stringify({mode:"A",confirm:"RESET_TASKS"})}),
 };

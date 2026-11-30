@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { ErrorView, Loading } from "../components/common/States";
 import { api } from "../services/api";
 
@@ -14,8 +14,6 @@ function number(value: unknown, digits = 4) {
 }
 
 export default function EvaluationPage() {
-  const qc = useQueryClient();
-  const reset = useMutation({mutationFn:api.resetTasksPending,onSuccess:()=>{void qc.invalidateQueries({queryKey:['tasks']});void qc.invalidateQueries({queryKey:['staff-assignments']});void qc.invalidateQueries({queryKey:['staffAssignments']});}});
   const query = useQuery({ queryKey: ["evaluation"], queryFn: () => api.evaluation() });
   if (query.isLoading) return <Loading />;
   if (query.error) return <ErrorView error={query.error} />;
@@ -27,9 +25,6 @@ export default function EvaluationPage() {
       <div>
         <h1 className="mb-2">模型評估</h1>
         <p className="muted">僅呈現已保存、可核對的機器學習測試結果，不重新訓練或填入示意分數。</p>
-        <button type="button" className="secondary mt-3" disabled={reset.isPending} onClick={()=>{if(window.confirm("確定重置所有任務為未完成，並清除衍生任務？"))reset.mutate()}}>{reset.isPending?"重置中…":"重置任務（全部未完成）"}</button>
-        {reset.isSuccess&&<p role="status">任務已重置，清除 {reset.data.derived_tasks_cleared} 項衍生任務。</p>}
-        {reset.error&&<ErrorView error={reset.error}/>}
       </div>
       <div className="grid md:grid-cols-2 gap-4">
         {shown.map(([name, model]) => <Card key={name} name={name} model={model} />)}

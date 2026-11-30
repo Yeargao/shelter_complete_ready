@@ -58,13 +58,3 @@ export type Forecast = {
   interval_method?: string;
   demo?: boolean;
 };
-
-export type ModuleResult = {
-  mock?: boolean;
-  mode?: "real" | "mock" | "rule_based" | "unavailable";
-  ml_status?: "unavailable" | "not_trained" | "real";
-  warnings?: string[];
-  model_version?: string;
-  generated_at?: string;
-  [key: string]: unknown;
-};

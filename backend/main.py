@@ -1060,58 +1060,16 @@ def staff_assignments(request:Request):
  return {'reset_mode':reset_mode,'assignments':[{**dict(r),'state':overrides.get((r['animal_id'],r['label']),'pending'),'result':(reports.get((r['animal_id'],r['label'])) or {}).get('result'),'resolved':(reports.get((r['animal_id'],r['label'])) or {}).get('resolved'),'note':(reports.get((r['animal_id'],r['label'])) or {}).get('note'),'administered_date':vaccine_dates.get(r['animal_id']) if r['label'] in ('疫苗施打','疫苗紀錄待確認') else None,'eligible_staff_ids':staff_eligibility.get(r['task_id'],staff_eligibility.get(r['task_id'].split('@')[0],[])),'duration_minutes':quarter(r['hours'])*15,'work_date':r['date'],'generated':r['task_id'] in generated_ids,'is_new':bool((meta.get(r['task_id']) or {}).get('is_new')) and (r['label']!='優先確認健康狀況' or r['date']==WORK_DATE.isoformat()),'source':(meta.get(r['task_id']) or {}).get('source','rule'),'due_date':(task_details.get(r['task_id']) or task_details.get(r['task_id'].split('@')[0]) or {}).get('due_date'),'priority':(task_details.get(r['task_id']) or {}).get('priority',4)} for r in records]+[{'task_id':g['task_id'],'animal_id':g['animal_id'],'animal_name':g['animal_name'],'label':g['label'],'category':TASK_CATALOG[g['label']][0],'staff_id':None,'staff_name':None,'date':None,'hours':TASK_CATALOG[g['label']][2],'state':reports.get((g['animal_id'],g['label']),{}).get('state','pending'),'result':reports.get((g['animal_id'],g['label']),{}).get('result'),'answer':('未驅蟲' if g['label']=='基礎驅蟲' and g['animal_dewormed']=='no' else '未施打疫苗' if g['label']=='疫苗紀錄待確認' and g['animal_vaccinated']=='no' else None),'resolved':reports.get((g['animal_id'],g['label']),{}).get('resolved'),'note':reports.get((g['animal_id'],g['label']),{}).get('note'),'administered_date':vaccine_dates.get(g['animal_id']) if g['label'] in ('疫苗施打','疫苗紀錄待確認') else None,'generated':True,'eligible_staff_ids':staff_eligibility.get(g['task_id'],[]),'is_new':bool((meta.get(g['task_id']) or {}).get('is_new')) and (g['label']!='優先確認健康狀況' or ('@' not in g['task_id'] and (((g['animal_id'],g['label']) not in historic_treatment) or (meta.get(g['task_id']) or {}).get('source')=='employee_report'))), 'source':(meta.get(g['task_id']) or {}).get('source','employee_report'),'start_time':None,'end_time':None,'work_date':WORK_DATE.isoformat(),'duration_minutes':quarter(TASK_CATALOG[g['label']][2])*15,'due_date':(task_details.get(g['task_id']) or meta.get(g['task_id']) or {}).get('due_date'),'priority':(task_details.get(g['task_id']) or {}).get('priority',4)} for g in pending_generated],'planning_start':WORK_DATE.isoformat(),'note':'單日時間表，任務依日期、重要度、編碼排列；已完成任務保留查閱'}
 
 
-# Demonstration reset A uses the existing backed-up task-only reset utility.
-# Login middleware restricts writes to the manager; confirmation is mandatory.
-class DemoResetRequest(BaseModel):
- mode:str='A'
- confirm:str
-
+# Retired destructive showcase endpoints: preserve explicit failure for cached clients.
+# The standalone reset utility remains available for disposable research copies only.
 @app.get('/api/demo/snapshot')
-def demo_snapshot():
- from tools.reset_showcase_tasks import reset_demo_tasks
- with lock:
-  try:return reset_demo_tasks(DB)
-  except (FileNotFoundError,ValueError,sqlite3.Error) as exc:
-   raise HTTPException(409,f'重置預覽失敗：{exc}') from exc
-
 @app.post('/api/demo/reset')
 @app.post('/api/demo/reset/A')
 @app.post('/api/demo/reset/a')
-def demo_reset_a(item:DemoResetRequest):
- if item.mode.upper()!='A':raise HTTPException(422,'目前只支援重置 A')
- if item.confirm!='RESET_TASKS':raise HTTPException(422,'請先確認 RESET_TASKS')
- from tools.reset_showcase_tasks import reset_demo_tasks
- with lock:
-  try:return reset_demo_tasks(DB,apply=True,confirm=item.confirm)
-  except (FileNotFoundError,ValueError,sqlite3.Error) as exc:
-   raise HTTPException(409,f'重置失敗：{exc}') from exc
-
 @app.post('/api/tasks/reset-pending')
-def reset_tasks_pending():
- """Restore pending states, drop report-generated follow-ups, retain original assignments and reports history."""
- with lock,connect() as c:
-  # Restore task-caused animal status only when it still matches the reported value.
-  # Independent clinical records (vaccination and deworming events) remain untouched.
-  for baseline in c.execute('SELECT animal_id,label,column_name,old_value FROM task_animal_baseline').fetchall():
-   column=baseline['column_name']
-   if column not in ('health_status','vaccinated','sterilized','dewormed'):continue
-   report=c.execute('SELECT result FROM task_overrides WHERE animal_id=? AND label=?',(baseline['animal_id'],baseline['label'])).fetchone()
-   animal=c.execute(f'SELECT {column} FROM animals WHERE id=?',(baseline['animal_id'],)).fetchone()
-   if report and animal and animal[column]==report['result']:
-    c.execute(f'UPDATE animals SET {column}=? WHERE id=?',(baseline['old_value'],baseline['animal_id']))
-  c.execute('DELETE FROM task_animal_baseline')
-  # Follow-ups from employee reports, not ordinary rules/primary assignments.
-  derived=[r['task_id'] for r in c.execute("SELECT task_id FROM task_metadata WHERE source='employee_report'")]
-  for task_id in derived:
-   c.execute('DELETE FROM assignment_snapshot WHERE task_id=?',(task_id,))
-   c.execute('DELETE FROM generated_tasks WHERE task_id=?',(task_id,))
-   c.execute('DELETE FROM task_metadata WHERE task_id=?',(task_id,))
-  # Also clear report-derived overrides so build_tasks cannot regenerate follow-ups.
-  for label in ('優先確認健康狀況','健康問題追蹤'):
-   c.execute('DELETE FROM task_overrides WHERE label=? AND NOT EXISTS (SELECT 1 FROM assignment_snapshot s WHERE s.animal_id=task_overrides.animal_id AND s.label=task_overrides.label)',(label,))
-  updated=c.execute("UPDATE task_overrides SET state='pending',result=NULL,resolved=NULL,note=NULL,updated_at=CURRENT_TIMESTAMP").rowcount
-  c.execute("INSERT INTO demo_ui_state(key,value) VALUES ('reset_mode','1') ON CONFLICT(key) DO UPDATE SET value='1'")
- return {'reset':True,'tasks_reset':updated,'derived_tasks_cleared':len(derived)}
+def retired_demo_reset():
+ raise HTTPException(410,'展示任務重置已停用；已完成任務須依異常回報審核流程更正')
+
 
 class ReassignRequest(BaseModel):
  staff_id:int

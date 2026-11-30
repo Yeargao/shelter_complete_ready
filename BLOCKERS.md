@@ -1,4 +1,11 @@
 
+## 2026-12-01 governance second increment (Draft PR #13)
+
+- GOV-B01 PARTIAL: full tracked file and size inventory obtained through untruncated Git Tree API despite local DNS/gh failure. Full LOC, install/build and AI retrieval metrics remain unmeasured.
+- GOV-B02 OPEN: LightGBM, CatBoost, legacy model evaluation and rule-based prediction APIs still require an explicit runtime/archival boundary, current tests and external consumer checks. No protected research data/model deleted. The old evaluation page remains directly reachable and N3 browser capture requires its heading; do not delete a test to hide loss of a protected function. Retired smart_monitor CLI external caller unknown.
+- GOV-B03 PARTIAL: root README navigation added, generic correction guidance corrected, relevant authority documents updated. All eight independent document reviews remain pending. Fresh Graphify required for this source revision.
+- GOV-B04 OPEN: previous doc-only CI passed, new exact-head CI and graph rebuild pending. No direct production access or deployment. No current merge authorization.
+
 ## 2026-12-01 repository governance blockers (Draft PR #13)
 
 - GOV-B01 OPEN: local git ls-remote failed with DNS resolution; gh CLI absent. GitHub connector reads/writes work but not complete git tree inventory or local test execution. Obtain CI/checkout tracked manifest and baseline statistics; do not equate 186 indexed source files with all tracked files.

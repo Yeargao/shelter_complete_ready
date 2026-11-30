@@ -105,6 +105,30 @@ class WorkflowDialogueTests(fixture.DialogueTests):
         t=self.guidance(q,words=('須管理者審核','跨日回報','異常回報'))
         self.assertNotIn('command',t)
         with self.main.connect() as db:self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
+    def test_generic_task_correction_guidance_never_recommends_withdrawal(self):
+        from chat_workflows import guide
+        with self.main.connect() as db:
+            for uid, page in ((1,'/resources'),(2,'/')):
+                for q in ('如何更正已完成任務？','如何取消任務？'):
+                    with self.subTest(uid=uid,q=q):
+                        turn,_=guide(db,uid,q,None,date.fromisoformat(self.day),lambda *_:None,None)
+                        answer=turn['answer']['answer']
+                        self.assertIn('異常回報',answer)
+                        self.assertIn('已完成任務不可',answer)
+                        self.assertNotIn('代為收回',answer)
+                        self.assertNotIn('command',turn)
+                        self.assertIn(page,{item['path'] for item in turn['links']})
+    def test_retired_demo_reset_routes_never_modify_data(self):
+        paths=('/api/demo/reset','/api/demo/reset/A','/api/demo/reset/a','/api/tasks/reset-pending')
+        with self.main.connect() as db: before=tuple(db.iterdump())
+        for path in paths:
+            with self.subTest(path=path):
+                self.request('POST',path,{'mode':'A','confirm':'RESET_TASKS'},self.manager,410)
+                self.request('POST',path,{'mode':'A','confirm':'RESET_TASKS'},self.staff,403)
+                self.assertEqual(self.client.post(path,json={'confirm':'RESET_TASKS'}).status_code,401)
+        self.request('GET','/api/demo/snapshot',headers=self.manager,expected=410)
+        self.request('GET','/api/demo/snapshot',headers=self.staff,expected=410)
+        with self.main.connect() as db: self.assertEqual(before,tuple(db.iterdump()))
     def test_manager_resolve_guidance(self):
         self.guidance('健康異常要怎麼結案？',words=('標記已解決','資源配置','健康登錄'))
     def test_stock_fact_and_privacy(self):
