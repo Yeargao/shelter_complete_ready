@@ -747,6 +747,64 @@ class WeeklyTests(unittest.TestCase):
             self.request('POST',url+'/reject',{'reason':'缺少日期或佐證'})
         with self.main.connect() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM vaccination_records').fetchone()[0],0)
 
+    def assert_integrated_clinical_void(self,label,table,choice):
+        task='isolated-void-'+label
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET vaccinated='no',dewormed='no' WHERE id=1")
+            _,skill,hours,_=self.main.TASK_CATALOG[label]
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start)
+                VALUES (?,1,?,?,3,?,?,?,?,2,40)""",(task,label,skill,int(hours*4),MONDAY,MONDAY,MONDAY))
+        endpoint='/api/schedule/tasks/'+task
+        self.request('POST',endpoint+'/report',{'result':'done'},self.other)
+        fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
+        fact_url='/api/schedule/care-facts/'+fact['fact_id']
+        proof=self.request('GET',fact_url+'/preview').json()
+        self.request('POST',fact_url+'/review',{'decision':'disputed','reason':'實際未施作',
+            'evidence_reference':'isolated fixture','fingerprint':proof['fingerprint'],'idempotency_key':'dispute-'+task})
+        url,p,body,opts=self.clinical_amendment_request(endpoint,'failed')
+        self.assertTrue(p['impact']['application_available'],p)
+        self.assertIsNotNone(p['impact']['clinical_void_plan'])
+        child=p['impact']['clinical_void_plan']['cancellations'][0]['task']['task_id']
+        body['decisions'][child]=choice
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'pending')
+        v=p['impact']['clinical_void_plan']
+        self.request('POST',fact_url+'/clinical-void',{'reason':'不應繞過異常申請','evidence_reference':'fixture',
+            'fingerprint':v['fingerprint'],'idempotency_key':'bypass'},expected=409)
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER fail_integrated_void BEFORE UPDATE ON weekly_report_amendments
+                WHEN NEW.status='amended' BEGIN SELECT RAISE(ABORT,'fixture rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                self.assertEqual(client.post(url+'/apply',json=body,headers=self.manager).status_code,500)
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],1)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_clinical_voids').fetchone()[0],0)
+                self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'done')
+                self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'pending')
+        finally:
+            with self.main.connect() as db:db.execute('DROP TRIGGER fail_integrated_void')
+        approved=self.request('POST',url+'/apply',body).json()
+        self.assertEqual(approved,self.request('POST',url+'/apply',body).json())
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_clinical_voids').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'failed')
+            self.assertEqual(db.execute('SELECT result FROM weekly_report_instances WHERE report_id=?',(opts['report_id'],)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled' if choice=='cancel' else 'pending')
+            self.assertIsNone(db.execute('SELECT 1 FROM weekly_report_instance_dependencies WHERE report_id=? AND child_task_id=?',(opts['report_id'],child)).fetchone())
+            if choice=='retain':self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_new_tasks WHERE task_id=?',(child,)).fetchone())
+            self.assertTrue(db.execute("""SELECT 1 FROM weekly_report_dependencies d JOIN weekly_tasks t ON t.task_id=d.child_id
+                WHERE d.parent_id=? AND t.label=? AND t.state='pending'""",(task,label)).fetchone())
+
+    def test_disputed_vaccine_void_and_amendment_cancel_are_atomic(self):
+        self.assert_integrated_clinical_void('疫苗施打','vaccination_records','cancel')
+
+    def test_disputed_deworm_void_and_amendment_retain_are_atomic(self):
+        self.assert_integrated_clinical_void('基礎驅蟲','deworming_events','retain')
+
     def test_vaccine_unverified_result_amendment_preserves_records(self):
         task=self.add('疫苗施打')
         self.place(task,2,start='10:00')

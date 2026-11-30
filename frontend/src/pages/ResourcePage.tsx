@@ -348,6 +348,7 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
     {plan.impact.target_plan?.satisfied_by&&<p>已完成的獨立照護：{plan.impact.target_plan.satisfied_by.task_id} · {plan.impact.target_plan.satisfied_by.reported_at}</p>}
     {plan.impact.field_plan&&<p>有效欄位：{plan.impact.field_plan.old_projection} → {plan.impact.field_plan.projected}</p>}
     {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{JSON.stringify(plan.impact.clinical_plan.before)} → {JSON.stringify(plan.impact.clinical_plan.after)}</p><p>排程變更：{JSON.stringify(plan.impact.clinical_plan.schedule_changes)}</p></>}
+    {plan.impact.clinical_void_plan&&<section aria-label="誤報醫療紀錄作廢"><h4>已核對爭議醫療紀錄（批准時作廢並保存歷史）</h4>{plan.impact.clinical_void_plan.records.map((r,i)=><p key={i}>{r.table==='vaccination_records'?'疫苗施打日期':'驅蟲完成日期'}：{String(r.record.administered_date??r.record.completed_date)}；未施作佐證：{active.evidence_reference||'申請照片'}</p>)}</section>}
     {plan.impact.tasks.length===0&&<p>無已知受影響衍生任務</p>}
     {!plan.impact.application_available&&<p role="alert">{plan.impact.application_blocker}；{plan.impact.blockers.join('、')}</p>}
    </>}

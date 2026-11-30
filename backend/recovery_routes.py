@@ -256,6 +256,10 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE');migrate(db)
             sid=staff_identity(db,request)
+            if sid is None and db.execute("""SELECT 1 FROM weekly_report_amendments a
+                JOIN weekly_care_facts f ON f.report_id=a.report_id
+                WHERE f.fact_id=? AND a.status IN ('pending','awaiting_impact')""",(fact_id,)).fetchone():
+                raise HTTPException(409,'已有異常回報申請，請在同一審核交易完成醫療作廢')
             try:return recovery.clinical_void.apply(db,fact_id,sid is None,request.state.user_id,body.reason,body.evidence_reference,body.fingerprint,body.idempotency_key,recovery)
             except PermissionError as exc:raise HTTPException(403,str(exc)) from exc
             except ValueError as exc:raise HTTPException(409,str(exc)) from exc

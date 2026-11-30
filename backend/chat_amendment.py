@@ -70,7 +70,8 @@ def query_requests(db,uid,q):
     if re.search(r'影響|[a-f0-9]{32}',q):return None
     m=re.fullmatch(r'(?:查詢|查看|列出|查一下)\s*(.*?)異常回報(?:申請)?(?:狀態|進度|紀錄)?[。?？]*',q)
     if not m:return None
-    subject=m[1].strip().removesuffix('的').strip()
+    subject=m[1].strip()
+    if subject not in ('我的','所有','全部'):subject=subject.removesuffix('的').strip()
     rows=amendment.list_requests(db,uid,uid==1)
     if subject not in ('','我的','所有','全部'):
         ids=re.fullmatch(r'#\s*(\d+)',subject)

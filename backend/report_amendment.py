@@ -320,7 +320,7 @@ def _apply_field(db,q,plan,version_id,uid,reason):
     db.execute("""INSERT INTO weekly_amendment_field_overrides VALUES (?,?,?,?)
         ON CONFLICT(report_id,field) DO UPDATE SET value=excluded.value,version_id=excluded.version_id""",
         (rid,field,recovery.dump(plan['value']) if plan['value'] is not None else None,version_id))
-    if plan['old_projection']!=plan['projected']:
+    if recovery.field_snapshot(db,aid)['fields'][field]!=plan['projected']:
         db.execute('UPDATE animals SET '+field+'=? WHERE id=?',(plan['projected'],aid))
     snap=recovery.field_snapshot(db,aid)
     db.execute("""INSERT INTO weekly_recovery_field_heads VALUES (?,?,?,?,?,?,?,1)
@@ -498,7 +498,7 @@ def _impact(db,q,today):
         blockers.append('存在未能對應至目前任務實例的依賴，須核對')
     annual=[dict(x) for x in db.execute('SELECT * FROM weekly_annual_vaccine_sources WHERE report_id=?',(q['report_id'],))]
     # Derive allowed decisions from actual scoped sources, not task labels alone.
-    field_plan=None; clinical_plan=None
+    field_plan=None; clinical_plan=None; void_plan=None
     changed_result=q['original_result']!=q['proposed_result']
     if scoped:
         try: field_plan=_field_plan(db,q,original['label'])
@@ -506,11 +506,24 @@ def _impact(db,q,today):
         try: clinical_plan=_date_plan(db,q)
         except ValueError as exc: blockers.append(str(exc))
     fact=recovery.fact(db,q['report_id'])
+    if (scoped and changed_result and fact and fact['status']=='disputed'
+            and ((original['label'] in ('疫苗施打','基礎驅蟲') and q['proposed_result']=='failed')
+                 or (original['label']=='確認疫苗紀錄' and q['proposed_result']=='no'))):
+        if q['proposed_date'] is not None:
+            blockers.append('作廢未施作紀錄不可同時要求施作日期更正')
+        elif not q['evidence_reference'].strip() and not q['photo_ids']:
+            blockers.append('醫療事實作廢須提供未施作佐證')
+        else:
+            try:
+                candidate=recovery.clinical_void.preview(db,fact['fact_id'],True,recovery)
+                if candidate['blockers']:blockers.append('醫療事實作廢尚須核對：'+','.join(candidate['blockers']))
+                else:void_plan=candidate
+            except ValueError as exc: blockers.append(str(exc))
     if changed_result and original['label'] in ('疫苗施打','基礎驅蟲','絕育手術'):
         # Explicit non-occurrence / occurrence review is independent of a
         # report version. Never infer administration from a changed dropdown.
         desired='verified_performed' if q['proposed_result']=='done' else 'verified_not_performed'
-        if not fact or fact['status']!=desired:
+        if not fact or (fact['status']!=desired and not (desired=='verified_not_performed' and void_plan)):
             blockers.append('實際照護結果須先以獨立醫療事實核對；不可藉更正創造或抹除醫療事實')
         elif original['label']!='絕育手術' and desired=='verified_performed':
             try:
@@ -518,13 +531,13 @@ def _impact(db,q,today):
                 if not (clinical_plan and clinical_plan.get('kind')=='verified_insert') and (not records or not all(x['matches'] and x['record'] and x['verified'] for x in records)):
                     blockers.append('成功施打或驅蟲缺少本回報的可信醫療紀錄；不可自行產生醫療事實')
             except ValueError as exc: blockers.append(str(exc))
-        elif desired=='verified_not_performed':
+        elif desired=='verified_not_performed' and not void_plan:
             records=recovery.clinical_record_correction.origin_rows(db,fact)
             archived=db.execute('SELECT COUNT(*) FROM weekly_clinical_voids WHERE fact_id=?',(fact['fact_id'],)).fetchone()[0]
             if archived!=sum(len(v) for v in records.values()):
                 blockers.append('誤報所產生的醫療紀錄須先完成獨立作廢核對')
     if changed_result and fact and original['label']=='確認疫苗紀錄':
-        if q['proposed_result']!='no' or fact['status']!='verified_not_performed':
+        if q['proposed_result']!='no' or (fact['status']!='verified_not_performed' and not void_plan):
             blockers.append('此回報具有實際醫療紀錄，須先核對該醫療事實')
     override={field_plan['field']:field_plan['projected']} if field_plan else {}
     groups={g['root']:g for g in reversal.dependencies(db,q)} if scoped else {}
@@ -562,6 +575,10 @@ def _impact(db,q,today):
                                   'direct':False,'cascade':True,'review_action':why,
                                   'allowed_decisions':['retain','cancel'] if decision=='remove_pending' else ['retain']})
         except ValueError as exc: blockers.append(str(exc))
+    if void_plan:
+        allowed={t['task_id']:t for t in tasks if t.get('retire_source') and 'cancel' in t['allowed_decisions']}
+        if any(x['task']['task_id'] not in allowed or x['instance_id']!=allowed[x['task']['task_id']]['instance_id'] for x in void_plan['cancellations']):
+            blockers.append('醫療作廢與異常回報的衍生任務審核不一致')
     candidates=[]
     target_plan=None
     if new and target_changed and scoped:
@@ -596,7 +613,7 @@ def _impact(db,q,today):
             'downstream':downstream,'tasks':tasks,'existing_target_candidates':candidates,
             'annual_vaccine_sources':annual,'clinical_fact_review':bool(recovery.fact(db,q['report_id'])),
             'blockers':blockers,'application_available':available,'note_only':note_only,
-            'field_plan':field_plan,'clinical_plan':clinical_plan,'target_plan':target_plan,
+            'field_plan':field_plan,'clinical_plan':clinical_plan,'clinical_void_plan':void_plan,'target_plan':target_plan,
             'application_blocker':None if available else '資料來源或實際醫療事實須核對，或沒有可套用的更正內容'}
     version=hashlib.sha256(recovery.dump({'request_id':q['request_id'],'result':q['proposed_result'],
         'note':q['proposed_note'],'date':q['proposed_date'],'base_version_id':q['base_version_id'],
@@ -675,6 +692,14 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
     before=_snapshot(db,q)
     effective_note=q['original_note'] if q['proposed_note'] is None else q['proposed_note']
     version_id=uuid4().hex
+    if impact['clinical_void_plan']:
+        vp=impact['clinical_void_plan']
+        def reconcile(cancellations):
+            if cancellations!=vp['cancellations']:raise ValueError('醫療作廢的任務預覽已失效')
+            _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog)
+        recovery.clinical_void.apply(db,vp['fact_id'],True,uid,reason,
+            q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids']),vp['fingerprint'],
+            'report-amendment-void:'+idempotency_key,recovery,amendment_reconciler=reconcile)
     if impact['clinical_plan']:
         cp=impact['clinical_plan']
         evidence=q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids'])
@@ -697,7 +722,7 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
         raise ValueError('正式回報版本已變動')
     db.execute('DELETE FROM weekly_report_amendment_write_guard WHERE version_id=?',(version_id,))
     _apply_field(db,q,impact['field_plan'],version_id,uid,reason)
-    _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog)
+    if not impact['clinical_void_plan']:_apply_tasks(db,q,impact,decisions,today,uid,reason,catalog)
     if q['original_result']!=q['proposed_result']:
         # Preserve historical issue rows and their resolution; a new issue is
         # recorded only when none exists. Review is not a medical resolution.
