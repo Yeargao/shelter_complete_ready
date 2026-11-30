@@ -14,15 +14,15 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "b30edeb078633355e1e6a385f317b6b256b7d1f97f628f173a4dfb71d1345ec2",
+      "source_fingerprint": "64916d6ed1c883b4b9ca21dd89157c2431b0f7f500bb2302446989a3db314eea",
       "document_blob": "fb23c57e8d1135acf85181edbde8a4f835de96ed",
-      "reason": "Reviewed local injury rule, role-scoped draft suggestion, optional notes and live draft replacement source, existing registry guard and tests. No full NLU or independent research acceptance."
+      "reason": "Reviewed actual paired drag performance regression and targeted follow-up removing redundant parent hover state and post-write layout read; exact-head benchmark and independent acceptance still required."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "692b4447d31bfbd815948a69c9ec95c23bc9cf97043af9e254c2010f7d418572",
-      "document_blob": "bd67caa8edd05c7c7c44b012dc70b8a7e01362ac",
-      "reason": "Reviewed paired exact-base synthetic drag diagnostics, isolated fixture, zero-write assertion, manager geometry comparison and preserved prior N3 job; actual run and independent device/UX evaluation pending."
+      "source_fingerprint": "2f343f920ba6545b5a25a669241e0aa60c69c2b3feeb7d10255c29fa2dd9307d",
+      "document_blob": "544dd9d90eddb68ec7933288fe3c89bb0f9d28b8",
+      "reason": "Reviewed actual paired drag performance regression and targeted follow-up removing redundant parent hover state and post-write layout read; exact-head benchmark and independent acceptance still required."
     },
     "deployment": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "9238a7d5d488d1598602f13691d42587b1c1b4c7fa393d40a9fe2fe80ba01020",
+      "source_fingerprint": "6fec7d247408b17f7fdeecada1e24842af08424144d3b3119aa517999f16b3c4",
       "document_blob": "3d1cec5f96993fa20c0ae3b415b5d593c6c807bc",
-      "reason": "Reviewed role-scoped request-derived notices, receipt idempotency, shared card presentation and unchanged approval transactions; real production delivery and independent acceptance pending."
+      "reason": "Reviewed actual paired drag performance regression and targeted follow-up removing redundant parent hover state and post-write layout read; exact-head benchmark and independent acceptance still required."
     }
   },
   "coverage": {},

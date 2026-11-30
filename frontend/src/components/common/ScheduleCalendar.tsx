@@ -13,7 +13,6 @@ type DragControls = {
  canMove:(task:WeeklyTask)=>boolean;
  reason?:(shift:WeeklyShift|undefined,day:string,start:number)=>string;
  drop:(id:string,column:ScheduleColumn,start:string,reason:string)=>void;
- hover:(reason:string)=>void;
  duration?:number;
 };
 
@@ -25,7 +24,7 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
 }) {
  const target=useRef<HTMLDivElement|null>(null);
  const live=useRef<HTMLDivElement|null>(null);
- const clearTarget=()=>{if(target.current){delete target.current.dataset.hover;target.current=null;}if(live.current)live.current.textContent='';};
+ const clearTarget=()=>{if(target.current){delete target.current.dataset.hover;target.current=null;}if(live.current&&live.current.textContent)live.current.textContent='';};
  useEffect(()=>{if(!drag?.reason)clearTarget();},[Boolean(drag?.reason)]);
  const placed = tasks.filter(t=>t.day&&t.start_time&&t.state!=='cancelled'
   &&columns.some(c=>c.day===t.day&&c.sid===t.staff_id));
@@ -46,7 +45,7 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
  const taskEnd=(task:WeeklyTask)=>task.end_time?timeGrid(task.end_time):timeGrid(task.start_time)+task.hours*4;
  if(!columns.length)return <p className="muted">此處沒有可顯示的員工班表</p>;
  return <div className={`weekly-scroll${columns.length===7?' weekly-scroll--seven':''}${!drag&&!renderInline?' weekly-scroll--personal-week':''}`} role="region" aria-label="排程時間表" tabIndex={0}
-  onDragOver={drag?.reason?e=>{const rect=e.currentTarget.getBoundingClientRect();const edge=36;
+  onDragOverCapture={drag?.reason?e=>{const rect=e.currentTarget.getBoundingClientRect();const edge=36;
    const dx=e.clientX<rect.left+edge?-12:e.clientX>rect.right-edge?12:0;
    const dy=e.clientY<rect.top+edge?-12:e.clientY>rect.bottom-edge?12:0;
    if(dx||dy)e.currentTarget.scrollBy(dx,dy);}:undefined}
@@ -78,11 +77,12 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
        return <div key={tick} className={tick%4===0?'hour-line':''} style={{height:slotHeight(tick),boxSizing:'border-box','--preview-height':`${Math.max(0,gridOffset(tick+(drag?.duration??0)*4)-gridOffset(tick))}px`} as React.CSSProperties} data-drop={reason===undefined?undefined:reason?'blocked':'allowed'}
         data-lunch={lunch||undefined} title={reason||(lunch?'11:30–13:30 休息，暫停派工':undefined)}
         onDragOver={drag&&reason!==undefined?e=>{e.preventDefault();e.dataTransfer.dropEffect=reason?'none':'move';
-         if(target.current!==e.currentTarget){clearTarget();target.current=e.currentTarget;target.current.dataset.hover='true';}
+         if(target.current!==e.currentTarget){if(target.current)delete target.current.dataset.hover;target.current=e.currentTarget;target.current.dataset.hover='true';}
          const description=`${shift?.name??column.title} · ${column.day} · ${gridTime(tick)}–${gridTime(tick+(drag.duration??0)*4)} · ${reason||'可放置'}`;
-         if(live.current&&live.current.textContent!==description)live.current.textContent=description;
-         drag.hover(reason);}:undefined}
-        onDragLeave={drag&&reason!==undefined?e=>{if(target.current===e.currentTarget&&!e.currentTarget.contains(e.relatedTarget as Node|null))clearTarget();}:undefined}
+         if(live.current&&live.current.textContent!==description)live.current.textContent=description;}:undefined}
+        onDragLeave={drag&&reason!==undefined?e=>{if(target.current!==e.currentTarget)return;const next=e.relatedTarget;
+         if(next instanceof Element&&(e.currentTarget.contains(next)||next.closest('.weekly-slots>div[data-drop]')))return;
+         clearTarget();}:undefined}
         onDrop={drag&&reason!==undefined?e=>{e.preventDefault();e.stopPropagation();clearTarget();drag.drop(e.dataTransfer.getData('text/plain'),column,gridTime(tick),reason);}:undefined}>
         {tick===lunchBreak[0]&&<span className="lunch-label">11:30–13:30 休息</span>}</div>;
       })}

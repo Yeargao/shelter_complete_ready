@@ -292,7 +292,6 @@ export default function ResourcePage() {
       canMove:t=>!mobile&&t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
       reason:dragged?(s,d,tick)=>dropReason(dragged,s,d,tick):undefined,
       duration:dragged?.hours,
-      hover:setDropIssue,
       drop:(id,column,start,reason)=>{setDropIssue(reason);if(id&&id===dragTaskId.current&&!reason&&column.sid)drop(id,column.sid,column.day,start);endDrag();}}}/>}
    </div>
   </div>
