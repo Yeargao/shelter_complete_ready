@@ -3,81 +3,81 @@
   "pr": 12,
   "branch": "improve/shelter-premerge-20261201",
   "base_sha": "ffd0a75546010a05bae5c1132fb1b465f19a1054",
-  "runtime_source_sha": "ea3734122a7fb670c1a762ca31f60cb8e87505d2",
-  "generated_graph_commit": "a60acb73a4ef1b71bd44fa3c4419ec132b979f10",
-  "source_fingerprint": "1332c7e9f6660d8ba071e26447841f4e8afcd68ca567b7f273068288e13c6171",
+  "runtime_source_sha": "c6209b2a55b25804d1365dce081abd27840b48b9",
+  "generated_graph_commit": "a13a3eb26e1eaee4ff634f98b0a7483aa21075ad",
+  "source_fingerprint": "4f13be62f0a6e8f24c309b71029aee266936cadcb11d0967f481b4c0b14f9065",
   "status": "verification_pending_not_merge_authorization",
   "scope": "Non-runtime requirement and evidence manifest. This commit triggers CI on the exact PR head while preserving the verified generated source index. All existing gates remain mandatory.",
   "source_workflows": [
     {
-      "name": "Document consistency",
-      "run_id": 46472031635,
+      "name": "Reversible care workflow regression",
+      "run_id": 46473091070,
       "status": "completed",
       "conclusion": "success"
     },
     {
       "name": "N3 responsive UX",
-      "run_id": 46472031410,
+      "run_id": 46473091190,
       "status": "in_progress",
       "conclusion": null
     },
     {
-      "name": "Reversible care workflow regression",
-      "run_id": 46472031538,
+      "name": "Document consistency",
+      "run_id": 46473091141,
       "status": "completed",
       "conclusion": "success"
     },
     {
       "name": "Chatbot natural-language development baseline",
-      "run_id": 46472031521,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Vercel deployment gate",
-      "run_id": 46472031424,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Chat agent regression",
-      "run_id": 46472031417,
+      "run_id": 46473091611,
       "status": "completed",
       "conclusion": "success"
     },
     {
       "name": "Hybrid workflow scenario acceptance",
-      "run_id": 46472031780,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Chatbot research validation",
-      "run_id": 46472031581,
-      "status": "completed",
-      "conclusion": "success"
+      "run_id": 46473091609,
+      "status": "in_progress",
+      "conclusion": null
     },
     {
       "name": "Chatbot isolated browser acceptance",
-      "run_id": 46472031706,
-      "status": "completed",
-      "conclusion": "success"
+      "run_id": 46473091478,
+      "status": "in_progress",
+      "conclusion": null
     },
     {
       "name": "Amendment operational acceptance",
-      "run_id": 46472031390,
-      "status": "completed",
-      "conclusion": "success"
+      "run_id": 46473091339,
+      "status": "in_progress",
+      "conclusion": null
     },
     {
       "name": "Graphify code index",
-      "run_id": 46472031396,
+      "run_id": 46473091428,
       "status": "completed",
       "conclusion": "success"
     },
     {
+      "name": "Chat agent regression",
+      "run_id": 46473091466,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot research validation",
+      "run_id": 46473091034,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
       "name": "Chatbot semantic router pilot",
-      "run_id": 46472031374,
+      "run_id": 46473091459,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 46473091667,
       "status": "completed",
       "conclusion": "success"
     }
@@ -114,6 +114,24 @@
       "function_matched": 41,
       "function_observable": 72,
       "formal_acceptance": false
+    },
+    "diagnostic_cli": {
+      "source_sha": "c6209b2a55b25804d1365dce081abd27840b48b9",
+      "run_id": 46473091070,
+      "job_id": 142039900896,
+      "checked": [
+        "actual CLI without and with --include-evidence",
+        "source rows and fingerprint",
+        "cache difference",
+        "zero writes and exact file bytes"
+      ],
+      "test_result": "passed"
+    },
+    "graph_publication_guard": {
+      "source_sha": "4ce6c40442decfdfa2193cd3786019a122ac3531",
+      "run_id": 46472706845,
+      "job_id": 142038984818,
+      "result": "Source graph already fresh and intact; no generated branch write."
     }
   },
   "requirements": [
