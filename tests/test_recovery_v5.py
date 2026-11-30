@@ -56,7 +56,12 @@ class VoidTests(unittest.TestCase):
             self.apply(fid,p);self.assertEqual(self.db.execute("SELECT state FROM weekly_tasks WHERE task_id='child'").fetchone()[0],'cancelled')
             self.assertEqual(len(service.notifications(self.db,8)),1)
             self.assertFalse(service.downstream(self.db,rid)['uncertain']);self.assertFalse(service.protection(self.db,{'task_id':'d'})['blocked'])
-            self.fixture.new_task('child','更新疫苗紀錄');self.assertEqual(service.downstream(self.db,rid)['tasks'],[])
+            self.assertIsNone(self.fixture.task('child')['staff_id'])
+            self.assertIsNone(self.fixture.task('child')['day'])
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.fixture.new_task('child','更新疫苗紀錄')
+            self.fixture.new_task('new-child','更新疫苗紀錄')
+            self.assertEqual(service.downstream(self.db,rid)['tasks'],[])
     def test_started_child_and_shared_child_block(self):
         with self.db:
             _,fid,key=self.attested();self.child(state='in_progress');p=self.preview(fid);self.assertTrue(p['blockers'])
@@ -92,7 +97,7 @@ class VoidTests(unittest.TestCase):
     def test_void_savepoint_on_failure(self):
         with self.db:
             _,fid,key=self.attested();self.child();p=self.preview(fid)
-            self.db.execute("CREATE TRIGGER fail_cancel BEFORE DELETE ON weekly_tasks WHEN OLD.task_id='child' BEGIN SELECT RAISE(ABORT,'failure'); END")
+            self.db.execute("CREATE TRIGGER fail_cancel BEFORE UPDATE OF state ON weekly_tasks WHEN OLD.task_id='child' AND NEW.state='cancelled' BEGIN SELECT RAISE(ABORT,'failure'); END")
             before=list(self.db.iterdump())
             with self.assertRaises(sqlite3.IntegrityError):self.apply(fid,p)
             self.assertEqual(before,list(self.db.iterdump()))

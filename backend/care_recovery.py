@@ -572,7 +572,14 @@ def cancel_pending_task(db,report_id,child,uid,role,reason,audit,*,preserve_row=
     for table in ('weekly_new_tasks','care_summary_cache'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             db.execute('DELETE FROM '+table+' WHERE task_id=?',(child['task_id'],))
-    statement=("UPDATE weekly_tasks SET state='cancelled',staff_id=NULL,day=NULL,start=NULL,locked=0,reason='醫療事實核對取消' WHERE task_id=? AND state='pending'"
-               if preserve_row else "DELETE FROM weekly_tasks WHERE task_id=? AND state='pending'")
+    if preserve_row:
+        # Historical schemas may not have all optional scheduling columns.
+        # Release every existing placement column without deleting the task.
+        fields={"state":"'cancelled'","staff_id":"NULL","day":"NULL","start":"NULL",
+                "locked":"0","reason":"'醫療事實核對取消'"}
+        assignments=','.join(f'{name}={value}' for name,value in fields.items() if name in live.keys())
+        statement="UPDATE weekly_tasks SET "+assignments+" WHERE task_id=? AND state='pending'"
+    else:
+        statement="DELETE FROM weekly_tasks WHERE task_id=? AND state='pending'"
     if db.execute(statement,(child['task_id'],)).rowcount!=1:
         raise ValueError('取消任務未符合預覽')
