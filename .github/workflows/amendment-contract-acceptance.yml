@@ -1,0 +1,37 @@
+name: Amendment operational acceptance
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata
+      - name: Independent amendment contract (not frozen v2 research)
+        env:
+          GEMINI_API_KEY: ''
+          GOOGLE_API_KEY: ''
+        run: |
+          set -o pipefail
+          python tests/test_amendment_acceptance.py 2>&1 | tee amendment-acceptance.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amendment-operational-contract
+          path: |
+            amendment-acceptance.log
+            tests/scenarios/amendment_acceptance_v1.json
+          if-no-files-found: error
