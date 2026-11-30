@@ -9,8 +9,10 @@
 - N3 early-start authorization: USER_2026-11-29
 - Base main: ffd0a75546010a05bae5c1132fb1b465f19a1054
 - Status: partial UI candidate, pending exact-head CI, independent visual and operational acceptance; no merge or production authorization.
-- Graphify: committed source 433265ac stale; compared and read actual source; fresh rebuild pending.
+- Graphify: committed source 433265ac stale; first candidate fresh extraction completed (180 files), document audit failed, publication not established. Pending receipts refreshed from actual logs.
 - Blockers: local DNS, production discrepancy access, independent N2/N3 and manual acceptance, branch protection API 403.
+
+- First runtime SHA: 66ef8b668d6b1aca810f6680ca06251092d5e70b; nine PR workflows passed, two failed, N3 still running at observation. Evidence-only follow-up not accepted.
 
 ---
 # Active Checkpoint (2026-11-30)
