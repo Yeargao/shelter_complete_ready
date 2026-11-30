@@ -20,3 +20,5 @@ Evaluation environment correction: downloaded N3-03 backend logs showed `ModuleN
 ## V9 regression review
 
 PR #7 source cdbb1d8 passed 26/27 browser tests, with E2E12 failing because completion preview removed care supported by a retained injury observation. Candidate restores the backend mode distinction; original browser assertions remain unchanged. No new layout/CSS changes in this repair. Manual accessibility and independent N3 acceptance remain pending.
+
+Backend changes now also trigger N3 responsive UX on main PRs because backend responses affect the real browser journeys. Existing viewport, pixel, accessibility and interaction assertions remain identical.

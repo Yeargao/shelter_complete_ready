@@ -4,7 +4,8 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
-      - 'backend/requirements.txt'
+      - 'backend/**'
+      - 'tests/test_chatbot_browser_acceptance.py'
       - 'tests/capture_n3_ux.py'
       - 'tests/compare_n3_ux.py'
       - 'tests/n3_interaction_cost.py'

@@ -14,6 +14,16 @@ on:
       - 'scripts/**'
       - 'stage2_training/**'
       - '.github/workflows/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'stage2_training/**'
+      - 'vercel.json'
+      - '.github/workflows/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +32,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/improve/'))
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -31,7 +41,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-python@v5
@@ -50,7 +60,7 @@ jobs:
           test -s "$RUNNER_TEMP/graphify-out/INDEX.md"
           test -s "$RUNNER_TEMP/graphify-out/MODULES.md"
       - name: Audit documentation against this freshly built graph
-        if: startsWith(github.ref, 'refs/heads/improve/')
+        if: startsWith(github.ref, 'refs/heads/improve/') || github.event_name == 'pull_request'
         shell: bash
         run: |
           set -euo pipefail
@@ -63,14 +73,14 @@ jobs:
           if [ "$rc" -gt 1 ]; then exit "$rc"; fi
           echo "Strict documentation gate diagnostic exit: $rc"
       - uses: actions/upload-artifact@v4
-        if: always() && startsWith(github.ref, 'refs/heads/improve/')
+        if: always() && (startsWith(github.ref, 'refs/heads/improve/') || github.event_name == 'pull_request')
         with:
-          name: document-fresh-${{ github.sha }}
+          name: document-fresh-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/document-fresh/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
-          name: graphify-${{ github.sha }}
+          name: graphify-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/graphify-out/
           if-no-files-found: error
   publish:

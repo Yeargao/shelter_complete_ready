@@ -77,7 +77,8 @@
         "tests/test_weekly_schedule.py",
         "tests/test_care_recovery.py",
         "tests/test_recovery*.py",
-        "tests/test_report_history.py"
+        "tests/test_report_history.py",
+        ".github/workflows/reversible-care-regression.yml"
       ],
       "authorities": [
         "backend/care_workflow.py",

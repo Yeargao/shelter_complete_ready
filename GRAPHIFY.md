@@ -72,3 +72,7 @@ python -m unittest discover -s tests -p test_graphify_retrieval.py -v
 ## Fresh document audit
 
 The existing Graphify build also runs the document consistency check against the actual freshly built index and publishes its registry/impact artifacts. A strict final audit is diagnostic on a development push; its exit status is logged, not promoted to final acceptance. The PR non-draft gate remains mandatory. No second graph build or publisher is introduced.
+
+### V9 修復分支驗收
+
+同 repo 的 main PR 亦以實際 head SHA 建立唯讀隔離圖譜，產出 artifact 並檢查文件。PR 不執行 publish；原 improve 分支的生成圖譜發布機制不變。此為部署閘門十項 CI 同版本證據補強，不降低 fresh 或 strict 條件。

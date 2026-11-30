@@ -2,15 +2,15 @@
   "documents": {
     "retrieval": {
       "status": "pending",
-      "source_fingerprint": "0f8032860caee53b842a8bb5be9df51727448f882ad56d3ab442bb0c41d71029",
-      "document_blob": "d7ab26bd2ec501d5c6535eaf64d24543f58228a7",
-      "reason": "Fresh audit step added to existing workflow and documented; remaining retrieval content review outstanding."
+      "source_fingerprint": "28a75f41e303eeb7771c6f70107d2582edb8964189dc7d83d6af0017302b02c3",
+      "document_blob": "55b1eb1cb16235603db4be6c99f3a941ea3a0d73",
+      "reason": "Exact candidate source/doc hashes; CI trigger and validation scope updated, full independent content/acceptance review remains outstanding."
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "d51d5c6e6b92c86dc66dcd02e42a648806a182052476598a40194b2474bc8261",
+      "source_fingerprint": "93158004fba85c5ace09b7c9ab5ed92defccf6cd573e6dfc22858047ad043090",
       "document_blob": "21c8a9c229e96302e03f8a75f809b23b75771aae",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "reason": "Exact candidate source/doc hashes; CI trigger and validation scope updated, full independent content/acceptance review remains outstanding."
     },
     "semantic": {
       "status": "pending",
@@ -20,9 +20,9 @@
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "365505ed1f1b810ff74db7bedc58fc4cd8a80861cf28bd8ef61337314768d1c2",
-      "document_blob": "0424f516c3fc1dbac6814f520daa7088dcc5c824",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "source_fingerprint": "bde21cb8ea1d0809cc8b3fea4fd974ecf357689f29436cd903be0e28aeb604bd",
+      "document_blob": "6c1b64aa368ccbb30fef9a1fed6a475bbb41ee0e",
+      "reason": "Exact candidate source/doc hashes; CI trigger and validation scope updated, full independent content/acceptance review remains outstanding."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "3c089e06888bf3a61ed59557d775a3bf261d318802980d36a3c0971762a5f916",
-      "document_blob": "f38827b4e00b9272e0dadd51bc5633e328adc2c1",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "source_fingerprint": "c78cf6e5ccaf316dd86430f84efa50de8b08b1457d3f2040a76b81c4b3c27639",
+      "document_blob": "22713f950bd5f1a455b67cc9c56fdfdba912db12",
+      "reason": "Exact candidate source/doc hashes; CI trigger and validation scope updated, full independent content/acceptance review remains outstanding."
     },
     "research": {
       "status": "pending",
