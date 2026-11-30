@@ -8,8 +8,8 @@ Frozen v2.0 conflict (reversal-16/17, 26/27, 36/37): old corpus expects successf
 
 # Active Checkpoint (2026-11-29)
 
-- Active branch: fix/v9-regression-20261130
-- Active PR: 7
+- Active branch: feature/report-amendment-review
+- Active PR: 8
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -189,3 +189,7 @@ Candidate: restore completion-vs-correction distinction for nonphysical observat
 ## V9 second-round remote evidence (2026-11-30)
 
 Source 684580d508b27da8efc5408d7f6baf86d24116e3: all 34 weekly schedule tests, 13 care dialogue, 19 chat workflows, 12 followups passed (46339176177); Chat Agent backend and frontend jobs succeeded (46339176257), draft suite 86/86. Browser 27/27 passed (46339176158); new-policy offline three modes 189/189 each (46339176338); semantic pilot and mock all succeeded (46339176193); normal document audit success (46339176372); natural-language development baseline success (46339176233). Vercel gate plan tests success, actual deploy skipped (46339176181). Graphify and N3 UX did not trigger on this branch; new candidate fixes those missing evidence triggers and adds formal recovery/property tests. No thresholds removed. Current source research validation still running at observation. Original frozen v2 direct execution failures remain historical evidence; revised execution not comparable. No production DB, paid Gemini or deployment. Strict final N2/N3 remains not accepted.
+
+## Report amendment candidate (2026-11-30)
+
+PR #8 is a draft; main remains b78fe02f6c3abaaf2b154d0829a145893db43ced. Candidate a21e79f536ee862ebdac251ebd41d62df2720384 passed reversible care regression 46350534149 after initializing the amendment migration in the isolated route fixture. Candidate documentation/Graphify audit identified stale care review and previous active branch/PR metadata. Current implementation is intake, rejection, impact preview and note-only apply; full result/date compensation, global legacy-path shutdown, UI and chatbot integration are outstanding. No production deployment or final acceptance claimed.
