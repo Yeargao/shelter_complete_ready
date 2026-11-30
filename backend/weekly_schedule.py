@@ -89,6 +89,7 @@ def mount(legacy):
 
 
     def audit_task(db, task, uid, operation, extra=None):
+        reversal.recovery.recovery_projection.audit(db,task,uid,'admin' if uid==1 else 'employee',operation)
         payload = {'task': dict(task), **(extra or {})}
         db.execute("""INSERT INTO weekly_task_operation_history(task_id,user_id,operation,occurred_at,before_payload)
             VALUES (?,?,?,?,?)""", (task['task_id'],uid,operation,datetime.now(TAIPEI).isoformat(),
@@ -1051,6 +1052,9 @@ def mount(legacy):
             raise HTTPException(422, '此任務類型已停用')
         if result not in care.allowed(label):
             raise HTTPException(422,'回報選項不適用：'+care.outcomes(label))
+        try:
+            reversal.recovery.check_rereport(db,task_id,task['intake_date'],result,care.next_task(label,result,from_surgery=reversal.from_surgery(db,task_id)))
+        except ValueError as exc: raise HTTPException(409,str(exc)) from exc
         before_effects = reversal.snapshot(db,animal_id)
         historical_replay=reversal.completed_replay(db,task_id,result)
         if historical_replay and body.administered_date is not None:
@@ -1114,6 +1118,8 @@ def mount(legacy):
                        (task_id,animal_id,body.note,prior_issue.get('resolved_at')))
         db.execute('INSERT INTO weekly_reports VALUES (?,?,?,?,?)',
                    (task_id, staff_id, result, body.note, datetime.now(TAIPEI).isoformat()))
+        try: reversal.report_history.record_submission(db,task_id,animal_id,task['intake_date'],request.state.user_id)
+        except ValueError as exc: raise HTTPException(409,str(exc)) from exc
         db.execute("UPDATE weekly_tasks SET state='done' WHERE task_id=?", (task_id,))
         surgery_parent=reversal.from_surgery(db,task_id)
         retry_label=care.next_task(label,result,from_surgery=surgery_parent)
@@ -1135,7 +1141,7 @@ def mount(legacy):
                     0 if urgent else 3,quarters(hours),earliest,earliest,body.note))
                 reversal.link(db,task_id,child_id,created=True)
         if label=='更新疫苗紀錄' and result=='done':
-            latest=db.execute("""SELECT next_due_date FROM vaccination_records WHERE animal_id=? AND vaccine_type='general'
+            latest=db.execute("""SELECT * FROM vaccination_records WHERE animal_id=? AND vaccine_type='general'
                 AND next_due_date IS NOT NULL ORDER BY administered_date DESC,id DESC LIMIT 1""",(animal_id,)).fetchone()
             if latest:
                 due=latest['next_due_date']
@@ -1149,7 +1155,10 @@ def mount(legacy):
                     db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
                         VALUES (?,?, '疫苗施打',?,3,?,?,?)""",(child_id,animal_id,skill,quarters(hours),max(due,today().isoformat()),due))
                     reversal.link(db,task_id,child_id,created=True)
-        reversal.save_effects(db,task_id,before_effects,reversal.snapshot(db,animal_id))
+                    reversal.recovery.annual_vaccine_schedule.bind(db,task_id,child_id,latest)
+        after_effects=reversal.snapshot(db,animal_id)
+        reversal.save_effects(db,task_id,before_effects,after_effects)
+        reversal.recovery.capture_effects(db,task_id,label,before_effects,after_effects,request.state.user_id)
         if label in care.RULES:
             db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',(animal_id,'task_report'))
         return {'ok': True}
@@ -1159,6 +1168,8 @@ def mount(legacy):
         reason: str = Field(default='',max_length=2000)
         acknowledge_downstream: bool = False
         preview_id: str | None = Field(default=None,max_length=64)
+        idempotency_key: str | None = Field(default=None,min_length=1,max_length=128)
+        correction_request_id: str | None = Field(default=None,max_length=64)
 
     @router.get('/tasks/{task_id}/withdraw-preview')
     def withdraw_preview(task_id: str, request: Request, mode: str='completion', preview_id: str|None=None):
@@ -1196,6 +1207,17 @@ def mount(legacy):
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
             sid = staff_identity(db, request)
+            uid=request.state.user_id
+            key=body.idempotency_key or body.preview_id
+            operation_hash=reversal.recovery.operation_hash(task_id,body.model_dump())
+            if key:
+                try: prior=reversal.recovery.prior_operation(db,uid,key,operation_hash)
+                except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+                if prior is not None: return prior
+            if body.correction_request_id:
+                try: reversal.recovery.check_approval(db,body.correction_request_id,task_id,body.mode,sid is None)
+                except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+                except ValueError as exc: raise HTTPException(409,str(exc)) from exc
             record = db.execute("""SELECT r.*,t.animal_id,a.is_active,t.label FROM weekly_reports r
                 JOIN weekly_tasks t ON t.task_id=r.task_id JOIN animals a ON a.id=t.animal_id
                 WHERE r.task_id=? AND t.state='done' AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",
@@ -1225,14 +1247,16 @@ def mount(legacy):
             archived={'report':dict(record),'issue':dict(issue) if issue else None,
                       'photos':photos,'dependencies':children,'effects':dict(effects) if effects else None,
                       'mode':body.mode,'reason':body.reason,'actor_user_id':request.state.user_id}
-            preserved=[]
-            if body.mode=='correction':
-                try:
-                    preserved=reversal.restore_clinical(db,record)
-                except ValueError as error:
-                    raise HTTPException(409,str(error)) from error
-            for group,decision,_ in reversal.child_decisions(db,record,children):
-                if decision=='retain' and group['started']:
+            preserved=list(reversal.MEDICAL_TABLES)
+            rid=reversal.recovery.active_report(db,task_id)
+            if rid and rid['provenance']=='verified_submission':
+                try: reversal.recovery.apply_replay(db,rid['report_id'],reversal.snapshot(db,record['animal_id']))
+                except ValueError as error: raise HTTPException(409,str(error)) from error
+            try: decisions=reversal.child_decisions(db,record,children)
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+            archived['compensation_decisions']=[{'group':g,'decision':d,'reason':r} for g,d,r in decisions]
+            for group,decision,_ in decisions:
+                if decision=='retain' and group['started'] and not group.get('prerequisite_only'):
                     # Actual care is not undone; re-reporting the same result
                     # reuses this downstream record instead of creating another.
                     db.execute('INSERT OR IGNORE INTO weekly_retained_dependencies VALUES (?,?,?)',
@@ -1240,12 +1264,16 @@ def mount(legacy):
                 elif decision=='remove_pending':
                     for child in group['tasks']:
                         if child['state']=='pending':
-                            audit_task(db,child,request.state.user_id,'withdraw_derived_task')
-                            # Archived task and placement retain the history; deleting
-                            # the active row allows a later report to reuse its stable ID.
-                            for table in ('weekly_new_tasks','care_summary_cache','weekly_tasks'):
-                                db.execute(f'DELETE FROM {table} WHERE task_id=?',(child['task_id'],))
-                    db.execute('DELETE FROM weekly_report_owned_tasks WHERE task_id=?',(group['root'],))
+                            if not rid: raise HTTPException(409,'缺少有效回報識別')
+                            try: reversal.recovery.cancel_pending_task(db,rid['report_id'],child,uid,
+                                'admin' if sid is None else 'employee',body.reason,audit_task)
+                            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+                    if not group.get('prerequisite_only'): db.execute('DELETE FROM weekly_report_owned_tasks WHERE task_id=?',(group['root'],))
+            archived['report_id']=reversal.report_history.record_withdrawal(
+                db,task_id,request.state.user_id,'admin' if sid is None else 'employee',body.reason,body.mode)
+            if body.correction_request_id:
+                reversal.recovery.decide(db,body.correction_request_id,uid,True,'approved',body.reason,archived['report_id'])
+            reversal.recovery.invalidate_requests(db,archived['report_id'],body.correction_request_id)
             archived['preserved_clinical_fields']=preserved
             db.execute("""INSERT INTO weekly_report_withdrawals(task_id,staff_id,withdrawn_at,payload)
                 VALUES (?,?,?,?)""",(task_id,record['staff_id'],datetime.now(TAIPEI).isoformat(),json.dumps(archived,ensure_ascii=False)))
@@ -1264,7 +1292,12 @@ def mount(legacy):
             else:
                 db.execute("UPDATE weekly_tasks SET state='pending' WHERE task_id=?",(task_id,))
             db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'report_withdrawn')",(record['animal_id'],))
-        return {'ok':True,'preserved':preserved}
+            response={'ok':True,'preserved':preserved,'report_id':archived['report_id']}
+            if key: reversal.recovery.save_operation(db,uid,key,operation_hash,response)
+        return response
+
+    from recovery_routes import mount_recovery_routes
+    mount_recovery_routes(router,legacy,staff_identity,migrate,reversal.recovery)
 
     @router.get('/tasks/{task_id}/photos/{photo_id}')
     def photo(task_id: str, photo_id: str, request: Request):

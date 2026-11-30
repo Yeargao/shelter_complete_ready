@@ -9,6 +9,8 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import care_workflow as care
+import report_history
+import care_recovery as recovery
 
 FIELDS = ('health_status', 'vaccinated', 'dewormed', 'sterilized')
 MEDICAL_TABLES = ('vaccination_records', 'deworming_events')
@@ -19,6 +21,8 @@ def rows(db, sql, args=()):
 
 
 def migrate(db):
+    report_history.migrate(db)
+    recovery.migrate(db)
     db.execute("""CREATE TABLE IF NOT EXISTS ai_reversal_previews (
         preview_id TEXT PRIMARY KEY, user_id INTEGER NOT NULL, session_id TEXT,
         animal_id INTEGER NOT NULL, task_id TEXT NOT NULL, mode TEXT NOT NULL,
@@ -31,6 +35,8 @@ def migrate(db):
         task_id TEXT PRIMARY KEY, before_payload TEXT NOT NULL, after_payload TEXT NOT NULL)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_dependencies (
         parent_id TEXT NOT NULL, child_id TEXT NOT NULL, PRIMARY KEY(parent_id,child_id))""")
+    db.execute("""CREATE INDEX IF NOT EXISTS weekly_report_dependencies_child
+        ON weekly_report_dependencies(child_id,parent_id)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_owned_tasks (task_id TEXT PRIMARY KEY)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_retained_dependencies (
         parent_id TEXT NOT NULL, child_id TEXT NOT NULL, result TEXT NOT NULL,
@@ -82,6 +88,7 @@ def child_id(db, parent):
 
 
 def link(db, parent, child, created=False):
+    report_history.record_dependency(db,parent,child,root(child),created)
     child=root(child)
     if created:
         db.execute('INSERT OR IGNORE INTO weekly_report_owned_tasks VALUES (?)',(child,))
@@ -157,19 +164,27 @@ def dependencies(db, record):
             WHERE d.child_id=? AND d.parent_id!=?""",(key,task_id)).fetchone()
         manual=any(db.execute('SELECT 1 FROM weekly_new_tasks WHERE task_id=?',(c['task_id'],)).fetchone() for c in children)
         owned=db.execute('SELECT 1 FROM weekly_report_owned_tasks WHERE task_id=?',(key,)).fetchone()
+        rid=recovery.active_report(db,task_id)
+        source_policy=recovery.dependency_policy.evaluate(db,rid['report_id'],key) if rid else {'known':False}
+        known=source_policy['known']
+        if known:
+            other=source_policy['supported']
+        # The health-event baseline is separate from explicit report support.
         # Legacy source reconstruction is deliberately conservative.
+        explicit_edge=key in {r[0] for r in db.execute('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?',(task_id,))}
         exclusive=bool((owned or (baseline and key=='health-event:'+str(baseline[0])))
-                       and has_effects and not other and not manual)
+                       and has_effects and not other and not manual and (known or not explicit_edge))
         started=any(c['state'] in ('in_progress','done') for c in children)
         result.append({'root':key,'tasks':children,'exclusive':exclusive,'started':started,
-                       'uncertain':not bool(has_effects) and not other and not manual})
+                       'uncertain':(not bool(has_effects) and not other and not manual) or (explicit_edge and not known)})
     return result
 
 
-def independent_clinical_source(db, group, record):
+def independent_clinical_source(db, group, record, animal_override=None):
     """Check current, transaction-local facts, not a second connection's stale view."""
     aid=record['animal_id']
-    animal=db.execute('SELECT * FROM animals WHERE id=?',(aid,)).fetchone()
+    animal=dict(db.execute('SELECT * FROM animals WHERE id=?',(aid,)).fetchone())
+    if animal_override is not None: animal.update(animal_override)
     for child in group['tasks']:
         label=child['label']
         if db.execute('SELECT 1 FROM generated_tasks WHERE animal_id=? AND label=?',(aid,label)).fetchone():
@@ -202,11 +217,37 @@ def status(db, record, sid, today):
     if any(c['started'] for c in children):reasons.append('衍生任務已開始或完成')
     if any(c['uncertain'] for c in children):reasons.append('舊回報的衍生來源無法確認')
     cancellable=[c for c in children if c['exclusive'] and not c['started'] and not independent_clinical_source(db,c,record)]
-    return {'allowed':sid is None or (bool(record['is_active']) and not reasons),
+    guard=recovery.protection(db,record)
+    rid=recovery.active_report(db,record['task_id'])
+    if guard['blocked']: reasons.append(guard['blocked'])
+    if guard.get('requires_fact_review'): reasons.append('照護事實已核對為未發生，須管理者確認後再收回')
+    if any(t['state'] in ('in_progress','done') for t in guard['impact']['tasks']):
+        if '衍生任務已開始或完成' not in reasons: reasons.append('衍生任務已開始或完成')
+    verified=bool(rid and rid['provenance']=='verified_submission')
+    if not verified: reasons.append('舊回報來源未核對')
+    if rid and verified:
+        replay=recovery.replay_plan(db,rid['report_id'],recovery.field_snapshot(db,record['animal_id']))
+        if replay['unverified']: reasons.append('缺少可信事件鏈')
+    else: replay={'unverified':['legacy_unverified']}
+    cascade_block=None
+    expanded=None
+    if not replay['unverified'] and not guard['blocked']:
+        try:
+            projection={**recovery.field_snapshot(db,record['animal_id'])['fields'],**replay['changes']}
+            expanded=child_decisions(db,record,children,animal_override=projection)
+            if any(g.get('prerequisite_only') and g['started'] for g,_,_ in expanded):
+                reasons.append('多層衍生任務已開始或完成，須管理者核對')
+            cancellable=[g for g,d,_ in expanded if d=='remove_pending']
+        except ValueError as exc:
+            cascade_block=str(exc);reasons.append(cascade_block)
+    blocked=cascade_block or guard['blocked'] or ('舊回報來源未核對，須先由管理者完成資料核對' if not verified else None) or ('缺少可信事件鏈，須核對外部或舊資料寫入' if replay['unverified'] else None)
+    return {'allowed':not blocked and (sid is None or (bool(record['is_active']) and not reasons)),
             'reason':'；'.join(reasons) if reasons else None,'requires_review':bool(reasons),
-            'can_correct':can_correct,
+            'can_correct':can_correct and verified and not blocked,
+            'can_request':sid is not None and rid is not None,'blocked':blocked,
+            'report_id':rid['report_id'] if rid else None,
             'cancel_count':len(cancellable),
-            'retain_count':len(children)-len(cancellable)}
+            'retain_count':len(expanded if expanded is not None else children)-len(cancellable)}
 
 
 def restore_clinical(db, record):
@@ -276,7 +317,7 @@ def restore_clinical(db, record):
     return sorted(set(preserved))
 
 
-def child_decisions(db,record,groups):
+def child_decisions(db,record,groups,animal_override=None):
     """The same decision used by preview and the real withdrawal transaction."""
     decisions=[]
     for group in groups:
@@ -286,11 +327,14 @@ def child_decisions(db,record,groups):
             decision,reason='retain','舊回報來源不完整，須人工核對'
         elif not group['exclusive']:
             decision,reason='retain','另有有效來源、人工建立，或不能確認為本回報專屬'
-        elif independent_clinical_source(db,group,record):
+        elif independent_clinical_source(db,group,record,animal_override):
             decision,reason='retain','醫療資料仍有獨立照護需求'
         else:
             decision,reason='remove_pending','僅本回報產生，且沒有其他有效照護需求'
         decisions.append((group,decision,reason))
+    seeds=[child for group,decision,_ in decisions if decision=='remove_pending' for child in group['tasks'] if child['state']=='pending']
+    decisions.extend(recovery.cascade_compensation.expand(db,record['animal_id'],seeds,
+        lambda task:independent_clinical_source(db,{'tasks':[task]},record,animal_override)))
     return decisions
 
 
@@ -301,6 +345,22 @@ def preview_fingerprint(db, animal_id, task_id, sid, today, mode):
         'weekly_tasks': 'animal_id=?',
         'weekly_issues': 'animal_id=?',
         'weekly_events': 'animal_id=?',
+        'weekly_report_instances': "animal_id=? AND status='active'",
+        'weekly_care_facts': 'animal_id=?',
+        'weekly_recovery_stays': 'animal_id=?',
+        'weekly_recovery_report_stays': 'report_id IN (SELECT report_id FROM weekly_report_instances WHERE animal_id=?)',
+        'weekly_recovery_support_rules': 'stay_id IN (SELECT stay_id FROM weekly_recovery_stays WHERE animal_id=?)',
+        'weekly_task_instances': 'animal_id=?',
+        'weekly_task_existence_rules': 'animal_id=?',
+        'weekly_clinical_record_amendments': 'animal_id=?',
+        'weekly_clinical_voids': 'animal_id=?',
+        'weekly_annual_vaccine_sources': 'animal_id=?',
+        'weekly_clinical_void_cancelled_tasks': 'report_id IN (SELECT report_id FROM weekly_report_instances WHERE animal_id=?)',
+        'weekly_report_task_instances': 'report_id IN (SELECT report_id FROM weekly_report_instances WHERE animal_id=?)',
+        'weekly_report_dependency_instances': 'report_id IN (SELECT report_id FROM weekly_report_instances WHERE animal_id=?)',
+        'weekly_recovery_field_heads': 'animal_id=?',
+        'weekly_recovery_field_events': 'animal_id=?',
+        'weekly_report_instance_dependencies': "report_id IN (SELECT report_id FROM weekly_report_instances WHERE animal_id=? AND status='active')",
         **{table:'task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)'
            for table in ('weekly_reports','weekly_report_effects','weekly_report_owned_tasks',
              'weekly_new_tasks','weekly_health_report_baseline','ai_task_versions',
@@ -313,6 +373,7 @@ def preview_fingerprint(db, animal_id, task_id, sid, today, mode):
         tables[table]=sorted(rows(db,'SELECT * FROM '+table+' WHERE '+where,(animal_id,)*where.count('?')),key=canonical)
     animal=dict(db.execute('SELECT id,is_active,intake_date FROM animals WHERE id=?',(animal_id,)).fetchone())
     state={'animal':animal,'clinical':snapshot(db,animal_id),'tables':tables,
+           'aggregate_version':recovery.recovery_projection.version(db,animal_id),
            'task_id':task_id,'staff':sid,'day':today,'mode':mode}
     for table in MEDICAL_TABLES:
         state['clinical'][table]=sorted(state['clinical'][table],key=canonical)
@@ -355,53 +416,6 @@ def validate_preview(db,pid,uid,record,sid,today,mode,session_id,consume=True):
 
 
 def build_withdrawal_plan(db,record,sid,today,mode='completion'):
-    """Read-only preview: simulate correction on a private in-memory snapshot.
-    The live database is never written, including when restore_clinical fails.
-    """
-    if mode not in ('completion','correction'):
-        raise ValueError('請選擇收回完成回報或誤報更正')
-    if db.in_transaction:
-        raise ValueError('請使用獨立唯讀連線產生預覽')
-    clone=sqlite3.connect(':memory:')
-    clone.row_factory=sqlite3.Row
-    try:
-        db.backup(clone)
-        r=clone.execute("""SELECT r.*,t.animal_id,t.label,t.staff_id AS assigned_staff_id,t.day,a.is_active
-            FROM weekly_reports r JOIN weekly_tasks t ON t.task_id=r.task_id
-            JOIN animals a ON a.id=t.animal_id WHERE r.task_id=? AND t.state='done'
-            AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",(record['task_id'],sid,sid,sid)).fetchone()
-        if not r:
-            raise ValueError('找不到可收回的本人回報')
-        fingerprint=preview_fingerprint(clone,r['animal_id'],r['task_id'],sid,today,mode)
-        policy=status(clone,r,sid,today)
-        groups=dependencies(clone,r)
-        before=snapshot(clone,r['animal_id'])
-        preserved=[]
-        if mode=='correction' and not policy['can_correct']:
-            return {'plan_hash':fingerprint,'mode':mode,'policy':policy,'blocked':'缺少原始快照或入所期間已變更，請人工核對醫療資料',
-                    'children':[],'clinical_changes':{},'preserved':list(FIELDS)+list(MEDICAL_TABLES)}
-        if mode=='correction':
-            preserved=restore_clinical(clone,r)
-        after=snapshot(clone,r['animal_id'])
-        changes={f:{'before':before['fields'][f],'after':after['fields'][f]}
-                 for f in FIELDS if before['fields'][f]!=after['fields'][f]}
-        for table in MEDICAL_TABLES:
-            removed=sum(row not in after[table] for row in before[table])
-            if removed:changes[table]={'removed_records':removed}
-        children=[]
-        for group,decision,reason in child_decisions(clone,r,groups):
-            for child in group['tasks']:
-                remove=decision=='remove_pending' and child['state']=='pending'
-                children.append({'task_id':child['task_id'],'label':care.display_label(child['label']),
-                    'state':child['state'],'action':'remove' if remove else 'retain',
-                    'reason':reason,'assigned':child['staff_id'] is not None,
-                    'released_quarters':child['quarters'] if remove and child['staff_id'] is not None else 0})
-        cross_day=r['reported_at'][:10]!=today
-        return {'plan_hash':fingerprint,'mode':mode,'policy':policy,'blocked':None,'children':children,
-                'original_state':'cancelled' if not r['is_active'] else 'pending',
-                'retain_assignment':bool(r['assigned_staff_id'] is not None and (not cross_day or not r['is_active'])),
-                'cross_day':cross_day,'animal_exited':not bool(r['is_active']),
-                'clinical_changes':changes,'preserved':preserved,
-                'unchanged_clinical':[f for f in (*FIELDS,*MEDICAL_TABLES) if f not in changes]}
-    finally:
-        clone.close()
+    return recovery.build_preview(db,record,sid,today,mode,status=status,dependencies=dependencies,
+        snapshot=snapshot,child_decisions=child_decisions,fingerprint=preview_fingerprint,
+        display_label=care.display_label,medical_tables=MEDICAL_TABLES)

@@ -54,21 +54,63 @@ export default function ResourcePage() {
  const week=useQuery({queryKey:['schedule-week',day],queryFn:()=>api.week(day),refetchInterval:dragged?false:15000,refetchOnWindowFocus:!dragged});
  useEffect(()=>{if(!selected||!week.data)return;const latest=week.data.tasks.find(t=>t.task_id===selected.task_id);
   if(latest!==selected)setSelected(latest);},[week.data,selected?.task_id]);
- const refresh=async()=>{await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos']});};
+ const refresh=async()=>{await qc.invalidateQueries({queryKey:['animals']});await qc.invalidateQueries({queryKey:['care-corrections']});await qc.invalidateQueries({queryKey:['care-facts']});await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos']});};
  const preview=useMutation({mutationFn:()=>api.previewWeek(day),onSuccess:setPlan});
  const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();}});
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
- const adminWithdraw=useMutation({mutationFn:async({id,mode}:{id:string;mode:'completion'|'correction'})=>{
+ const careFacts=useQuery({queryKey:['care-facts'],queryFn:api.careFacts,refetchInterval:15000});
+ const voidClinical=useMutation({mutationFn:async(id:string)=>{
+  const p=await api.clinicalVoidPreview(id);
+  if(p.blockers.length)throw Error('尚須核對：'+p.blockers.join('、'));
+  const records=p.records.map(r=>JSON.stringify(r.record)).join('\n');
+  const tasks=p.cancellations.map(c=>c.task.label+' '+c.task.task_id).join('\n');
+  if(!window.confirm('確認實際照護未發生？誤報紀錄將移出有效清單，保留不可修改的原始歷史。原回報仍須另行核准更正。\n'+records+'\n取消專屬待辦：'+tasks+'\n欄位變更：'+JSON.stringify(p.clinical_changes)))return null;
+  const reason=window.prompt('填寫作廢原因');if(!reason?.trim())return null;
+  const evidence=window.prompt('填寫未實際施作之核對依據');if(!evidence?.trim())return null;
+  return api.voidClinicalRecord(id,{reason,evidence_reference:evidence,fingerprint:p.fingerprint,idempotency_key:crypto.randomUUID()});
+ },onSuccess:async(data)=>{if(data){setNotice('誤報醫療紀錄已作廢並保存歷史；原回報仍須另行核准更正。');await qc.invalidateQueries({queryKey:['care-facts']});await refresh();}}});
+ const amendClinical=useMutation({mutationFn:async(id:string)=>{
+  const records=(await api.clinicalRecords(id)).filter(r=>r.matches&&r.verified&&r.record);
+  if(!records.length)throw Error('沒有可核對的專屬醫療紀錄');
+  const selected=records.length===1?records[0]:(()=>{
+   const choice=window.prompt('請選擇紀錄編號：\n'+records.map((r,i)=>`${i+1}. ${r.table==='vaccination_records'?'疫苗':'驅蟲'} ${String(r.record?.administered_date??r.record?.completed_date??'')}`).join('\n'));
+   if(choice===null)return undefined;
+   if(!/^\d+$/.test(choice)||!records[Number(choice)-1])throw Error('請選擇有效紀錄編號');
+   return records[Number(choice)-1];
+  })();
+  if(!selected)return null;
+  const day=window.prompt('請填寫正確照護日期（YYYY-MM-DD）',String(selected.record?.administered_date??selected.record?.completed_date??''));
+  if(!day)return null;
+  const input={table:selected.table,key:selected.key,new_date:day.trim()};
+  const preview=await api.clinicalDatePreview(id,input);
+  if(preview.blockers.length)throw Error('尚有相關派工或回報須先核對：'+preview.blockers.join('、'));
+  if(!window.confirm('更正照護日期，不代表重新施作。\n原紀錄：'+JSON.stringify(preview.before)+'\n新紀錄：'+JSON.stringify(preview.after)+'\n年度派工變更（原指派將釋放）：'+JSON.stringify(preview.schedule_changes)))return null;
+  const reason=window.prompt('填寫更正原因');if(!reason?.trim())return null;
+  const evidence=window.prompt('填寫核對依據或紀錄編號');if(!evidence?.trim())return null;
+  return api.amendClinicalDate(id,{...input,reason,evidence_reference:evidence,fingerprint:preview.fingerprint,idempotency_key:crypto.randomUUID()});
+ },onSuccess:async(data)=>{if(data){await qc.invalidateQueries({queryKey:['care-facts']});await refresh();}}});
+ const reviewFact=useMutation({mutationFn:async({id,decision}:{id:string;decision:string})=>{
+  const p=await api.careFactPreview(id);
+  if(!p.allowed.includes(decision))throw Error(p.blocked_reason??'此事實目前不能採用指定處理方式');
+  const detail=p.impact.tasks.map(t=>t.label+' '+t.state).join('\n');
+  if(!window.confirm('核對照護事實，不會刪除醫療紀錄或直接重開任務。\n'+detail))return null;
+  const reason=window.prompt('填寫核對原因');if(!reason?.trim())return null;
+  const evidence=window.prompt('填寫核對依據或紀錄編號');if(!evidence?.trim())return null;
+  return api.reviewCareFact(id,{decision,reason,evidence_reference:evidence,fingerprint:p.fingerprint,idempotency_key:crypto.randomUUID()});
+ },onSuccess:async(data)=>{if(data){await qc.invalidateQueries({queryKey:['care-facts']});await refresh();}}});
+ const corrections=useQuery({queryKey:['care-corrections','admin'],queryFn:api.corrections,refetchInterval:15000});
+ const rejectCorrection=useMutation({mutationFn:async(id:string)=>{const reason=window.prompt('請填寫拒絕原因');if(!reason?.trim())return null;return api.decideCorrection(id,'rejected',reason);},onSuccess:()=>qc.invalidateQueries({queryKey:['care-corrections']})});
+ const adminWithdraw=useMutation({mutationFn:async({id,mode,correction_request_id}:{id:string;mode:'completion'|'correction';correction_request_id?:string})=>{
   const plan=await api.withdrawPreview(id,mode);
   if(plan.blocked||!plan.policy.allowed)throw Error(plan.blocked||plan.policy.reason||'目前不可收回');
   const reviewed=plan.policy.requires_review;
   const detail=plan.children.map(c=>(c.action==='remove'?'取消 ':'保留 ')+c.label+'：'+c.reason).join('\n');
   if(!window.confirm((reviewed?'須確認後續已執行照護不可被取消：'+plan.policy.reason:'請核對逆向操作影響')+'\n'+(detail||'無實際衍生任務')))return null;
-  const reason=window.prompt(mode==='correction'?'確認原回報為誤報，請填寫更正原因':'僅收回完成紀錄，保留醫療資料；請填寫原因');
+  const reason=window.prompt(mode==='correction'?'確認原回報為誤報，請填寫更正原因':'收回回報並重算可信狀態，保留醫療資料；請填寫原因');
   if(!reason?.trim())return null;
-  return api.withdrawReport(id,{mode,reason,acknowledge_downstream:reviewed,preview_id:plan.preview_id});
+  return api.withdrawReport(id,{mode,reason,acknowledge_downstream:reviewed,preview_id:plan.preview_id,correction_request_id});
  },onSuccess:async(data)=>{if(!data)return;setSelected(undefined);setNotice(data.preserved.length?'已收回，其他有效資料已保留：'+data.preserved.join('、'):'已收回回報，請核對待辦及排程');await refresh();}});
  const reviewReport=(t:WeeklyTask,mode:'completion'|'correction')=>adminWithdraw.mutate({id:t.task_id,mode});
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
@@ -140,6 +182,12 @@ export default function ResourcePage() {
  const activeUnassigned=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active);
  return <section className="space-y-4">
   <h1>資源配置</h1>
+  {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
+  {careFacts.error&&<ErrorView error={careFacts.error}/>}
+  <details className="panel"><summary>更正申請（{corrections.data?.filter(c=>c.status==='pending').length??0} 筆待審核）</summary>
+   {corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · 動物 #{c.animal_id??'?'} · 申請人 #{c.applicant_id} · {c.mode==='correction'?'誤報更正':'收回完成回報'} · {c.reason} · {c.status}</p>{c.status==='pending'&&<div className="weekly-toolbar"><button type="button" className="secondary" disabled={adminWithdraw.isPending} onClick={()=>adminWithdraw.mutate({id:c.task_id,mode:c.mode,correction_request_id:c.request_id},{onSuccess:()=>qc.invalidateQueries({queryKey:['care-corrections']})})}>預覽並核准</button><button type="button" className="secondary" disabled={rejectCorrection.isPending} onClick={()=>rejectCorrection.mutate(c.request_id)}>拒絕</button></div>}</div>)}
+   {corrections.error&&<ErrorView error={corrections.error}/>}{rejectCorrection.error&&<ErrorView error={rejectCorrection.error}/>}{adminWithdraw.error&&<ErrorView error={adminWithdraw.error}/>}
+  </details>
   {week.data&&<div className="ux-stats ux-progress-panel"><span>未指派 <b>{activeUnassigned.length}</b></span><span className="ux-danger">優先處理未指派 <b>{activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length}</b></span><span>檢視日期 <b>{day}</b></span></div>}
   {[week.error,create.error,saveShift.error,resolve.error,saveStaff.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
   <div className="weekly-board">

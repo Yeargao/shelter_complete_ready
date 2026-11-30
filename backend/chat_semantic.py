@@ -49,6 +49,18 @@ FUNCTIONS = {
         (('query_intent', 'allowed query enum'), ('time_roles', 'literal ordinal roles'),
          ('period', 'enum'), ('sort', 'enum'), ('count_only', 'bool')),
         ('tests/test_agent_live_api.py', 'tests/test_chat_report_drafts.py'), 'QueryTimeSelection'),
+    'list_correction_requests': FunctionSpec(
+        'list_correction_requests', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
+        'List correction requests visible to the authenticated user',
+        ('authenticated role', 'owner-scoped query'), (('question', 'explicit user text'),), ('tests/test_recovery_v9.py',)),
+    'query_reversal_capability': FunctionSpec(
+        'query_reversal_capability', 'QUERY', _BOTH, ('question',), (), False, False, 'chat_workflow_queries.dispatch',
+        'Inspect the current reversal policy, never submit a withdrawal',
+        ('role-scoped task', 'current report'), (('question', 'explicit task id query'),), ('tests/test_recovery_v9.py',)),
+    'verify_legacy_recovery': FunctionSpec(
+        'verify_legacy_recovery', 'QUERY', ('manager',), ('question',), (), False, False, 'chat_workflow_queries.dispatch',
+        'Verify archived migration evidence without certifying medical facts',
+        ('manager role', 'read-only evidence'), (('question', 'explicit user text'),), ('tests/test_recovery_v9.py',)),
     'guide_care_workflow': FunctionSpec(
         'guide_care_workflow', 'GUIDE', _BOTH, ('question',), (), False, False, 'chat_workflows.guide',
         'Explain the supported care workflow without submitting',

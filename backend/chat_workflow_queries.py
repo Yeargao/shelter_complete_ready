@@ -3,17 +3,39 @@ import re
 from datetime import date
 from fastapi import HTTPException
 from chat_page_context import page_task
-from task_instance_graph import reachable
+from task_instance_graph import reachable, current_edges
 import care_workflow as care
 import report_reversal as reversal
 
-TOPICS = r'任務來源|實際後續任務|任務阻礙|任務依賴|前置任務|入所期間|任務完成狀態'
+TOPICS = r'收回回報能力|任務來源|實際後續任務|任務阻礙|任務依賴|前置任務|入所期間|任務完成狀態'
 REQUEST = re.compile(rf'^(?:查詢|查看)?(?:{TOPICS})\s+(?:任務\s*)?([A-Za-z0-9_:-]{{1,160}})[。?？]*$')
 PLACEMENT = re.compile(r'^核對指派\s+(?:任務\s*)?([A-Za-z0-9_:-]{1,160})\s+員工\s*#(\d{1,6})\s+(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})[。?？]*$')
 NAMES={'pending':'待辦','in_progress':'進行中','done':'已完成','cancelled':'已取消'}
 
 def answer(db,uid,question,current,active=None,resolve=None,page=None,check_placement=None):
     question=question.strip()
+    if re.fullmatch(r'(?:查詢|查看|核對)歷史遷移(?:證據|完整性)?[。?？]*',question):
+        if uid!=1:return '只有管理者可核對歷史遷移。'
+        manifest=reversal.recovery.historical_recovery.verify(db,True)
+        return ('歷史遷移封存：'+str(manifest['archived_rows'])+' 筆｜完整性 '+('一致' if manifest['archive_integrity'] else '須核對')+
+                '。舊資料來源尚未證實，不授權自動更正。')
+    projection=re.fullmatch(r'(?:查詢|查看|核對)事件投影\s*#?(\d{1,12})[。?？]*',question)
+    if projection:
+        if uid!=1: return '只有管理者可查核事件投影。'
+        try: p=reversal.recovery.recovery_projection.verify(db,int(projection[1]),True)
+        except ValueError as exc: return str(exc)
+        m=p['metrics']
+        return ('事件投影'+('一致' if p['matches'] else '須核對')+'｜版本 '+str(p['aggregate_version'])+
+                '｜未結案異常 '+str(m['unresolved_issues'])+' 筆｜任務工時 '+str(sum(x['quarters'] for x in m['assigned_quarters'])*15)+
+                ' 分鐘。此為遷移後觀測資料，並非所有歷史入所期間的重建。')
+    facts=re.fullmatch(r'(?:查詢|查看)照護事實\s*#?(\d{1,12})[。?？]*',question)
+    if facts:
+        if uid!=1: return '照護事實核對限管理者；請使用工作台申請更正。'
+        items=[x for x in reversal.recovery.fact_reviews(db,True) if x['animal_id']==int(facts[1])]
+        return '照護事實：'+str(len(items))+' 筆。'+''.join('\n'+x['kind']+'｜'+x['status'] for x in items[:50])+'\n更正日期或核對實際照護請至資源配置。聊天查詢不修改醫療紀錄。'
+    if re.fullmatch(r'(?:查詢|查看|列出)?(?:我的|所有)?更正申請(?:狀態)?[。?？]*',question):
+        records=reversal.recovery.requests(db,uid,uid==1)
+        return '更正申請：'+str(len(records))+' 筆\n'+'\n'.join(str(r['task_id'])+'｜'+{'pending':'待審核','approved':'已核准','rejected':'未通過','withdrawn':'已撤回','obsolete':'已失效'}.get(r['status'],r['status']) for r in records[:50])
     placement=PLACEMENT.fullmatch(question)
     if placement and check_placement:
         if uid!=1:return '只有管理者可核對派工。'
@@ -28,13 +50,14 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
     # not a predicted next step or all manually created tasks.
     if re.fullmatch(r'(?:查詢|查看|列出)?(?:目前)?(?:哪些)?(?:衍生任務尚未指派|尚未指派的衍生任務|待指派的衍生任務|待指派衍生任務)[。?？]*',question):
         if uid!=1:return '此交接清單限管理者查看；請聯絡管理者核對派工。'
-        rows=db.execute("""SELECT DISTINCT t.task_id,t.label,t.earliest,a.name,a.id
-            FROM weekly_report_dependencies d JOIN weekly_tasks t ON t.task_id=d.child_id
-            JOIN weekly_tasks p ON p.task_id=d.parent_id
-            JOIN weekly_reports r ON r.task_id=p.task_id JOIN animals a ON a.id=t.animal_id
-            WHERE p.animal_id=t.animal_id AND a.is_active=1 AND p.state='done'
-            AND substr(r.reported_at,1,10)>=a.intake_date AND t.state='pending'
-            AND t.staff_id IS NULL ORDER BY t.earliest,t.task_id""").fetchall()
+        rows=[]
+        for animal in db.execute('SELECT id,name FROM animals WHERE is_active=1'):
+            seen=set()
+            for edge in current_edges(db,animal['id'],include_schedule=True):
+                if edge['child_state']!='pending' or edge['child_staff'] is not None or edge['child_id'] in seen:continue
+                seen.add(edge['child_id'])
+                rows.append({'task_id':edge['child_id'],'label':edge['child_label'],'earliest':edge['earliest'],'name':animal['name'],'id':animal['id']})
+        rows.sort(key=lambda x:(x['earliest'],x['task_id']))
         lines=[f'尚未指派的實際衍生任務：{len(rows)} 項']
         lines.extend(f"{x['name']} #{x['id']}｜{care.display_label(x['label'])}｜最早 {x['earliest']}｜{x['task_id']}" for x in rows[:50])
         if len(rows)>50:lines.append('僅顯示前 50 項，請到資源配置核對完整清單。')
@@ -79,6 +102,12 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
         if staff is None or t['staff_id']!=staff:
             return '找不到可查看的指定任務；請核對任務 ID。'
     label=care.display_label(t['label'])
+    if '收回回報能力' in question:
+        r=db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()
+        if not r: return '沒有有效回報。'
+        policy=reversal.status(db,{**dict(r),'animal_id':t['animal_id'],'is_active':t['is_active']},staff,current.isoformat())
+        if policy['allowed']: return '可進入收回預覽；請在正式操作頁面確認最新影響。'
+        return '不可直接收回：'+str(policy['reason'] or '須核對')+'。'+('請於工作台申請更正。' if uid!=1 else '請於資源配置核對更正申請。')
     if '任務完成狀態' in question:
         return label+'｜'+NAMES.get(t['state'],t['state'])
     if '入所期間' in question:
@@ -114,12 +143,8 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
         else: reason='未發現上述阻礙；其他排程限制請由正式操作入口核對'
         return label+'：'+reason
     if '任務來源' in question:
-        records=list(db.execute("""SELECT p.label,p.staff_id,r.reported_at
-            FROM weekly_report_dependencies d JOIN weekly_tasks p ON p.task_id=d.parent_id
-            JOIN weekly_reports r ON r.task_id=p.task_id
-            WHERE d.child_id=? AND p.animal_id=? AND p.state='done'
-            AND substr(r.reported_at,1,10)>=? ORDER BY r.reported_at,p.task_id""",
-            (reversal.root(tid),t['animal_id'],t['intake_date'] or '')))
+        records=[{'label':e['parent_label'],'staff_id':e['parent_staff'],'reported_at':e['reported_at']} for e in current_edges(db,t['animal_id']) if e['child_id']==tid]
+        records.sort(key=lambda r:r['reported_at'])
         lines=[label+'｜目前入所日期後可核對的有效回報來源：'+str(len(records))+' 筆']
         hidden=0
         for r in records:
@@ -129,22 +154,31 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
         if hidden: lines.append(str(hidden)+' 筆來源由其他照護人員處理；詳細內容請由管理者核對。')
         if not records: lines.append('沒有可證實的有效回報來源；可能是手動建立或舊資料，不推測來源。')
         return '\n'.join(lines)
-    report=db.execute('SELECT reported_at FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()
-    if not report or report[0][:10]<(t['intake_date'] or ''):
-        return label+'｜目前沒有可證實的本次入所期間有效回報，不能推定實際後續任務。'
-    groups=reversal.dependencies(db,t)
+    edges=[e for e in current_edges(db,t['animal_id'],include_schedule=True) if e['parent_id']==tid]
     lines=[label+'｜實際後續任務（非理論流程）']
     count=0
     seen=set()
-    for group in groups:
-        for child in group['tasks']:
-            if child['state']=='cancelled': continue
-            if group['uncertain'] or child['task_id'] in seen: continue
-            seen.add(child['task_id'])
-            count+=1
-            if uid==1 or child['staff_id']==staff or child['staff_id'] is None:
-                lines.append(care.display_label(child['label'])+' · '+NAMES.get(child['state'],child['state'])+' · '+('尚未指派' if child['staff_id'] is None else '已指派')+' · 最早 '+str(child['earliest']))
-            else:
-                lines.append('有其他照護人員負責的後續任務；請由管理者核對。')
+    for e in edges:
+        if e['child_id'] in seen:continue
+        seen.add(e['child_id']);count+=1
+        if uid==1 or e['child_staff'] in (staff,None):
+            lines.append(care.display_label(e['child_label'])+' · '+NAMES.get(e['child_state'],e['child_state'])+' · '+('尚未指派' if e['child_staff'] is None else '已指派')+' · 最早 '+str(e['earliest']))
+        else:lines.append('有其他照護人員負責的後續任務；請由管理者核對。')
     if not count: lines.append('目前沒有可證實的有效後續任務。')
     return '\n'.join(lines)
+
+
+
+def dispatch(db,uid,question,current,active=None,resolve=None,page=None,check_placement=None):
+    """Server-owned trace name after actual authorized read; not a model proposal."""
+    result=answer(db,uid,question,current,active,resolve,page,check_placement)
+    if result is None:return None
+    q=question.strip()
+    if re.fullmatch(r'(?:查詢|查看|列出)?(?:我的|所有)?更正申請(?:狀態)?[。?？]*',q):
+        name='list_correction_requests'
+    elif REQUEST.fullmatch(q) and '收回回報能力' in q:
+        name='query_reversal_capability'
+    elif uid==1 and re.fullmatch(r'(?:查詢|查看|核對)歷史遷移(?:證據|完整性)?[。?？]*',q):
+        name='verify_legacy_recovery'
+    else:name='query_shelter'
+    return {'function':name,'answer':result}

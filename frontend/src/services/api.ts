@@ -54,7 +54,7 @@ export type WeeklyTask = {
  is_active:number; intake_date?:string|null; is_new?:boolean; is_derived?:boolean; display_priority?:number; photos:string[]; issue:{resolved_at:string|null}|null; report:{result:string;note:string;reported_at:string}|null;
  summary?:CareSummary;
  care_revision?:number;
- withdrawal?:{allowed:boolean;reason:string|null;requires_review:boolean;can_correct:boolean;cancel_count?:number;retain_count?:number};
+ withdrawal?:{allowed:boolean;reason:string|null;requires_review:boolean;can_correct:boolean;can_request?:boolean;report_id?:string|null;cancel_count?:number;retain_count?:number};
 };
 export type Placement = [number|null,string|null,number|null];
 export type WeeklyShift = Staff & {day:string;assignable_hours?:number;daily_capacity_hours?:number;break_windows?:[string,string][]};
@@ -65,7 +65,28 @@ export type AuditFinding={animal_id:number;name:string;kind:string;detail:string
 export type PhotoMatch={animal_id:number;name:string;is_active:number;source:string;task_id:string|null;photo_id:string|null;score:number};
 export type PhotoObservation={species:'dog'|'cat'|'other'|'unknown';breed:string;coat_color:string;visible_features:string[];observation:string;image_quality:'clear'|'limited'|'unusable'};
 export type CarePhoto={photo_id:string;task_id:string;staff_id:number;uploaded_at:string;label:string;note:string;result:string};
+export type CorrectionRequest={request_id:string;report_id:string;task_id:string;label?:string;animal_id?:number;applicant_id:number;mode:'completion'|'correction';reason:string;status:string;decision_reason?:string|null};
+export type ReversalNotice={notification_id:string;task_id:string;kind:string;payload:string;created_at:string};
+export type FactReviewItem={fact_id:string;report_id:string;animal_id:number;kind:string;status:string;task_id:string};
+export type FactReviewPreview={fact_id:string;fingerprint:string;allowed:string[];status:string;blocked_reason:string|null;payload:unknown;impact:{tasks:{task_id:string;label:string;state:string}[]}};
+export type ClinicalRecord={table:'vaccination_records'|'deworming_events';key:Record<string,string|number>;record:Record<string,unknown>|null;matches:boolean;verified:boolean};
+export type ClinicalDateInput={table:ClinicalRecord['table'];key:ClinicalRecord['key'];new_date:string};
+export type ClinicalDatePreview={fingerprint:string;before:Record<string,unknown>;after:Record<string,unknown>;blockers:string[];schedule_changes:{before:Record<string,unknown>;after:Record<string,unknown>}[]};
+export type ClinicalVoidPreview={fingerprint:string;blockers:string[];records:ClinicalRecord[];clinical_changes:Record<string,unknown>;cancellations:{task:{task_id:string;label:string;staff_id:number|null;quarters:number}}[];preserved_independent_doses:{key:Record<string,unknown>;record:Record<string,unknown>}[]};
 export const api = {
+  clinicalVoidPreview:(id:string)=>request<ClinicalVoidPreview>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-void/preview`),
+  voidClinicalRecord:(id:string,body:{reason:string;evidence_reference:string;fingerprint:string;idempotency_key:string})=>request<{ok:boolean;status:string;task_remains_completed:boolean}>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-void`,{method:'POST',body:JSON.stringify(body)}),
+  clinicalRecords:(id:string)=>request<ClinicalRecord[]>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-records`),
+  clinicalDatePreview:(id:string,body:ClinicalDateInput)=>request<ClinicalDatePreview>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-records/preview`,{method:'POST',body:JSON.stringify(body)}),
+  amendClinicalDate:(id:string,body:ClinicalDateInput&{reason:string;evidence_reference:string;fingerprint:string;idempotency_key:string})=>request<{ok:boolean;amendment_id:string}>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-records/amend`,{method:'POST',body:JSON.stringify(body)}),
+  careFacts:()=>request<FactReviewItem[]>('/api/schedule/care-facts'),
+  careFactPreview:(id:string)=>request<FactReviewPreview>(`/api/schedule/care-facts/${encodeURIComponent(id)}/preview`),
+  reviewCareFact:(id:string,body:{decision:string;reason:string;evidence_reference:string;fingerprint:string;idempotency_key:string})=>request<{ok:boolean;status:string}>(`/api/schedule/care-facts/${encodeURIComponent(id)}/review`,{method:'POST',body:JSON.stringify(body)}),
+  corrections:()=>request<CorrectionRequest[]>('/api/schedule/corrections'),
+  requestCorrection:(id:string,mode:'completion'|'correction',reason:string)=>request<CorrectionRequest>(`/api/schedule/tasks/${encodeURIComponent(id)}/corrections`,{method:'POST',body:JSON.stringify({mode,reason})}),
+  decideCorrection:(id:string,decision:'rejected'|'withdrawn',reason='')=>request<{ok:boolean}>(`/api/schedule/corrections/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision,reason})}),
+  reversalNotifications:()=>request<ReversalNotice[]>('/api/schedule/reversal-notifications'),
+  readReversalNotice:(id:string)=>request<{ok:boolean}>(`/api/schedule/reversal-notifications/${encodeURIComponent(id)}/read`,{method:'POST'}),
   analyzePhoto:(photo:string,taskId?:string)=>request<PhotoObservation>(taskId?'/api/schedule/tasks/'+encodeURIComponent(taskId)+'/photo-analysis':'/api/photos/analysis',{method:'POST',body:JSON.stringify({photo})}),
   animalPhotos:(id:number)=>request<CarePhoto[]>(`/api/schedule/animals/${id}/photos`),
   compareCarePhotos:(id:number,previous_id:string,current_id:string)=>request<PhotoObservation>(`/api/schedule/animals/${id}/photo-compare`,{method:'POST',body:JSON.stringify({previous_id,current_id})}),
@@ -78,7 +99,7 @@ export const api = {
     if(matched)sessionStorage.removeItem('shelter-chat-reversal');
     return request<{preview_id:string;blocked:string|null;policy:{allowed:boolean;requires_review:boolean;reason:string|null};children:{label:string;action:string;reason:string;released_quarters:number}[];clinical_changes:Record<string,unknown>}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-preview?mode=${mode}${matched?'&preview_id='+encodeURIComponent(hint!.preview_id):''}`);
   },
-  withdrawReport:(id:string,body:{mode:'completion'|'correction';reason?:string;acknowledge_downstream?:boolean;preview_id:string})=>request<{ok:boolean;preserved:string[]}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-report`,{method:'POST',body:JSON.stringify(body)}),
+  withdrawReport:(id:string,body:{mode:'completion'|'correction';reason?:string;acknowledge_downstream?:boolean;preview_id:string;correction_request_id?:string;idempotency_key?:string})=>request<{ok:boolean;preserved:string[]}>(`/api/schedule/tasks/${encodeURIComponent(id)}/withdraw-report`,{method:'POST',body:JSON.stringify(body)}),
   chat:(question:string,context:string|null,signal:AbortSignal)=>request<ChatAnswer>('/api/chat',
     {method:'POST',body:JSON.stringify({question,context}),signal}),
   llmUsage:()=>request<LlmUsage>('/api/llm/usage'),

@@ -53,13 +53,13 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
  const needsNote=(result:string)=>['reported','sick','injured','failed','not_recovered','improving','worsening','abnormal'].includes(result);
  const result=choice;
  const displayPriority=t.display_priority??t.priority;
- const refresh=async()=>{await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos',t.animal_id]});};
+ const refresh=async()=>{await qc.invalidateQueries({queryKey:['animals']});await qc.invalidateQueries({queryKey:['care-corrections']});await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos',t.animal_id]});};
  const [withdrawNotice,setWithdrawNotice]=useState('');
  const withdraw=useMutation({mutationFn:async(mode:'completion'|'correction')=>{
   const plan=await api.withdrawPreview(t.task_id,mode);
   if(plan.blocked||!plan.policy.allowed)throw Error(plan.blocked||plan.policy.reason||'目前不可收回');
   const detail=plan.children.map(c=>(c.action==='remove'?'取消 ':'保留 ')+c.label+'：'+c.reason).join('\n');
-  if(!window.confirm((mode==='completion'?'僅收回任務完成紀錄，保留已登錄的醫療資料？':'確認原回報為誤報？')+'\n'+(detail||'無實際衍生任務')))return null;
+  if(!window.confirm((mode==='completion'?'收回回報並重新計算可信狀態，保留醫療紀錄？':'確認原回報為誤報？')+'\n'+(detail||'無實際衍生任務')))return null;
   const reason=mode==='correction'?window.prompt('請填寫更正原因（其他有效醫療紀錄不會被覆蓋）'):undefined;
   if(mode==='correction'&&!reason?.trim())return null;
   return api.withdrawReport(t.task_id,{mode,reason:reason??undefined,preview_id:plan.preview_id});
@@ -70,6 +70,9 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
   setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');await refresh();
  }});
  const canWithdraw=Boolean(t.withdrawal?.allowed);
+ const correction=useMutation({mutationFn:async()=>{const reason=window.prompt('請填寫更正原因');if(!reason?.trim())return null;return api.requestCorrection(t.task_id,'correction',reason);},onSuccess:async()=>{await qc.invalidateQueries({queryKey:['care-corrections']});}});
+ const correctionAction=t.report&&t.withdrawal?.can_request&&!canWithdraw?<button type="button" className="secondary" disabled={correction.isPending} onClick={()=>correction.mutate()}>申請更正</button>:null;
+
  const undo=(mode:'completion'|'correction')=>withdraw.mutate(mode);
  const report=useMutation({
   mutationFn:async(value:string)=>{
@@ -121,6 +124,8 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
     <div className="staff-report-actions"><button type="button" className="secondary" disabled={inlinePhoto||analyzing||report.isPending} onClick={openReport}>{follow?'填寫追蹤回報':'填寫回報'}</button></div>):null}
   {photoTask&&canReport&&!reportOpen&&!inlinePhoto&&<CameraCapture cameraOnly label="拍照回報" disabled={report.isPending} onPhoto={addPhoto}/>}
   {direct&&report.error&&<ErrorView error={report.error}/>}
+  {direct&&correctionAction}
+  {direct&&correction.error&&<ErrorView error={correction.error}/>}
   {direct&&withdraw.error&&<ErrorView error={withdraw.error}/>}
   {direct&&report.isPending&&<p role="status">正在儲存回報…</p>}
   </div>
@@ -152,9 +157,11 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
        title="收回任務完成回報，已記錄的醫療紀錄仍會保留" onClick={()=>undo('completion')}>收回完成回報</button>}
        {canWithdraw&&t.withdrawal?.can_correct&&<button type="button" className="secondary" disabled={withdraw.isPending} onClick={()=>undo('correction')}>誤報更正</button>}
        {!canWithdraw&&<small>{t.withdrawal?.reason??'目前不可收回'}</small>}
+       {correctionAction}
       <button type="button" className="secondary" disabled={withdraw.isPending} onClick={cancelReport}>關閉</button>
      </div>
      {withdraw.error&&<ErrorView error={withdraw.error}/>}
+     {correction.error&&<ErrorView error={correction.error}/>}
     </>:<>
      {!follow&&<div className="flex flex-wrap gap-2">{(choices[t.label]??[['done','完成任務']]).map(([value,label])=>
       <button type="button" key={value} disabled={report.isPending} className={choice===value?'':'secondary'} aria-pressed={choice===value} onClick={()=>setChoice(value)}>{label}</button>)}
@@ -179,6 +186,11 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
 }
 
 export default function StaffHome({userId}:{userId:number}) {
+ const correctionQc=useQueryClient();
+ const corrections=useQuery({queryKey:['care-corrections',userId],queryFn:api.corrections,refetchInterval:15000});
+ const notices=useQuery({queryKey:['care-reversal-notices',userId],queryFn:api.reversalNotifications,refetchInterval:15000});
+ const cancelCorrection=useMutation({mutationFn:(id:string)=>api.decideCorrection(id,'withdrawn'),onSuccess:()=>correctionQc.invalidateQueries({queryKey:['care-corrections']})});
+ const readNotice=useMutation({mutationFn:api.readReversalNotice,onSuccess:()=>correctionQc.invalidateQueries({queryKey:['care-reversal-notices']})});
  const [day,setDay]=useState(taipeiToday);
  const [weekly,setWeekly]=useState(false);
  const [taskFilter,setTaskFilter]=useState<'all'|'pending'|'done'>('all');
@@ -201,6 +213,9 @@ export default function StaffHome({userId}:{userId:number}) {
  const go=(date:string)=>{setDay(date);setSelectedId(undefined);};
  return <section className="space-y-4">
   <h1>照護人員工作台</h1>
+  {(corrections.data?.length??0)>0&&<details className="panel"><summary>我的更正申請</summary>{corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · {correctionStatus(c.status)} · {c.reason} {c.decision_reason??''}</p>{c.status==='pending'&&<button type="button" className="secondary" disabled={cancelCorrection.isPending} onClick={()=>cancelCorrection.mutate(c.request_id)}>撤回申請</button>}</div>)}{cancelCorrection.error&&<ErrorView error={cancelCorrection.error}/>}</details>}
+  {(notices.data?.length??0)>0&&<details className="panel" open><summary>任務更正通知</summary>{notices.data?.map(n=><p key={n.notification_id}>{n.kind.startsWith('annual_vaccine_rescheduled:')?'疫苗日期已更正，原指派已釋放':'指派已取消'}：{n.task_id} <button type="button" className="secondary" disabled={readNotice.isPending} onClick={()=>readNotice.mutate(n.notification_id)}>已讀</button></p>)}{readNotice.error&&<ErrorView error={readNotice.error}/>}</details>}
+  {corrections.error&&<ErrorView error={corrections.error}/>}{notices.error&&<ErrorView error={notices.error}/>}
   <section className="panel weekly-board-panel space-y-3" data-personal-calendar-user={userId}>
    <h2>個人日曆</h2>
    {worker&&!query.isLoading&&<div className="ux-progress-panel">
@@ -233,3 +248,5 @@ export default function StaffHome({userId}:{userId:number}) {
   </section>
  </section>;
 }
+
+function correctionStatus(status:string){return ({pending:'待審核',approved:'已核准',rejected:'未通過',withdrawn:'已撤回',obsolete:'已失效'} as Record<string,string>)[status]??status;}

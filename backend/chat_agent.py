@@ -452,11 +452,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                                      for label,code in legal]))
                                     continue
                 with read_only_connection(legacy.connect) as db:
-                    actual=workflow_queries.answer(db,uid,q,today(),active,resolve,body.page_context,check_placement)
+                    actual=workflow_queries.dispatch(db,uid,q,today(),active,resolve,body.page_context,check_placement)
                 if actual is not None:
                     if len(parts)==1:
                         top_intent='QUERY'
-                    result.append(handled(turn(original,intent='QUERY',answer={'answer':actual,'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}),'query_shelter','read_response'))
+                    result.append(handled(turn(original,intent='QUERY',answer={'answer':actual['answer'],'source':'db','sources':['照護任務與實際回報來源'],'context':None,'queried_at':stamp(),'fallback_reason':None}),actual['function'],'read_response'))
                     continue
                 next_match=cd.NEXT.search(q)
                 is_next=bool(next_match and not cd.READ.search(q))

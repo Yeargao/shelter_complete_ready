@@ -328,16 +328,44 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],1)
 
+    def withdraw_verified_misreport(self, task, headers, reason='測試誤報'):
+        path=f'/api/schedule/tasks/{task}'
+        facts=[f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task]
+        if not facts:
+            return self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':reason},headers)
+        # Direct employee correction must fail without changing the evidence.
+        self.assertEqual(len(facts),1)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':reason},headers,409)
+        q=self.request('POST',path+'/corrections',{'mode':'correction','reason':reason},headers).json()
+        fact=facts[0]; f='/api/schedule/care-facts/'+fact['fact_id']
+        p=self.request('GET',f+'/preview').json()
+        records=any(p['payload'].get('records',{}).values())
+        decision='disputed' if records else 'verified_not_performed'
+        self.assertIn(decision,p['allowed'])
+        self.request('POST',f+'/review',{'decision':decision,'reason':reason,'evidence_reference':'isolated regression fixture','fingerprint':p['fingerprint'],'idempotency_key':fact['fact_id']+':review'})
+        if records:
+            v=self.request('GET',f+'/clinical-void/preview').json()
+            self.assertEqual(v['blockers'],[])
+            self.request('POST',f+'/clinical-void',{'reason':reason,'evidence_reference':'isolated regression fixture','fingerprint':v['fingerprint'],'idempotency_key':fact['fact_id']+':void'})
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_clinical_voids WHERE fact_id=?',(fact['fact_id'],)).fetchone()[0],len(v['records']))
+                self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+        response=self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':reason,'acknowledge_downstream':True,'correction_request_id':q['request_id']})
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM weekly_correction_requests WHERE request_id=?',(q['request_id'],)).fetchone()[0],'approved')
+        return response
+
     def test_vaccine_completion_vs_correction(self):
         task=self.add('疫苗施打')
         self.place(task,2,start='10:00')
         path=f'/api/schedule/tasks/{task}'
         self.request('POST',path+'/report',{'result':'done'},self.other)
-        self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'未實際施打'},self.other)
+        self.withdraw_verified_misreport(task,self.other,'未實際施打')
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM vaccination_records').fetchone()[0],0)
         self.request('POST',path+'/report',{'result':'done'},self.other)
-        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion'},self.other)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion'},self.other,409)
+        self.withdraw('POST',path+'/withdraw-report',{'mode':'completion','reason':'核對','acknowledge_downstream':True},expected=409)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM vaccination_records').fetchone()[0],1)
 
@@ -358,7 +386,8 @@ class WeeklyTests(unittest.TestCase):
             completion=reversal.build_withdrawal_plan(db,record,record['staff_id'],day,'completion')
             correction=reversal.build_withdrawal_plan(db,record,record['staff_id'],day,'correction')
             self.assertEqual(before,list(db.iterdump()))
-            self.assertEqual(completion['clinical_changes'],{})
+            self.assertEqual(completion['clinical_changes']['health_status']['after'],'healthy')
+            self.assertEqual(completion['clinical_changes'],correction['clinical_changes'])
             self.assertEqual(correction['clinical_changes']['health_status']['after'],'healthy')
             self.assertEqual(next(t for t in correction['children'] if t['task_id']==child)['action'],'remove')
         self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)
@@ -426,8 +455,12 @@ class WeeklyTests(unittest.TestCase):
         self.place(task,1,start='10:00')
         self.request('POST',path+'/report',{'result':'injured'},self.staff)
         self.request('POST',path+'/resolve')
-        with self.main.connect() as db:
-            db.execute("UPDATE weekly_reports SET reported_at='2026-11-22T09:00:00+08:00' WHERE task_id=?",(task,))
+        # Advance the clock rather than mutate a submitted report outside the journal.
+        import weekly_schedule
+        class Tuesday(Monday):
+            @classmethod
+            def now(cls,tz=None): return cls(2026,11,24,8,tzinfo=tz)
+        self.enterContext(patch.object(weekly_schedule,'datetime',Tuesday))
         staff_item=next(t for t in self.week(self.staff)['tasks'] if t['task_id']==task)
         self.assertFalse(staff_item['withdrawal']['allowed'])
         self.assertIn('跨日',staff_item['withdrawal']['reason'])
@@ -457,7 +490,7 @@ class WeeklyTests(unittest.TestCase):
                 payload={'result':result}
                 if label=='更新疫苗紀錄':payload['administered_date']=MONDAY
                 self.request('POST',path+'/report',payload,self.staff)
-                withdrawal=self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'測試誤報'},self.staff).json()
+                withdrawal=self.withdraw_verified_misreport(task,self.staff).json()
                 with self.main.connect() as db:
                     self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'pending')
                     self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(task,)).fetchone())

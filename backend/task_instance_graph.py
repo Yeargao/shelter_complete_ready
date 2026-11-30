@@ -1,36 +1,49 @@
-﻿"""Evidence-backed traversal of current-stay report dependencies."""
+﻿"""Evidence-backed traversal of the current stay's exact task incarnations.
+Carry is not a new causal edge: only recorded report dependency edges count.
+Legacy task-level edges lacking verified report/instance identities are omitted.
+"""
 from collections import defaultdict, deque
+import stay_scope
 
+
+def current_edges(db, animal_id, *, include_schedule=False):
+    scope=stay_scope.current(db,animal_id)
+    if not scope: return []
+    schedule=',c.earliest AS earliest' if include_schedule else ''
+    return db.execute(f'''
+        SELECT i.task_id AS parent_id,d.child_task_id AS child_id,
+               p.label AS parent_label,p.staff_id AS parent_staff,
+               c.label AS child_label,c.staff_id AS child_staff,c.state AS child_state,
+               p.state AS parent_state,i.reported_at AS reported_at{schedule}
+        FROM weekly_report_instance_dependencies d
+        JOIN weekly_report_instances i ON i.report_id=d.report_id
+        JOIN weekly_recovery_report_stays rs ON rs.report_id=i.report_id
+        JOIN weekly_report_task_instances ri ON ri.report_id=i.report_id
+        JOIN weekly_task_instances pi ON pi.instance_id=ri.instance_id AND pi.ended_at IS NULL
+        JOIN weekly_tasks p ON p.task_id=i.task_id AND p.task_id=pi.task_id AND p.animal_id=i.animal_id
+        JOIN weekly_report_dependency_instances di ON di.report_id=d.report_id
+          AND di.child_task_id=d.child_task_id AND di.root_task_id=d.root_task_id
+        JOIN weekly_task_instances ci ON ci.instance_id=di.child_instance_id AND ci.ended_at IS NULL
+        JOIN weekly_tasks c ON c.task_id=d.child_task_id AND c.task_id=ci.task_id AND c.animal_id=i.animal_id
+        WHERE i.animal_id=? AND rs.stay_id=? AND i.status='active' AND i.provenance='verified_submission'
+          AND p.state='done' AND c.state!='cancelled'
+        ORDER BY i.task_id,d.child_task_id
+    ''',(animal_id,scope)).fetchall()
 
 def reachable(db, task):
-    edges = db.execute("""
-        SELECT d.parent_id,d.child_id,p.label AS parent_label,p.staff_id AS parent_staff,
-               c.label AS child_label,c.staff_id AS child_staff,c.state AS child_state,
-               p.state AS parent_state
-        FROM weekly_report_dependencies d
-        JOIN weekly_tasks p ON p.task_id=d.parent_id
-        JOIN weekly_reports r ON r.task_id=p.task_id
-        JOIN weekly_tasks c ON c.task_id=d.child_id
-        WHERE p.animal_id=? AND c.animal_id=p.animal_id AND p.state='done'
-          AND c.state!='cancelled' AND substr(r.reported_at,1,10)>=?
-        ORDER BY d.parent_id,d.child_id
-    """, (task['animal_id'], task['intake_date'] or '')).fetchall()
-    outgoing, incoming = defaultdict(list), defaultdict(list)
+    edges=current_edges(db,task['animal_id'])
+    outgoing,incoming=defaultdict(list),defaultdict(list)
     for edge in edges:
         outgoing[edge['parent_id']].append(edge)
         incoming[edge['child_id']].append(edge)
-    start = task['task_id']
-
-    def walk(index, next_key):
-        seen_nodes = {start}
-        nodes = deque([start])
-        while nodes:
-            node = nodes.popleft()
+    start=task['task_id']
+    def walk(index,next_key):
+        seen={start}; queue=deque([start])
+        while queue:
+            node=queue.popleft()
             for edge in index[node]:
                 yield edge
-                next_id = edge[next_key]
-                if next_id not in seen_nodes:
-                    seen_nodes.add(next_id)
-                    nodes.append(next_id)
-
-    return list(walk(incoming, 'parent_id')), list(walk(outgoing, 'child_id'))
+                nxt=edge[next_key]
+                if nxt not in seen:
+                    seen.add(nxt);queue.append(nxt)
+    return list(walk(incoming,'parent_id')),list(walk(outgoing,'child_id'))

@@ -77,3 +77,5 @@ def migrate_schema(db):
         user_id INTEGER PRIMARY KEY, staff_id INTEGER NOT NULL UNIQUE)""")
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_schedule_migrations (migration TEXT PRIMARY KEY)""")
     chat_drafts.migrate(db)
+    reversal.recovery.recovery_projection.migrate(db)
+    reversal.recovery.historical_recovery.migrate(db)

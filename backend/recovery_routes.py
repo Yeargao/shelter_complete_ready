@@ -1,0 +1,174 @@
+"""HTTP routes mounted inside the existing authenticated schedule router.
+The parent schedule's staff_identity and transaction/migration are reused.
+Approval is intentionally routed through the existing compensation endpoint.
+"""
+from fastapi import HTTPException, Request
+from pydantic import BaseModel, Field
+
+
+def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
+    class CorrectionInput(BaseModel):
+        mode: str = 'correction'
+        reason: str = Field(min_length=1,max_length=2000)
+
+    class CorrectionDecision(BaseModel):
+        decision: str
+        reason: str = Field(default='',max_length=2000)
+
+    @router.get('/legacy-recovery/verify')
+    def verify_legacy_recovery(request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try: return recovery.historical_recovery.verify(db,sid is None)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+
+    @router.get('/corrections')
+    def list_corrections(request: Request):
+        with legacy.lock, legacy.connect() as db:
+            sid=staff_identity(db,request)
+            return recovery.requests(db,request.state.user_id,sid is None)
+
+    @router.post('/tasks/{task_id}/corrections')
+    def submit_correction(task_id: str, body: CorrectionInput, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return recovery.request_correction(db,task_id,request.state.user_id,sid,body.mode,body.reason)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/corrections/{request_id}/decision')
+    def decide_correction(request_id: str, body: CorrectionDecision, request: Request):
+        # Approval MUST run through withdraw-report with a freshly confirmed
+        # preview and correction_request_id; this endpoint cannot approve alone.
+        if body.decision not in ('rejected','withdrawn'):
+            raise HTTPException(422,'核准須使用正式逆向操作預覽')
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: recovery.decide(db,request_id,request.state.user_id,sid is None,body.decision,body.reason)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+        return {'ok':True}
+
+    @router.get('/reversal-notifications')
+    def reversal_notifications(request: Request):
+        with legacy.lock, legacy.connect() as db:
+            sid=staff_identity(db,request)
+            try: return recovery.notifications(db,sid)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+
+    @router.post('/reversal-notifications/{notification_id}/read')
+    def reversal_notification_read(notification_id: str, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: recovery.acknowledge(db,sid,notification_id)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+        return {'ok':True}
+
+    class FactReviewInput(BaseModel):
+        decision: str
+        reason: str = Field(min_length=1,max_length=2000)
+        evidence_reference: str = Field(min_length=1,max_length=2000)
+        fingerprint: str = Field(min_length=64,max_length=64)
+        idempotency_key: str = Field(min_length=1,max_length=128)
+
+    @router.get('/care-facts')
+    def list_care_facts(request: Request):
+        with legacy.lock, legacy.connect() as db:
+            sid=staff_identity(db,request)
+            try: return recovery.fact_reviews(db,sid is None)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+
+    @router.get('/care-facts/{fact_id}/preview')
+    def preview_care_fact(fact_id: str, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try: return recovery.fact_review_preview(db,fact_id,sid is None)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/care-facts/{fact_id}/review')
+    def review_care_fact(fact_id: str, body: FactReviewInput, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try:
+                return recovery.review_fact(db,fact_id,request.state.user_id,sid is None,body.decision,
+                    body.reason,body.evidence_reference,body.fingerprint,body.idempotency_key)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    class ClinicalDateInput(BaseModel):
+        table: str
+        key: dict
+        new_date: str = Field(min_length=10,max_length=10)
+
+    class ClinicalAmendInput(ClinicalDateInput):
+        reason: str = Field(min_length=1,max_length=2000)
+        evidence_reference: str = Field(min_length=1,max_length=2000)
+        fingerprint: str = Field(min_length=64,max_length=64)
+        idempotency_key: str = Field(min_length=1,max_length=128)
+
+    @router.get('/care-facts/{fact_id}/clinical-records')
+    def clinical_records(fact_id: str, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try: return recovery.clinical_record_correction.records(db,fact_id,sid is None)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/care-facts/{fact_id}/clinical-records/preview')
+    def clinical_date_preview(fact_id: str, body: ClinicalDateInput, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try: return recovery.clinical_record_correction.preview(db,fact_id,sid is None,body.table,body.key,body.new_date)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/care-facts/{fact_id}/clinical-records/amend')
+    def clinical_date_amend(fact_id: str, body: ClinicalAmendInput, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE'); migrate(db)
+            sid=staff_identity(db,request)
+            try: return recovery.clinical_record_correction.amend(db,fact_id,sid is None,request.state.user_id,body.table,body.key,body.new_date,body.reason,body.evidence_reference,body.fingerprint,body.idempotency_key,recovery)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.get('/animals/{animal_id}/recovery-projection')
+    def verify_recovery_projection(animal_id: int, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try: return recovery.recovery_projection.verify(db,animal_id,sid is None)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    class ClinicalVoidInput(BaseModel):
+        reason: str = Field(min_length=1,max_length=2000)
+        evidence_reference: str = Field(min_length=1,max_length=2000)
+        fingerprint: str = Field(min_length=64,max_length=64)
+        idempotency_key: str = Field(min_length=1,max_length=128)
+
+    @router.get('/care-facts/{fact_id}/clinical-void/preview')
+    def clinical_void_preview(fact_id: str, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN')
+            sid=staff_identity(db,request)
+            try:return recovery.clinical_void.preview(db,fact_id,sid is None,recovery)
+            except PermissionError as exc:raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc:raise HTTPException(409,str(exc)) from exc
+
+    @router.post('/care-facts/{fact_id}/clinical-void')
+    def clinical_void_apply(fact_id: str, body: ClinicalVoidInput, request: Request):
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE');migrate(db)
+            sid=staff_identity(db,request)
+            try:return recovery.clinical_void.apply(db,fact_id,sid is None,request.state.user_id,body.reason,body.evidence_reference,body.fingerprint,body.idempotency_key,recovery)
+            except PermissionError as exc:raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc:raise HTTPException(409,str(exc)) from exc
