@@ -98,6 +98,44 @@ class WeeklyTests(unittest.TestCase):
             'break_end':'10:00','available_hours':hours,'scheduled_hours':0,
         })
 
+    def test_amendment_intake_review_is_non_mutating(self):
+        tid=next(t['task_id'] for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
+        self.place(tid,1)
+        base='/api/schedule/tasks/'+tid
+        self.request('POST',base+'/report',{'result':'yes'},self.staff)
+        def clinical_schedule_snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_report_instances',
+                                      'weekly_report_instance_dependencies','vaccination_records','deworming_events')}
+        before=clinical_schedule_snapshot()
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        self.assertEqual(options['original_result'],'yes')
+        self.assertEqual({x['code'] for x in options['choices']},{'yes','no'})
+        self.request('GET',base+'/amendment-options',headers=self.other,expected=403)
+        body={'report_id':options['report_id'],'proposed_result':'no','reason':'誤按已施打'}
+        self.request('POST',base+'/amendments',body,self.other,expected=403)
+        self.request('POST',base+'/amendments',body,self.manager,expected=403)
+        self.request('POST',base+'/amendments',{**body,'proposed_result':'invalid'},self.staff,expected=409)
+        created=self.request('POST',base+'/amendments',body,self.staff).json()
+        self.assertEqual(created['status'],'pending')
+        self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json()['request_id'],created['request_id'])
+        self.request('POST',base+'/amendments',{**body,'reason':'另一個原因'},self.staff,expected=409)
+        url='/api/schedule/amendments/'+created['request_id']
+        self.assertEqual(len(self.request('GET','/api/schedule/amendments',headers=self.staff).json()),1)
+        self.assertEqual(self.request('GET','/api/schedule/amendments',headers=self.other).json(),[])
+        self.request('POST',url+'/preview',headers=self.staff,expected=403)
+        preview=self.request('POST',url+'/preview').json()
+        self.assertEqual(preview['request']['status'],'awaiting_impact')
+        self.assertEqual(preview['impact']['old_rule_target'],'更新疫苗紀錄')
+        self.assertEqual(preview['impact']['new_rule_target'],'疫苗施打')
+        self.assertFalse(preview['impact']['application_available'])
+        self.assertEqual(clinical_schedule_snapshot(),before)
+        self.request('POST',url+'/reject',{'reason':'證據不足'},self.staff,expected=403)
+        rejected=self.request('POST',url+'/reject',{'reason':'證據不足'}).json()
+        self.assertEqual(rejected['status'],'rejected')
+        self.assertEqual(clinical_schedule_snapshot(),before)
+
     def test_retired_weekly_tasks_and_one_click_vaccine_reports(self):
         check = next(t for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
         for label in ('疫苗紀錄待確認','補做驅蟲'):
