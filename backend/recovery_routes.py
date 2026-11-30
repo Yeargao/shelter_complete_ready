@@ -112,6 +112,11 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
+            if db.execute("""SELECT 1 FROM weekly_report_amendments q
+                JOIN weekly_report_instances i ON i.report_id=q.report_id
+                WHERE i.task_id=? AND i.status='active'
+                AND q.status IN ('pending','awaiting_impact','amended')""",(task_id,)).fetchone():
+                raise HTTPException(409,'已有異常回報申請或更正版本，不可使用舊版申請')
             try: return recovery.request_correction(db,task_id,request.state.user_id,sid,body.mode,body.reason)
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
