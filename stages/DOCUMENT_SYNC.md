@@ -62,3 +62,7 @@ The owner requested the current PR #11 be released to main after resolving CI, t
 ## PR #12 source coverage (2026-12-01)
 
 Expanded the authority map to include report-note normalization, care dialogue, consistency diagnostic/test, personal/manager calendar, amendment cards and notification center, and added notification read/list runtime contract paths. Existing strict final acceptance, protected evidence and frozen corpus rules remain unchanged. Pending source-bound receipts do not approve this candidate.
+
+## PR #12 rule-derived guide and remaining operational acceptance (2026-12-01)
+
+The four care graphs are generated from backend RULES/GROUPS/next_task, with explicit annual vaccine, sterilization provenance and readmission edges; task color authority is shared with the schedule. A read-only authenticated guide route exposes public workflow and role/confirmation metadata from the registry. Chat suggestions and common prompt examples only populate the composer; explicit send and existing server confirmation remain required. Injury observations support scoped explicit pronoun references and additional injury vocabulary; candidate task selection is limited to today's owned legal tasks. Affected-assignment notifications reuse the existing outbox and shared query in the bell; no new write authority or offline push. Added HTTP rule graph, 24h/30m boundary, rejection and browser prompt-fill regression tests. Exact-head CI pending. No real production SQLite access, paid model invocation, independent manual acceptance or deployment.

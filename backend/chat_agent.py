@@ -305,6 +305,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             intent=kwargs.get('answer',{}).get('operation_intent',intent)
         return {'question':question,'intent':intent,**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
+    @router.get('/care-guide')
+    def care_guide(request: Request):
+        role='manager' if request.state.user_id==1 else 'caregiver'
+        semantic.resolve_function('guide_care_workflow',role)
+        return {'groups':care.workflow_graph(),
+                'capabilities':[{'name':s.name,'roles':list(s.roles),'writes':s.writes,
+                                 'confirmation':s.confirmation} for s in semantic.FUNCTIONS.values()]}
+
     @router.post('/chat')
     @chat_telemetry.measured
     def chat(body:AgentInput,request:Request):
@@ -527,13 +535,23 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 phrase=q[:next_match.start()].strip(' ，,。') if is_next else q
                 # New injury observations are read-only suggestions until the user chooses
                 # an authorized task and confirms the existing server-owned report draft.
-                if not cd.READ.search(phrase) and not reverse_topic(q) and not ci.injection(q) and re.search(cd._INJURY_EVENT,phrase):
+                if (not cd.READ.search(phrase) and not reverse_topic(q) and not ci.injection(q)
+                        and top_intent!='HYPOTHETICAL' and (is_next or not QUERY.search(q))
+                        and re.search(cd._INJURY_EVENT,phrase)):
                     with read_only_connection(legacy.connect) as db:
                         injury_aid=resolve(db,phrase)
+                        pronoun=re.fullmatch(r'(?:那|所以|然後)?\s*(?:牠|它|這隻|該動物)\s*(.+)',phrase)
+                        if injury_aid is None and pronoun and cd.injury_observation(pronoun[1]):
+                            injury_aid=active
                         injury_animal=db.execute('SELECT id,name,is_active FROM animals WHERE id=?',(injury_aid,)).fetchone() if injury_aid is not None else None
                         injury_text=re.sub(re.escape(injury_animal['name']),'',phrase,flags=re.I) if injury_animal else phrase
                         injury_text=re.sub(r'(?:動物\s*)?#\s*\d+|動物\s*\d+','',injury_text).strip()
+                        if pronoun and injury_aid==active:
+                            injury_text=pronoun[1]
                         observation=cd.injury_observation(injury_text)
+                        if observation and not (injury_animal and injury_animal['is_active']):
+                            active=None;ctx=None;missing=None;topic=None
+                            result.append(message(original,'請指定目前在所的單一動物名稱或編號；尚未建立回報草案。'));continue
                         if observation and injury_animal and injury_animal['is_active']:
                             active=injury_aid;ctx=None;missing=None
                             if observation in ('negative','uncertain'):
@@ -545,7 +563,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 result.append(turn(original,intent='GUIDE',answer={'answer':answer,'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None}));continue
                             semantic.resolve_function('report_care_task',role)
                             candidates=[]
-                            for row in db.execute("SELECT task_id FROM weekly_tasks WHERE animal_id=? AND state IN ('pending','in_progress')",(injury_aid,)):
+                            for row in db.execute("""SELECT t.task_id FROM weekly_tasks t
+                                JOIN weekly_staff_accounts a ON a.staff_id=t.staff_id
+                                WHERE a.user_id=? AND t.animal_id=? AND t.day=? AND t.state IN ('pending','in_progress')
+                                ORDER BY t.start,t.task_id""",(uid,injury_aid,today().isoformat())):
                                 try: task=drafts.task(db,uid,row['task_id'],today())
                                 except HTTPException:continue
                                 if task['label'] in labels and observation in care.allowed(task['label']):

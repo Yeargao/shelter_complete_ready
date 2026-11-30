@@ -58,6 +58,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  function bottom(){keepAtEnd.current=true;setAway(false);if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;}
  function restoreQuestion(question:string){setInput(current=>current.trim()?current:question);}
  const busy=pending||clearing||Object.values(actions).some(Boolean);
+ function fillPrompt(question:string){if(busy||askClear)return;setInput(question);composer.current?.focus({preventScroll:true});}
 
  function stop() {
   active.current?.abort();
@@ -152,7 +153,6 @@ export default function ShelterChat({manager}:{manager:boolean}) {
       {t.answer&&<article className="chat-answer">
        <p><span className="sr-only">助理：</span>{t.answer.answer}</p>
        {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>{if(t.reversal_preview)sessionStorage.setItem('shelter-chat-reversal',JSON.stringify(t.reversal_preview));dialog.current?.close()}}>{l.label}</Link>)}</div>:null}
-       {t.suggestions?.length?<div className="smart-inline">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>void send(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
        <small>{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
@@ -165,6 +165,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
        {t.check&&!t.check.ok&&<div className="text-red-700">{t.check.issues.map(x=><p key={x}>{x}</p>)}</div>}
        {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||busy||askClear||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
       </article>}
+      {t.suggestions?.length?<div className="smart-inline" role="group" aria-label="候選指令（選擇後填入輸入框）">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>fillPrompt(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
       {t.error&&<p role="alert" className="text-red-700">{t.error}</p>}
      </div>)}
      {pending&&<p role="status">正在查詢…</p>}
@@ -172,7 +173,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     </div>
     <details className="chat-prompts" open={prompts} onToggle={e=>{if(e.currentTarget.open!==prompts)setPrompts(e.currentTarget.open)}}><summary>常用問題</summary>
      <div>{(manager?managerQuestions:staffQuestions).map(question=><button type="button" key={question}
-      className="secondary" disabled={busy||askClear} onClick={()=>void send(question)}>{question}</button>)}</div>
+      className="secondary" disabled={busy||askClear} onClick={()=>fillPrompt(question)}>{question}</button>)}</div>
     </details>
     <form onSubmit={e=>{e.preventDefault();void send(input);}} aria-busy={busy}>
      <label htmlFor="chat-question" className="sr-only">輸入問題</label>

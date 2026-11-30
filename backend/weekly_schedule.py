@@ -706,8 +706,7 @@ def mount(legacy):
                     item['withdrawal'] = {'allowed':False,'can_correct':False,'can_request':False,
                         'requires_review':True,'reason':'已完成任務不可收回，請使用異常回報'}
                 # Display colours only; solver priorities remain unchanged.
-                colours = {'優先確認健康狀況':0, '健康狀態待確認':1,
-                           '健康問題追蹤':5, '疫苗施打':3, '確認疫苗紀錄':3, '基礎驅蟲':3}
+                colours = care.DISPLAY_PRIORITIES
                 if item['label'] in colours:
                     item['display_priority'] = colours[item['label']]
                 elif item['is_derived']:

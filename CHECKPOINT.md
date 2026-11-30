@@ -19,6 +19,8 @@
 - Third candidate: notification and optional note contract; exact-head CI pending.
 - Subsequent candidates: notification RBAC, note-draft replacement, drag feedback, read-only diagnostic and expanded regression tests. Production discrepancy, measured drag performance, exact-head CI and independent N2/N3 remain pending.
 
+- Prior source c710c91: 12/12 CI success, paired drag benchmark success; generated graph a7a7974. Rule-derived guide, prompt-fill and notification boundaries candidate added. Exact-source CI pending; no production DB repair or final acceptance.
+
 ---
 # Active Checkpoint (2026-11-30)
 

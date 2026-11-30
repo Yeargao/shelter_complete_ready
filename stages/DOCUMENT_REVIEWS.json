@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "07395e8c1a6e7e73cf30854ffe10498c9cb44bf3c380b4bcab654573ef7d9d1f",
-      "document_blob": "590abe2d072067df57f30d812ad12975da9797ee",
-      "reason": "Reviewed added drag-test authority mapping; existing consistency and independent gates unchanged."
+      "source_fingerprint": "ee07ca8313198dfc4b3146d7a246a6030fdc001e29638d396fbac048362bcd14",
+      "document_blob": "d3b93cac8dc1e95a088d5fc2d38a99071190df87",
+      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "64916d6ed1c883b4b9ca21dd89157c2431b0f7f500bb2302446989a3db314eea",
-      "document_blob": "fb23c57e8d1135acf85181edbde8a4f835de96ed",
-      "reason": "Reviewed actual paired drag performance regression and targeted follow-up removing redundant parent hover state and post-write layout read; exact-head benchmark and independent acceptance still required."
+      "source_fingerprint": "9030241a84a71af6d0ddd25c77f7bba3817d4243558996cc37e740fd9ae67a8a",
+      "document_blob": "df2fe391d58c7e385f43ace8a57e94b13ee83243",
+      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "2f343f920ba6545b5a25a669241e0aa60c69c2b3feeb7d10255c29fa2dd9307d",
-      "document_blob": "544dd9d90eddb68ec7933288fe3c89bb0f9d28b8",
-      "reason": "Reviewed actual paired drag performance regression and targeted follow-up removing redundant parent hover state and post-write layout read; exact-head benchmark and independent acceptance still required."
+      "source_fingerprint": "1520328f54f7751bb71f2caaf09a47017e04cfba1980471fb060fc1e6e39d0b9",
+      "document_blob": "9d3be027a4e1d0da9c7b2f9b9729246fba8b6907",
+      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "c73ece4d0132504951131cfc0a93cd2f0d33d4da295806d3a5b88ce9907f728a",
-      "document_blob": "76d5938de7d72640370fda13e3e0cd4f6640709b",
-      "reason": "Reviewed optional note canonicalization, exact notification route authorization, read-only diagnostic, care workflow tests and unchanged transaction authority; production finding still unknown."
+      "source_fingerprint": "e202cfff7e885e4670b7a2b2cab378112cb52fa85dacae4b70b1a60a270722cf",
+      "document_blob": "338980cdc0cb0445fd524b700a9904d2627329b9",
+      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "6fec7d247408b17f7fdeecada1e24842af08424144d3b3119aa517999f16b3c4",
-      "document_blob": "3d1cec5f96993fa20c0ae3b415b5d593c6c807bc",
-      "reason": "Reviewed actual paired drag performance regression and targeted follow-up removing redundant parent hover state and post-write layout read; exact-head benchmark and independent acceptance still required."
+      "source_fingerprint": "f27a1f6ddefbbd34ab7024c0980eb5ca4d34eb531b88443913bf2464a105df63",
+      "document_blob": "e31abdb25f5d9d32f8953b4385c4dcd14c858d32",
+      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
     }
   },
   "coverage": {},

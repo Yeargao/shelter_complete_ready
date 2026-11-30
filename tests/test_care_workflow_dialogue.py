@@ -42,6 +42,33 @@ class CareDialogueTests(fixture.DialogueTests):
         self.request('POST',endpoint,payload,self.staff) # repeat is idempotent
         return cmd
 
+    def test_guide_graph_matches_every_public_rule_and_special_edge(self):
+        import care_workflow as care
+        import chat_semantic as semantic
+        for headers in (self.manager,self.staff):
+            guide=self.request('GET','/api/agent/care-guide',headers=headers)
+            self.assertEqual(guide['groups'],care.workflow_graph())
+            self.assertEqual({s['name'] for s in guide['capabilities']},set(semantic.FUNCTIONS))
+            self.assertTrue(all(s['confirmation'] for s in guide['capabilities'] if s['writes']))
+        graph={g['group']:g for g in guide['groups']}
+        self.assertEqual(set(graph),set(care.GROUPS))
+        for group,g in graph.items():
+            nodes={n['id'] for n in g['nodes']}
+            self.assertTrue(all(e['source'] in nodes and e['target'] in nodes for e in g['edges']))
+            for label in care.GROUPS[group]:
+                if group=='健康照護' and label=='術後健康追蹤':continue
+                for code,title,_ in care.RULES[label]:
+                    edges=[e for e in g['edges'] if e['source']==label and e['result']==code]
+                    self.assertTrue(edges,(label,code))
+                    self.assertTrue(all(e['title']==title for e in edges))
+                    if label=='更新疫苗紀錄':
+                        self.assertEqual([e['target'] for e in edges],['疫苗施打'])
+                        self.assertTrue(edges[0]['condition'])
+                    elif label=='更新絕育狀態':
+                        self.assertEqual({e['target'] for e in edges},{'任務結束','術後健康追蹤'})
+                    else:self.assertEqual([e['target'] for e in edges],[care.next_task(label,code) or '任務結束'])
+        self.assertTrue(any(e['source']=='動物重新入所' and e['target']=='基礎驅蟲' for e in graph['驅蟲']['edges']))
+
     def test_all_outcome_branches(self):
         from care_workflow_cases import CASES
         for label,phrase,code,target in CASES:

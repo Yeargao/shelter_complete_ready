@@ -692,6 +692,28 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertNotIn(dimensions['overflow'],('auto','scroll'))
         self.assertEqual(self.reports(),0)
 
+    def test_premerge_rule_graph_and_safe_prompt_fill(self):
+        manager=self.page('01')
+        manager.goto(ORIGIN+'/ai-tools')
+        manager.get_by_text('四大照護流程',exact=True).click()
+        manager.get_by_text('🩺 健康照護',exact=True).click()
+        branch=manager.locator('[data-flow-source="健康狀態待確認"][data-flow-result="injured"]')
+        expect(branch).to_have_attribute('data-flow-target','優先確認健康狀況')
+        expect(branch.get_by_text('傷病治療',exact=True)).to_be_visible()
+        employee=self.page('02')
+        turn,card=self.send(employee,self.name+' 扭傷')
+        expect(card.get_by_role('group',name='候選指令（選擇後填入輸入框）')).to_be_visible()
+        before=employee.locator('.chat-turn').count()
+        candidate=turn['suggestions'][0]
+        card.get_by_role('button',name=candidate['label'],exact=True).click()
+        expect(employee.get_by_label('輸入問題')).to_have_value(candidate['question'])
+        self.assertEqual(employee.locator('.chat-turn').count(),before)
+        self.assertEqual(self.reports(),0)
+        draft,_=self.send(employee,candidate['question'])
+        self.assertEqual(draft['command']['type'],'staff_report')
+        self.assertEqual(draft['command']['task_id'],self.task_id)
+        self.assertEqual(self.reports(),0)
+
     def test_premerge_desktop_read_only_controls(self):
         manager = self.page('01')
         manager.goto(ORIGIN, wait_until='networkidle')

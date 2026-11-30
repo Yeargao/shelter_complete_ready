@@ -266,3 +266,35 @@ def workflow_lines(group):
 
 def result_title(label,result,fallback=None):
     return next((row[1] for row in RULES.get(label,()) if row[0]==result), fallback if fallback is not None else result)
+
+
+# Display only: never changes solver priorities.
+DISPLAY_PRIORITIES={'優先確認健康狀況':0,'健康狀態待確認':1,'健康問題追蹤':5,
+                    '疫苗施打':3,'確認疫苗紀錄':3,'基礎驅蟲':3}
+def workflow_graph():
+    """Public directed graph derived from the report transition authority."""
+    groups=[]
+    for group,labels in GROUPS.items():
+        nodes={}
+        edges=[]
+        def node(label):
+            nodes[label]={'id':label,'label':display_label(label),
+                          'priority':DISPLAY_PRIORITIES.get(label,3) if label in RULES else None}
+        def edge(source,code,title,target,condition=None):
+            target=target or '任務結束'
+            node(source);node(target)
+            edges.append({'source':source,'result':code,'title':title,'target':target,'condition':condition})
+        for label in labels:
+            if group=='健康照護' and label=='術後健康追蹤':continue
+            for code,title,_ in RULES[label]:
+                if label=='更新疫苗紀錄':
+                    edge(label,code,title,'疫苗施打','到達下次施打日期')
+                elif label=='更新絕育狀態':
+                    edge(label,code,title,next_task(label,code,False),'已絕育核對來源')
+                    edge(label,code,title,next_task(label,code,True),'手術成功來源')
+                else:
+                    target=next_task(label,code)
+                    edge(label,code,title,target,'最早隔日重新安排' if target==label and code in ('failed','defer','improving','not_recovered') else None)
+        if group=='驅蟲':edge('動物重新入所','readmission','本次入所','基礎驅蟲')
+        groups.append({'group':group,'nodes':list(nodes.values()),'edges':edges})
+    return groups

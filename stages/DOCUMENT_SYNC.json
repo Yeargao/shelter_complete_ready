@@ -438,6 +438,10 @@
     {
       "path": "/api/schedule/amendment-notifications/{notice_id}/read",
       "method": "post"
+    },
+    {
+      "path": "/api/agent/care-guide",
+      "method": "get"
     }
   ]
 }
