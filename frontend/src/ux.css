@@ -42,3 +42,10 @@
  .staff-progress-panel .ux-stats{font-size:16px}.staff-progress-panel .ux-stats b{font-size:19px}
 }
 @media(min-width:801px){.shelter-resource-overview .overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.amendment-task-card{padding:12px;display:grid;gap:8px;overflow-wrap:anywhere}
+.amendment-task-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.amendment-task-card dl{display:grid;gap:6px;margin:0}.amendment-task-card dl>div{display:grid;grid-template-columns:minmax(75px,auto) minmax(0,1fr);gap:8px}.amendment-task-card dt{font-weight:600}.amendment-task-card dd{margin:0}.amendment-task-card button{justify-self:start}
+@media(min-width:681px){.legacy-correction-panel{display:none}}
+
+.guide-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}.care-flow-diagram{display:grid;gap:8px;margin-top:12px}.care-flow-row{display:grid;grid-template-columns:minmax(95px,1fr) auto minmax(0,2fr);align-items:center;gap:8px}.care-flow-row>.weekly-task,.care-flow-target{padding:8px;overflow-wrap:anywhere}.care-flow-target{border:1px solid #dbe4ec;border-radius:8px}

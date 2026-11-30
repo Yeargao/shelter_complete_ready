@@ -14,6 +14,8 @@
 
 - First runtime SHA: 66ef8b668d6b1aca810f6680ca06251092d5e70b; nine PR workflows passed, two failed, N3 still running at observation. Evidence-only follow-up not accepted.
 
+- Second candidate: amendment presentation, personal calendar, task lookup, guide and injury event routing; exact-head CI and all independent acceptance pending.
+
 ---
 # Active Checkpoint (2026-11-30)
 

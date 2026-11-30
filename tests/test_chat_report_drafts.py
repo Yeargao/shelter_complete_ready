@@ -27,6 +27,25 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_injury_event_suggestions_are_role_scoped_and_read_only(self):
+        name=self.names[0]
+        manager=self.send(name+' 扭傷 下一步',self.manager)
+        self.assertIn('管理者不可代替員工回報',manager['answer']['answer'])
+        for event in ('扭傷','拉傷','擦傷'):
+            employee=self.send(name+' '+event,self.staff)
+            self.assertEqual(employee['command']['type'],'clarify',employee)
+            self.assertEqual(len(employee['suggestions']),1,employee)
+            self.assertIn(self.tids[0],employee['suggestions'][0]['question'])
+        for event in ('沒有扭傷','好像扭傷'):
+            employee=self.send(name+' '+event,self.staff)
+            self.assertEqual(employee['command']['type'],'clarify')
+            self.assertFalse(employee.get('suggestions'))
+        employee=self.send(self.names[1]+' 扭傷',self.staff)
+        self.assertFalse(employee.get('suggestions'))
+        self.no_report()
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone())
+
     def test_mixed_observation_with_uncertain_future_is_not_date_query(self):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label='健康問題追蹤' WHERE task_id=?", (self.tids[0],))

@@ -525,6 +525,32 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 next_match=cd.NEXT.search(q)
                 is_next=bool(next_match and not cd.READ.search(q))
                 phrase=q[:next_match.start()].strip(' ，,。') if is_next else q
+                # New injury observations are read-only suggestions until the user chooses
+                # an authorized task and confirms the existing server-owned report draft.
+                if not cd.READ.search(phrase) and not reverse_topic(q) and not ci.injection(q) and re.search(cd._INJURY_EVENT,phrase):
+                    with read_only_connection(legacy.connect) as db:
+                        injury_aid=resolve(db,phrase)
+                        injury_animal=db.execute('SELECT id,name,is_active FROM animals WHERE id=?',(injury_aid,)).fetchone() if injury_aid is not None else None
+                        injury_text=re.sub(re.escape(injury_animal['name']),'',phrase,flags=re.I) if injury_animal else phrase
+                        injury_text=re.sub(r'(?:動物\s*)?#\s*\d+|動物\s*\d+','',injury_text).strip()
+                        observation=cd.injury_observation(injury_text)
+                        if observation and injury_animal and injury_animal['is_active']:
+                            active=injury_aid;ctx=None;missing=None
+                            if observation in ('negative','uncertain'):
+                                result.append(message(original,'請確認目前實際健康狀況；否定或不確定的描述不代表已受傷或已康復，尚未送出回報。'));continue
+                            labels=('健康狀態待確認',) if observation=='injured' else ('優先確認健康狀況','健康問題追蹤','術後健康追蹤')
+                            if uid==1:
+                                answer='可能需要健康狀況確認。管理者不可代替員工回報；可在健康行政核對查看任務，並在資源配置安排具備資格的照護人員。'
+                                if is_next:answer+=' 若員工確認受傷，依規則進入傷病治療；已康復的後續依實際任務類型判定。'
+                                result.append(turn(original,intent='GUIDE',answer={'answer':answer,'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None}));continue
+                            semantic.resolve_function('report_care_task',role)
+                            candidates=[]
+                            for row in db.execute("SELECT task_id FROM weekly_tasks WHERE animal_id=? AND state IN ('pending','in_progress')",(injury_aid,)):
+                                try: task=drafts.task(db,uid,row['task_id'],today())
+                                except HTTPException:continue
+                                if task['label'] in labels and observation in care.allowed(task['label']):
+                                    candidates.append({'label':care.display_label(task['label'])+'／'+care.result_title(task['label'],observation),'question':f"回報 {task['task_id']} 結果：{care.result_title(task['label'],observation)}"})
+                            result.append(turn(original,intent='REPORT',command={'type':'clarify','message':'請選擇實際任務及結果，尚未建立回報草案。' if candidates else '目前沒有符合條件且今日指派給你的任務；請核對工作台或聯絡管理者。'},suggestions=candidates));continue
                 explicit_report=bool(re.search(r'^回報\s+\S+.*結果\s*[:：]|^(?:請|幫我|我要|我想)?回報\s+[A-Za-z0-9_:-]{12,}$',q))
                 candidate=(not explicit_report and not ci.CANCEL.fullmatch(q) and not ci.UNDO.fullmatch(q) and not reverse_topic(q) and not cd.READ.search(phrase) and not cd.UNCERTAIN.search(phrase)
                            and not (uid==1 and re.search(r'(?:生病|受傷)了(?:之後|以後)?(?:下一步|接下來|該怎麼|要怎麼)',q) and not re.search(r'回報|結果|健康狀態待確認|傷病治療',q))

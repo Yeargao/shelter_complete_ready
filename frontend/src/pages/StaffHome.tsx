@@ -12,6 +12,7 @@ import ScheduleCalendar from '../components/common/ScheduleCalendar';
 import {displayTaskLabel,taskChoices,reportText} from '../components/common/taskPresentation';
 import TaskPhotos from '../components/common/TaskPhotos';
 import AmendmentPhotos from '../components/common/AmendmentPhotos';
+import AmendmentCard from '../components/common/AmendmentCard';
 import CameraCapture,{preparePhoto,photoFile} from '../components/common/CameraCapture';
 import './StaffHome.css';
 
@@ -198,7 +199,7 @@ export default function StaffHome({userId}:{userId:number}) {
   <details className="panel"><summary>我的異常回報（{amendments.data?.filter(a=>['pending','awaiting_impact'].includes(a.status)).length??0} 筆待處理）</summary>
    {amendments.isLoading&&<p role="status">載入申請中…</p>}{amendments.error&&<ErrorView error={amendments.error}/>}
    {amendments.data?.length===0&&<p className="muted">尚無異常回報</p>}
-   {amendments.data?.map(a=><div key={a.request_id}><p>{displayTaskLabel(a.label??a.task_id)} · {a.animal_name??a.animal_id} · {correctionStatus(a.status)}</p><p>{reportText(a.original_result,null,a.label)} → {reportText(a.proposed_result,null,a.label)}；{a.reason}</p><p>{a.proposed_note??''} {a.review_reason??''}</p><AmendmentPhotos request={a}/></div>)}
+   <div className="space-y-2">{amendments.data?.map(a=><AmendmentCard key={a.request_id} request={a}><AmendmentPhotos request={a}/></AmendmentCard>)}</div>
   </details>
   {(corrections.data?.length??0)>0&&<details className="panel"><summary>我的更正申請</summary>{corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · {correctionStatus(c.status)} · {c.reason} {c.decision_reason??''}</p>{c.status==='pending'&&<button type="button" className="secondary" disabled={cancelCorrection.isPending} onClick={()=>cancelCorrection.mutate(c.request_id)}>撤回申請</button>}</div>)}{cancelCorrection.error&&<ErrorView error={cancelCorrection.error}/>}</details>}
   {(notices.data?.length??0)>0&&<details className="panel" open><summary>任務更正通知</summary>{notices.data?.map(n=><p key={n.notification_id}>{n.kind.startsWith('annual_vaccine_rescheduled:')?'疫苗日期已更正，原指派已釋放':'指派已取消'}：{n.task_id} <button type="button" className="secondary" disabled={readNotice.isPending} onClick={()=>readNotice.mutate(n.notification_id)}>已讀</button></p>)}{readNotice.error&&<ErrorView error={readNotice.error}/>}</details>}

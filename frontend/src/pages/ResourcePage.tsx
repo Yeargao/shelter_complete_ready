@@ -1,6 +1,6 @@
 import {useStored,smartRequest,type Check} from '../components/common/smartState';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +10,7 @@ import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalen
 import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
 import TaskPhotos from '../components/common/TaskPhotos';
 import AmendmentPhotos from '../components/common/AmendmentPhotos';
+import AmendmentCard from '../components/common/AmendmentCard';
 import {displayTaskLabel,healthTaskLabels,reportText} from '../components/common/taskPresentation';
 
 const skills = [
@@ -139,6 +140,13 @@ export default function ResourcePage() {
   setNotice('');
   setDropIssue('');
  };
+ // Index once per server task snapshot, not once per grid cell.
+ const tasksByShift=useMemo(()=>{
+  const index=new Map<string,WeeklyTask[]>();
+  for(const t of week.data?.tasks??[]){if(t.staff_id===null||!t.day||t.state==='cancelled')continue;
+   const key=t.staff_id+':'+t.day;const list=index.get(key)??[];list.push(t);index.set(key,list);}
+  return index;
+ },[week.data?.tasks]);
  const dropReason=(task:WeeklyTask,shift:WeeklyShift|undefined,date:string,start:number)=>{
   if(date<taipeiToday())return '歷史排程只供查閱';
    if(date<task.earliest)return '不可早於任務最早可安排日期';
@@ -148,7 +156,7 @@ export default function ResourcePage() {
   if(start<lunchBreak[1]&&end>lunchBreak[0])return '11:30–13:30 休息時間，暫停派工';
   if(start<timeGrid(shift.shift_start)||end>timeGrid(shift.shift_end))return '超出上下班時間';
   if(shift.break_start&&shift.break_end&&start<timeGrid(shift.break_end)&&end>timeGrid(shift.break_start))return '與休息時間重疊';
-  const assigned=tasks.filter(t=>t.staff_id===shift.id&&t.day===date&&t.state!=='cancelled'&&t.task_id!==task.task_id);
+  const assigned=(tasksByShift.get(shift.id+':'+date)??[]).filter(t=>t.task_id!==task.task_id);
   if(assigned.some(t=>start<timeGrid(t.end_time)&&end>timeGrid(t.start_time)))return '與既有任務重疊';
   const shiftQuarters=timeGrid(shift.shift_end)-timeGrid(shift.shift_start)
    -(timeGrid(shift.break_end)-timeGrid(shift.break_start));
@@ -175,7 +183,7 @@ export default function ResourcePage() {
   {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
   {careFacts.error&&<ErrorView error={careFacts.error}/>}
   <AmendmentReviews refresh={refresh}/>
-  <details className="panel"><summary>舊版更正申請紀錄（{corrections.data?.filter(c=>c.status==='pending').length??0} 筆待審核）</summary>
+  <details className="panel legacy-correction-panel"><summary>舊版更正申請紀錄（{corrections.data?.filter(c=>c.status==='pending').length??0} 筆待審核）</summary>
    {corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · 動物 #{c.animal_id??'?'} · 申請人 #{c.applicant_id} · {c.mode==='correction'?'誤報更正':'收回完成回報'} · {c.reason} · {c.status}</p>{c.status==='pending'&&<div className="weekly-toolbar"><span>舊申請不可直接核准，請核對後拒絕並請員工重新提出異常回報。</span><button type="button" className="secondary" disabled={rejectCorrection.isPending} onClick={()=>rejectCorrection.mutate(c.request_id)}>拒絕</button></div>}</div>)}
    {corrections.error&&<ErrorView error={corrections.error}/>}{rejectCorrection.error&&<ErrorView error={rejectCorrection.error}/>}
   </details>
@@ -290,10 +298,10 @@ export default function ResourcePage() {
    {!dragged&&<button type="button" className="secondary" onClick={()=>setDropIssue('')}>關閉</button>}
   </div>}
   {tasks.some(t=>t.state==='cancelled')&&<details className="panel"><summary>本週已取消任務</summary>
-   <ul>{tasks.filter(t=>t.state==='cancelled').map(t=><li key={t.task_id}>{t.day??t.earliest} · {t.animal_name} · {t.label} · {t.reason}</li>)}</ul>
+   <div className="space-y-2">{tasks.filter(t=>t.state==='cancelled').map(t=><article key={t.task_id} className="weekly-task amendment-task-card" data-priority={t.display_priority??t.priority}><div className="amendment-task-heading"><strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)} · {t.animal_name} #{t.animal_id}</strong><span className="status">已取消</span></div><p>{t.day??t.earliest} · {t.hours*60} 分鐘</p>{t.reason&&<p>{t.reason}</p>}</article>)}</div>
   </details>}
   <details className="panel"><summary>每日班表與員工設定</summary>
-   <div className="weekly-toolbar">{workers.map(w=><button key={w.id} className="secondary" onClick={()=>setStaffSettings(w)}>編輯 {w.name}</button>)}</div>
+   <h3>員工設定 · 任務資格</h3><div className="weekly-toolbar">{workers.map(w=><button key={w.id} className="secondary" onClick={()=>setStaffSettings(w)}>編輯 {w.name}</button>)}</div>
    {staffSettings&&<form className="weekly-toolbar" onSubmit={e=>{e.preventDefault();saveStaff.mutate(staffSettings);}}>
     <strong>{staffSettings.name}</strong>
     {skills.map(([key,label])=><label key={key} className="weekly-checkbox"><input type="checkbox"
@@ -301,7 +309,7 @@ export default function ResourcePage() {
       skills:e.target.checked?[...staffSettings.skills,key]:staffSettings.skills.filter(skill=>skill!==key)})}/>{label}</label>)}
     <button disabled={saveStaff.isPending}>儲存員工設定</button>
    </form>}
-   <div className="weekly-toolbar">{ranges.filter(s=>s.day===day).map(s=><button key={s.id} className="secondary" onClick={()=>setShift(s)}>{s.name} · 可派 {s.assignable_hours??'—'}h</button>)}</div>
+   <h3>每日班表 · {day}</h3><div className="weekly-toolbar">{ranges.filter(s=>s.day===day).map(s=><button key={s.id} className="secondary" onClick={()=>setShift(s)}>{s.name} · {s.attending?'出勤':'未出勤'} · 可再排 {s.assignable_hours??'—'}h</button>)}</div>
    {shift&&<form className="weekly-toolbar" onSubmit={e=>{e.preventDefault();saveShift.mutate(shift);}}>
     <strong>{shift.name} {shift.day}</strong>
     <label className="weekly-checkbox"><input type="checkbox" checked={Boolean(shift.attending)} onChange={e=>setShift({...shift,attending:e.target.checked})}/>出勤</label>
@@ -332,7 +340,7 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
  return <details className="panel"><summary>異常回報審核（{requests.data?.filter(pending).length??0} 筆待處理）</summary>
   {requests.isLoading&&<p role="status">載入異常回報中…</p>}{requests.error&&<ErrorView error={requests.error}/>}
   {requests.data?.length===0&&<p className="muted">尚無異常回報</p>}
-  {requests.data?.map(a=><div key={a.request_id} data-amendment-request={a.request_id}><p>{a.animal_name??a.animal_id} · {displayTaskLabel(a.label??a.task_id)} · {({pending:'待審核',awaiting_impact:'待影響確認',amended:'已批准',rejected:'已拒絕'} as Record<string,string>)[a.status]??a.status}</p><p>{a.reason} {a.review_reason??''}</p>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</div>)}
+  <div className="space-y-2">{requests.data?.map(a=><AmendmentCard key={a.request_id} request={a}>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</AmendmentCard>)}</div>
   {active&&<section aria-label="異常回報審核詳細資料" className="panel space-y-3">
    <h3>{active.animal_name??active.animal_id} · {displayTaskLabel(active.label??active.task_id)}</h3>
    <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{active.reported_at??'未知'}</p>

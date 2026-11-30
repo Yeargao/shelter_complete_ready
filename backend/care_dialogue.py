@@ -102,3 +102,14 @@ def next_text(label,code,from_surgery=None):
     retry='，最早於隔日執行' if child==label and code in ('failed','defer','improving','not_recovered') else ''
     issue='建立問題回報，' if code in care.ISSUE_RESULTS else ''
     return f'回報「{title}」後，{issue}產生「{care.display_label(child)}」任務{retry}，須由管理者指派。'
+
+# Bounded observation vocabulary; not a diagnosis or a report authorization.
+_INJURY_EVENT=r'(?:扭傷|拉傷|挫傷|擦傷|割傷|咬傷|摔傷|骨折|跛腳|流血)'
+def injury_observation(text):
+    text=text.strip(' ，,。！!：:')
+    match=re.fullmatch(r'(?:今天|今日)?(?:的)?(?P<qualifier>沒有|沒|未|可能|好像|似乎|疑似|不確定是否)?(?:發現|出現)?'+_INJURY_EVENT+r'(?P<tail>好了|已康復|已痊癒|了)?(?:[ ，,]*(?:請|幫我)?回報)?',text)
+    if not match:return None
+    qualifier=match['qualifier']
+    if qualifier in ('沒有','沒','未'):return 'negative'
+    if qualifier:return 'uncertain'
+    return 'recovered' if match['tail'] in ('好了','已康復','已痊癒') else 'injured'
