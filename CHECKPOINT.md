@@ -4,8 +4,9 @@
 - Active PR: 11
 - Active phase: N3
 - N2 gate: IN_PROGRESS
-- N3 state: IN_PROGRESS (automated acceptance passed; residual targets candidate and manual review pending)
+- N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
+- N3 automated acceptance: completed at d84310d; residual target candidate and independent/manual acceptance pending.
 - N3 early-start authorization: USER_2026-11-29
 - Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Do not merge or deploy.
 - Latest tested runtime: d84310d91fbcef257908f1b4df4d69063a7aff54; all 12/12 Actions passed, N3 98 pairs, research eight jobs, care 233/233, browser 29/29, draft 89, amendment 151 and three offline modes 189/189. See TEST_EVIDENCE.
@@ -269,3 +270,6 @@ A manager may mark the underlying medical fact disputed without changing formal 
 ## N3 measured residual target correction
 
 Downloaded exact d84310d N3 artifact; all 21 small-target observations reduce to two controls: quota link on dashboard/dashboard-chat and skill checkbox on resources across seven widths. Scoped CSS sets minimum 24 CSS px dimensions; new comparison checks all 21 candidate instances without changing historical baseline or other assertions. Candidate exact-source CI required; no broader UI/backend changes. npm ci reported 8 vulnerabilities (5 moderate, 1 high, 2 critical); advisories not identified in log, no unrelated dependency upgrade. Physical device, assistive technology, independent user testing and strict final review remain pending. No main merge/deploy.
+
+
+Document audit 46404256775 on aea0ccb failed because explanatory text was appended to the machine-readable N3 state enum. Restored exact IN_PROGRESS token; explanatory status remains a separate field. No gate logic or thresholds modified.
