@@ -394,7 +394,7 @@ def _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog):
             history._event(db,q['report_id'],'AMENDMENT_TASK_RETAINED',uid,'admin',reason,{'task_id':tid,'instance_id':t['instance_id']})
             # Explicit manager retention is an independent manual origin for
             # later review; the retired report edge must not count as support.
-            if t['state']=='pending':
+            if t['state']=='pending' and 'cancel' in t['allowed_decisions']:
                 db.execute('INSERT OR IGNORE INTO weekly_new_tasks VALUES (?)',(tid,))
     for t in impact['tasks']:
         if t.get('cascade') and decisions[t['task_id']]=='cancel': _cancel(db,q,t['task_id'],uid,reason)
@@ -436,7 +436,7 @@ def _impact(db,q,today):
     surgery=any(e['parent_label']=='絕育手術' and db.execute(
         "SELECT 1 FROM weekly_report_instances i JOIN weekly_reports w ON w.task_id=i.task_id WHERE i.task_id=? AND i.status='active' AND w.result='done'",
         (e['parent_id'],)).fetchone() for e in incoming)
-    if original['label']=='更新絕育狀態' and not incoming:
+    if original['label']=='更新絕育狀態' and not incoming and q['original_result']!=q['proposed_result']:
         blockers.append('絕育狀態更新的來源未核對')
     old=care.next_task(original['label'],q['original_result'],from_surgery=surgery)
     new=care.next_task(original['label'],q['proposed_result'],from_surgery=surgery)
@@ -575,6 +575,9 @@ def apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempo
         return q
     if q['status']!='awaiting_impact' or q['impact_version']!=impact_version:
         raise ValueError('申請未審核或影響分析版本已失效')
+    reviewed=datetime.fromisoformat(q['reviewed_at']) if q['reviewed_at'] else None
+    if reviewed is None or datetime.now(timezone.utc)-reviewed>timedelta(minutes=15):
+        raise ValueError('影響分析已逾時，請重新預覽')
     impact,version=_impact(db,q,today)
     if version!=impact_version:
         raise ValueError('資料已變動，請重新進行影響分析')
