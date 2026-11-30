@@ -35,3 +35,32 @@ jobs:
             amendment-acceptance.log
             tests/scenarios/amendment_acceptance_v1.json
           if-no-files-found: error
+
+  offline-hybrid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [rule_based, llm_first, hybrid]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - name: Separate 189-case operational workflow, no real Gemini
+        env:
+          GEMINI_API_KEY: ''
+          GOOGLE_API_KEY: ''
+          LLM_ENABLED: '0'
+        run: python tests/run_amendment_workflows.py --mode ${{ matrix.mode }} --output amendment-workflows-${{ matrix.mode }}.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: amendment-workflows-${{ matrix.mode }}
+          path: amendment-workflows-${{ matrix.mode }}.json
+          if-no-files-found: error
