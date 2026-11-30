@@ -1,8 +1,10 @@
-## Amendment continuation blockers (2026-11-30)
+## Amendment continuation blockers (2026-11-30, Draft PR #11)
 
-- AM-B01 OPEN: complete result/date apply requires authoritative clinical/state projection and dependency reconciliation; current apply deliberately fails closed for these cases.
-- AM-B02 OPEN: direct withdrawal remains reachable outside the existing amendment guard; UI and Chatbot not migrated. No acceptance.
-- AM-B03 OPEN: clone DNS fails, no local full runtime or browser screenshots; remote CI exact SHA and independent document review pending. Graphify index stale by Compare.
+- AM-B01 PARTIAL: result/note/date transactions and physical-fact safeguards implemented, full apply matrix (including annual and multi-level dependencies, independent no-add decisions and verified treatment changes) not independently validated.
+- AM-B02 PARTIAL: public legacy withdrawal/preview/correction creation blocked, employee/manager UI and bounded chat integrated; private historical helpers remain, broad NLU and frozen replacement corpus not completed.
+- AM-B03 OPEN: document/Graphify review gates failing; local clone DNS unavailable; no production migration or true Gemini paid run. Remote browser evidence available.
+- AM-B04 OPEN: frozen 189-case workflow evaluation includes 40 old reversal contracts (16 successful withdrawals, 24 old preview guards). Preserve dataset and threshold; new independent acceptance required. No release approval.
+- AM-B05 PENDING: exact-source clinical cancellation schema/rollback fix cb41bd8 CI.
 
 ## V9 post-main regression repair candidate (2026-11-30)
 

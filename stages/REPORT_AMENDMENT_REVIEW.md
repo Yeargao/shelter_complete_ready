@@ -1,27 +1,26 @@
-# 異常回報更正：第一階段候選（不可正式部署）
+# 異常回報更正：整合候選（Draft PR #11，尚未驗收完成）
 
-本分支只實作獨立申請、拒絕及非變更式影響預覽。舊功能尚未停用，前端和 Chatbot 尚未接入，正式套用目前僅限不改變回報結果及日期的備註更正；結果與醫療日期更正仍被阻擋。不要將本分支視為完成品或部署至正式環境。
+本分支已接入員工工作台、管理者資源配置、回報更正服務、證據照片、受限聊天指令及結果／備註／可信醫療日期更正。原任務維持已完成；舊直接收回及更正申請建立 API 拒絕操作。歷史申請和稽核紀錄保留。不可將候選分支部署至正式環境。
 
 ## API（/api/schedule）
 
-- GET /tasks/{task_id}/amendment-options：讀取有效回報及 care_workflow.allowed 的全部後端合法選項，透過 compatibility_only 區分標準與相容性代碼。員工只可查本人回報。
-- POST /tasks/{task_id}/amendments：report_id、proposed_result、reason；base_version_id 必須與表單讀取的目前版本一致（首次更正為 null）；選填 proposed_note、proposed_date、evidence_reference。後者僅引用既有證據，不代表照片已上傳或核驗。
-- GET /amendments：員工只可查看本人申請，管理者可查看全部。
-- POST /amendments/{request_id}/reject：管理者必須提供原因。
-- POST /amendments/{request_id}/preview：管理者同意進入等待影響確認；以既有 care_workflow、report-instance downstream、AND/OR policy 及 reversal fingerprint 建立預覽，不會改變任務或醫療資料。
-
-- POST /amendments/{request_id}/apply：管理者提交 impact_version、逐項 decisions（備註更正只能 retain）、reason、idempotency_key、confirm=true。重新計算影響版本後才在同一 SQLite 交易寫入版本、正式備註投影及稽核紀錄；不變更任務狀態、依賴、臨床資料。
+- GET /tasks/{task_id}/amendment-options：有效版本、原始及有效回報、全部 care.allowed 選項、相容性標記；本人或管理者。
+- POST /tasks/{task_id}/amendments：report_id、base_version_id、proposed_result、reason；選填備註、日期、證據參照及最多四張照片。員工僅本人。相同內容重送不建立第二筆開放申請。
+- GET /amendments：本人申請或管理者全部；包含審核狀態與證據識別。
+- POST /amendments/{request_id}/reject：管理者填原因。
+- POST /amendments/{request_id}/preview：管理者核對差異與依賴圖；不修改正式照護資料；15 分鐘有效。
+- POST /amendments/{request_id}/apply：impact_version、逐項 decisions、reason、idempotency_key、confirm=true。重新驗證與寫入同一交易，明確保留／取消待辦衍生任務或新增／沿用必要目標。不得以更正推定實際醫療事實。
+- 舊 withdraw-report、withdraw-preview、corrections 建立端點回傳 409；歷史服務及測試保留，不代表公開入口仍可執行。
 
 ## 資料與安全
 
-新增 weekly_report_amendments；原有表不刪除不重建。新表保留原回報識別、任務實例、入所期間、原結果、新結果、申請人、審核人、時間及預覽版本。部分唯一索引阻止同一原回報存在多筆開放申請。相同內容的重送回傳原開放申請。寫入由現有 SQLite BEGIN IMMEDIATE 管理。申請、拒絕、預覽事件寫入既有 append-only journal。預覽不是取消許可。
+weekly_report_amendments 保存申請及版本；weekly_report_amendment_versions 保存不可變的結果、備註及日期更正；weekly_amendment_field_overrides 用於回放有效欄位；weekly_amendment_photos 保存私有照片識別。原 weekly_report_instances 不覆寫。有效 weekly_reports 投影受交易及版本限制。取消衍生任務保留資料列、清除現存派工欄位、保存操作歷史，保護共享來源、實際醫療事實、已開始或完成任務。來源不明、跨入所、醫療事實尚未核實、版本改變須阻擋。醫療日期委派既有臨床事實更正服務。
 
-來源不明及跨入所期間顯示阻擋。未完成的正式套用交易必須整合正向規則、獨立醫療需求、年度疫苗、時間限制、取消／保留確認、臨床紀錄版本、快照與回滾，並驗證舊回報不再被直接收回。備註更正新增不可變 weekly_report_amendment_versions，透過受控投影更新 weekly_reports.note；原 weekly_report_instances 保留，後續申請讀取最近有效版本。歷史資料相容性及完整跨流程交易尚未驗收。
+## 驗收邊界
 
-## 驗收
+14 種正式任務、28 個標準結果、6 個相容性代碼的原／新結果組合已驗證申請與拒絕；並非全組合正式批准交易皆已驗證。必要目標目前支援新增與沿用，獨立免新增決策、完整年度疫苗／多層依賴矩陣、完整自然語言理解及真實 Gemini 尚待獨立驗收。研究 v2 的 40 個舊收回情境（16 成功、24 舊預覽安全條件）均不再適用原操作；保留凍結資料及門檻，需建立新契約驗收，不宣稱 189/189。詳見 TEST_EVIDENCE 與 BLOCKERS。
 
-tests/test_weekly_schedule.py 增加真實 HTTP 測試：選項、角色、無效結果、冪等、重複申請、預覽、拒絕以及正式照護資料不變。初期 HTTP 測試遇到員工 POST 路由白名單缺漏，已修正。CI 46348219374 與 46348360759 照護回歸通過。新增 40 組申請／拒絕子案例及備註正式更正交易測試；後者尚待最新 CI 驗收。完整 14 任務／28 結果的更正組合、E2E、部署、Graphify、文件同步及 Chatbot 語料仍待完成。既有回歸不刪除。
-
+以下為歷史階段紀錄；早期限制不能當成現行 API 規格。
 
 ## Full amendment continuation (2026-11-30)
 
