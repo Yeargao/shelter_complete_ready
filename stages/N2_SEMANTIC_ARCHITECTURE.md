@@ -48,3 +48,7 @@ N3-03 chat presentation and interaction changes do not change Python semantic ro
 N3 follow-up avoids retrying an already received chat response if subsequent status synchronization fails; no changes to model or server behavior.
 
 N3 test fixture is an isolated visual/interaction fixture; it does not replace or mutate the N2 frozen dataset.
+
+## V9 Registry 補充（候選）
+
+目前 11 個高階能力；新增 `list_correction_requests`、`query_reversal_capability`、`verify_legacy_recovery` 均為唯讀，最後一項僅管理者可用，三者不曝露予模型 schema；既有兩個模型 schema 不變。審核提示同時顯示員工禁止自行收回與須管理者審核。非物理觀察的完成收回保留可信事實、誤報更正重播；實體照護兩者均須保護。完整 N2 驗收仍未完成。

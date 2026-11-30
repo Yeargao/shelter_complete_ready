@@ -204,7 +204,8 @@ def compare(paths):
     if len(reports) < 2:
         raise ValueError('paired comparison requires two or more reports')
     key = lambda r: (r['dataset_sha256'], r['protocol_sha256'], r['clock'],
-                     r.get('fixture_id_seed'), r.get('experimental_layer', 'offline'))
+                     r.get('fixture_id_seed'), r.get('experimental_layer', 'offline'),
+                     r.get('reversal_execution_policy','v2-direct-withdrawal'))
     base = reports[0]
     base_rows = validated_index(base)
     first = {case_id: row['passed'] for case_id, row in base_rows.items()}
@@ -214,7 +215,7 @@ def compare(paths):
         rows = validated_index(report)
         same = {case_id: row['passed'] for case_id, row in rows.items()}
         if key(report) != key(base) or set(same) != set(first):
-            raise ValueError('reports use different protocol, fixture, layer or case IDs')
+            raise ValueError('reports use different protocol, fixture, layer, reversal execution policy or case IDs')
         if any(any(rows[k].get(field) != base_rows[k].get(field) for field in ('family','split','category')) for k in first):
             raise ValueError('case family, split or category differs')
         other_metrics = summarize(report['results'])
@@ -229,7 +230,7 @@ def compare(paths):
                                                 if base.get('experimental_layer') == 'real' else None),
                             'exploratory_95pct_interval': clustered_interval(base['results'], first, same)})
     return {'dataset_sha256': base['dataset_sha256'], 'baseline_mode': base['mode'],
-            'baseline_commit': base['commit_sha'], 'paired': comparisons, 'runs': [
+            'baseline_commit': base['commit_sha'], 'reversal_execution_policy': key(base)[-1], 'paired': comparisons, 'runs': [
                 {'commit': r['commit_sha'], 'evaluated_backend': r.get('baseline_commit') or r['commit_sha'],
                  'mode': r['mode'], 'workflow_run_id': r.get('workflow_run_id'),
                  'layer': r.get('experimental_layer', 'offline'),

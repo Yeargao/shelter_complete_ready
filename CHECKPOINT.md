@@ -8,8 +8,8 @@ Frozen v2.0 conflict (reversal-16/17, 26/27, 36/37): old corpus expects successf
 
 # Active Checkpoint (2026-11-29)
 
-- Active branch: improve/shelter-hybrid-ux-20261129
-- Active PR: 6
+- Active branch: fix/v9-regression-20261130
+- Active PR: 7
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -179,3 +179,9 @@ ef88928 已推送，OPEN／Draft 已核對。新 Run 46203863755（研究）、4
 - 下次先依 AGENTS.md／GRAPHIFY.md 核對 fingerprint、INDEX.md；semantic-parser/function-registry/dialogue-state 局部索引後讀必要片段。新300候選資料在 tests/scenarios/natural_language_v1_candidate.json；只分析180 development 的 artifact。正式 review/freeze 前不得執行 validation/held_out 或調參。當前開發集 case exact 71/180、intent 129/235、Macro-F1 .5970；優先擴充真正語意 fallback、registry 統一及多輪狀態，不降低門檻。補可驗證實體／slot／時間／clarification／joint goal／完整 task success 指標與聊天元件零視覺差異。N3 仍禁止。
 - Graphify 新工具、測試、index generator、CI 已建立；graph.html 只保留 Artifact；不得讀全圖。檢索量紀錄見 stages/GRAPHIFY_RETRIEVAL_AUDIT.md；未知 token/total calls 不填猜測值。
 - 歷史 B-03 未對帳，不使用付費 API；無正式 DB、無 force push、無 main 修改或新部署。PR #6 保留 Draft。
+
+## V9 recovery follow-up (2026-11-30)
+
+Verified remote source `cdbb1d8701e86d0e1f258973e1dac99315f78a9d`: weekly 33/34, care dialogue 13/13, chat workflows 19/19, followups 12/12, draft regression 86/86, browser 26/27, frontend builds success. CI runs 46337627758, 46337627766, 46337627868. Frozen direct-withdrawal cases 16/17, 26/27, 36/37 failed in all three modes; historical comparison unchanged. Graph benchmark 100/1000/10000 and document audit failed. The earlier five of seven regression methods are fixed. No deployment success evidence.
+
+Candidate: restore completion-vs-correction distinction for nonphysical observations using explicit retained-observation journal events; preserve current-stay unstarted undated independent vaccine checks; benchmark fixture registers actual synthetic report identities; new `v9-manager-verified-synthetic-misreport` execution policy adds unauthorized-direct-withdrawal rejection, employee correction request, manager evidence review and exact clinical void when needed, then approval. Original 189 rows, split, final assertions and 100% thresholds unchanged; original execution path remains selectable via `--reversal-policy v2-direct-withdrawal`, and paid experiments retain original policy. Paired analysis rejects mixed execution policy. This is new product acceptance execution, not a new measured result of frozen research v2.0. No paid API or production DB. N2/N3 independent acceptance and strict review remain incomplete.

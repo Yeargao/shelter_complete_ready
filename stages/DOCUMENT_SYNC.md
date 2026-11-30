@@ -39,3 +39,7 @@ N3 workflow now installs the declared backend requirements rather than a partial
 
 
 Deployment Gate documentation is managed in the authority map with scripts/deployment_gate.py, tests/test_deployment_gate.py, both Vercel config files and deployment-gate.yml. Pure documentation, generated Graphify and registry changes do not trigger Vercel; existing document reviews and strict gate remain unchanged. See [DEPLOYMENT_GATE.md](DEPLOYMENT_GATE.md).
+
+## V9 authority coverage supplement
+
+The care guide also depends on the concrete weekly schedule, report journal, recovery services and regression fixtures. Research documentation depends on scenario execution, benchmark and comparison contracts. The updated authority map binds pending reviews to exact source fingerprints; pending is not reviewed and cannot satisfy strict final acceptance. PR #7 active checkpoint is updated without claiming N2/N3 verified.

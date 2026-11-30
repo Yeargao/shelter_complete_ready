@@ -26,6 +26,15 @@ def graph_fixture(db, scenario, reversal, size):
          for i, node in enumerate(nodes) for assigned in (node in internal or i % 2 == 0,)))
     db.executemany("INSERT INTO weekly_reports(task_id,staff_id,result,note,reported_at) VALUES (?,?,'healthy','',?)",
                    ((node, staff, day + 'T09:00:00+08:00') for node in tree if node in internal))
+    # The benchmark generates a synthetic graph, not historical care. Register
+    # known fixture submissions with exact stay and instance identity before
+    # creating edges. No clinical facts are inferred from imported rows.
+    snapshot=reversal.snapshot(db,aid)
+    for node in tree:
+        if node in internal:
+            reversal.report_history.record_submission(db,node,aid,snapshot['intake_date'],2)
+            reversal.save_effects(db,node,snapshot,snapshot)
+            reversal.recovery.capture_effects(db,node,'健康狀態待確認',snapshot,snapshot,2)
     for i, node in enumerate(tree):
         reversal.link(db, root if i == 0 else tree[(i - 1) // 2], node, created=True)
     for node in direct:

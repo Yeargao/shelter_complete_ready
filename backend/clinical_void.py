@@ -95,6 +95,7 @@ def preview(db,fact_id,manager,recovery):
     cancelled_ids={x['task']['task_id'] for x in cancellations}
     labels={'vaccination_records':'疫苗','deworming_events':'驅蟲'}
     related={}; preserved=[]
+    affected_ids={t['task_id'] for t in impact['tasks']}
     for table in sorted({x['table'] for x in records}):
         tasks,legacy=clinical._related(db,aid,table)
         rows=[dict(x) for x in db.execute('SELECT * FROM '+table+' WHERE animal_id=?', (aid,))]
@@ -103,9 +104,22 @@ def preview(db,fact_id,manager,recovery):
         proven=_independent_doses(db,aid,stay,r['report_id'],table,others)
         preserved.extend(proven)
         independent_tasks={x['task_id'] for x in proven}
-        active=[t for t in tasks if t['task_id']!=r['task_id'] and t['state']!='cancelled' and t['task_id'] not in cancelled_ids and t['task_id'] not in independent_tasks]
+        # An unstarted, undated vaccine-record check is independent of a
+        # particular dose. Keep it (and its placement), rather than treating
+        # it as a reason that a proven erroneous dose cannot be voided.
+        independent_checks=set()
+        if table=='vaccination_records':
+            for t in tasks:
+                tid=t['task_id']
+                if (t['label']=='確認疫苗紀錄' and t['state']=='pending' and not t['due']
+                    and tid not in affected_ids and tid!=r['task_id']
+                    and not db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()):
+                    incarnation=db.execute('SELECT stay_id,provenance FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(tid,)).fetchone()
+                    if incarnation and incarnation['stay_id']==stay and incarnation['provenance']=='observed_insert':
+                        independent_checks.add(tid)
+        active=[t for t in tasks if t['task_id']!=r['task_id'] and t['state']!='cancelled' and t['task_id'] not in cancelled_ids and t['task_id'] not in independent_tasks and t['task_id'] not in independent_checks]
         if active or any(legacy.values()):blockers.append('related_schedule:'+table)
-        related[table]={'tasks':tasks,'legacy':legacy,'rows':rows}
+        related[table]={'tasks':tasks,'legacy':legacy,'rows':rows,'preserved_independent_checks':sorted(independent_checks)}
         if len(proven)!=len(others):blockers.append('other_clinical_rows:'+table)
     if clinical.exists(db,'task_vaccination_link'):
         for item in records:

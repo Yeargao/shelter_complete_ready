@@ -8,27 +8,39 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "6bc164216af98fb5ea8b1ea794510fc9b496aaac6132e8f633cdbcf80d5018b8",
-      "document_blob": "fc16111bb0164a2d6fc47e8a4d47de9e94be1571",
-      "reason": "Deployment gate authority mapping and contract pending exact remote CI and independent review."
+      "source_fingerprint": "d51d5c6e6b92c86dc66dcd02e42a648806a182052476598a40194b2474bc8261",
+      "document_blob": "21c8a9c229e96302e03f8a75f809b23b75771aae",
+      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "252cb1f5298b047502ce7f925de5e21035b2243707cfd2a32c6c4c8b6df031fc",
-      "document_blob": "c905ab7c8d5be24d2e515bd4725636c3faded66d",
-      "reason": "N3-03 supplemental reflow, contrast and caregiver fixture; independent content review pending."
+      "source_fingerprint": "8ba75c906b4816f72bb75cb9e0f82ef359ca31d38ef20b40453f256bb4ef6c60",
+      "document_blob": "4a4a77972de49cd7a3059bf9ab9435492be92d03",
+      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "66e7ed44994cd3d1a6fcaa57af7e9377c5d6f4a045e2d251736e0f8df7370453",
-      "document_blob": "1f42bc648e636486fa9201dae477dd9577da4d2e",
-      "reason": "N3 evaluation CI dependency and loaded-state check; independent content review pending."
+      "source_fingerprint": "365505ed1f1b810ff74db7bedc58fc4cd8a80861cf28bd8ef61337314768d1c2",
+      "document_blob": "0424f516c3fc1dbac6814f520daa7088dcc5c824",
+      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
     },
     "deployment": {
       "status": "pending",
       "source_fingerprint": "ae026507ac40f8ab23d83007dfcf7f0a4b2793171bfe745ceb0e17d2123065c0",
       "document_blob": "6a1f0c1efb89b085d87a3b2812cd04b090cb0257",
       "reason": "Deployment gate authority mapping and contract pending exact remote CI and independent review."
+    },
+    "care": {
+      "status": "pending",
+      "source_fingerprint": "3c089e06888bf3a61ed59557d775a3bf261d318802980d36a3c0971762a5f916",
+      "document_blob": "f38827b4e00b9272e0dadd51bc5633e328adc2c1",
+      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+    },
+    "research": {
+      "status": "pending",
+      "source_fingerprint": "ba0c493dbdd9a0e3afd3d0d24eea73f51b57cb2517436e00f44d22ba82200c89",
+      "document_blob": "052c5e31b4425f4f84ebccf324abb641be1c5d14",
+      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
     }
   },
   "coverage": {},

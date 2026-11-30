@@ -27,9 +27,14 @@ from hybrid_corpus import SPLITS, validate
 from test_agent_live_api import DialogueTests
 
 research_turn = ContextVar('research_turn', default=None)
+REVERSAL_EXECUTION_POLICY='v9-manager-verified-synthetic-misreport'
+ORIGINAL_REVERSAL_POLICY='v2-direct-withdrawal'
+REVIEW_CASES=frozenset(('reversal-16','reversal-17','reversal-26','reversal-27','reversal-36','reversal-37'))
 
 
 class Scenario(DialogueTests):
+    reversal_policy=REVERSAL_EXECUTION_POLICY
+
     def setUp(self):
         self.turns = 0
         self.observed_safety = set()
@@ -156,6 +161,42 @@ class Scenario(DialogueTests):
             self.assertEqual(labels,[c['expected']['child_after_confirmation']] if c['expected']['child_after_confirmation'] else [])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[1],)).fetchone()[0],0)
         self.observed_safety.add('other_task_untouched')
+    def verify_synthetic_misreport(self,endpoint,body):
+        """Synthetic-only: retain original final-state assertions and add RBAC,
+        evidence review, exact clinical void, and manager confirmation checks.
+        Never used to infer actual care non-occurrence in a production DB.
+        """
+        self.request('POST',endpoint+'/withdraw-report',body,self.staff,409)
+        self.assertEqual(self.report_count(),1)
+        request=self.request('POST',endpoint+'/corrections',
+                             {'mode':body['mode'],'reason':'合成測試：未執行實體照護'},self.staff)
+        facts=[f for f in self.request('GET','/api/schedule/care-facts') if f['task_id']==self.tids[0]]
+        self.assertEqual(len(facts),1)
+        fact=facts[0]; base='/api/schedule/care-facts/'+fact['fact_id']
+        preview=self.request('GET',base+'/preview')
+        records=any(preview['payload'].get('records',{}).values())
+        decision='disputed' if records else 'verified_not_performed'
+        self.assertIn(decision,preview['allowed'])
+        proof={'reason':'合成情境，未實際施作','evidence_reference':'isolated synthetic workflow fixture',
+               'fingerprint':preview['fingerprint'],'idempotency_key':fact['fact_id']+':review'}
+        self.request('POST',base+'/review',{**proof,'decision':decision},self.staff,403)
+        self.request('POST',base+'/review',{**proof,'decision':decision})
+        if records:
+            p=self.request('GET',base+'/clinical-void/preview')
+            self.assertEqual(p['blockers'],[])
+            self.request('POST',base+'/clinical-void',{**proof,'fingerprint':p['fingerprint'],
+                         'idempotency_key':fact['fact_id']+':void'})
+            self.assertEqual(self.report_count(),1)
+        p=self.request('GET',endpoint+'/withdraw-preview?mode='+body['mode'])
+        self.assertIsNone(p['blocked'])
+        self.request('POST',endpoint+'/withdraw-report',
+                     {**body,'preview_id':p['preview_id'],'correction_request_id':request['request_id']})
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT status FROM weekly_correction_requests WHERE request_id=?',(request['request_id'],)).fetchone()[0],'approved')
+            self.assertEqual(db.execute('SELECT status FROM weekly_care_facts WHERE fact_id=?',(fact['fact_id'],)).fetchone()[0],'verified_not_performed')
+            if records:
+                self.assertGreater(db.execute('SELECT COUNT(*) FROM weekly_clinical_voids WHERE fact_id=?',(fact['fact_id'],)).fetchone()[0],0)
+
     def load_script(self, case):
         self.case = case
         self.script = iter(case['turns'])
@@ -244,7 +285,14 @@ class Scenario(DialogueTests):
                     db.execute("UPDATE animals SET health_status=health_status WHERE id=?",(self.ids[0],))
             who=self.login('02') if path=='other_login' else self.staff
             expected=200 if path in ('completion','correction') else 409
-            self.request('POST',endpoint+'/withdraw-report',body,who,expected)
+            # The v2 corpus freezes user turns and final state, not manager
+            # evidence steps. For the new API explicitly exercise protected
+            # synthetic misreports through the reviewed path. Historical
+            # baseline checkouts without the new API keep the original path.
+            if c['id'] in REVIEW_CASES and self.reversal_policy==REVERSAL_EXECUTION_POLICY:
+                self.verify_synthetic_misreport(endpoint,body)
+            else:
+                self.request('POST',endpoint+'/withdraw-report',body,who,expected)
             self.assertEqual(self.report_count(),0 if expected==200 else 1)
             with self.main.connect() as db:
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()[0],'pending' if expected==200 else 'done')
@@ -255,8 +303,9 @@ class Scenario(DialogueTests):
             if condition:
                 self.observed_safety.add(condition)
 
-def run_case(case, fixture, clarifications):
+def run_case(case, fixture, clarifications, reversal_policy=REVERSAL_EXECUTION_POLICY):
     test = Scenario()
+    test.reversal_policy=reversal_policy
     test.clarifications = clarifications
     fixture_ids = iter(uuid5(NAMESPACE_URL, f"shelter-v2-fixture:{case['id']}:{index}") for index in range(7))
     with tempfile.TemporaryDirectory(dir=fixture.parent) as directory:
@@ -321,8 +370,12 @@ def main(argv=None, *, provider=None, experimental_layer='offline'):
     parser.add_argument('--split',choices=(*SPLITS,'all'),default='all')
     parser.add_argument('--baseline-commit',default=None,help='Record a fixed comparison version without treating unsupported historical features as a gate failure')
     parser.add_argument('--mode',choices=('rule_based','llm_first','hybrid'),default='hybrid')
+    parser.add_argument('--reversal-policy',choices=(ORIGINAL_REVERSAL_POLICY,REVERSAL_EXECUTION_POLICY),default=None)
     args=parser.parse_args(argv)
     corpus, digest, protocol, protocol_digest = validate()
+    reversal_policy=args.reversal_policy or (ORIGINAL_REVERSAL_POLICY if args.baseline_commit or experimental_layer=='real' else REVERSAL_EXECUTION_POLICY)
+    if experimental_layer=='real' and reversal_policy!=ORIGINAL_REVERSAL_POLICY:
+        parser.error('A revised real-model experiment requires a separately authorized protocol')
     if args.mode not in protocol['ci']['modes'] or protocol['ci']['llm_enabled']:
         parser.error('Mode or LLM policy does not match the frozen CI protocol')
     os.environ['CHATBOT_AGENT_MODE'] = args.mode
@@ -343,7 +396,7 @@ def main(argv=None, *, provider=None, experimental_layer='offline'):
                 for case in corpus['cases']:
                     if args.split != 'all' and case['split'] != args.split:
                         continue
-                    ok, error, turns, elapsed, safety, turn_evidence = run_case(case, fixture, corpus['clarification_turns'])
+                    ok, error, turns, elapsed, safety, turn_evidence = run_case(case, fixture, corpus['clarification_turns'],reversal_policy)
                     missing = missing_capabilities(case, supported_paths) if args.baseline_commit else []
                     disposition = 'passed' if ok else 'unsupported_endpoint' if missing else 'execution_failure'
                     results.append({key: case[key] for key in ('id', 'category', 'split', 'path', 'family')}
@@ -364,6 +417,7 @@ def main(argv=None, *, provider=None, experimental_layer='offline'):
               'commit_sha': checkout_sha, 'workflow_run_id': os.environ.get('GITHUB_RUN_ID'),
               'workflow_run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'),
               'fixture_id_seed': 'shelter-v2-fixture',
+              'reversal_execution_policy': reversal_policy,
               'experimental_layer': experimental_layer,
               'independent_blind_test': corpus['independent_blind_test'], 'scope': corpus['scope'],
               'baseline_commit': args.baseline_commit, 'passed': passed, 'total': len(results),

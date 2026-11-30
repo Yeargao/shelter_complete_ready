@@ -53,6 +53,10 @@ class MetricsTests(unittest.TestCase):
                 compare([first, second])
             second.write_text(json.dumps(base), encoding='utf-8')
             self.assertIsNone(compare([first, second])['paired'][0]['model_call_reduction'])
+            second.write_text(json.dumps(dict(base,reversal_execution_policy='v9-manager-verified-synthetic-misreport')),encoding='utf-8')
+            with self.assertRaisesRegex(ValueError,'reversal execution policy'):
+                compare([first,second])
+            second.write_text(json.dumps(base),encoding='utf-8')
             first.write_text(json.dumps(dict(base, results=base['results'] * 2)), encoding='utf-8')
             with self.assertRaisesRegex(ValueError, 'duplicate'):
                 compare([first, second])

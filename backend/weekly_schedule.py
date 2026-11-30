@@ -1234,7 +1234,7 @@ def mount(legacy):
                     auth_context)
             except ValueError as exc:
                 raise HTTPException(409,str(exc)) from exc
-            policy=reversal.status(db,record,sid,today().isoformat())
+            policy=reversal.status(db,record,sid,today().isoformat(),body.mode)
             if not policy['allowed']:
                 raise HTTPException(409,policy['reason'] or '此回報不可收回')
             if (body.mode=='correction' or policy['requires_review'] or sid is None) and not body.reason.strip():
@@ -1253,7 +1253,7 @@ def mount(legacy):
             preserved=list(reversal.MEDICAL_TABLES)
             rid=reversal.recovery.active_report(db,task_id)
             if rid and rid['provenance']=='verified_submission':
-                try: reversal.recovery.apply_replay(db,rid['report_id'],reversal.snapshot(db,record['animal_id']))
+                try: reversal.recovery.apply_withdrawal_replay(db,rid['report_id'],reversal.snapshot(db,record['animal_id']),body.mode,uid,'admin' if sid is None else 'employee')
                 except ValueError as error: raise HTTPException(409,str(error)) from error
             try: decisions=reversal.child_decisions(db,record,children)
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc

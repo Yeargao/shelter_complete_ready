@@ -61,7 +61,23 @@
         "backend/chat_drafts.py",
         "backend/chat_workflows.py",
         "backend/weekly_schema.py",
-        "backend/main.py"
+        "backend/main.py",
+        "backend/weekly_schedule.py",
+        "backend/care_recovery.py",
+        "backend/clinical_*.py",
+        "backend/annual_vaccine_schedule.py",
+        "backend/report_history.py",
+        "backend/stay_scope.py",
+        "backend/task_journal.py",
+        "backend/dependency_policy.py",
+        "backend/cascade_compensation.py",
+        "backend/historical_recovery.py",
+        "backend/recovery_*.py",
+        "backend/task_instance_graph.py",
+        "tests/test_weekly_schedule.py",
+        "tests/test_care_recovery.py",
+        "tests/test_recovery*.py",
+        "tests/test_report_history.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -108,7 +124,12 @@
         "tests/analyze_chatbot_experiment.py",
         "tests/research_gemini_budget.py",
         "research/gemini_budget.json",
-        "tests/scenarios/hybrid_*v2.json"
+        "tests/scenarios/hybrid_*v2.json",
+        "tests/run_hybrid_scenarios.py",
+        "tests/hybrid_corpus.py",
+        "tests/benchmark_reversal_preview.py",
+        "tests/test_chatbot_experiment_metrics.py",
+        "backend/agent_evaluation.py"
       ],
       "authorities": [
         "tests/research_gemini_budget.py",

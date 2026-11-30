@@ -63,6 +63,20 @@ class RecoveryTests(unittest.TestCase):
             self.withdraw('b',b)
             self.assertEqual(self.snapshot()['fields']['health_status'],'healthy')
 
+    def test_completion_retains_observation_as_later_replay_source(self):
+        with self.db:
+            a=self.submit('a','injured')
+            self.assertEqual(service.withdrawal_replay(self.db,a,self.snapshot(),'completion')['changes'],{})
+            service.apply_withdrawal_replay(self.db,a,self.snapshot(),'completion',42,'employee')
+            history.record_withdrawal(self.db,'a',42,'employee','retain observation','completion')
+            self.db.execute("DELETE FROM weekly_reports WHERE task_id='a'")
+            self.db.execute("UPDATE weekly_tasks SET state='pending' WHERE task_id='a'")
+            self.assertEqual(self.snapshot()['fields']['health_status'],'injured')
+            b=self.submit('b','sick')
+            self.withdraw('b',b)
+            self.assertEqual(self.snapshot()['fields']['health_status'],'injured')
+            self.assertEqual(self.db.execute("SELECT COUNT(*) FROM weekly_report_events WHERE report_id=? AND event_type='COMPLETION_OBSERVATION_RETAINED'",(a,)).fetchone()[0],1)
+
     def test_reverse_order_then_replay(self):
         with self.db:
             a=self.submit('a','injured'); b=self.submit('b','sick')

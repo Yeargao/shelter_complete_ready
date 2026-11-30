@@ -202,7 +202,7 @@ def independent_clinical_source(db, group, record, animal_override=None):
     return False
 
 
-def status(db, record, sid, today):
+def status(db, record, sid, today, mode='completion'):
     if not record or (sid is not None and record['staff_id']!=sid):
         return {'allowed':False,'reason':'找不到可收回的本人回報','requires_review':False,'can_correct':False}
     effects=db.execute('SELECT after_payload FROM weekly_report_effects WHERE task_id=?',(record['task_id'],)).fetchone()
@@ -226,7 +226,7 @@ def status(db, record, sid, today):
     verified=bool(rid and rid['provenance']=='verified_submission')
     if not verified: reasons.append('舊回報來源未核對')
     if rid and verified:
-        replay=recovery.replay_plan(db,rid['report_id'],recovery.field_snapshot(db,record['animal_id']))
+        replay=recovery.withdrawal_replay(db,rid['report_id'],recovery.field_snapshot(db,record['animal_id']),mode)
         if replay['unverified']: reasons.append('缺少可信事件鏈')
     else: replay={'unverified':['legacy_unverified']}
     cascade_block=None

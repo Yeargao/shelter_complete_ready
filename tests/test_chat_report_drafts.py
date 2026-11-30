@@ -1030,12 +1030,10 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
                                         (self.tids[0],)).fetchone()[0], 1)
             health = db.execute('SELECT health_status FROM animals WHERE id=?', (self.ids[0],)).fetchone()[0]
-        # V9 replays the remaining valid event chain in both modes. This
-        # observation is not a protected performed-care fact.
-        for mode in modes:
-            self.assertEqual(previews[mode]['clinical_changes']['health_status'],
-                             {'before':'injured','after':'unknown'})
-        self.assertEqual(health, 'unknown')
+        self.assertEqual(previews['completion']['clinical_changes'],{})
+        self.assertEqual(previews['correction']['clinical_changes']['health_status'],
+                         {'before':'injured','after':'unknown'})
+        self.assertEqual(health, 'unknown' if winner[0] == 'correction' else 'injured')
 
     def test_status_checks_expiry_without_mutating_draft(self):
         cmd = self.make()

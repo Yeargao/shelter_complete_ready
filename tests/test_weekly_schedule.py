@@ -365,8 +365,14 @@ class WeeklyTests(unittest.TestCase):
         task=self.add('疫苗施打')
         self.place(task,2,start='10:00')
         path=f'/api/schedule/tasks/{task}'
+        with self.main.connect() as db:
+            check=db.execute("SELECT task_id FROM weekly_tasks WHERE animal_id=1 AND label='確認疫苗紀錄' AND state='pending'").fetchone()
+            self.assertIsNotNone(check)
+            check=check[0]
         self.request('POST',path+'/report',{'result':'done'},self.other)
         self.withdraw_verified_misreport(task,self.other,'未實際施打')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(check,)).fetchone()[0],'pending')
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT count(*) FROM vaccination_records').fetchone()[0],0)
         self.request('POST',path+'/report',{'result':'done'},self.other)
@@ -392,8 +398,8 @@ class WeeklyTests(unittest.TestCase):
             completion=reversal.build_withdrawal_plan(db,record,record['staff_id'],day,'completion')
             correction=reversal.build_withdrawal_plan(db,record,record['staff_id'],day,'correction')
             self.assertEqual(before,list(db.iterdump()))
-            self.assertEqual(completion['clinical_changes']['health_status']['after'],'healthy')
-            self.assertEqual(completion['clinical_changes'],correction['clinical_changes'])
+            self.assertEqual(completion['clinical_changes'],{})
+            self.assertEqual(next(t for t in completion['children'] if t['task_id']==child)['action'],'retain')
             self.assertEqual(correction['clinical_changes']['health_status']['after'],'healthy')
             self.assertEqual(next(t for t in correction['children'] if t['task_id']==child)['action'],'remove')
         self.withdraw('POST',path+'/withdraw-report',{'mode':'correction','reason':'誤報'},self.staff)

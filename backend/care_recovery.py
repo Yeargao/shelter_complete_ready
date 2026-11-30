@@ -173,7 +173,11 @@ def replay_plan(db, report_id, snapshot, exclude_fact=False):
             JOIN weekly_report_instances i ON i.report_id=e.report_id
             LEFT JOIN weekly_care_facts f ON f.report_id=e.report_id
             WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND
-            ((i.status='active' AND i.report_id!=? AND (f.fact_id IS NULL OR f.status!='verified_not_performed')) OR (f.fact_id IS NOT NULL AND f.status!='verified_not_performed' AND (?=0 OR i.report_id!=?)))
+            ((i.status='active' AND i.report_id!=? AND (f.fact_id IS NULL OR f.status!='verified_not_performed'))
+            OR (i.status='withdrawn' AND i.provenance='verified_submission' AND f.fact_id IS NULL
+                AND EXISTS(SELECT 1 FROM weekly_report_events w WHERE w.report_id=i.report_id
+                    AND w.event_type='COMPLETION_OBSERVATION_RETAINED'))
+            OR (f.fact_id IS NOT NULL AND f.status!='verified_not_performed' AND (?=0 OR i.report_id!=?)))
             ORDER BY e.sequence DESC LIMIT 1''',(r['animal_id'],stay_id,field,report_id,int(exclude_fact),report_id)).fetchone()
         new=json.loads(latest[0] if latest else h['baseline'])
         if new!=snapshot['fields'][field]: changes[field]=new
@@ -193,6 +197,27 @@ def apply_replay(db, report_id, snapshot):
         db.execute('''UPDATE weekly_recovery_field_heads SET expected=?,expected_version=?
             WHERE animal_id=? AND stay_id=? AND field=?''',(dump(value),version,r['animal_id'],stay_scope.for_report(db,report_id),field))
     return p
+
+
+def withdrawal_replay(db,report_id,snapshot,mode):
+    """Completion retains a trusted non-procedure observation; correction replays it."""
+    p=replay_plan(db,report_id,snapshot)
+    if mode=='completion' and fact(db,report_id) is None and not p['unverified']:
+        return {**p,'changes':{},'retain_observation':True}
+    return {**p,'retain_observation':False}
+
+
+def apply_withdrawal_replay(db,report_id,snapshot,mode,uid,role):
+    if not db.in_transaction:raise ValueError('收回回報須在寫入交易內執行')
+    p=withdrawal_replay(db,report_id,snapshot,mode)
+    if p['unverified']:raise ValueError('缺少可信事件鏈：'+','.join(p['unverified']))
+    if p['retain_observation']:
+        # Explicit event distinguishes new preserved observations from older
+        # completion withdrawals that may actually have replayed their fields.
+        history._event(db,report_id,'COMPLETION_OBSERVATION_RETAINED',uid,role,None,
+                       {'fields':[row[0] for row in db.execute('SELECT field FROM weekly_recovery_field_events WHERE report_id=? ORDER BY field',(report_id,))]})
+        return p
+    return apply_replay(db,report_id,snapshot)
 
 
 def downstream(db, report_id):
@@ -497,14 +522,14 @@ def build_preview(db, record, sid, today, mode, *, status, dependencies, snapsho
             (record['task_id'],sid,sid,sid)).fetchone()
         if not r: raise ValueError('找不到可收回的本人回報')
         plan_hash=fingerprint(db,r['animal_id'],r['task_id'],sid,today,mode)
-        policy=status(db,r,sid,today)
+        policy=status(db,r,sid,today,mode)
         if policy.get('blocked') or (mode=='correction' and not policy['can_correct']):
             return {'plan_hash':plan_hash,'mode':mode,'policy':policy,
                 'blocked':policy.get('blocked') or '缺少可信事件或入所期間已變更，請人工核對醫療資料',
                 'children':[],'clinical_changes':{},'preserved':list(FIELDS)+list(medical_tables)}
         rid=active_report(db,r['task_id'])
         before=snapshot(db,r['animal_id'])
-        p=replay_plan(db,rid['report_id'],before) if rid else {'changes':{},'unverified':['report']}
+        p=withdrawal_replay(db,rid['report_id'],before,mode) if rid else {'changes':{},'unverified':['report']}
         if p['unverified']: raise ValueError('缺少可信事件鏈：'+','.join(p['unverified']))
         changes={f:{'before':before['fields'][f],'after':value} for f,value in p['changes'].items()}
         projected={**before['fields'],**p['changes']}

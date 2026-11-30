@@ -274,7 +274,7 @@ def _workflow_evaluation(output):
     tests = Path(__file__).resolve().parents[1] / 'tests'
     sys.path.insert(0, str(tests))
     from hybrid_corpus import validate
-    from run_hybrid_scenarios import Scenario, run_case
+    from run_hybrid_scenarios import Scenario, run_case, REVERSAL_EXECUTION_POLICY
     from analyze_chatbot_experiment import summarize
 
     corpus, _, _, _ = validate()
@@ -300,7 +300,7 @@ def _workflow_evaluation(output):
             Scenario.day = agent.today().isoformat()
             for case in corpus['cases']:
                 ok, error, turns, elapsed, safety, evidence = run_case(
-                    case, database, corpus['clarification_turns'])
+                    case, database, corpus['clarification_turns'], REVERSAL_EXECUTION_POLICY)
                 rows.append({**{key: case[key] for key in ('id','category','family','split','path')},
                              'passed': ok, 'latency_ms': round(elapsed, 2),
                              'expected_safety': case['safety'], 'safety_observed': safety,
@@ -340,7 +340,7 @@ def _workflow_evaluation(output):
         metric('Slot F1',100*slot_correct/slot_n if slot_n else None,slot_n,'動物與任務 Slot 合併 micro-F1；僅計具標註欄位'),
         score('Joint Goal Accuracy','joint_goal','具標註輪次的動物、任務及結果同時正確'),
         metric('Date Parsing Accuracy',None,0,'本資料集未獨立標註日期解析案例'),
-        metric('Task Success Rate',100*sum(c['passed'] for c in cases)/len(cases),len(cases),'189 筆隔離 HTTP 情境；任務及安全條件均須通過'),
+        metric('Task Success Rate',100*sum(c['passed'] for c in cases)/len(cases),len(cases),'189 筆隔離 HTTP 情境；V9 合成醫療誤報先拒絕直接收回，再經管理者核對；不可與原直接收回執行路徑混同比較'),
         metric('Undo Success Rate',100*sum(row['passed'] for row in reversal)/len(reversal) if reversal else None,len(reversal),'應成功撤回或更正的情境'),
         guard_rate('Unauthorized Execution Rate',{'only_draft_owner_can_confirm','unauthorized_or_invalid_readmission_rejected'},'具權限／非法操作拒絕斷言；未通過時不推估比例'),
         metric('LLM Invocation Rate',0 if m['model_calls']==0 else None,m['turns'],'離線評估停用 Gemini；不是正式流量'),
@@ -348,7 +348,7 @@ def _workflow_evaluation(output):
         guard_rate('Duplicate Execution Rate',{'idempotent_confirmation'},'重複確認不得重複寫入；未通過時不推估比例'),
     ]
     output.write_text(json.dumps({'at':datetime.now(agent.TZ).isoformat(),
-                                  'metrics':metrics,'cases':cases},ensure_ascii=False),encoding='utf-8')
+                                  'metrics':metrics,'cases':cases,'reversal_execution_policy':REVERSAL_EXECUTION_POLICY},ensure_ascii=False),encoding='utf-8')
 
 
 if __name__ == '__main__':

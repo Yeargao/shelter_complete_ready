@@ -16,3 +16,7 @@ N3-03 follow-up: correct JSX syntax caught by CI; review downloaded N3-02 screen
 N3-03 final-scope supplement: actual earlier screenshots reviewed across all six widths; fix 768px brand/logout, use explicit accessible logout label, resolve footer contrast and health link target. Capture seven widths (six required + 320px supplementary) including shared login and a deterministic isolated caregiver pending task: 98 expected paired screenshots. Seed is restricted to the named disposable before/after databases. Correct browser selector to actual accessible combobox name; original test assertions remain. No changes to frozen dataset or server logic.
 
 Evaluation environment correction: downloaded N3-03 backend logs showed `ModuleNotFoundError: No module named 'lightgbm'` in both before/after. N3 CI now installs the existing backend requirements file and Playwright; bound runner BLAS/OpenMP threads and require actual Stage 2 heading, not merely an error or loading placeholder. No model training or data modification.
+
+## V9 regression review
+
+PR #7 source cdbb1d8 passed 26/27 browser tests, with E2E12 failing because completion preview removed care supported by a retained injury observation. Candidate restores the backend mode distinction; original browser assertions remain unchanged. No new layout/CSS changes in this repair. Manual accessibility and independent N3 acceptance remain pending.

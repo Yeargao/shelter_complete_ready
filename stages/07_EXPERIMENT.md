@@ -28,3 +28,7 @@
 後續繼承：最終報告採用原始結果、配置、來源、限制與統計。
 
 共同限制依 [MASTER_PLAN.md](../MASTER_PLAN.md) 和 [AGENTS.md](../AGENTS.md)。現存來源界線及證據狀態見 [需求追蹤矩陣](REQUIREMENTS_MATRIX.md)。
+
+## V9 safety-policy execution revision
+
+Original v2 frozen dataset and acceptance JSON unchanged. Direct-withdrawal results for six physical-care cases failed in cdbb1d8 (three offline modes). A distinct `v9-manager-verified-synthetic-misreport` product acceptance execution policy checks employee denial, authenticated correction request, manager evidence, exact record void where needed and approved withdrawal, then checks the same final-state assertions. All 189 cases and the 100% threshold remain. Select `--reversal-policy v2-direct-withdrawal` to reproduce original execution; historical comparisons and real-model experiments retain original policy. Mixed-policy paired analysis is rejected. Revised path contains extra HTTP steps; its latency and success are not directly comparable to prior v2 execution. No new paid experiment authorized or run. Candidate results not yet measured.
