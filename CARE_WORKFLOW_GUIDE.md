@@ -128,3 +128,7 @@
 既有第五節是目前正式版本的逆向流程，不代表新規格已完成。新候選使用 `/api/schedule/tasks/{task_id}/amendment-options`、`/amendments` 等獨立 API，員工送出本人回報的更正申請，管理者拒絕或進入影響預覽；預覽不改動任務或醫療紀錄。正式套用目前只支援備註更正，保留原始回報、完成狀態及臨床資料，且需要明確確認、影響版本及冪等鍵。舊收回路徑僅在原回報有新申請或更正版本時阻擋；其餘路徑、結果／日期更正、前端及 Chatbot 尚待整合。詳細限制與 API 見 [異常回報候選](stages/REPORT_AMENDMENT_REVIEW.md)。
 
 遠端回歸 run 46350534149 已成功，獨立 recovery route fixture 已補上新表 migration（a21e79f536ee862ebdac251ebd41d62df2720384）。這是候選範圍的回歸證據，不是完整更正流程或正式部署驗收。
+
+### 異常回報候選：選項與版本（Draft PR #11）
+
+異常回報選項依 `care_workflow.allowed(label)` 取得，標準顯示仍依 `RULES`，額外相容性代碼以 `compatibility_only` 標記。員工提交時需帶入查詢取得的 `base_version_id`（無更正版本時為 null）；舊表單不可默默覆蓋新版本。所有合法結果配對的申請／拒絕測試由規則動態生成。這是待測候選，正式結果／日期更正、全域停用收回、UI 與 Chatbot 尚未完成。

@@ -1,3 +1,7 @@
+## Full report amendment continuation (2026-11-30)
+
+Draft PR #11 on `feature/report-amendment-review-full`, based on main `663729fb69285f60f704f7e53988d0aafc2991fd` after already-merged PR #8. This increment changes intake choices and observed-version checking, expands the dynamic intake matrix and adds stale-form HTTP assertions. No full result/date application, global withdrawal shutdown, shared UI, Chatbot or E2E acceptance yet. Graphify source 433265acb4ca6c6f56be6eef44127845f7214090 stale by Compare; workflow-graph topic plus direct source reads used, exact retrieval tokens/time unavailable. Local clone DNS fails; remote CI required. No main changes, deployment, production DB or paid model requests. Existing N2/N3 state unchanged. Independent document receipts and fresh Graphify artifact pending.
+
 ## V9 post-main regression repair candidate (2026-11-30)
 
 Base main: `3ab98aea5040ed7d1ee3fbc0943eafbe88ad0dec`. Real CI run 46335721748: 34 weekly tests, 2 failures (legacy vaccine link and related schedule), 19 workflow tests, 1 failure (manager-review guidance). Run 46335721758: 1 frozen evaluation test failure (six physical-care cases) and 3 draft-suite failures (idempotent identical requests, mixed-mode replay, registry inventory). Frontend builds and Graphify build succeeded; deploy skipped. Prior graph metadata 433265acb4ca6c6f56be6eef44127845f7214090 is stale for this base; direct source/CI log review used.
@@ -8,8 +12,8 @@ Frozen v2.0 conflict (reversal-16/17, 26/27, 36/37): old corpus expects successf
 
 # Active Checkpoint (2026-11-29)
 
-- Active branch: fix/native-vercel-main
-- Active PR: 10
+- Active branch: feature/report-amendment-review-full
+- Active PR: 11
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS

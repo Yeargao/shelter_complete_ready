@@ -16,6 +16,7 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         proposed_note: str | None = Field(default=None,max_length=4000)
         proposed_date: str | None = Field(default=None,max_length=10)
         evidence_reference: str = Field(default='',max_length=2000)
+        base_version_id: str | None = Field(default=None,min_length=1,max_length=64)
 
     class AmendmentRejection(BaseModel):
         reason: str = Field(min_length=1,max_length=2000)

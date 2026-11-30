@@ -4,8 +4,8 @@
 
 ## API（/api/schedule）
 
-- GET /tasks/{task_id}/amendment-options：讀取有效回報及 care_workflow.RULES 的標準選項。員工只可查本人回報。
-- POST /tasks/{task_id}/amendments：report_id、proposed_result、reason；選填 proposed_note、proposed_date、evidence_reference。後者僅引用既有證據，不代表照片已上傳或核驗。
+- GET /tasks/{task_id}/amendment-options：讀取有效回報及 care_workflow.allowed 的全部後端合法選項，透過 compatibility_only 區分標準與相容性代碼。員工只可查本人回報。
+- POST /tasks/{task_id}/amendments：report_id、proposed_result、reason；base_version_id 必須與表單讀取的目前版本一致（首次更正為 null）；選填 proposed_note、proposed_date、evidence_reference。後者僅引用既有證據，不代表照片已上傳或核驗。
 - GET /amendments：員工只可查看本人申請，管理者可查看全部。
 - POST /amendments/{request_id}/reject：管理者必須提供原因。
 - POST /amendments/{request_id}/preview：管理者同意進入等待影響確認；以既有 care_workflow、report-instance downstream、AND/OR policy 及 reversal fingerprint 建立預覽，不會改變任務或醫療資料。
@@ -26,3 +26,5 @@ tests/test_weekly_schedule.py 增加真實 HTTP 測試：選項、角色、無�
 ## Full amendment continuation (2026-11-30)
 
 PR #8 was already merged; the original feature branch is three commits behind main. Continue on `feature/report-amendment-review-full` from `663729fb69285f60f704f7e53988d0aafc2991fd` to preserve the newer main-only native deployment configuration and CI changes. Never merge or deploy this candidate without owner confirmation. Graphify source 433265acb4ca6c6f56be6eef44127845f7214090 is stale (verified by Compare); workflow-graph topic used as navigation only, then actual care_workflow, weekly_schedule, recovery_routes and report_amendment source reviewed. Current standard inventory: 14 formal tasks, 28 standard results plus six compatibility codes accepted by care.allowed. Counts are observations, not runtime constraints. Existing amendment choices omit these six codes; current submission also does not bind the employee's observed version. Both are targeted next. No claim of full withdrawal shutdown or result/date application.
+
+Intake candidate: options now follows `care.allowed` and marks compatibility codes, preserving standard result titles; submission checks the observed `base_version_id` before accepting a new request. The existing matrix now enumerates every allowed original/proposed pair, including same-result note corrections, from the authoritative rules rather than fixed counts. The HTTP note-only test additionally checks stale form rejection and a second request against the current version. Test execution and independent documentation review are pending. No result/date application or direct withdrawal shutdown in this increment.

@@ -1,3 +1,9 @@
+## Amendment continuation blockers (2026-11-30)
+
+- AM-B01 OPEN: complete result/date apply requires authoritative clinical/state projection and dependency reconciliation; current apply deliberately fails closed for these cases.
+- AM-B02 OPEN: direct withdrawal remains reachable outside the existing amendment guard; UI and Chatbot not migrated. No acceptance.
+- AM-B03 OPEN: clone DNS fails, no local full runtime or browser screenshots; remote CI exact SHA and independent document review pending. Graphify index stale by Compare.
+
 ## V9 post-main regression repair candidate (2026-11-30)
 
 Base main: `3ab98aea5040ed7d1ee3fbc0943eafbe88ad0dec`. Real CI run 46335721748: 34 weekly tests, 2 failures (legacy vaccine link and related schedule), 19 workflow tests, 1 failure (manager-review guidance). Run 46335721758: 1 frozen evaluation test failure (six physical-care cases) and 3 draft-suite failures (idempotent identical requests, mixed-mode replay, registry inventory). Frontend builds and Graphify build succeeded; deploy skipped. Prior graph metadata 433265acb4ca6c6f56be6eef44127845f7214090 is stale for this base; direct source/CI log review used.

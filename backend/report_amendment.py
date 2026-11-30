@@ -105,6 +105,12 @@ def options(db, task_id, staff_id):
         raise ValueError('不適用正式照護任務')
     bound = db.execute('SELECT instance_id FROM weekly_report_task_instances WHERE report_id=?',(r['report_id'],)).fetchone()
     latest=_latest(db,r['report_id'])
+    # General reporting validates care.allowed(), including historical
+    # compatibility codes. Do not strand reports using those codes.
+    standard={code for code,_,_ in care.RULES[task['label']]}
+    choices=[{'code':code,'title':care.result_title(task['label'],code),
+              'compatibility_only':code not in standard}
+             for code in care.allowed(task['label'])]
     return {'report_id':r['report_id'],'task_id':task_id,
             'task_instance_id':bound[0] if bound else None,'animal_id':r['animal_id'],
             'stay_id':stay_scope.for_report(db,r['report_id']),'staff_id':r['staff_id'],
@@ -112,16 +118,18 @@ def options(db, task_id, staff_id):
             'original_note':latest['new_note'] if latest else r['note'],
             'submission_result':r['result'],'submission_note':r['note'],
             'base_version_id':latest['version_id'] if latest else None,
-            'label':task['label'],'choices':[{'code':code,'title':title} for code,title,_ in care.RULES[task['label']]]}
+            'label':task['label'],'display_label':care.display_label(task['label']),
+            'choices':choices}
 
 
 def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
-           proposed_note=None, proposed_date=None, evidence_reference=''):
+           proposed_note=None, proposed_date=None, evidence_reference='', base_version_id=None):
     if staff_id is None:
         raise PermissionError('只有員工可提出本人異常申請')
     original=options(db,task_id,staff_id)
-    if original['report_id'] != report_id:
-        raise ValueError('原回報版本已變動')
+    if (original['report_id'] != report_id or
+            original['base_version_id'] != base_version_id):
+        raise ValueError('原回報版本已變動，請重新載入異常回報表單')
     reason=reason.strip()
     if not reason:
         raise ValueError('請填寫異常原因')
