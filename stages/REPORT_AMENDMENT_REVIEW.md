@@ -21,3 +21,8 @@
 ## 驗收
 
 tests/test_weekly_schedule.py 增加真實 HTTP 測試：選項、角色、無效結果、冪等、重複申請、預覽、拒絕以及正式照護資料不變。初期 HTTP 測試遇到員工 POST 路由白名單缺漏，已修正。CI 46348219374 與 46348360759 照護回歸通過。新增 40 組申請／拒絕子案例及備註正式更正交易測試；後者尚待最新 CI 驗收。完整 14 任務／28 結果的更正組合、E2E、部署、Graphify、文件同步及 Chatbot 語料仍待完成。既有回歸不刪除。
+
+
+## Full amendment continuation (2026-11-30)
+
+PR #8 was already merged; the original feature branch is three commits behind main. Continue on `feature/report-amendment-review-full` from `663729fb69285f60f704f7e53988d0aafc2991fd` to preserve the newer main-only native deployment configuration and CI changes. Never merge or deploy this candidate without owner confirmation. Graphify source 433265acb4ca6c6f56be6eef44127845f7214090 is stale (verified by Compare); workflow-graph topic used as navigation only, then actual care_workflow, weekly_schedule, recovery_routes and report_amendment source reviewed. Current standard inventory: 14 formal tasks, 28 standard results plus six compatibility codes accepted by care.allowed. Counts are observations, not runtime constraints. Existing amendment choices omit these six codes; current submission also does not bind the employee's observed version. Both are targeted next. No claim of full withdrawal shutdown or result/date application.
