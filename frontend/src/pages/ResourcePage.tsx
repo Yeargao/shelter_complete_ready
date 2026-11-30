@@ -331,7 +331,7 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
  return <details className="panel"><summary>異常回報審核（{requests.data?.filter(pending).length??0} 筆待處理）</summary>
   {requests.isLoading&&<p role="status">載入異常回報中…</p>}{requests.error&&<ErrorView error={requests.error}/>}
   {requests.data?.length===0&&<p className="muted">尚無異常回報</p>}
-  {requests.data?.map(a=><div key={a.request_id}><p>{a.animal_name??a.animal_id} · {displayTaskLabel(a.label??a.task_id)} · {({pending:'待審核',awaiting_impact:'待影響確認',amended:'已批准',rejected:'已拒絕'} as Record<string,string>)[a.status]??a.status}</p><p>{a.reason} {a.review_reason??''}</p>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</div>)}
+  {requests.data?.map(a=><div key={a.request_id} data-amendment-request={a.request_id}><p>{a.animal_name??a.animal_id} · {displayTaskLabel(a.label??a.task_id)} · {({pending:'待審核',awaiting_impact:'待影響確認',amended:'已批准',rejected:'已拒絕'} as Record<string,string>)[a.status]??a.status}</p><p>{a.reason} {a.review_reason??''}</p>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</div>)}
   {active&&<section aria-label="異常回報審核詳細資料" className="panel space-y-3">
    <h3>{active.animal_name??active.animal_id} · {displayTaskLabel(active.label??active.task_id)}</h3>
    <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{active.reported_at??'未知'}</p>

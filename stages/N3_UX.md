@@ -22,3 +22,8 @@ Evaluation environment correction: downloaded N3-03 backend logs showed `ModuleN
 PR #7 source cdbb1d8 passed 26/27 browser tests, with E2E12 failing because completion preview removed care supported by a retained injury observation. Candidate restores the backend mode distinction; original browser assertions remain unchanged. No new layout/CSS changes in this repair. Manual accessibility and independent N3 acceptance remain pending.
 
 Backend changes now also trigger N3 responsive UX on main PRs because backend responses affect the real browser journeys. Existing viewport, pixel, accessibility and interaction assertions remain identical.
+
+
+## Amendment UI candidate (PR #11)
+
+Reuse StaffHome report dialog and existing controls for amendment submission; ResourcePage adds request history and explicit preview/review. Direct withdrawal buttons on both pages removed, backend legacy API and chatbot still outstanding. No general layout/CSS redesign. Browser run 46386049533: 24/27, three test errors (two ambiguous navigation locators, one remaining removed helper call); corrected navigation to actual resources route and retained the legacy clinical regression through its API while the legacy API remains live. New exact source CI required. Evidence references only, new photo upload and result/date approval still pending.

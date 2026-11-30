@@ -432,9 +432,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         return response.value.json()
 
     def manager_amendment(self, manager):
-        manager.get_by_role('link', name='資源配置').click()
+        manager.goto(ORIGIN + '/resources')
         manager.get_by_text('異常回報審核（', exact=False).click()
-        review = manager.locator('details').filter(has=manager.locator('summary').filter(has_text='異常回報審核'))
+        review = manager.locator('[data-amendment-request]').filter(has_text=self.name)
         review.get_by_role('button', name='審核異常回報').click()
         detail = manager.get_by_role('region', name='異常回報審核詳細資料')
         detail.get_by_role('button', name='分析衍生任務').click()
@@ -445,7 +445,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         employee = self.page('02')
         form = self.amendment_form(employee)
         form.get_by_role('button', name='取消申請').click()
-        self.assertEqual(self.api(employee,'GET','/api/schedule/amendments'), [])
+        self.assertFalse(any(a['task_id']==self.task_id for a in self.api(employee,'GET','/api/schedule/amendments')))
         self.assertEqual(self.reports(), 1)
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
 
@@ -466,6 +466,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT note FROM weekly_reports WHERE task_id=?', self.task_id), [('browser amendment',)])
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
         self.assertEqual(self.reports(), 1)
+        employee.reload()
+        employee.get_by_text('我的異常回報（', exact=False).click()
+        expect(employee.get_by_text('已批准', exact=False).first).to_be_visible()
 
     def test_e2e_14_refuse_stale_amendment_preview_through_ui(self):
         employee = self.page('02')
@@ -517,8 +520,16 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         after, _ = self.send(fresh, '任務來源 ' + child)
         self.assertIn('1 筆', after['answer']['answer'])
 
-    def test_correction_restores_clinical_state(self):
-        self.reversal(self.page('02'), accept=True, correction=True)
+    def test_legacy_correction_api_restores_clinical_state(self):
+        # Temporary regression for the still-live legacy backend. The UI no
+        # longer exposes withdrawal. Replace this expectation when the backend
+        # is explicitly retired, not by dropping the historical safety check.
+        employee = self.page('02')
+        self.apply_draft(employee)
+        endpoint = '/api/schedule/tasks/' + self.task_id
+        plan = self.api(employee, 'GET', endpoint + '/withdraw-preview?mode=correction')
+        self.api(employee, 'POST', endpoint + '/withdraw-report',
+                 {'mode':'correction','reason':'browser legacy regression','preview_id':plan['preview_id']})
         self.assertEqual(self.reports(), 0)
         self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('unknown',)])
 

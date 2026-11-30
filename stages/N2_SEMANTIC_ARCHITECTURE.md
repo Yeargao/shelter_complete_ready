@@ -52,3 +52,8 @@ N3 test fixture is an isolated visual/interaction fixture; it does not replace o
 ## V9 Registry 補充（候選）
 
 目前 11 個高階能力；新增 `list_correction_requests`、`query_reversal_capability`、`verify_legacy_recovery` 均為唯讀，最後一項僅管理者可用，三者不曝露予模型 schema；既有兩個模型 schema 不變。審核提示同時顯示員工禁止自行收回與須管理者審核。非物理觀察的完成收回保留可信事實、誤報更正重播；實體照護兩者均須保護。完整 N2 驗收仍未完成。
+
+
+## 異常回報 UI 候選（PR #11）
+
+本次員工與管理者工作台已改用異常回報 API。現行 Chatbot Function Registry、逆向預覽與自然語言舊流程仍未遷移，不宣稱 N2 或全面停用收回已完成。舊版凍結研究資料與門檻不修改；新瀏覽器測試獨立驗證異常申請、審核及過期預覽保護。
