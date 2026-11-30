@@ -166,7 +166,7 @@ def apply(db,fact_id,manager,uid,reason,evidence,fingerprint,key,recovery):
         for item in p['cancellations']:
             task=item['task']; tid=task['task_id']
             if recovery.task_journal.current(db,tid)!=item['instance_id']:raise ValueError('衍生任務已變動')
-            recovery.cancel_pending_task(db,r['report_id'],task,uid,'admin',reason,audit)
+            recovery.cancel_pending_task(db,r['report_id'],task,uid,'admin',reason,audit,preserve_row=True)
             db.execute('INSERT INTO weekly_clinical_void_cancelled_tasks VALUES (?,?,?)',(r['report_id'],item['instance_id'],tid))
             if clinical.exists(db,'weekly_report_dependencies'):db.execute('DELETE FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(r['task_id'],tid))
             if clinical.exists(db,'weekly_report_owned_tasks'):db.execute('DELETE FROM weekly_report_owned_tasks WHERE task_id=?',(tid,))

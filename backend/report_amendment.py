@@ -245,6 +245,10 @@ def _field_effect(label,result,before):
         return ('health_status',value)
     if label=='確認疫苗紀錄':
         return ('vaccinated','yes' if result=='yes' else None)
+    if label=='疫苗施打':
+        return ('vaccinated','yes' if result=='done' else None)
+    if label=='基礎驅蟲':
+        return ('dewormed','yes' if result=='done' else None)
     return (None,None)
 
 
@@ -445,7 +449,8 @@ def _impact(db,q,today):
         blockers.append('依賴來源不明或循環，須人工核對')
     direct={e['child_id'] for e in edges if e['parent_id']==q['task_id']}
     actual_edges={x[0] for x in db.execute('SELECT child_task_id FROM weekly_report_instance_dependencies WHERE report_id=?',(q['report_id'],))}
-    if actual_edges-direct:
+    archived_cancelled={x[0] for x in db.execute('SELECT task_id FROM weekly_clinical_void_cancelled_tasks WHERE report_id=?',(q['report_id'],))}
+    if actual_edges-direct-archived_cancelled:
         blockers.append('存在未能對應至目前任務實例的依賴，須核對')
     annual=[dict(x) for x in db.execute('SELECT * FROM weekly_annual_vaccine_sources WHERE report_id=?',(q['report_id'],))]
     # Derive allowed decisions from actual scoped sources, not task labels alone.
@@ -458,9 +463,25 @@ def _impact(db,q,today):
         except ValueError as exc: blockers.append(str(exc))
     fact=recovery.fact(db,q['report_id'])
     if changed_result and original['label'] in ('疫苗施打','基礎驅蟲','絕育手術'):
-        blockers.append('實際照護結果須先以獨立醫療事實核對；不可藉更正創造或抹除醫療事實')
+        # Explicit non-occurrence / occurrence review is independent of a
+        # report version. Never infer administration from a changed dropdown.
+        desired='verified_performed' if q['proposed_result']=='done' else 'verified_not_performed'
+        if not fact or fact['status']!=desired:
+            blockers.append('實際照護結果須先以獨立醫療事實核對；不可藉更正創造或抹除醫療事實')
+        elif original['label']!='絕育手術' and desired=='verified_performed':
+            try:
+                records=recovery.clinical_record_correction.records(db,fact['fact_id'],True)
+                if not records or not all(x['matches'] and x['record'] and x['verified'] for x in records):
+                    blockers.append('成功施打或驅蟲缺少本回報的可信醫療紀錄；不可自行產生醫療事實')
+            except ValueError as exc: blockers.append(str(exc))
+        elif desired=='verified_not_performed':
+            records=json.loads(fact['payload']).get('records',{})
+            archived=db.execute('SELECT COUNT(*) FROM weekly_clinical_voids WHERE fact_id=?',(fact['fact_id'],)).fetchone()[0]
+            if archived!=sum(len(v) for v in records.values()):
+                blockers.append('誤報所產生的醫療紀錄須先完成獨立作廢核對')
     if changed_result and fact and original['label']=='確認疫苗紀錄':
-        blockers.append('此回報具有實際醫療紀錄，須先核對該醫療事實')
+        if q['proposed_result']!='no' or fact['status']!='verified_not_performed':
+            blockers.append('此回報具有實際醫療紀錄，須先核對該醫療事實')
     override={field_plan['field']:field_plan['projected']} if field_plan else {}
     groups={g['root']:g for g in reversal.dependencies(db,q)} if scoped else {}
     tasks=[]

@@ -559,7 +559,7 @@ def build_preview(db, record, sid, today, mode, *, status, dependencies, snapsho
         db.rollback()
 
 
-def cancel_pending_task(db,report_id,child,uid,role,reason,audit):
+def cancel_pending_task(db,report_id,child,uid,role,reason,audit,*,preserve_row=False):
     """Shared direct/transitive compensation, inside caller's write transaction."""
     if not db.in_transaction: raise ValueError('補償操作須位於寫入交易')
     live=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(child['task_id'],)).fetchone()
@@ -572,5 +572,7 @@ def cancel_pending_task(db,report_id,child,uid,role,reason,audit):
     for table in ('weekly_new_tasks','care_summary_cache'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             db.execute('DELETE FROM '+table+' WHERE task_id=?',(child['task_id'],))
-    if db.execute('DELETE FROM weekly_tasks WHERE task_id=? AND state=\'pending\'',(child['task_id'],)).rowcount!=1:
+    statement=("UPDATE weekly_tasks SET state='cancelled',staff_id=NULL,day=NULL,start=NULL,locked=0,reason='醫療事實核對取消' WHERE task_id=? AND state='pending'"
+               if preserve_row else "DELETE FROM weekly_tasks WHERE task_id=? AND state='pending'")
+    if db.execute(statement,(child['task_id'],)).rowcount!=1:
         raise ValueError('取消任務未符合預覽')

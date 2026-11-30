@@ -53,7 +53,7 @@ class VoidTests(unittest.TestCase):
     def test_void_exact_unstarted_child_releases_assignment(self):
         with self.db:
             rid,fid,key=self.attested();self.child();p=self.preview(fid);self.assertEqual(p['blockers'],[]);self.assertEqual(len(p['cancellations']),1)
-            self.apply(fid,p);self.assertIsNone(self.db.execute("SELECT * FROM weekly_tasks WHERE task_id='child'").fetchone())
+            self.apply(fid,p);self.assertEqual(self.db.execute("SELECT state FROM weekly_tasks WHERE task_id='child'").fetchone()[0],'cancelled')
             self.assertEqual(len(service.notifications(self.db,8)),1)
             self.assertFalse(service.downstream(self.db,rid)['uncertain']);self.assertFalse(service.protection(self.db,{'task_id':'d'})['blocked'])
             self.fixture.new_task('child','更新疫苗紀錄');self.assertEqual(service.downstream(self.db,rid)['tasks'],[])

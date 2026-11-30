@@ -536,6 +536,24 @@ class WeeklyTests(unittest.TestCase):
         self.assertFalse(p['impact']['application_available'],p)
         self.request('POST',url+'/apply',{'impact_version':p['impact_version'],'decisions':{},'reason':'未核對','idempotency_key':req['request_id'],'confirm':True},expected=409)
         self.request('POST',url+'/reject',{'reason':'須先核對醫療事實'})
+    def test_surgery_result_amendment_requires_verified_fact(self):
+        task=self.add('絕育手術')
+        self.place(task,2,start='10:00')
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/report',{'result':'incomplete'},self.other)
+        self.assert_unsafe_physical_amendment_blocked(task,self.other,'done')
+        fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
+        url='/api/schedule/care-facts/'+fact['fact_id']
+        p=self.request('GET',url+'/preview').json()
+        self.request('POST',url+'/review',{'decision':'verified_performed','reason':'核對實際手術',
+            'evidence_reference':'isolated fixture','fingerprint':p['fingerprint'],'idempotency_key':'surgery-fact'})
+        self.amendment(task,self.other,'done')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'done')
+            self.assertTrue(db.execute("""SELECT 1 FROM weekly_report_dependencies d JOIN weekly_tasks t ON t.task_id=d.child_id
+                WHERE d.parent_id=? AND t.label='更新絕育狀態' AND t.state='pending'""",(task,)).fetchone())
+
     def test_vaccine_unverified_result_amendment_preserves_records(self):
         task=self.add('疫苗施打')
         self.place(task,2,start='10:00')
