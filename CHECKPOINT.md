@@ -1,3 +1,21 @@
+# Active Checkpoint (2026-12-01 repository governance)
+
+- Active branch: improve/repository-governance-20261201
+- Active PR: 13
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 6ec152b3b50db02b822f5125e71ec446946c8529
+- Status: PARTIAL governance candidate; draft only, no current merge or production authorization. PR #12 was already merged at base main; GitHub Vercel status for that SHA reported success. Research acceptance remains unverified.
+- Graphify: metadata source 62e275de3131de49fce1299353e49b800a6a1a8e, version 0.9.123, 186 source files, 2865 nodes, 6877 edges. Compare to base shows generated graph and stages/PREMERGE_ACCEPTANCE.json only (no allowlisted source changes under current eligible rules); local fingerprint and graph hash not independently recomputed. No full graph read.
+- Cleanup: LightGBM is a retirement candidate, not dead code. backend/requirements.txt, backend/stage2_service.py:22-26,115-183,279-290,305-419, backend/main.py:446-466,1193-1236, frontend/src/services/api.ts:176 and frontend/src/pages/EvaluationPage.tsx:107-119 show runtime/API or presentation dependencies. stages/DOCUMENT_SYNC.json protects stage2_training/* and models/*. Preserve until a reviewed removal/replacement boundary, consumers and regressions are verified; no deletions yet.
+- Blockers: container git clone DNS failure; gh CLI absent; full tracked inventory, baseline/full test execution, strict document audit and independent research remain pending. GitHub search returned no LightGBM results despite confirmed source references; do not use as absence proof. Render workspace not selected; no provider changes. New PR exact-head CI not verified.
+- Retrieval: reviewed GRAPHIFY.md, graphify-out/INDEX.md, MODULES.md, research-experiments topic and four related module pages; checked actual requirements, stage2 service, main, evaluation, resource and deployment configuration and document authority map. Exact tokens, total source line deliveries and elapsed milliseconds unavailable; no estimated savings claimed.
+- Next: obtain complete tracked inventory via Git checkout/CI, classify runtime and research assets and external consumers, evaluate retirement options and tests, audit all authoritative docs and obtain exact-head CI evidence. No production data, paid Gemini, threshold, UI or workflow changes.
+
+---
 # Active Checkpoint (2026-12-01)
 
 - Active branch: improve/shelter-premerge-20261201
