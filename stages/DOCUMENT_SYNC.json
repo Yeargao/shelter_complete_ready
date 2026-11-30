@@ -225,7 +225,8 @@
         "frontend/src/components/common/ScheduleCalendar.tsx",
         "frontend/src/components/common/AmendmentCard.tsx",
         "frontend/src/components/common/NotificationCenter.tsx",
-        "frontend/src/components/common/taskPresentation.ts"
+        "frontend/src/components/common/taskPresentation.ts",
+        "tests/schedule_drag_metrics.py"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",
@@ -243,7 +244,8 @@
         "tests/capture_n3_ux.py",
         "tests/test_chatbot_browser_acceptance.py",
         "tests/compare_n3_ux.py",
-        "tests/n3_interaction_cost.py"
+        "tests/n3_interaction_cost.py",
+        "tests/schedule_drag_metrics.py"
       ]
     },
     {

@@ -8,9 +8,9 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "ce8216ad7dbfd363de7e26658ba66475f7985ded11cfae12d98de60f4fc99575",
+      "source_fingerprint": "07395e8c1a6e7e73cf30854ffe10498c9cb44bf3c380b4bcab654573ef7d9d1f",
       "document_blob": "590abe2d072067df57f30d812ad12975da9797ee",
-      "reason": "Reviewed expanded exact source mappings and runtime API contract; no changes to gate thresholds, immutable fixtures or independent acceptance policy."
+      "reason": "Reviewed added drag-test authority mapping; existing consistency and independent gates unchanged."
     },
     "semantic": {
       "status": "pending",
@@ -20,9 +20,9 @@
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "18c4d5d5c45e3bd393ba515e28638ce853a5bf9edf8566b02eb532bec5f976d6",
-      "document_blob": "80bdc5480780b6fb607ab2f57eb4444c73f24d6c",
-      "reason": "Reviewed staff/manager calendar source isolation, drag target validation preview, card and notification presentation, new synthetic browser test. Physical device, measured drag performance and independent visual acceptance remain pending."
+      "source_fingerprint": "692b4447d31bfbd815948a69c9ec95c23bc9cf97043af9e254c2010f7d418572",
+      "document_blob": "bd67caa8edd05c7c7c44b012dc70b8a7e01362ac",
+      "reason": "Reviewed paired exact-base synthetic drag diagnostics, isolated fixture, zero-write assertion, manager geometry comparison and preserved prior N3 job; actual run and independent device/UX evaluation pending."
     },
     "deployment": {
       "status": "pending",
