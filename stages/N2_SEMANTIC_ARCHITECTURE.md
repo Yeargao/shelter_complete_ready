@@ -62,3 +62,8 @@ N3 test fixture is an isolated visual/interaction fixture; it does not replace o
 ## PR #11 current offline amendment routing
 
 `backend/chat_amendment.py` resolves only owned completed tasks by ID, animal/task label and date; ambiguous matches require selection, missing result/reason require clarification. Version observed by employee and confirmation bound to same session; submit uses shared service. Legacy withdrawal public routes deny. 88 draft tests passed; new 189-case three-mode offline acceptance passed. This is bounded deterministic NLU, not completion of general N2 or paid model validation.
+
+
+## Offline clinical correction dialogue extension
+
+The bounded collector distinguishes original report date from explicit proposed clinical date, accepts date/evidence/note slots, resolves relative dates before confirmation, and binds the exact date/evidence to the observed report version and session. A failed vaccine/deworm outcome proposed as successful prompts for the missing clinical date and evidence; no business data changes on chat submission. Read-only animal-name status filtering is scoped before rendering localized statuses. Tests cover modified confirmation, pending requests, other-owner exclusion and no medical writes. No Gemini required; unrestricted free-form interpretation remains outside the tested contract.

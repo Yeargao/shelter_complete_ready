@@ -50,7 +50,7 @@ FUNCTIONS = {
          ('period', 'enum'), ('sort', 'enum'), ('count_only', 'bool')),
         ('tests/test_agent_live_api.py', 'tests/test_chat_report_drafts.py'), 'QueryTimeSelection'),
     'submit_report_amendment': FunctionSpec(
-        'submit_report_amendment','CORRECT',('caregiver',),('task','result','reason','base_version'),('note',),True,True,
+        'submit_report_amendment','CORRECT',('caregiver',),('task','result','reason','base_version'),('note','clinical_date','evidence'),True,True,
         'report_amendment.submit','Submit an explicitly confirmed request, never change the effective report',
         ('owner-scoped completed report','explicit confirmation','observed base version'),(('task','server resolved ID'),('result','allowed outcome'),('reason','explicit text')),
         ('tests/test_chat_report_drafts.py',)),

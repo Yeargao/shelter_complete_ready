@@ -537,6 +537,35 @@ class DraftTests(fixture.DialogueTests):
         self.send(final['suggestions'][0]['question'],self.staff)
         self.assertTrue(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
 
+    def test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound(self):
+        with self.main.connect() as db:db.execute("UPDATE weekly_tasks SET label='疫苗施打' WHERE task_id=?",(self.tids[0],))
+        self.action(self.make('失敗'))
+        q='異常回報 '+self.tids[0]+' 結果：成功 原因：誤按'
+        first=self.send(q,self.staff)
+        self.assertIn('更正日期',first['answer']['answer'])
+        second=self.send('更正日期：今天',self.staff)
+        self.assertIn('佐證',second['answer']['answer'])
+        third=self.send('佐證：原始紀錄 A',self.staff)
+        self.assertIn(self.day,third['answer']['answer'])
+        self.assertIn('原始紀錄 A',third['answer']['answer'])
+        confirmation=third['suggestions'][0]['question']
+        self.send(confirmation.replace(self.day,'2020-01-01'),self.staff)
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        fourth=self.send(q+' 更正日期：'+self.day+' 佐證：原始紀錄 A',self.staff)
+        self.assertIn('尚未送出',fourth['answer']['answer'])
+        self.send(fourth['suggestions'][0]['question'],self.staff)
+        rows=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]['proposed_result'],rows[0]['proposed_date'],rows[0]['evidence_reference']),('done',self.day,'原始紀錄 A'))
+        answer=self.send('查詢'+self.names[0]+'的異常回報進度',self.staff)['answer']['answer']
+        self.assertIn(rows[0]['request_id'],answer)
+        self.assertIn('待審核',answer)
+        other=self.send('查詢'+self.names[0]+'的異常回報進度',self.other)['answer']['answer']
+        self.assertNotIn(rows[0]['request_id'],other)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'failed')
+            self.assertFalse(db.execute('SELECT 1 FROM vaccination_records WHERE animal_id=?',(self.ids[0],)).fetchone())
+
     def test_chat_amendment_confirmation_invalid_after_dialogue_change(self):
         self.action(self.make('受傷'))
         q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'

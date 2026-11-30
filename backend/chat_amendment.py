@@ -14,6 +14,10 @@ _REQUEST=re.compile(r'異常回報|(?:更正|修改|修正).{0,32}回報|回報(
 _RESULT=re.compile(r'(?:回報)?(?:結果\s*[:：是為]?|改成|改為|應該是|應為|正確是)\s*')
 _REASON=re.compile(r'(?:[,，]\s*)?(?:原因\s*[:：是為]?|因為)\s*')
 _NOTE=re.compile(r'(?:[,，]\s*)?備註\s*[:：]\s*')
+_DATE_SLOT=re.compile(r'(?:[,，]\s*)?(?:更正日期|實際施打日期|實際驅蟲日期|實際日期|希望更正的日期)\s*[:：]\s*')
+_EVIDENCE=re.compile(r'(?:[,，]\s*)?(?:佐證|證據參照|證據)\s*[:：]\s*')
+_SLOTS=re.compile('|'.join('(?P<'+key+'>'+pattern.pattern+')' for key,pattern in
+    (('clinical_date',_DATE_SLOT),('evidence',_EVIDENCE),('note',_NOTE),('reason',_REASON),('result',_RESULT))))
 _DATE=re.compile(r'今天|昨日|昨天|前天|\d{4}-\d{2}-\d{2}')
 _ID=re.compile(r'(?<![A-Za-z0-9_:-])[A-Za-z0-9_:-]{6,160}(?![A-Za-z0-9_:-])')
 
@@ -29,14 +33,52 @@ def _slot_text(text):
 
 
 def _parts(q):
-    note=None;reason=None;result=None
-    m=_NOTE.search(q)
-    if m:note=_slot_text(q[m.end():]);q=q[:m.start()]
-    m=_REASON.search(q)
-    if m:reason=_slot_text(q[m.end():]);q=q[:m.start()]
-    m=_RESULT.search(q)
-    if m:result=_slot_text(q[m.end():]);q=q[:m.start()]
-    return _slot_text(q),result,reason,note
+    markers=list(_SLOTS.finditer(q))
+    slots={}
+    for i,m in enumerate(markers):
+        key=m.lastgroup
+        if key in slots:raise ValueError('更正欄位重複，請逐項核對')
+        slots[key]=_slot_text(q[m.end():markers[i+1].start() if i+1<len(markers) else len(q)])
+    return _slot_text(q[:markers[0].start()] if markers else q),slots
+
+
+def _clinical_date(value,today):
+    if value in ('今天','昨天','昨日','前天'):
+        return (today-timedelta(days={'今天':0,'昨天':1,'昨日':1,'前天':2}[value])).isoformat()
+    try:
+        d=date.fromisoformat(value)
+        if d.isoformat()!=value or d>today:raise ValueError()
+    except (TypeError,ValueError):
+        raise ValueError('更正日期須為 YYYY-MM-DD 或明確相對日期，不可晚於今日') from None
+    return d.isoformat()
+
+
+def parse_canonical(q):
+    """One parser for the exact preview and confirmation; no hidden slots."""
+    head,slots=_parts(q)
+    m=re.fullmatch(r'(確認送出)?異常回報\s+(?:任務\s*)?([A-Za-z0-9_:-]{1,160})',head)
+    if not m or not slots.get('result') or not slots.get('reason'):return None
+    return bool(m[1]),m[2],slots
+
+
+_STATUS={'pending':'待審核','awaiting_impact':'待影響確認','amended':'已批准','rejected':'未通過'}
+
+
+def query_requests(db,uid,q):
+    """Read-only status filter over the caller's already scoped requests."""
+    if not re.match(r'^(?:查詢|查看|列出|查一下)',q):return None
+    if re.search(r'影響|[a-f0-9]{32}',q):return None
+    m=re.fullmatch(r'(?:查詢|查看|列出|查一下)\s*(.*?)異常回報(?:申請)?(?:狀態|進度|紀錄)?[。?？]*',q)
+    if not m:return None
+    subject=m[1].strip().removesuffix('的').strip()
+    rows=amendment.list_requests(db,uid,uid==1)
+    if subject not in ('','我的','所有','全部'):
+        ids=re.fullmatch(r'#\s*(\d+)',subject)
+        rows=[x for x in rows if (str(x['animal_id'])==ids[1] if ids else
+            (x.get('animal_name') or '').casefold()==subject.casefold())]
+    return '異常回報：'+str(len(rows))+' 筆'+''.join(
+        '\n'+(x.get('animal_name') or str(x['animal_id']))+'｜'+care.display_label(x.get('label') or x['task_id'])+
+        '｜'+_STATUS.get(x['status'],x['status'])+'｜'+x['request_id'] for x in rows[:50])
 
 
 def _version(opt):
@@ -93,6 +135,8 @@ def _resolve(db,staff,subject,today,active):
 
 def _canonical(state):
     text='異常回報 '+state['task_id']+' 結果：'+state['result']+' 原因：'+state['reason']
+    if state.get('clinical_date'):text+=' 更正日期：'+state['clinical_date']
+    if state.get('evidence'):text+=' 佐證：'+state['evidence']
     if state.get('note') is not None:text+=' 備註：'+state['note']
     return text
 
@@ -106,11 +150,11 @@ def collect(db,uid,q,active,today,previous=None):
     if not explicit and not previous:return None
     if _UNSAFE.search(q) or (q.startswith('確認送出') or re.match(r'^(?:查詢|查看|列出|預覽)',q)):
         return None
-    if not explicit and not re.match(r'^(?:第?\s*\d{1,2}(?:項|個)?$|(?:回報)?結果\s*[:：是為]|改成|改為|原因\s*[:：是為]|因為|備註\s*[:：])',q):
+    if not explicit and not re.match(r'^(?:第?\s*\d{1,2}(?:項|個)?$|(?:回報)?結果\s*[:：是為]|改成|改為|原因\s*[:：是為]|因為|備註\s*[:：]|(?:更正日期|實際施打日期|實際驅蟲日期|實際日期|希望更正的日期|佐證|證據參照|證據)\s*[:：])',q):
         return None
     staff=_staff(db,uid)
     if explicit:
-        subject,result,reason,note=_parts(q)
+        subject,slots=_parts(q)
         rows=_resolve(db,staff,subject,today,active)
         if not rows:return {'message':'找不到符合條件的本人已完成回報，請提供動物名稱、任務或回報日期。'}
         if len(rows)>1:
@@ -119,11 +163,11 @@ def collect(db,uid,q,active,today,previous=None):
             choices=[{'label':str(i+1)+' '+r['name']+' · '+care.display_label(r['label'])+' · '+r['reported_at'][:10],
                       'question':str(i+1)} for i,r in enumerate(rows[:12])]
             return {'message':'找到多項本人已完成回報，請指定一項；尚未送出。','suggestions':choices,
-                    'state':{'candidates':versions,'result':result,'reason':reason,'note':note}}
+                    'state':{'candidates':versions,**slots}}
         opt=amendment.options(db,rows[0]['task_id'],staff)
         if previous and previous.get('task_id')==opt['task_id'] and _version(opt)!={k:previous[k] for k in _version(opt)}:
             return {'message':'原回報版本已變動，請重新選擇。'}
-        state={**_version(opt),'result':result,'reason':reason,'note':note}
+        state={**_version(opt),**slots}
     else:
         state=dict(previous)
         selected=re.fullmatch(r'第?\s*(\d{1,2})(?:項|個)?',q)
@@ -133,14 +177,18 @@ def collect(db,uid,q,active,today,previous=None):
             version=state['candidates'][index]
             opt=amendment.options(db,version['task_id'],staff)
             if _version(opt)!=version:return {'message':'原回報版本已變動，請重新選擇。'}
-            state={**_version(opt),'result':state.get('result'),'reason':state.get('reason'),'note':state.get('note')}
+            state={**_version(opt),**{k:v for k,v in state.items() if k in ('result','reason','note','clinical_date','evidence')}}
         elif state.get('task_id'):
             opt=amendment.options(db,state['task_id'],staff)
             if _version(opt)!={k:state[k] for k in _version(opt)}:return {'message':'原回報版本已變動，請重新選擇。'}
-            _,result,reason,note=_parts(q)
-            for key,value in (('result',result),('reason',reason),('note',note)):
-                if value is not None:state[key]=value
+            _,slots=_parts(q)
+            state.update(slots)
         else:return {'message':'請先選擇要更正的本人回報。','state':state}
+    if 'clinical_date' in state:
+        state['clinical_date']=_clinical_date(state['clinical_date'],today)
+        if opt['label'] not in ('確認疫苗紀錄','疫苗施打','更新疫苗紀錄','基礎驅蟲'):
+            return {'message':'此任務沒有可更正的醫療日期，請重新選擇。'}
+        if not state.get('result'):state['result']=opt['original_result']
     code=care.result_code(opt['label'],state['result']) if state.get('result') else None
     if not code and state.get('result') in care.allowed(opt['label']):code=state['result']
     if not code:
@@ -149,4 +197,8 @@ def collect(db,uid,q,active,today,previous=None):
     state['result']=code
     if not state.get('reason'):
         return {'message':'請輸入更正原因，例如「原因：原先誤按」。尚未送出。','state':state}
+    if opt['label'] in ('疫苗施打','基礎驅蟲') and opt['original_result']=='failed' and code=='done' and not state.get('clinical_date'):
+        return {'message':'請提供實際醫療更正日期，例如「更正日期：2026-11-23」。尚未送出。','state':state}
+    if state.get('clinical_date') and not state.get('evidence'):
+        return {'message':'請提供醫療更正佐證，例如「佐證：原始醫療紀錄編號」。尚未送出。','state':state}
     return {'canonical':_canonical(state)}
