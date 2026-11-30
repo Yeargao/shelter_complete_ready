@@ -1,5 +1,10 @@
 # N3 UI/UX independent development and acceptance
 
+## 異常回報醫療與證據（Draft PR #11）
+
+員工維持原工作台三欄及回報表單，管理者在資源配置查看私有證據照片、補登／日期變更／爭議作廢預覽，逐項選擇並確認。新增隔離瀏覽器案例（0415f034）以員工表單上傳 JPEG、管理者先核實事實再批准，檢查正式醫療列與不可變原回報；測試結果另見 TEST_EVIDENCE。無關 UI 不改，人工 UX 與完整 N3 最終驗收仍待獨立審查。
+
+
 User instructed early N3 start on 2026-11-29; N2 remains IN_PROGRESS, NF NOT_STARTED. Fixed before source: 2e70a6fd1383fe923070b869433e510342f409a9. No frontend changes in the baseline increment. Capture the manager dashboard, animal list/detail, resources, health and caregiver workbench at 360/390/768/1024/1280/1440 widths; collect screenshots, layout/overflow, visible control sizes and document load timing. Include chat open state for both roles. These are diagnostics, not full WCAG certification. Use real isolated HTTP and browser regression for mobile assignment and desktop drag; preserve formal server validation and care colors. Prioritize mobile assignment panel discoverability, explicit selected state, focus restoration and error feedback. Do not change unrelated UI. Preserve historical N2 zero-pixel test separately; compare intended N3 changes against new fixed baseline without masking. No production DB, paid model or deployment. Remaining: per-page evidence and interaction/keyboard testing, contrast and accessibility review, performance and final acceptance.
 
 ## N3-01: manager assignment and caregiver report interaction

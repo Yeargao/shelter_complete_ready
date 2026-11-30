@@ -1,10 +1,11 @@
 ## Current amendment blockers (2026-11-30)
 
-- AM-B01 PARTIAL: 110 pair and 40 flow contract passed; no-add proof, cascade choice and annual date tested. Unverified physical facts remain blocked. Full verified clinical reconciliation is not certified.
-- AM-B02 PARTIAL: public withdrawal shutdown, photos, owner-scoped offline name/date/result/reason collection and confirmation implemented; unrestricted NLU and real Gemini not certified.
-- AM-B03 PENDING: document source mappings and content synchronized; matching draft receipts and fresh exact-source audit required. Independent strict review not certified.
-- AM-B04 PARTIAL: new three-mode operational acceptance 189/189 each; 40 retired legacy contracts remain historical failures on current source. Current/historical gate separation candidate awaiting CI.
-- AM-B05 CLOSED: clinical cancellation schema/rollback regression passed in subsequent 228-test suite.
+- AM-B01 PARTIAL: implemented verified vaccine/deworm omission and exact disputed-record void inside approval with rollback; 233 care regression tests passed on 6e75fe. Additional browser photo/date guard at 0415f034 pending exact CI. Conflicting clinical origins, unsupported/ambiguous combinations and later events without attributable baseline stay blocked; no global reconciliation certification.
+- AM-B02 PARTIAL: public withdrawal disabled; owner-scoped offline name/date/result/reason/evidence/note collection and confirmed submission, 89 draft tests pass. Broader free-form NLU and independent held-out evaluation remain uncertified. Real Gemini explicitly optional for this task; no paid run.
+- AM-B03 PENDING: source-bound draft receipts/fresh Graphify audit, independent strict review and manual UX still pending.
+- AM-B04 CLOSED for versioned CI: historical v2 unchanged/pinned; current 151 contracts and three 189-case offline acceptance modes remain separately enforced at 100%.
+- AM-B05 CLOSED: cancellation preservation and rollback regression passed.
+
 
 ## Amendment continuation blockers (2026-11-30, Draft PR #11)
 

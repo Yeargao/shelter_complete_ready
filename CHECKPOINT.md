@@ -8,9 +8,9 @@
 - NF state: NOT_STARTED
 - N3 early-start authorization: USER_2026-11-29
 - Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Do not merge or deploy.
-- Latest tested runtime: 5c158281f04fa19638a242759ffdb07fb97c3182; new operational 189/189 in each offline mode, 151 contract tests, care and browser success. See TEST_EVIDENCE.
+- Latest tested runtime: 6e75fe40f74b5d8c3b4ba3f90f3f77f296253cb1; care 233/233, draft 89, operational and browser success. 0415f034 candidate browser/date guard awaiting exact CI. See TEST_EVIDENCE.
 - Graphify-first: prior metadata 433265acb4ca6c6f56be6eef44127845f7214090 stale; workflow graph and research topics used for navigation, actual sources read. No exact retrieval workload measurement. Fresh CI graph/audit required.
-- No paid Gemini; frozen v2 unchanged; current/historical gate separation candidate ab8693c awaiting CI; independent review and broader N2/N3 evidence remain pending.
+- No paid Gemini (user permits no real connection); frozen v2 unchanged, historical/current separation passed, independent review and broader N2/N3 evidence remain pending.
 
 ---
 
