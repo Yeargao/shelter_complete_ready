@@ -151,6 +151,8 @@ class WeeklyTests(unittest.TestCase):
         self.request('POST',base+'/amendments',{**body,'proposed_result':'invalid'},self.staff,expected=409)
         created=self.request('POST',base+'/amendments',body,self.staff).json()
         self.assertEqual(created['status'],'pending')
+        self.request('POST',base+'/corrections',{'mode':'correction','reason':'舊入口'},self.staff,expected=409)
+        self.request('POST',base+'/withdraw-report',{'mode':'completion'},self.staff,expected=409)
         self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json()['request_id'],created['request_id'])
         self.request('POST',base+'/amendments',{**body,'reason':'另一個原因'},self.staff,expected=409)
         url='/api/schedule/amendments/'+created['request_id']
