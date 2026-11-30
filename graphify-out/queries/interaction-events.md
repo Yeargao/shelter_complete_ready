@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
+Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
 
 Matched 36 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -98,7 +98,6 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
-- frontend/src/pages/EvaluationPage.tsx — L30 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
 - frontend/src/pages/ResourcePage.tsx — L189, L193, L199, L201 (51 matches)
 - frontend/src/pages/StaffHome.tsx — L104, L110, L112, L113 (30 matches)

@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
+Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
 
 Matched 6 nodes; showing 6 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -9,7 +9,7 @@ Static extraction only; verify all edges against source.
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
-- Card() — `frontend/src/pages/EvaluationPage.tsx:L42`
+- Card() — `frontend/src/pages/EvaluationPage.tsx:L37`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L30`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 

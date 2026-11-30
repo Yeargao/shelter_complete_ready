@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
+Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
 
-Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -26,6 +26,7 @@ Static extraction only; verify all edges against source.
 - .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L699`
 - .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L706`
 - .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L980`
+- .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L121`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L155`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - amendment_options() — `backend/recovery_routes.py:L28`
 - amendment_photo() — `backend/recovery_routes.py:L68`
 - apply_amendment() — `backend/recovery_routes.py:L106`
-- clinical_date_amend() — `backend/recovery_routes.py:L238`
 
 ## Edges
 - login() → LoginInput (references; EXTRACTED)
@@ -49,7 +49,6 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → amendment_options() (contains; EXTRACTED)
 - mount_recovery_routes() → amendment_photo() (contains; EXTRACTED)
 - mount_recovery_routes() → apply_amendment() (contains; EXTRACTED)
-- mount_recovery_routes() → clinical_date_amend() (contains; EXTRACTED)
 - HTTP routes mounted inside the existing authenticated schedule router. The… → recovery_routes.py (rationale_for; EXTRACTED)
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
@@ -66,6 +65,7 @@ Static extraction only; verify all edges against source.
 - recovery_routes.py → fastapi_responses (imports_from; EXTRACTED)
 - recovery_routes.py → pydantic (imports_from; EXTRACTED)
 - mount_recovery_routes() → read() (calls; EXTRACTED)
+- mount_recovery_routes() → clinical_date_amend() (contains; EXTRACTED)
 - mount_recovery_routes() → clinical_date_preview() (contains; EXTRACTED)
 - mount_recovery_routes() → clinical_records() (contains; EXTRACTED)
 - mount_recovery_routes() → clinical_void_apply() (contains; EXTRACTED)
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → submit_correction() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L67, L142 (2 matches)
+- frontend/src/services/api.ts — L67, L131 (2 matches)
 - frontend/src/App.tsx — L8, L13, L15, L16 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)

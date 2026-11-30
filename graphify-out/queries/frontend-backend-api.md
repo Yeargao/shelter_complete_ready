@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `62e275de3131de49fce1299353e49b800a6a1a8e`
+Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
 
-Matched 117 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -23,7 +23,7 @@ Static extraction only; verify all edges against source.
 - add_staff() — `backend/main.py:L518`
 - adoption() — `backend/main.py:L381`
 - allocate() — `backend/main.py:L858`
-- analyze_animal_photo() — `backend/main.py:L1244`
+- analyze_animal_photo() — `backend/main.py:L1202`
 - animal() — `backend/main.py:L311`
 - animal_deworming() — `backend/main.py:L570`
 - animal_needs() — `backend/main.py:L429`
@@ -36,8 +36,8 @@ Static extraction only; verify all edges against source.
 - assess() — `backend/main.py:L363`
 - auth_guard() — `backend/main.py:L69`
 - batch_health() — `backend/main.py:L376`
-- batch_reassign() — `backend/main.py:L1176`
-- BatchRequest — `backend/main.py:L1171`
+- batch_reassign() — `backend/main.py:L1134`
+- BatchRequest — `backend/main.py:L1129`
 - build_tasks() — `backend/main.py:L755`
 - change_task() — `backend/main.py:L600`
 - connect() — `backend/main.py:L106`
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - main.py → create_animal() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L6, L98, L137 (3 matches)
+- frontend/src/services/api.ts — L6, L98, L126 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/chat_agent.py — L308, L316, L1208, L1233 (7 matches)
 - backend/main.py — L60, L272, L275, L279 (44 matches)
