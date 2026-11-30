@@ -234,3 +234,8 @@ Employee completed report cards now open the existing report dialog in amendment
 ## Amendment UI remote evidence (2026-11-30)
 
 Source f9754ee3fbac522d5b1c0b8dc1fe265ae6315424: Reversible care workflow regression 46386049649 and Chat agent regression 46386049463 success. Browser run 46386049533, job 141736519886: frontend unit/build step success, 27 tests with 3 errors (24 passed), cancel test passed. Two strict-mode ambiguous navigation locators and a remaining obsolete reversal helper call fixed in follow-up; retain legacy API clinical assertion until backend retired. Browser artifact 15361170783. Document consistency 46386049522 failed care/semantic/n3 reviews; Graphify 46386049475 failed document audit. No check weakening, no frozen corpus edits. Main unchanged, no deploy. New exact SHA required for follow-up.
+
+
+## Result/clinical-date transaction candidate (PR #11)
+
+Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.

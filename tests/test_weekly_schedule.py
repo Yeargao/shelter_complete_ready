@@ -164,7 +164,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(preview['request']['status'],'awaiting_impact')
         self.assertEqual(preview['impact']['old_rule_target'],'更新疫苗紀錄')
         self.assertEqual(preview['impact']['new_rule_target'],'疫苗施打')
-        self.assertFalse(preview['impact']['application_available'])
+        self.assertIn('allowed_decisions',preview['impact']['tasks'][0])
         self.assertEqual(clinical_schedule_snapshot(),before)
         self.request('POST',url+'/reject',{'reason':'證據不足'},self.staff,expected=403)
         rejected=self.request('POST',url+'/reject',{'reason':'證據不足'}).json()
@@ -220,6 +220,46 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions').fetchone()[0],1)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_write_guard').fetchone()[0],0)
+
+
+    def test_amendment_health_result_cancel_and_add_without_reopening(self):
+        tid=next(t['task_id'] for t in self.week()['tasks'] if t['label']=='健康狀態待確認')
+        self.place(tid,1)
+        base='/api/schedule/tasks/'+tid
+        self.request('POST',base+'/report',{'result':'sick','note':'original'},self.staff)
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',base+'/amendments',{'report_id':options['report_id'],'proposed_result':'healthy','reason':'誤按'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        preview=self.request('POST',url+'/preview').json()
+        self.assertTrue(preview['impact']['application_available'],preview)
+        children=[t for t in preview['impact']['tasks'] if 'cancel' in t['allowed_decisions']]
+        self.assertTrue(children,preview)
+        decisions={t['task_id']:('cancel' if 'cancel' in t['allowed_decisions'] else 'retain') for t in preview['impact']['tasks']}
+        body={'impact_version':preview['impact_version'],'decisions':decisions,'reason':'核對健康','idempotency_key':'health-amendment','confirm':True}
+        self.request('POST',url+'/apply',body)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(options['animal_id'],)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT result FROM weekly_report_instances WHERE report_id=?',(options['report_id'],)).fetchone()[0],'sick')
+            for c in children:
+                self.assertEqual(tuple(db.execute('SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id=?',(c['task_id'],)).fetchone()),('cancelled',None,None,None))
+        opts=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        request=self.request('POST',base+'/amendments',{'report_id':opts['report_id'],'base_version_id':opts['base_version_id'],'proposed_result':'injured','reason':'後續核對原回報'},self.staff).json()
+        url='/api/schedule/amendments/'+request['request_id']
+        preview=self.request('POST',url+'/preview').json()
+        self.assertTrue(preview['impact']['application_available'],preview)
+        plan=preview['impact']['target_plan']
+        self.assertEqual(plan['label'],'優先確認健康狀況')
+        decisions={t['task_id']:'retain' for t in preview['impact']['tasks']}
+        decisions['new_target']=plan['allowed_decisions'][0]
+        self.request('POST',url+'/apply',{'impact_version':preview['impact_version'],'decisions':decisions,'reason':'核對受傷','idempotency_key':'health-amendment-2','confirm':True})
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+            self.assertTrue(db.execute("""SELECT 1 FROM weekly_report_dependencies d JOIN weekly_tasks t ON t.task_id=d.child_id
+                WHERE d.parent_id=? AND t.state='pending' AND t.label='優先確認健康狀況'""",(tid,)).fetchone())
+            for c in children:
+                self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(c['task_id'],)).fetchone()[0],'cancelled')
 
     def test_retired_weekly_tasks_and_one_click_vaccine_reports(self):
         check = next(t for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')

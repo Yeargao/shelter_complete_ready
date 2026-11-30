@@ -81,6 +81,9 @@ def migrate(db):
         UNIQUE(report_id,field))''')
     db.execute('''CREATE INDEX IF NOT EXISTS weekly_recovery_field_scope
         ON weekly_recovery_field_events(animal_id,stay_id,field,sequence)''')
+    db.execute("""CREATE TABLE IF NOT EXISTS weekly_amendment_field_overrides (
+        report_id TEXT NOT NULL, field TEXT NOT NULL, value TEXT, version_id TEXT NOT NULL,
+        PRIMARY KEY(report_id,field))""")
     dependency_policy.migrate(db)
     clinical_record_correction.migrate(db)
     recovery_projection.migrate(db)
@@ -169,10 +172,11 @@ def replay_plan(db, report_id, snapshot, exclude_fact=False):
             unknown.append(field); continue
         # A different report that is still valid OR a protected physical fact
         # is an independent source. Never re-run a procedure from its event.
-        latest=db.execute('''SELECT e.value FROM weekly_recovery_field_events e
+        latest=db.execute('''SELECT CASE WHEN o.report_id IS NOT NULL THEN o.value ELSE e.value END FROM weekly_recovery_field_events e
             JOIN weekly_report_instances i ON i.report_id=e.report_id
             LEFT JOIN weekly_care_facts f ON f.report_id=e.report_id
-            WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND
+            LEFT JOIN weekly_amendment_field_overrides o ON o.report_id=e.report_id AND o.field=e.field
+            WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND (o.report_id IS NULL OR o.value IS NOT NULL) AND
             ((i.status='active' AND i.report_id!=? AND (f.fact_id IS NULL OR f.status!='verified_not_performed'))
             OR (i.status='withdrawn' AND i.provenance='verified_submission' AND f.fact_id IS NULL
                 AND EXISTS(SELECT 1 FROM weekly_report_events w WHERE w.report_id=i.report_id

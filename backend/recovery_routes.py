@@ -82,7 +82,7 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
             try: return amendment.apply(db,request_id,request.state.user_id,sid is None,
-                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat(),**body.model_dump())
+                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat(),**body.model_dump(),catalog=legacy.TASK_CATALOG)
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
 

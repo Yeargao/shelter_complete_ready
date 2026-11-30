@@ -1,12 +1,12 @@
 """Report amendment request and review staging, without reopening completed tasks.
 
 Caller owns BEGIN IMMEDIATE. Staging never changes care data. The verified
-note-only apply preserves original report instances and all clinical/schedule data.
+apply preserves the original report identity and completed task.
 """
 import json
 import hashlib
 from uuid import uuid4
-from datetime import date
+from datetime import date, timedelta, datetime, timezone
 import care_workflow as care
 import care_recovery as recovery
 import report_history as history
@@ -44,6 +44,13 @@ def migrate(db):
         operation_hash TEXT NOT NULL, FOREIGN KEY(request_id) REFERENCES weekly_report_amendments(request_id),
         FOREIGN KEY(report_id) REFERENCES weekly_report_instances(report_id),
         UNIQUE(actor_id,operation_key))""")
+    columns={x[1] for x in db.execute('PRAGMA table_info(weekly_report_amendment_versions)')}
+    for field in ('old_date','new_date'):
+        if field not in columns:
+            db.execute('ALTER TABLE weekly_report_amendment_versions ADD COLUMN '+field+' TEXT')
+    db.execute("""CREATE TABLE IF NOT EXISTS weekly_amendment_field_overrides (
+        report_id TEXT NOT NULL, field TEXT NOT NULL, value TEXT, version_id TEXT NOT NULL,
+        PRIMARY KEY(report_id,field))""")
     db.execute('CREATE INDEX IF NOT EXISTS weekly_amendment_versions_report ON weekly_report_amendment_versions(report_id,sequence)')
     for operation in ('UPDATE','DELETE'):
         db.execute(f"""CREATE TRIGGER IF NOT EXISTS weekly_amendment_version_no_{operation.lower()}
@@ -105,6 +112,17 @@ def options(db, task_id, staff_id):
         raise ValueError('不適用正式照護任務')
     bound = db.execute('SELECT instance_id FROM weekly_report_task_instances WHERE report_id=?',(r['report_id'],)).fetchone()
     latest=_latest(db,r['report_id'])
+    clinical_date=None
+    fact=recovery.fact(db,r['report_id'])
+    if fact:
+        try:
+            records=recovery.clinical_record_correction.records(db,fact['fact_id'],True)
+            matching=[x for x in records if x['matches'] and x['record']]
+            if len(matching)==1:
+                item=matching[0]
+                clinical_date=item['record'][recovery.clinical_record_correction.DATE_FIELDS[item['table']]]
+        except ValueError:
+            pass
     # General reporting validates care.allowed(), including historical
     # compatibility codes. Do not strand reports using those codes.
     standard={code for code,_,_ in care.RULES[task['label']]}
@@ -116,7 +134,7 @@ def options(db, task_id, staff_id):
             'stay_id':stay_scope.for_report(db,r['report_id']),'staff_id':r['staff_id'],
             'reported_at':r['reported_at'],'original_result':latest['new_result'] if latest else r['result'],
             'original_note':latest['new_note'] if latest else r['note'],
-            'submission_result':r['result'],'submission_note':r['note'],
+            'submission_result':r['result'],'submission_note':r['note'],'effective_date':clinical_date,
             'base_version_id':latest['version_id'] if latest else None,
             'label':task['label'],'display_label':care.display_label(task['label']),
             'choices':choices}
@@ -193,6 +211,187 @@ def reject(db,request_id,uid,manager,reason):
     return _row(db,request_id)
 
 
+
+def _field_effect(label,result,before):
+    if label in care.GROUPS['健康照護']:
+        value={'recovered':'healthy','healthy':'healthy','sick':'sick','injured':'injured',
+               'abnormal':'needs_review','worsening':'needs_review'}.get(result)
+        if result in ('abnormal','worsening') and before in ('sick','injured','serious'):
+            value=before
+        return ('health_status',value)
+    if label=='確認疫苗紀錄':
+        return ('vaccinated','yes' if result=='yes' else None)
+    return (None,None)
+
+
+def _field_plan(db,q,label):
+    """Amend the effective observation at its original causal position.
+    Original events remain intact. Unknown or external writes fail closed.
+    """
+    if q['original_result']==q['proposed_result']:
+        return None
+    rid,aid,scope=q['report_id'],q['animal_id'],q['stay_id']
+    effects=db.execute('SELECT before_payload FROM weekly_report_effects WHERE task_id=?',(q['task_id'],)).fetchone()
+    if not effects:
+        raise ValueError('缺少原回報的欄位快照')
+    before=json.loads(effects[0])
+    field,value=_field_effect(label,q['proposed_result'],before['fields']['health_status'])
+    if not field:
+        return None
+    snap=recovery.field_snapshot(db,aid)
+    h=db.execute('SELECT * FROM weekly_recovery_field_heads WHERE animal_id=? AND stay_id=? AND field=?',(aid,scope,field)).fetchone()
+    own=db.execute('SELECT * FROM weekly_recovery_field_events WHERE report_id=? AND field=?',(rid,field)).fetchone()
+    if h and (not h['trusted'] or h['expected']!=recovery.dump(snap['fields'][field]) or h['expected_version']!=snap['versions'][field]):
+        raise ValueError('欄位有未核對的後續寫入：'+field)
+    if db.execute("""SELECT 1 FROM weekly_report_instances i WHERE i.animal_id=? AND i.status='active'
+        AND (i.provenance!='verified_submission' OR NOT EXISTS
+            (SELECT 1 FROM weekly_recovery_report_stays s WHERE s.report_id=i.report_id))""",(aid,)).fetchone():
+        raise ValueError('存在未核對的歷史回報')
+    if not own and value is None:
+        return None
+    if own and not h:
+        raise ValueError('缺少可信欄位來源')
+    if not own:
+        # There is no original field event. Only append when no later field
+        # observation exists; otherwise chronological insertion needs review.
+        if db.execute("""SELECT 1 FROM weekly_recovery_field_events e
+            JOIN weekly_report_instances i ON i.report_id=e.report_id
+            WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND i.reported_at>=
+            (SELECT reported_at FROM weekly_report_instances WHERE report_id=?)""",(aid,scope,field,rid)).fetchone():
+            raise ValueError('原回報未寫入此欄位且已有後續觀察，須人工核對')
+        if not h and (before['versions'][field]!=snap['versions'][field] or before['fields'][field]!=snap['fields'][field]):
+            raise ValueError('缺少可信欄位基準')
+    rows=db.execute("""SELECT e.report_id,e.value,o.report_id AS overridden,o.value AS effective
+        FROM weekly_recovery_field_events e JOIN weekly_report_instances i ON i.report_id=e.report_id
+        LEFT JOIN weekly_amendment_field_overrides o ON o.report_id=e.report_id AND o.field=e.field
+        LEFT JOIN weekly_care_facts f ON f.report_id=e.report_id
+        WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND
+        ((i.status='active' AND (f.fact_id IS NULL OR f.status!='verified_not_performed'))
+         OR (i.status='withdrawn' AND i.provenance='verified_submission' AND f.fact_id IS NULL
+             AND EXISTS(SELECT 1 FROM weekly_report_events w WHERE w.report_id=i.report_id AND w.event_type='COMPLETION_OBSERVATION_RETAINED'))
+         OR (f.fact_id IS NOT NULL AND f.status!='verified_not_performed'))
+        ORDER BY e.sequence""",(aid,scope,field)).fetchall()
+    baseline=json.loads(h['baseline']) if h else snap['fields'][field]
+    projected=baseline
+    for row in rows:
+        raw=(recovery.dump(value) if value is not None else None) if row['report_id']==rid else (row['effective'] if row['overridden'] else row['value'])
+        if raw is not None: projected=json.loads(raw)
+    if not own and value is not None: projected=value
+    return {'field':field,'value':value,'projected':projected,'baseline':baseline,'insert_event':not bool(own),'old_projection':snap['fields'][field]}
+
+
+def _apply_field(db,q,plan,version_id,uid,reason):
+    if not plan: return
+    aid,scope,rid=q['animal_id'],q['stay_id'],q['report_id']
+    field=plan['field']
+    if field not in recovery.FIELDS: raise ValueError('非法欄位')
+    r=recovery.active_report(db,q['task_id'])
+    if plan['insert_event']:
+        db.execute("""INSERT INTO weekly_recovery_field_events(report_id,animal_id,intake_date,stay_id,field,value)
+            VALUES (?,?,?,?,?,?)""",(rid,aid,r['intake_date'],scope,field,recovery.dump(plan['value'])))
+    db.execute("""INSERT INTO weekly_amendment_field_overrides VALUES (?,?,?,?)
+        ON CONFLICT(report_id,field) DO UPDATE SET value=excluded.value,version_id=excluded.version_id""",
+        (rid,field,recovery.dump(plan['value']) if plan['value'] is not None else None,version_id))
+    if plan['old_projection']!=plan['projected']:
+        db.execute('UPDATE animals SET '+field+'=? WHERE id=?',(plan['projected'],aid))
+    snap=recovery.field_snapshot(db,aid)
+    db.execute("""INSERT INTO weekly_recovery_field_heads VALUES (?,?,?,?,?,?,?,1)
+        ON CONFLICT(animal_id,stay_id,field) DO UPDATE SET expected=excluded.expected,expected_version=excluded.expected_version""",
+        (aid,r['intake_date'],scope,field,recovery.dump(plan['baseline']),recovery.dump(plan['projected']),snap['versions'][field]))
+    history._event(db,rid,'AMENDMENT_FIELD_PROJECTED',uid,'admin',reason,plan)
+
+
+def _date_plan(db,q):
+    if q['proposed_date'] is None: return None
+    fact=recovery.fact(db,q['report_id'])
+    if not fact: raise ValueError('缺少可核對的實際醫療紀錄')
+    if not q['evidence_reference'].strip(): raise ValueError('醫療日期更正須提供佐證')
+    records=[x for x in recovery.clinical_record_correction.records(db,fact['fact_id'],True) if x['matches'] and x['record']]
+    if len(records)!=1: raise ValueError('醫療紀錄來源不唯一，須先核對')
+    item=records[0]
+    plan=recovery.clinical_record_correction.preview(db,fact['fact_id'],True,item['table'],item['key'],q['proposed_date'])
+    if plan['blockers']: raise ValueError('醫療日期相依資料尚須核對：'+','.join(plan['blockers']))
+    return plan
+
+
+def _target_spec(label,result,target,today):
+    earliest=today
+    if target==label and result in ('failed','defer','improving','not_recovered'):
+        earliest=(date.fromisoformat(today)+timedelta(days=1)).isoformat()
+    return earliest
+
+
+def _cancel(db,q,tid,uid,reason):
+    child=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()
+    if not child or child['state']!='pending' or child['animal_id']!=q['animal_id']:
+        raise ValueError('待取消任務已變動')
+    if any(db.execute('SELECT 1 FROM '+table+' WHERE task_id=?',(tid,)).fetchone() for table in ('weekly_reports','task_photos','weekly_issues')):
+        raise ValueError('已存在實際回報、照片或問題，不可取消')
+    recovery.notify_cancel(db,q['report_id'],child)
+    task_journal.mark_cancel(db,child,uid,'admin',reason,q['report_id'])
+    db.execute("""INSERT INTO weekly_task_operation_history(task_id,user_id,operation,occurred_at,before_payload)
+        VALUES (?,?, 'amendment_cancel',?,?)""",(tid,uid,recovery.stamp(),recovery.dump(dict(child))))
+    if db.execute("""UPDATE weekly_tasks SET state='cancelled',staff_id=NULL,day=NULL,start=NULL,locked=0,
+        reason='異常回報批准取消' WHERE task_id=? AND state='pending'""",(tid,)).rowcount!=1:
+        raise ValueError('任務取消版本衝突')
+    history._event(db,q['report_id'],'AMENDMENT_TASK_CANCELLED',uid,'admin',reason,{'task':dict(child)})
+    db.execute('DELETE FROM care_summary_cache WHERE task_id=?',(tid,))
+
+
+def _unlink(db,q,tid,uid,reason):
+    edges=[dict(x) for x in db.execute("""SELECT * FROM weekly_report_instance_dependencies
+        WHERE report_id=? AND child_task_id=?""",(q['report_id'],tid))]
+    for edge in edges:
+        bound=db.execute("""SELECT * FROM weekly_report_dependency_instances
+            WHERE report_id=? AND child_task_id=? AND root_task_id=?""",(q['report_id'],tid,edge['root_task_id'])).fetchone()
+        history._event(db,q['report_id'],'AMENDMENT_DEPENDENCY_RETIRED',uid,'admin',reason,
+                       {'edge':edge,'instances':dict(bound) if bound else None})
+        db.execute('DELETE FROM weekly_report_dependency_instances WHERE report_id=? AND child_task_id=? AND root_task_id=?',(q['report_id'],tid,edge['root_task_id']))
+        db.execute('DELETE FROM weekly_report_instance_dependencies WHERE report_id=? AND child_task_id=? AND root_task_id=?',(q['report_id'],tid,edge['root_task_id']))
+        if not db.execute('SELECT 1 FROM weekly_report_instance_dependencies WHERE report_id=? AND root_task_id=?',(q['report_id'],edge['root_task_id'])).fetchone():
+            db.execute('DELETE FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(q['task_id'],edge['root_task_id']))
+
+
+def _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog):
+    direct=[t for t in impact['tasks'] if t['direct'] and t.get('retire_source')]
+    cancelled=[dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(t['task_id'],)).fetchone())
+               for t in direct if decisions[t['task_id']]=='cancel']
+    cascade=recovery.cascade_compensation.expand(db,q['animal_id'],cancelled,
+        lambda task: reversal.independent_clinical_source(db,{'tasks':[task]},q))
+    valid_cascade={t['task_id'] for g,d,_ in cascade if d=='remove_pending' for t in g['tasks']}
+    for t in impact['tasks']:
+        if t.get('cascade') and decisions[t['task_id']]=='cancel' and t['task_id'] not in valid_cascade:
+            raise ValueError('多層取消須符合已選擇的上游取消')
+    for t in direct:
+        tid=t['task_id']
+        _unlink(db,q,tid,uid,reason)
+        if decisions[tid]=='cancel': _cancel(db,q,tid,uid,reason)
+        else:
+            history._event(db,q['report_id'],'AMENDMENT_TASK_RETAINED',uid,'admin',reason,{'task_id':tid,'instance_id':t['instance_id']})
+            # Explicit manager retention is an independent manual origin for
+            # later review; the retired report edge must not count as support.
+            if t['state']=='pending':
+                db.execute('INSERT OR IGNORE INTO weekly_new_tasks VALUES (?)',(tid,))
+    for t in impact['tasks']:
+        if t.get('cascade') and decisions[t['task_id']]=='cancel': _cancel(db,q,t['task_id'],uid,reason)
+    target=impact.get('target_plan')
+    if target:
+        choice=decisions['new_target']
+        if choice=='add':
+            if not catalog or target['label'] not in catalog: raise ValueError('缺少正式任務規格')
+            _,skill,hours,urgent=catalog[target['label']]
+            import math
+            tid=reversal.child_id(db,q['task_id'])
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
+                VALUES (?,?,?,?,?,?,?,?,?)""",(tid,q['animal_id'],target['label'],skill,0 if urgent else 3,math.ceil(hours*4),target['earliest'],target['earliest'],q['proposed_note'] or q['original_note']))
+            reversal.link(db,q['task_id'],tid,created=True)
+            history._event(db,q['report_id'],'AMENDMENT_TASK_ADDED',uid,'admin',reason,{'task_id':tid,'label':target['label']})
+        elif choice.startswith('reuse:'):
+            tid=choice[6:]
+            reversal.link(db,q['task_id'],tid)
+            history._event(db,q['report_id'],'AMENDMENT_TASK_REUSED',uid,'admin',reason,{'task_id':tid})
+
+
 def _impact(db,q,today):
     original=options(db,q['task_id'],None)
     if (original['report_id']!=q['report_id'] or original['task_instance_id']!=q['task_instance_id']
@@ -211,7 +410,7 @@ def _impact(db,q,today):
     edges=task_instance_graph.current_edges(db,q['animal_id'],include_schedule=True) if scoped else []
     incoming=[e for e in edges if e['child_id']==q['task_id']]
     surgery=any(e['parent_label']=='絕育手術' and db.execute(
-        "SELECT 1 FROM weekly_report_instances WHERE task_id=? AND status='active' AND result='done'",
+        "SELECT 1 FROM weekly_report_instances i JOIN weekly_reports w ON w.task_id=i.task_id WHERE i.task_id=? AND i.status='active' AND w.result='done'",
         (e['parent_id'],)).fetchone() for e in incoming)
     if original['label']=='更新絕育狀態' and not incoming:
         blockers.append('絕育狀態更新的來源未核對')
@@ -225,9 +424,23 @@ def _impact(db,q,today):
     if actual_edges-direct:
         blockers.append('存在未能對應至目前任務實例的依賴，須核對')
     annual=[dict(x) for x in db.execute('SELECT * FROM weekly_annual_vaccine_sources WHERE report_id=?',(q['report_id'],))]
-    # Distinguish a rule-level target change from a task-level action. No
-    # automatic cancellation is authorized by this preliminary evidence.
+    # Derive allowed decisions from actual scoped sources, not task labels alone.
+    field_plan=None; clinical_plan=None
+    changed_result=q['original_result']!=q['proposed_result']
+    if scoped:
+        try: field_plan=_field_plan(db,q,original['label'])
+        except ValueError as exc: blockers.append(str(exc))
+        try: clinical_plan=_date_plan(db,q)
+        except ValueError as exc: blockers.append(str(exc))
+    fact=recovery.fact(db,q['report_id'])
+    if changed_result and original['label'] in ('疫苗施打','基礎驅蟲','絕育手術'):
+        blockers.append('實際照護結果須先以獨立醫療事實核對；不可藉更正創造或抹除醫療事實')
+    if changed_result and fact and original['label']=='確認疫苗紀錄':
+        blockers.append('此回報具有實際醫療紀錄，須先核對該醫療事實')
+    override={field_plan['field']:field_plan['projected']} if field_plan else {}
+    groups={g['root']:g for g in reversal.dependencies(db,q)} if scoped else {}
     tasks=[]
+    seeds=[]
     for item in downstream['tasks']:
         t=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(item['task_id'],)).fetchone()
         action=item['impact_action']
@@ -237,29 +450,57 @@ def _impact(db,q,today):
             action='retain_common_rule'
         elif action=='candidate_cancel_pending':
             action='review_candidate_cancel'
+        retire=bool(changed_result and old!=new and item['task_id'] in direct and item['label']==old)
+        group=groups.get(item['root_task_id'])
+        can_cancel=bool(retire and action=='review_candidate_cancel' and group and group['exclusive'] and not group['started']
+                        and len(group['tasks'])==1 and t and t['state']=='pending'
+                        and not reversal.independent_clinical_source(db,group,q,override)
+                        and not any(db.execute('SELECT 1 FROM '+table+' WHERE task_id=?',(item['task_id'],)).fetchone()
+                                    for table in ('weekly_reports','task_photos','weekly_issues')))
+        if can_cancel: seeds.append(dict(t))
         tasks.append({**item,'instance_id':task_journal.current(db,item['task_id']),
+                      'retire_source':retire,'allowed_decisions':['retain','cancel'] if can_cancel else ['retain'],
                       'direct':item['task_id'] in direct,'review_action':action,
                       'earliest':t['earliest'] if t else None,'due':t['due'] if t else None,
                       'day':t['day'] if t else None,'start':t['start'] if t else None})
+    if seeds:
+        try:
+            for group,decision,why in recovery.cascade_compensation.expand(db,q['animal_id'],seeds,
+                    lambda task:reversal.independent_clinical_source(db,{'tasks':[task]},q,override)):
+                for t in group['tasks']:
+                    if any(x['task_id']==t['task_id'] for x in tasks): continue
+                    tasks.append({'task_id':t['task_id'],'label':t['label'],'state':t['state'],'instance_id':task_journal.current(db,t['task_id']),
+                                  'direct':False,'cascade':True,'review_action':why,
+                                  'allowed_decisions':['retain','cancel'] if decision=='remove_pending' else ['retain']})
+        except ValueError as exc: blockers.append(str(exc))
     candidates=[]
+    target_plan=None
     if new and new!=old and scoped:
         candidates=[dict(x) for x in db.execute("""SELECT t.task_id,t.label,t.state,t.staff_id,t.day,t.start,t.earliest,t.due,i.instance_id
             FROM weekly_tasks t JOIN weekly_task_instances i ON i.task_id=t.task_id AND i.ended_at IS NULL
             WHERE t.animal_id=? AND i.stay_id=? AND i.disposition='live'
                 AND t.label=? AND t.state IN ('pending','in_progress') ORDER BY t.earliest,t.task_id""",
             (q['animal_id'],q['stay_id'],new))]
+        earliest=_target_spec(original['label'],q['proposed_result'],new,today)
+        # Never reuse an unrelated annual vaccine, cancelled incarnation, or
+        # candidate whose descendants would introduce a cycle.
+        candidates=[c for c in candidates if c['earliest']<=earliest and (not c['due'] or c['due']<=earliest)
+                    and not db.execute('SELECT 1 FROM weekly_recovery_support_rules WHERE root_instance_id=?',(c['instance_id'],)).fetchone()
+                    and not any(e['child_id']==q['task_id'] for e in task_instance_graph.reachable(db,{'animal_id':q['animal_id'],'task_id':c['task_id']})[1])]
+        target_plan={'label':new,'earliest':earliest,'allowed_decisions':['reuse:'+c['task_id'] for c in candidates] or ['add']}
     projection=db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(q['task_id'],)).fetchone()
     if (not projection or projection['result']!=q['original_result'] or projection['note']!=q['original_note']
             or projection['staff_id']!=r['staff_id'] or projection['reported_at']!=r['reported_at']):
         blockers.append('正式回報投影與有效版本不一致')
     note_only=(q['original_result']==q['proposed_result'] and q['proposed_note'] is not None
                and q['proposed_note']!=q['original_note'] and q['proposed_date'] is None)
-    available=bool(note_only and scoped and not blockers)
+    available=bool(scoped and not blockers and (note_only or changed_result or clinical_plan))
     impact={'old_rule_target':old,'new_rule_target':new,'rule_target_unchanged':old==new,
             'downstream':downstream,'tasks':tasks,'existing_target_candidates':candidates,
             'annual_vaccine_sources':annual,'clinical_fact_review':bool(recovery.fact(db,q['report_id'])),
             'blockers':blockers,'application_available':available,'note_only':note_only,
-            'application_blocker':None if available else '結果與日期的正式更正交易尚未整合，或資料來源須核對'}
+            'field_plan':field_plan,'clinical_plan':clinical_plan,'target_plan':target_plan,
+            'application_blocker':None if available else '資料來源或實際醫療事實須核對，或沒有可套用的更正內容'}
     version=hashlib.sha256(recovery.dump({'request_id':q['request_id'],'result':q['proposed_result'],
         'note':q['proposed_note'],'date':q['proposed_date'],'base_version_id':q['base_version_id'],
         'source':reversal.preview_fingerprint(db,q['animal_id'],q['task_id'],None,today,'amendment'),
@@ -291,11 +532,8 @@ def _snapshot(db,q):
                 WHERE report_id=? ORDER BY child_task_id,root_task_id""",(q['report_id'],))]}
 
 
-def apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempotency_key,confirm):
-    """Apply the verified note-only contract. Other corrections fail closed.
-
-    No task, dependency or medical record is modified by this phase.
-    """
+def apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempotency_key,confirm,catalog=None):
+    """Apply a version-bound plan atomically; never reopen the source task."""
     if not manager:
         raise PermissionError('只有管理者可正式更正')
     if not db.in_transaction:
@@ -318,26 +556,45 @@ def apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempo
         raise ValueError('資料已變動，請重新進行影響分析')
     if not impact['application_available']:
         raise ValueError(impact['application_blocker'])
-    expected={t['task_id']:'retain' for t in impact['tasks']}
-    if decisions!=expected:
-        raise ValueError('請逐項確認保留相關任務；備註更正不可更改任務')
+    expected={t['task_id']:t['allowed_decisions'] for t in impact['tasks']}
+    if impact['target_plan']: expected['new_target']=impact['target_plan']['allowed_decisions']
+    if set(decisions)!=set(expected) or any(decisions[k] not in allowed for k,allowed in expected.items()):
+        raise ValueError('請逐項確認合法的衍生任務處理方式')
     before=_snapshot(db,q)
+    effective_note=q['original_note'] if q['proposed_note'] is None else q['proposed_note']
+    if impact['clinical_plan']:
+        cp=impact['clinical_plan']
+        recovery.clinical_record_correction.amend(db,cp['fact_id'],True,uid,cp['table'],cp['key'],cp['new_date'],
+            reason,q['evidence_reference'],cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
     version_id=uuid4().hex
     now=recovery.stamp()
     db.execute("""INSERT INTO weekly_report_amendment_versions
         (version_id,request_id,report_id,prior_version_id,old_result,new_result,old_note,new_note,
-         actor_id,created_at,operation_key,operation_hash) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+         actor_id,created_at,operation_key,operation_hash,old_date,new_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (version_id,request_id,q['report_id'],q['base_version_id'],q['original_result'],q['proposed_result'],
-         q['original_note'],q['proposed_note'],uid,now,idempotency_key,operation_hash))
+         q['original_note'],effective_note,uid,now,idempotency_key,operation_hash,
+         impact['clinical_plan']['before'][recovery.clinical_record_correction.DATE_FIELDS[impact['clinical_plan']['table']]] if impact['clinical_plan'] else None,q['proposed_date']))
     db.execute('INSERT INTO weekly_report_amendment_write_guard VALUES (?,?)',(version_id,q['task_id']))
-    changed=db.execute("""UPDATE weekly_reports SET note=? WHERE task_id=? AND note=? AND result=?""",
-        (q['proposed_note'],q['task_id'],q['original_note'],q['original_result'])).rowcount
+    changed=db.execute("""UPDATE weekly_reports SET result=?,note=? WHERE task_id=? AND note=? AND result=?""",
+        (q['proposed_result'],effective_note,q['task_id'],q['original_note'],q['original_result'])).rowcount
     if changed!=1:
         raise ValueError('正式回報版本已變動')
     db.execute('DELETE FROM weekly_report_amendment_write_guard WHERE version_id=?',(version_id,))
+    _apply_field(db,q,impact['field_plan'],version_id,uid,reason)
+    _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog)
+    if q['original_result']!=q['proposed_result']:
+        # Preserve historical issue rows and their resolution; a new issue is
+        # recorded only when none exists. Review is not a medical resolution.
+        if q['proposed_result'] in care.ISSUE_RESULTS:
+            db.execute('INSERT OR IGNORE INTO weekly_issues(task_id,animal_id,note) VALUES (?,?,?)',(q['task_id'],q['animal_id'],effective_note))
+        elif q['original_result'] in care.ISSUE_RESULTS:
+            db.execute('UPDATE weekly_issues SET resolved_at=COALESCE(resolved_at,?) WHERE task_id=?',(now,q['task_id']))
+        db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'report_amended')",(q['animal_id'],))
+    db.execute('DELETE FROM care_summary_cache WHERE task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)',(q['animal_id'],))
     after=_snapshot(db,q)
-    if any(before[k]!=after[k] for k in ('task','clinical','dependencies')):
-        raise ValueError('備註更正不可修改任務、臨床資料或依賴')
+    if before['task']!=after['task']: raise ValueError('正式更正不可重開原任務')
+    if impact['note_only'] and any(before[k]!=after[k] for k in ('clinical','dependencies')):
+        raise ValueError('備註更正不可修改臨床資料或依賴')
     changed=db.execute("""UPDATE weekly_report_amendments SET status='amended',reviewer_id=?,
         review_reason=?,reviewed_at=?,confirmed_plan=?,before_snapshot=?,after_snapshot=?,applied_at=?
         WHERE request_id=? AND status='awaiting_impact' AND impact_version=?""",
