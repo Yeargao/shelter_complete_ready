@@ -6,10 +6,10 @@
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
-- N3 automated acceptance: completed at d84310d; residual target candidate and independent/manual acceptance pending.
+- N3 automated acceptance: completed at 017de22; independent/manual acceptance pending.
 - N3 early-start authorization: USER_2026-11-29
 - Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Do not merge or deploy.
-- Latest tested runtime: d84310d91fbcef257908f1b4df4d69063a7aff54; all 12/12 Actions passed, N3 98 pairs, research eight jobs, care 233/233, browser 29/29, draft 89, amendment 151 and three offline modes 189/189. See TEST_EVIDENCE.
+- Latest tested runtime: 017de22e3d044cb3b7b6884c11522271ab6852e1; 12/12 workflows pass, 98 N3 pairs, no overflow/axe violation/small targets/page errors. Research complete; see TEST_EVIDENCE.
 - Graphify-first: exact-source CI graph and audit passed (46402273024 / artifact 15370970849); committed metadata 433265a stale, used topic as navigation and verified real workflow/logs. Exact retrieval workload unavailable.
 - No paid Gemini (user permits no real connection); historical/current separation passed. N3 responsive and research automated CI complete; N2/N3 full independent/manual acceptance and NF remain pending. No merge/deploy.
 
@@ -273,3 +273,21 @@ Downloaded exact d84310d N3 artifact; all 21 small-target observations reduce to
 
 
 Document audit 46404256775 on aea0ccb failed because explanatory text was appended to the machine-readable N3 state enum. Restored exact IN_PROGRESS token; explanatory status remains a separate field. No gate logic or thresholds modified.
+
+
+## N3 residual targets and exact-source automated acceptance (2026-11-30)
+
+Tested source `017de22e3d044cb3b7b6884c11522271ab6852e1`: all 12 workflows completed successfully. [Responsive UX 46404427251](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251), job 141798947858, [artifact 15371478970](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251/artifacts/15371478970): 98 unmasked paired captures (14 states × seven widths); before/after overflow 2/0, small target observations 2679/0, axe violations 333/0, page errors 0/0; 25 geometry exact, 0 pixel exact (intentional N3 changes); incomplete axe observations 563/586, navigation medians 795.225/797.3 ms. Find-animal and first-use-guide each 12/12 before and after, medians 4/3 actions; elapsed 342.63/345.165 and 159.045/148.92 ms. Both specific 24px target families passed all seven widths. Prior aea0ccb runtime run 46404256766 also passed; checkpoint enum fix 017de22 changed documentation only and exact source now passed document/Graphify. [Research 46404427517](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427517) success; no real Gemini. Main unchanged, Draft PR #11, no production deploy. Full manual/physical-device/assistive-technology testing, 586 incomplete observations and strict independent acceptance remain open; do not claim WCAG certification. Dependency audit warnings noted earlier remain untriaged.
+
+- Document consistency: [46404427539](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427539) — success
+- Vercel deployment gate: [46404427133](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427133) — success
+- Graphify code index: [46404427143](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427143) — success
+- Chatbot natural-language development baseline: [46404427184](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427184) — success
+- Reversible care workflow regression: [46404427027](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427027) — success
+- Chat agent regression: [46404427471](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427471) — success
+- Hybrid workflow scenario acceptance: [46404427203](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427203) — success
+- Amendment operational acceptance: [46404427216](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427216) — success
+- Chatbot semantic router pilot: [46404427063](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427063) — success
+- Chatbot isolated browser acceptance: [46404427130](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427130) — success
+- Chatbot research validation: [46404427517](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427517) — success
+- N3 responsive UX: [46404427251](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251) — success
