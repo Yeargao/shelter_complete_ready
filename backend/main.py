@@ -607,8 +607,10 @@ def change_task(item:TaskChange,request:Request):
    if not c.execute('SELECT 1 FROM assignment_snapshot WHERE animal_id=? AND label=? AND staff_id=?',(item.animal_id,item.label,workers[uid-2]['id'])).fetchone():raise HTTPException(403,'只能回報自己的派工')
   previous=c.execute('SELECT * FROM task_overrides WHERE animal_id=? AND label=?',(item.animal_id,item.label)).fetchone()
   old_state=previous['state'] if previous else 'pending'
-  if old_state=='done' and item.state in ('pending','removed') and previous['result']=='yes' and item.label in ('疫苗施打','疫苗紀錄待確認','基礎驅蟲'):
-   raise HTTPException(409,'既有醫療回報須由管理者核對來源及照護事實，不可直接重新開啟或刪除。')
+  if item.edit_report or (old_state=='done' and item.state in ('pending','removed')) or c.execute(
+   """SELECT 1 FROM weekly_tasks t JOIN weekly_reports r ON r.task_id=t.task_id
+      WHERE t.animal_id=? AND t.label=? AND t.state='done'""",(item.animal_id,item.label)).fetchone():
+   raise HTTPException(409,'已完成任務不可直接收回或編輯，請使用異常回報')
   if item.edit_report:
    if item.state!='done' or old_state!='done':raise HTTPException(409,'只能編輯已完成且已儲存的回報')
    if item.label=='健康狀態待確認':

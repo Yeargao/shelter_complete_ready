@@ -59,6 +59,10 @@ def migrate(db):
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_report_amendment_write_guard (
         version_id TEXT PRIMARY KEY, task_id TEXT NOT NULL,
         FOREIGN KEY(version_id) REFERENCES weekly_report_amendment_versions(version_id))""")
+    db.execute("""CREATE TABLE IF NOT EXISTS weekly_amendment_photos (
+        photo_id TEXT PRIMARY KEY,request_id TEXT NOT NULL,storage_key TEXT NOT NULL,sha256 TEXT NOT NULL,
+        position INTEGER NOT NULL,FOREIGN KEY(request_id) REFERENCES weekly_report_amendments(request_id))""")
+    db.execute('CREATE INDEX IF NOT EXISTS weekly_amendment_photos_request ON weekly_amendment_photos(request_id,position)')
     db.execute('CREATE TABLE IF NOT EXISTS weekly_report_amendment_migrations (migration TEXT PRIMARY KEY)')
     if db.execute("INSERT OR IGNORE INTO weekly_report_amendment_migrations VALUES ('controlled-note-projection-v1')").rowcount:
         # Preserve the original report-instance row. Uncontrolled legacy writes
@@ -98,7 +102,19 @@ def _row(db, request_id):
     row = db.execute('SELECT * FROM weekly_report_amendments WHERE request_id=?',(request_id,)).fetchone()
     if not row:
         raise ValueError('找不到異常申請')
-    return dict(row)
+    return {**dict(row),'photo_ids':_photo_ids(db,request_id)}
+
+
+def _photo_ids(db,request_id):
+    return [r[0] for r in db.execute('SELECT photo_id FROM weekly_amendment_photos WHERE request_id=? ORDER BY position',(request_id,))]
+
+
+def photo_key(db,request_id,photo_id,uid,manager):
+    q=_row(db,request_id)
+    if not manager and q['applicant_id']!=uid: raise PermissionError('只能查看本人異常回報照片')
+    row=db.execute('SELECT storage_key FROM weekly_amendment_photos WHERE request_id=? AND photo_id=?',(request_id,photo_id)).fetchone()
+    if not row: raise ValueError('找不到異常回報照片')
+    return row[0]
 
 
 def options(db, task_id, staff_id):
@@ -141,7 +157,7 @@ def options(db, task_id, staff_id):
 
 
 def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
-           proposed_note=None, proposed_date=None, evidence_reference='', base_version_id=None):
+           proposed_note=None, proposed_date=None, evidence_reference='', base_version_id=None, photos=None):
     if staff_id is None:
         raise PermissionError('只有員工可提出本人異常申請')
     original=options(db,task_id,staff_id)
@@ -151,6 +167,11 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
     reason=reason.strip()
     if not reason:
         raise ValueError('請填寫異常原因')
+    from care_photos import validate, save
+    photos=photos or []
+    if len(photos)>4: raise ValueError('最多四張照片')
+    images=[validate(x) for x in photos]
+    digests=[hashlib.sha256(x).hexdigest() for x in images]
     if proposed_result not in {x['code'] for x in original['choices']}:
         raise ValueError('不合法的更正回報結果')
     if proposed_date is not None:
@@ -161,14 +182,15 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
             raise ValueError('日期須為 YYYY-MM-DD') from None
     if (proposed_result==original['original_result'] and
         (proposed_note is None or proposed_note==original['original_note']) and
-        proposed_date is None and not evidence_reference.strip()):
+        proposed_date is None and not evidence_reference.strip() and not images):
         raise ValueError('請提供實際更正內容')
     existing=db.execute("""SELECT * FROM weekly_report_amendments
         WHERE report_id=? AND status IN ('pending','awaiting_impact')""",(report_id,)).fetchone()
     if existing:
         keys=('applicant_id','proposed_result','reason','proposed_note','proposed_date','evidence_reference')
         if tuple(existing[k] for k in keys)==(uid,proposed_result,reason,proposed_note,proposed_date,evidence_reference):
-            return dict(existing)
+            saved=[x[0] for x in db.execute('SELECT sha256 FROM weekly_amendment_photos WHERE request_id=? ORDER BY position',(existing['request_id'],))]
+            if saved==digests: return _row(db,existing['request_id'])
         raise ValueError('已有尚未處理的異常申請')
     if db.execute("SELECT 1 FROM weekly_correction_requests WHERE report_id=? AND status='pending'",(report_id,)).fetchone():
         raise ValueError('已有舊版更正申請，須管理者先核對')
@@ -181,6 +203,8 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
         (request_id,report_id,task_id,original['task_instance_id'],original['animal_id'],original['stay_id'],
          original['original_result'],proposed_result,original['original_note'],proposed_note,proposed_date,
          evidence_reference,reason,uid,staff_id,recovery.stamp(),original['base_version_id']))
+    for position,(image,digest) in enumerate(zip(images,digests)):
+        db.execute('INSERT INTO weekly_amendment_photos VALUES (?,?,?,?,?)',(uuid4().hex,request_id,save(image),digest,position))
     history._event(db,report_id,'AMENDMENT_REQUESTED',uid,'employee',reason,{'request_id':request_id,'proposed_result':proposed_result})
     return _row(db,request_id)
 
@@ -190,7 +214,7 @@ def list_requests(db,uid,manager):
         FROM weekly_report_amendments q JOIN weekly_report_instances i ON i.report_id=q.report_id
         LEFT JOIN weekly_tasks t ON t.task_id=q.task_id LEFT JOIN animals a ON a.id=q.animal_id
         LEFT JOIN staff s ON s.id=q.staff_id"""
-    return [dict(row) for row in db.execute(query+('' if manager else ' WHERE q.applicant_id=?')+
+    return [{**dict(row),'photo_ids':_photo_ids(db,row['request_id'])} for row in db.execute(query+('' if manager else ' WHERE q.applicant_id=?')+
                 ' ORDER BY q.created_at DESC,q.request_id',() if manager else (uid,))]
 
 
@@ -305,7 +329,7 @@ def _date_plan(db,q):
     if q['proposed_date'] is None: return None
     fact=recovery.fact(db,q['report_id'])
     if not fact: raise ValueError('缺少可核對的實際醫療紀錄')
-    if not q['evidence_reference'].strip(): raise ValueError('醫療日期更正須提供佐證')
+    if not q['evidence_reference'].strip() and not q['photo_ids']: raise ValueError('醫療日期更正須提供佐證')
     records=[x for x in recovery.clinical_record_correction.records(db,fact['fact_id'],True) if x['matches'] and x['record']]
     if len(records)!=1: raise ValueError('醫療紀錄來源不唯一，須先核對')
     item=records[0]
@@ -383,7 +407,7 @@ def _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog):
             import math
             tid=reversal.child_id(db,q['task_id'])
             db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
-                VALUES (?,?,?,?,?,?,?,?,?)""",(tid,q['animal_id'],target['label'],skill,0 if urgent else 3,math.ceil(hours*4),target['earliest'],target['earliest'],q['proposed_note'] or q['original_note']))
+                VALUES (?,?,?,?,?,?,?,?,?)""",(tid,q['animal_id'],target['label'],skill,0 if urgent else 3,math.ceil(hours*4),target['earliest'],target['earliest'],q['original_note'] if q['proposed_note'] is None else q['proposed_note']))
             reversal.link(db,q['task_id'],tid,created=True)
             history._event(db,q['report_id'],'AMENDMENT_TASK_ADDED',uid,'admin',reason,{'task_id':tid,'label':target['label']})
         elif choice.startswith('reuse:'):
@@ -494,7 +518,7 @@ def _impact(db,q,today):
         blockers.append('正式回報投影與有效版本不一致')
     note_only=(q['original_result']==q['proposed_result'] and q['proposed_note'] is not None
                and q['proposed_note']!=q['original_note'] and q['proposed_date'] is None)
-    available=bool(scoped and not blockers and (note_only or changed_result or clinical_plan))
+    available=bool(scoped and not blockers and (note_only or changed_result or clinical_plan or q['photo_ids'] or q['evidence_reference'].strip()))
     impact={'old_rule_target':old,'new_rule_target':new,'rule_target_unchanged':old==new,
             'downstream':downstream,'tasks':tasks,'existing_target_candidates':candidates,
             'annual_vaccine_sources':annual,'clinical_fact_review':bool(recovery.fact(db,q['report_id'])),
@@ -565,7 +589,7 @@ def apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idempo
     if impact['clinical_plan']:
         cp=impact['clinical_plan']
         recovery.clinical_record_correction.amend(db,cp['fact_id'],True,uid,cp['table'],cp['key'],cp['new_date'],
-            reason,q['evidence_reference'],cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
+            reason,q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids']),cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
     version_id=uuid4().hex
     now=recovery.stamp()
     db.execute("""INSERT INTO weekly_report_amendment_versions

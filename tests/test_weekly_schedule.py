@@ -223,7 +223,7 @@ class WeeklyTests(unittest.TestCase):
 
 
     def test_amendment_health_result_cancel_and_add_without_reopening(self):
-        tid=next(t['task_id'] for t in self.week()['tasks'] if t['label']=='健康狀態待確認')
+        tid=self.add('健康狀態待確認')
         self.place(tid,1)
         base='/api/schedule/tasks/'+tid
         self.request('POST',base+'/report',{'result':'sick','note':'original'},self.staff)

@@ -520,18 +520,17 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         after, _ = self.send(fresh, '任務來源 ' + child)
         self.assertIn('1 筆', after['answer']['answer'])
 
-    def test_legacy_correction_api_restores_clinical_state(self):
-        # Temporary regression for the still-live legacy backend. The UI no
-        # longer exposes withdrawal. Replace this expectation when the backend
-        # is explicitly retired, not by dropping the historical safety check.
+    def test_legacy_correction_api_cannot_change_completed_report(self):
         employee = self.page('02')
         self.apply_draft(employee)
         endpoint = '/api/schedule/tasks/' + self.task_id
-        plan = self.api(employee, 'GET', endpoint + '/withdraw-preview?mode=correction')
-        self.api(employee, 'POST', endpoint + '/withdraw-report',
-                 {'mode':'correction','reason':'browser legacy regression','preview_id':plan['preview_id']})
-        self.assertEqual(self.reports(), 0)
-        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('unknown',)])
+        for role in (employee,self.page('01'),self.page('03')):
+            self.api(role,'GET',endpoint+'/withdraw-preview?mode=correction',expected=409)
+            self.api(role,'POST',endpoint+'/withdraw-report',{'mode':'correction','reason':'old client'},expected=409)
+            self.api(role,'POST',endpoint+'/corrections',{'mode':'correction','reason':'old client'},expected=409)
+        self.assertEqual(self.reports(),1)
+        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?',self.animal), [('injured',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id), [('done',)])
 
     def test_readmission_preserves_id_and_creates_new_stay(self):
         manager = self.page('01')
