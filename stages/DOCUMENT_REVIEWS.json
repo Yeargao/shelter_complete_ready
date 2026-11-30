@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "2b614e669a7b28b6c3e64f01ae2007f6628f4a0d527cf851b6cc943dfa892155",
+      "source_fingerprint": "a9fdaf627ce21b2ad78a83a20cf43b6ea35c6c4f752e33c209a623f55c2fed48",
       "document_blob": "c6162750c75fdf77c76552c31055dad166603aa4",
-      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
+      "reason": "Fixed CLI argument registration order and added real subprocess regression including source evidence and read-only byte equality. Independent review remains pending."
     },
     "research": {
       "status": "pending",

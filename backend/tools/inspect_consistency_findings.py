@@ -73,6 +73,6 @@ if __name__ == "__main__":
     parser.add_argument("database", type=Path)
     parser.add_argument("--date", type=date.fromisoformat)
     parser.add_argument("--animal-id", type=int)
-    args = parser.parse_args()
     parser.add_argument("--include-evidence",action="store_true",help="Include minimal source rows, cache comparison and fingerprint")
+    args = parser.parse_args()
     print(json.dumps(diagnose(args.database, args.date, args.animal_id,args.include_evidence), ensure_ascii=False, indent=2))

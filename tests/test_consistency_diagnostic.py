@@ -1,5 +1,8 @@
 """Exercise the read-only consistency diagnostic against a disposable SQLite fixture."""
 import importlib.util
+import json
+import subprocess
+import sys
 import sqlite3
 import tempfile
 import unittest
@@ -47,6 +50,14 @@ class DiagnosticTest(unittest.TestCase):
             self.assertEqual(len(e["source_fingerprint"]),64)
             self.assertNotIn("weekly_reports",e["sources"])
             self.assertEqual(path.read_bytes(),before)
+            for flag in ([],["--include-evidence"]):
+                cli=subprocess.run([sys.executable,str(spec.origin),str(path),"--date","2026-02-01","--animal-id","1",*flag],check=True,capture_output=True,text=True,encoding="utf-8")
+                parsed=json.loads(cli.stdout)
+                self.assertEqual(parsed["findings"],result["findings"])
+                self.assertEqual("evidence" in parsed,bool(flag))
+                if flag:self.assertEqual(parsed["evidence"],result["evidence"])
+                self.assertEqual(parsed["write_operations"],0)
+                self.assertEqual(path.read_bytes(),before)
 
 
 if __name__=="__main__":
