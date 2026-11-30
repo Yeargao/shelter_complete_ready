@@ -1,13 +1,13 @@
 # responsive-design
 
-Source SHA: `4c6bc480620c2e86f183166dd7f958e2b4382e94`
+Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
 
-Matched 23 nodes; showing 23 nodes and up to 40 adjacent edges.
+Matched 22 nodes; showing 22 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - ScheduleCalendar.tsx — `frontend/src/components/common/ScheduleCalendar.tsx:L1`
-- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L22`
+- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L21`
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - calendar — `:?`
 - frontend_src_mobile — `:?`
@@ -20,14 +20,13 @@ Static extraction only; verify all edges against source.
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
 - .end() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
-- .hover() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
 - .reason() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .start() — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
-- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L20`
-- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L28`
-- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
-- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L44`
-- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
+- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L19`
+- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L27`
+- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L42`
+- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
+- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L45`
 - ScheduleColumn — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
 
 ## Edges
@@ -38,7 +37,6 @@ Static extraction only; verify all edges against source.
 - DragControls → .canMove() (method; EXTRACTED)
 - DragControls → .drop() (method; EXTRACTED)
 - DragControls → .end() (method; EXTRACTED)
-- DragControls → .hover() (method; EXTRACTED)
 - DragControls → .reason() (method; EXTRACTED)
 - DragControls → .start() (method; EXTRACTED)
 - ScheduleCalendar() → clearTarget() (contains; EXTRACTED)
@@ -71,6 +69,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() → timelineColumns() (calls; EXTRACTED)
 - taskEnd() → timeGrid() (calls; EXTRACTED)
 - ResourcePage.tsx → ScheduleCalendar.tsx (imports_from; EXTRACTED)
+- ResourcePage.tsx → priorityName (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)

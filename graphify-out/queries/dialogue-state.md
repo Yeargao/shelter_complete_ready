@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `4c6bc480620c2e86f183166dd7f958e2b4382e94`
+Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
 
 Matched 48 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -17,7 +17,7 @@ Static extraction only; verify all edges against source.
 - eligible_slot() — `backend/main.py:L1010`
 - slot() — `backend/weekly_schedule.py:L79`
 - @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
-- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L44`
+- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
 - @radix-ui/react-slot — `frontend/package.json:L20`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L791`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L328`

@@ -1,13 +1,13 @@
 # frontend-layout
 
-Source SHA: `4c6bc480620c2e86f183166dd7f958e2b4382e94`
+Source SHA: `c710c918b56f46b05f8d909e3adca15bd1d4bfcb`
 
-Matched 97 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 96 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - ScheduleCalendar.tsx — `frontend/src/components/common/ScheduleCalendar.tsx:L1`
-- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L22`
+- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L21`
 - timelineLayout.ts — `frontend/src/components/common/timelineLayout.ts:L1`
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L31`
@@ -19,14 +19,13 @@ Static extraction only; verify all edges against source.
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
 - .end() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
-- .hover() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
 - .reason() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .start() — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
-- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L20`
-- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L28`
-- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
-- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L44`
-- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
+- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L19`
+- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L27`
+- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L42`
+- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
+- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L45`
 - ScheduleColumn — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
 - TimeColumn — `frontend/src/components/common/timelineLayout.ts:L3`
 - TimeInterval — `frontend/src/components/common/timelineLayout.ts:L2`
@@ -41,6 +40,7 @@ Static extraction only; verify all edges against source.
 - AnimalCreate.tsx — `frontend/src/pages/AnimalCreate.tsx:L1`
 - AnimalCreate() — `frontend/src/pages/AnimalCreate.tsx:L2`
 - AnimalDetail.tsx — `frontend/src/pages/AnimalDetail.tsx:L1`
+- AnimalDetail() — `frontend/src/pages/AnimalDetail.tsx:L13`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -52,7 +52,6 @@ Static extraction only; verify all edges against source.
 - DragControls → .canMove() (method; EXTRACTED)
 - DragControls → .drop() (method; EXTRACTED)
 - DragControls → .end() (method; EXTRACTED)
-- DragControls → .hover() (method; EXTRACTED)
 - DragControls → .reason() (method; EXTRACTED)
 - DragControls → .start() (method; EXTRACTED)
 - ScheduleCalendar() → clearTarget() (contains; EXTRACTED)
@@ -71,6 +70,7 @@ Static extraction only; verify all edges against source.
 - AgentEvaluation.tsx → Metric (contains; EXTRACTED)
 - AgentEvaluation() → run() (contains; EXTRACTED)
 - AnimalCreate.tsx → AnimalCreate() (contains; EXTRACTED)
+- AnimalDetail.tsx → AnimalDetail() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -82,7 +82,7 @@ Static extraction only; verify all edges against source.
 - App.tsx → AnimalCreate.tsx (imports_from; EXTRACTED)
 - App.tsx → AnimalCreate() (imports; EXTRACTED)
 - App.tsx → AnimalDetail.tsx (imports_from; EXTRACTED)
-- App() → AgentEvaluation() (calls; EXTRACTED)
+- App.tsx → AnimalDetail() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
