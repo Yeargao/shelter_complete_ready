@@ -12,6 +12,8 @@ import unicodedata
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from io import BytesIO
+from PIL import Image
 from uuid import uuid4
 from urllib.parse import unquote
 from zoneinfo import ZoneInfo
@@ -94,7 +96,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             db.execute('BEGIN IMMEDIATE')
             db.execute('DELETE FROM weekly_reports WHERE task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)',
                        (self.animal,))
-            for table in ('weekly_issues', 'weekly_tasks', 'animals'):
+            for table in ('weekly_issues', 'weekly_tasks', 'vaccination_records', 'deworming_events', 'animals'):
                 key = 'id' if table == 'animals' else 'animal_id'
                 db.execute(f'DELETE FROM {table} WHERE {key}=?', (self.animal,))
 
@@ -403,70 +405,161 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('injured',)])
         self.assertEqual(len(self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)), 1)
 
-    def reversal(self, employee, *, accept, stale=False, correction=False):
+    def amendment_form(self, employee):
         self.apply_draft(employee)
         employee.reload()
         card = employee.locator('article.staff-care-card').filter(has_text=self.name)
         expect(card).to_be_visible()
-        view_report = card.get_by_role('button', name='查看回報', exact=True)
-        if view_report.count():
-            view_report.click()
-            controls = employee.get_by_role('dialog', name='任務回報')
-            label = '收回完成回報'
-        else:
-            controls = card
-            label = '收回回報'
-        if correction:
-            label = '誤報更正'
-        prompts = []
+        expect(card.get_by_role('button', name='收回回報', exact=True)).to_have_count(0)
+        with employee.expect_response(lambda r: '/amendment-options' in r.url) as response:
+            card.get_by_role('button', name='異常回報', exact=True).click()
+        self.assertEqual(response.value.status, 200)
+        form = employee.get_by_role('dialog', name='異常回報')
+        expect(form.get_by_text('目前有效回報：', exact=False)).to_be_visible()
+        expect(form.get_by_role('button', name='受傷', exact=True)).to_have_attribute('aria-pressed','true')
+        expect(form.get_by_label('情況說明（選填）')).to_have_value('瀏覽器驗收')
+        return form
 
-        def on_dialog(dialog):
-            prompts.append(dialog.message)
-            if stale:
-                with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
-                    db.execute('UPDATE animals SET health_status=health_status WHERE id=?', (self.animal,))
-            if accept:
-                dialog.accept('browser correction' if dialog.type == 'prompt' else None)
-            else:
-                dialog.dismiss()
+    def submit_amendment_ui(self, employee, form):
+        form.get_by_label('情況說明（選填）').fill('browser amendment')
+        form.get_by_label('異常原因').fill('browser reason')
+        output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:
+            form.screenshot(path=str(Path(output) / (self._testMethodName + '-employee-amendment.png')), animations='disabled')
+        with employee.expect_response(lambda r: r.url.endswith('/amendments') and r.request.method=='POST') as response:
+            form.get_by_role('button', name='送出審核申請').click()
+        self.assertEqual(response.value.status, 200, response.value.text())
+        self.assertEqual(self.reports(), 1)
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
+        return response.value.json()
 
-        employee.on('dialog', on_dialog)
-        endpoint = '/api/schedule/tasks/' + self.task_id
-        with employee.expect_response(lambda r: '/withdraw-preview' in r.url and endpoint in r.url) as preview:
-            if accept:
-                with employee.expect_response(lambda r: r.url.endswith(endpoint + '/withdraw-report')) as result:
-                    controls.get_by_role('button', name=label, exact=True).click()
-                self.assertEqual(result.value.status, 409 if stale else 200, result.value.text())
-            else:
-                with employee.expect_event('dialog'):
-                    controls.get_by_role('button', name=label, exact=True).click()
-        self.assertEqual(preview.value.status, 200)
-        self.assertTrue(prompts)
-        return preview.value.json()
+    def manager_amendment(self, manager):
+        manager.goto(ORIGIN + '/resources')
+        manager.get_by_text('異常回報審核（', exact=False).click()
+        review = manager.locator('[data-amendment-request]').filter(has_text=self.name)
+        review.get_by_role('button', name='審核異常回報').click()
+        detail = manager.get_by_role('region', name='異常回報審核詳細資料')
+        detail.get_by_role('button', name='分析衍生任務').click()
+        expect(detail.get_by_text('規則變更：', exact=False)).to_be_visible()
+        return detail
 
-    def test_e2e_12_preview_cancel_has_no_business_effect(self):
-        plan = self.reversal(self.page('02'), accept=False)
-        self.assertTrue(plan['preview_id'])
-        # Completion withdrawal retains treatment while the animal remains injured.
-        child = self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?', self.task_id)[0][0]
-        self.assertEqual({row['task_id']: row['action'] for row in plan['children']}[child], 'retain')
+    def test_e2e_12_amendment_cancel_has_no_business_effect(self):
+        employee = self.page('02')
+        form = self.amendment_form(employee)
+        form.get_by_role('button', name='取消申請').click()
+        self.assertFalse(any(a['task_id']==self.task_id for a in self.api(employee,'GET','/api/schedule/amendments')))
         self.assertEqual(self.reports(), 1)
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
 
-    def test_e2e_13_withdraw_through_ui(self):
-        plan = self.reversal(self.page('02'), accept=True)
-        self.assertEqual(self.reports(), 0)
-        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('pending',)])
-        for child in plan['children']:
-            if child['action'] == 'remove':
-                self.assertFalse(self.query_db('SELECT 1 FROM weekly_tasks WHERE task_id=?', child['task_id']))
-            else:
-                self.assertTrue(self.query_db('SELECT 1 FROM weekly_tasks WHERE task_id=?', child['task_id']))
+    def test_e2e_13_amendment_approval_through_ui(self):
+        employee = self.page('02')
+        request = self.submit_amendment_ui(employee,self.amendment_form(employee))
+        manager = self.page('01')
+        detail = self.manager_amendment(manager)
+        for choice in detail.get_by_role('checkbox').all():
+            choice.check()
+        detail.get_by_label('審核備註').fill('browser approval')
+        output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:
+            detail.screenshot(path=str(Path(output) / (self._testMethodName + '-manager-amendment.png')), animations='disabled')
+        with manager.expect_response(lambda r: r.url.endswith('/'+request['request_id']+'/apply')) as response:
+            detail.get_by_role('button', name='批准並套用').click()
+        self.assertEqual(response.value.status, 200, response.value.text())
+        self.assertEqual(self.query_db('SELECT note FROM weekly_reports WHERE task_id=?', self.task_id), [('browser amendment',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
+        self.assertEqual(self.reports(), 1)
+        employee.reload()
+        employee.get_by_text('我的異常回報（', exact=False).click()
+        expect(employee.get_by_text('已批准', exact=False).first).to_be_visible()
 
-    def test_e2e_14_refuse_stale_preview_through_ui(self):
-        self.reversal(self.page('02'), accept=True, stale=True)
+    def test_e2e_14_refuse_stale_amendment_preview_through_ui(self):
+        employee = self.page('02')
+        request = self.submit_amendment_ui(employee,self.amendment_form(employee))
+        manager = self.page('01')
+        detail = self.manager_amendment(manager)
+        for choice in detail.get_by_role('checkbox').all():
+            choice.check()
+        detail.get_by_label('審核備註').fill('browser stale review')
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+            db.execute('UPDATE weekly_tasks SET priority=priority+1 WHERE task_id=?', (self.task_id,))
+        with manager.expect_response(lambda r: r.url.endswith('/'+request['request_id']+'/apply')) as response:
+            detail.get_by_role('button', name='批准並套用').click()
+        self.assertEqual(response.value.status, 409, response.value.text())
+        self.assertEqual(self.query_db('SELECT note FROM weekly_reports WHERE task_id=?', self.task_id), [('瀏覽器驗收',)])
+        detail.get_by_label('審核備註').fill('browser rejection')
+        with manager.expect_response(lambda r: r.url.endswith('/'+request['request_id']+'/reject')) as response:
+            detail.get_by_role('button', name='拒絕申請').click()
+        self.assertEqual(response.value.status, 200, response.value.text())
         self.assertEqual(self.reports(), 1)
         self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?', self.task_id), [('done',)])
+
+    def test_e2e_amendment_health_result_cancels_only_pending_child(self):
+        employee=self.page('02')
+        form=self.amendment_form(employee)
+        form.get_by_role('button',name='健康',exact=True).click()
+        request=self.submit_amendment_ui(employee,form)
+        child=self.query_db('SELECT child_id FROM weekly_report_dependencies WHERE parent_id=?',self.task_id)[0][0]
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',child),[('pending',)])
+        manager=self.page('01')
+        detail=self.manager_amendment(manager)
+        for choice in detail.get_by_role('checkbox').all():choice.check()
+        detail.get_by_role('combobox',name=re.compile('處理')).select_option('cancel')
+        detail.get_by_label('審核備註').fill('核對原本誤按')
+        output=os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:detail.screenshot(path=str(Path(output)/'amendment-result-cancel-preview.png'),animations='disabled')
+        with manager.expect_response(lambda r:r.url.endswith('/'+request['request_id']+'/apply')) as response:
+            detail.get_by_role('button',name='批准並套用').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        self.assertEqual(self.query_db('SELECT result FROM weekly_reports WHERE task_id=?',self.task_id),[('healthy',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id),[('done',)])
+        self.assertEqual(self.query_db('SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id=?',child),[('cancelled',None,None,None)])
+        self.assertEqual(self.reports(),1)
+
+    def test_e2e_verified_vaccine_amendment_with_photo(self):
+        with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+            db.execute("UPDATE weekly_tasks SET label='疫苗施打',skill='health:veterinary' WHERE task_id=?",(self.task_id,))
+            db.execute("UPDATE animals SET vaccinated='no' WHERE id=?",(self.animal,))
+        employee=self.page('02')
+        endpoint='/api/schedule/tasks/'+self.task_id
+        self.api(employee,'POST',endpoint+'/report',{'result':'failed'})
+        employee.reload()
+        card=employee.locator('article.staff-care-card').filter(has_text=self.name)
+        card.get_by_role('button',name='異常回報',exact=True).click()
+        form=employee.get_by_role('dialog',name='異常回報')
+        expect(form.get_by_role('button',name='失敗',exact=True)).to_have_attribute('aria-pressed','true')
+        form.get_by_role('button',name='成功',exact=True).click()
+        form.get_by_label('希望更正的日期（選填）').fill(self.day)
+        form.get_by_label('證據參照（既有照片或紀錄編號，選填）').fill('isolated verified medical evidence')
+        photo=BytesIO()
+        Image.new('RGB',(48,48),'white').save(photo,format='JPEG')
+        form.locator('input[type=file][multiple]').set_input_files({'name':'proof.jpg','mimeType':'image/jpeg','buffer':photo.getvalue()})
+        expect(form.get_by_role('button',name='清除照片')).to_be_visible()
+        opts=self.api(employee,'GET',endpoint+'/amendment-options')
+        request=self.submit_amendment_ui(employee,form)
+        self.assertEqual(len(request['photo_ids']),1)
+        self.assertEqual(self.query_db('SELECT administered_date FROM vaccination_records WHERE animal_id=?',self.animal),[])
+        manager=self.page('01')
+        fact=next(f for f in self.api(manager,'GET','/api/schedule/care-facts') if f['task_id']==self.task_id)
+        url='/api/schedule/care-facts/'+fact['fact_id']
+        p=self.api(manager,'GET',url+'/preview')
+        self.api(manager,'POST',url+'/review',{'decision':'verified_performed','reason':'核實原始證據',
+            'evidence_reference':'isolated browser fixture','fingerprint':p['fingerprint'],'idempotency_key':uuid4().hex})
+        detail=self.manager_amendment(manager)
+        expect(detail.get_by_text('已核實醫療紀錄補登',exact=False)).to_be_visible()
+        expect(detail.get_by_alt_text('異常回報佐證照片')).to_be_visible()
+        for choice in detail.get_by_role('checkbox').all():choice.check()
+        for choice in detail.get_by_role('combobox',name=re.compile('處理')).all():choice.select_option('cancel')
+        detail.get_by_role('combobox',name=re.compile('新衍生任務')).select_option(index=1)
+        detail.get_by_label('審核備註').fill('核實疫苗施作與日期')
+        output=os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
+        if output:detail.screenshot(path=str(Path(output)/'verified-vaccine-amendment-review.png'),animations='disabled')
+        with manager.expect_response(lambda r:r.url.endswith('/'+request['request_id']+'/apply')) as response:
+            detail.get_by_role('button',name='批准並套用').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        self.assertEqual(self.query_db('SELECT administered_date FROM vaccination_records WHERE animal_id=?',self.animal),[(self.day,)])
+        self.assertEqual(self.query_db('SELECT result FROM weekly_report_instances WHERE report_id=?',opts['report_id']),[('failed',)])
+        self.assertEqual(self.query_db('SELECT result FROM weekly_reports WHERE task_id=?',self.task_id),[('done',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id),[('done',)])
 
     def test_e2e_15_second_tab_cannot_apply_old_draft(self):
         first = self.page('02')
@@ -497,10 +590,17 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         after, _ = self.send(fresh, '任務來源 ' + child)
         self.assertIn('1 筆', after['answer']['answer'])
 
-    def test_correction_restores_clinical_state(self):
-        self.reversal(self.page('02'), accept=True, correction=True)
-        self.assertEqual(self.reports(), 0)
-        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?', self.animal), [('unknown',)])
+    def test_legacy_correction_api_cannot_change_completed_report(self):
+        employee = self.page('02')
+        self.apply_draft(employee)
+        endpoint = '/api/schedule/tasks/' + self.task_id
+        for role in (employee,self.page('01'),self.page('03')):
+            self.api(role,'GET',endpoint+'/withdraw-preview?mode=correction',expected=409)
+            self.api(role,'POST',endpoint+'/withdraw-report',{'mode':'correction','reason':'old client'},expected=409)
+            self.api(role,'POST',endpoint+'/corrections',{'mode':'correction','reason':'old client'},expected=409)
+        self.assertEqual(self.reports(),1)
+        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?',self.animal), [('injured',)])
+        self.assertEqual(self.query_db('SELECT state FROM weekly_tasks WHERE task_id=?',self.task_id), [('done',)])
 
     def test_readmission_preserves_id_and_creates_new_stay(self):
         manager = self.page('01')

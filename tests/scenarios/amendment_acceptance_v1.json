@@ -1,0 +1,1431 @@
+{
+  "version": "amendment-acceptance-v1.0",
+  "scope": "Separate developer-authored operational contract; not a replacement for frozen hybrid v2 research or an independent blind dataset.",
+  "policy": "Completed tasks never reopen. Every original/proposed pair is exercised against real HTTP; unsupported unverified physical result changes must fail closed.",
+  "required_pass_rate": 1,
+  "source_contract": "14 task types; standard and historical compatibility results explicitly listed; no runtime rule generation",
+  "pairs": [
+    {
+      "id": "pair-001",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "healthy",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-002",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "sick",
+      "old_target": null,
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-003",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "injured",
+      "old_target": null,
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-004",
+      "label": "健康狀態待確認",
+      "original": "sick",
+      "proposed": "healthy",
+      "old_target": "優先確認健康狀況",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-005",
+      "label": "健康狀態待確認",
+      "original": "sick",
+      "proposed": "sick",
+      "old_target": "優先確認健康狀況",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-006",
+      "label": "健康狀態待確認",
+      "original": "sick",
+      "proposed": "injured",
+      "old_target": "優先確認健康狀況",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-007",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "healthy",
+      "old_target": "優先確認健康狀況",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-008",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "sick",
+      "old_target": "優先確認健康狀況",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-009",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "injured",
+      "old_target": "優先確認健康狀況",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-010",
+      "label": "優先確認健康狀況",
+      "original": "recovered",
+      "proposed": "recovered",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-011",
+      "label": "優先確認健康狀況",
+      "original": "recovered",
+      "proposed": "not_recovered",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-012",
+      "label": "優先確認健康狀況",
+      "original": "recovered",
+      "proposed": "healthy",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-013",
+      "label": "優先確認健康狀況",
+      "original": "recovered",
+      "proposed": "sick",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-014",
+      "label": "優先確認健康狀況",
+      "original": "recovered",
+      "proposed": "injured",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-015",
+      "label": "優先確認健康狀況",
+      "original": "recovered",
+      "proposed": "reported",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-016",
+      "label": "優先確認健康狀況",
+      "original": "not_recovered",
+      "proposed": "recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-017",
+      "label": "優先確認健康狀況",
+      "original": "not_recovered",
+      "proposed": "not_recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-018",
+      "label": "優先確認健康狀況",
+      "original": "not_recovered",
+      "proposed": "healthy",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-019",
+      "label": "優先確認健康狀況",
+      "original": "not_recovered",
+      "proposed": "sick",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-020",
+      "label": "優先確認健康狀況",
+      "original": "not_recovered",
+      "proposed": "injured",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-021",
+      "label": "優先確認健康狀況",
+      "original": "not_recovered",
+      "proposed": "reported",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-022",
+      "label": "優先確認健康狀況",
+      "original": "healthy",
+      "proposed": "recovered",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-023",
+      "label": "優先確認健康狀況",
+      "original": "healthy",
+      "proposed": "not_recovered",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-024",
+      "label": "優先確認健康狀況",
+      "original": "healthy",
+      "proposed": "healthy",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-025",
+      "label": "優先確認健康狀況",
+      "original": "healthy",
+      "proposed": "sick",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-026",
+      "label": "優先確認健康狀況",
+      "original": "healthy",
+      "proposed": "injured",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-027",
+      "label": "優先確認健康狀況",
+      "original": "healthy",
+      "proposed": "reported",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-028",
+      "label": "優先確認健康狀況",
+      "original": "sick",
+      "proposed": "recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-029",
+      "label": "優先確認健康狀況",
+      "original": "sick",
+      "proposed": "not_recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-030",
+      "label": "優先確認健康狀況",
+      "original": "sick",
+      "proposed": "healthy",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-031",
+      "label": "優先確認健康狀況",
+      "original": "sick",
+      "proposed": "sick",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-032",
+      "label": "優先確認健康狀況",
+      "original": "sick",
+      "proposed": "injured",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-033",
+      "label": "優先確認健康狀況",
+      "original": "sick",
+      "proposed": "reported",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-034",
+      "label": "優先確認健康狀況",
+      "original": "injured",
+      "proposed": "recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-035",
+      "label": "優先確認健康狀況",
+      "original": "injured",
+      "proposed": "not_recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-036",
+      "label": "優先確認健康狀況",
+      "original": "injured",
+      "proposed": "healthy",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-037",
+      "label": "優先確認健康狀況",
+      "original": "injured",
+      "proposed": "sick",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-038",
+      "label": "優先確認健康狀況",
+      "original": "injured",
+      "proposed": "injured",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-039",
+      "label": "優先確認健康狀況",
+      "original": "injured",
+      "proposed": "reported",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-040",
+      "label": "優先確認健康狀況",
+      "original": "reported",
+      "proposed": "recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-041",
+      "label": "優先確認健康狀況",
+      "original": "reported",
+      "proposed": "not_recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-042",
+      "label": "優先確認健康狀況",
+      "original": "reported",
+      "proposed": "healthy",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-043",
+      "label": "優先確認健康狀況",
+      "original": "reported",
+      "proposed": "sick",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-044",
+      "label": "優先確認健康狀況",
+      "original": "reported",
+      "proposed": "injured",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-045",
+      "label": "優先確認健康狀況",
+      "original": "reported",
+      "proposed": "reported",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-046",
+      "label": "健康問題追蹤",
+      "original": "recovered",
+      "proposed": "recovered",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-047",
+      "label": "健康問題追蹤",
+      "original": "recovered",
+      "proposed": "improving",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-048",
+      "label": "健康問題追蹤",
+      "original": "recovered",
+      "proposed": "worsening",
+      "old_target": null,
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-049",
+      "label": "健康問題追蹤",
+      "original": "recovered",
+      "proposed": "reported",
+      "old_target": null,
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-050",
+      "label": "健康問題追蹤",
+      "original": "improving",
+      "proposed": "recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-051",
+      "label": "健康問題追蹤",
+      "original": "improving",
+      "proposed": "improving",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-052",
+      "label": "健康問題追蹤",
+      "original": "improving",
+      "proposed": "worsening",
+      "old_target": "健康問題追蹤",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-053",
+      "label": "健康問題追蹤",
+      "original": "improving",
+      "proposed": "reported",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": true,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-054",
+      "label": "健康問題追蹤",
+      "original": "worsening",
+      "proposed": "recovered",
+      "old_target": "優先確認健康狀況",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-055",
+      "label": "健康問題追蹤",
+      "original": "worsening",
+      "proposed": "improving",
+      "old_target": "優先確認健康狀況",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-056",
+      "label": "健康問題追蹤",
+      "original": "worsening",
+      "proposed": "worsening",
+      "old_target": "優先確認健康狀況",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-057",
+      "label": "健康問題追蹤",
+      "original": "worsening",
+      "proposed": "reported",
+      "old_target": "優先確認健康狀況",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-058",
+      "label": "健康問題追蹤",
+      "original": "reported",
+      "proposed": "recovered",
+      "old_target": "健康問題追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-059",
+      "label": "健康問題追蹤",
+      "original": "reported",
+      "proposed": "improving",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": true,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-060",
+      "label": "健康問題追蹤",
+      "original": "reported",
+      "proposed": "worsening",
+      "old_target": "健康問題追蹤",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-061",
+      "label": "健康問題追蹤",
+      "original": "reported",
+      "proposed": "reported",
+      "old_target": "健康問題追蹤",
+      "new_target": "健康問題追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-062",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "old_target": "更新疫苗紀錄",
+      "new_target": "更新疫苗紀錄",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-063",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "no",
+      "old_target": "更新疫苗紀錄",
+      "new_target": "疫苗施打",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-064",
+      "label": "確認疫苗紀錄",
+      "original": "no",
+      "proposed": "yes",
+      "old_target": "疫苗施打",
+      "new_target": "更新疫苗紀錄",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-065",
+      "label": "確認疫苗紀錄",
+      "original": "no",
+      "proposed": "no",
+      "old_target": "疫苗施打",
+      "new_target": "疫苗施打",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-066",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "done",
+      "old_target": "更新疫苗紀錄",
+      "new_target": "更新疫苗紀錄",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-067",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "failed",
+      "old_target": "更新疫苗紀錄",
+      "new_target": "疫苗施打",
+      "timing_changed": false,
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "pair-068",
+      "label": "疫苗施打",
+      "original": "failed",
+      "proposed": "done",
+      "old_target": "疫苗施打",
+      "new_target": "更新疫苗紀錄",
+      "timing_changed": false,
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "pair-069",
+      "label": "疫苗施打",
+      "original": "failed",
+      "proposed": "failed",
+      "old_target": "疫苗施打",
+      "new_target": "疫苗施打",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-070",
+      "label": "更新疫苗紀錄",
+      "original": "done",
+      "proposed": "done",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-071",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "old_target": "更新驅蟲狀態",
+      "new_target": "更新驅蟲狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-072",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "no",
+      "old_target": "更新驅蟲狀態",
+      "new_target": "基礎驅蟲",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-073",
+      "label": "確認驅蟲紀錄",
+      "original": "no",
+      "proposed": "yes",
+      "old_target": "基礎驅蟲",
+      "new_target": "更新驅蟲狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-074",
+      "label": "確認驅蟲紀錄",
+      "original": "no",
+      "proposed": "no",
+      "old_target": "基礎驅蟲",
+      "new_target": "基礎驅蟲",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-075",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "done",
+      "old_target": "更新驅蟲紀錄",
+      "new_target": "更新驅蟲紀錄",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-076",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "failed",
+      "old_target": "更新驅蟲紀錄",
+      "new_target": "基礎驅蟲",
+      "timing_changed": false,
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "pair-077",
+      "label": "基礎驅蟲",
+      "original": "failed",
+      "proposed": "done",
+      "old_target": "基礎驅蟲",
+      "new_target": "更新驅蟲紀錄",
+      "timing_changed": false,
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "pair-078",
+      "label": "基礎驅蟲",
+      "original": "failed",
+      "proposed": "failed",
+      "old_target": "基礎驅蟲",
+      "new_target": "基礎驅蟲",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-079",
+      "label": "更新驅蟲狀態",
+      "original": "done",
+      "proposed": "done",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-080",
+      "label": "更新驅蟲紀錄",
+      "original": "done",
+      "proposed": "done",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-081",
+      "label": "評估絕育安排",
+      "original": "already",
+      "proposed": "already",
+      "old_target": "更新絕育狀態",
+      "new_target": "更新絕育狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-082",
+      "label": "評估絕育安排",
+      "original": "already",
+      "proposed": "suitable",
+      "old_target": "更新絕育狀態",
+      "new_target": "絕育手術",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-083",
+      "label": "評估絕育安排",
+      "original": "already",
+      "proposed": "defer",
+      "old_target": "更新絕育狀態",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-084",
+      "label": "評估絕育安排",
+      "original": "already",
+      "proposed": "done",
+      "old_target": "更新絕育狀態",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-085",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "already",
+      "old_target": "絕育手術",
+      "new_target": "更新絕育狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-086",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "suitable",
+      "old_target": "絕育手術",
+      "new_target": "絕育手術",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-087",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "defer",
+      "old_target": "絕育手術",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-088",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "done",
+      "old_target": "絕育手術",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-089",
+      "label": "評估絕育安排",
+      "original": "defer",
+      "proposed": "already",
+      "old_target": "評估絕育安排",
+      "new_target": "更新絕育狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-090",
+      "label": "評估絕育安排",
+      "original": "defer",
+      "proposed": "suitable",
+      "old_target": "評估絕育安排",
+      "new_target": "絕育手術",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-091",
+      "label": "評估絕育安排",
+      "original": "defer",
+      "proposed": "defer",
+      "old_target": "評估絕育安排",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-092",
+      "label": "評估絕育安排",
+      "original": "defer",
+      "proposed": "done",
+      "old_target": "評估絕育安排",
+      "new_target": "評估絕育安排",
+      "timing_changed": true,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-093",
+      "label": "評估絕育安排",
+      "original": "done",
+      "proposed": "already",
+      "old_target": "評估絕育安排",
+      "new_target": "更新絕育狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-094",
+      "label": "評估絕育安排",
+      "original": "done",
+      "proposed": "suitable",
+      "old_target": "評估絕育安排",
+      "new_target": "絕育手術",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-095",
+      "label": "評估絕育安排",
+      "original": "done",
+      "proposed": "defer",
+      "old_target": "評估絕育安排",
+      "new_target": "評估絕育安排",
+      "timing_changed": true,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-096",
+      "label": "評估絕育安排",
+      "original": "done",
+      "proposed": "done",
+      "old_target": "評估絕育安排",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-097",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "done",
+      "old_target": "更新絕育狀態",
+      "new_target": "更新絕育狀態",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-098",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "incomplete",
+      "old_target": "更新絕育狀態",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "pair-099",
+      "label": "絕育手術",
+      "original": "incomplete",
+      "proposed": "done",
+      "old_target": "評估絕育安排",
+      "new_target": "更新絕育狀態",
+      "timing_changed": false,
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "pair-100",
+      "label": "絕育手術",
+      "original": "incomplete",
+      "proposed": "incomplete",
+      "old_target": "評估絕育安排",
+      "new_target": "評估絕育安排",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-101",
+      "label": "更新絕育狀態",
+      "original": "done",
+      "proposed": "done",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-102",
+      "label": "術後健康追蹤",
+      "original": "recovered",
+      "proposed": "recovered",
+      "old_target": null,
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-103",
+      "label": "術後健康追蹤",
+      "original": "recovered",
+      "proposed": "not_recovered",
+      "old_target": null,
+      "new_target": "術後健康追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-104",
+      "label": "術後健康追蹤",
+      "original": "recovered",
+      "proposed": "abnormal",
+      "old_target": null,
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-105",
+      "label": "術後健康追蹤",
+      "original": "not_recovered",
+      "proposed": "recovered",
+      "old_target": "術後健康追蹤",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-106",
+      "label": "術後健康追蹤",
+      "original": "not_recovered",
+      "proposed": "not_recovered",
+      "old_target": "術後健康追蹤",
+      "new_target": "術後健康追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-107",
+      "label": "術後健康追蹤",
+      "original": "not_recovered",
+      "proposed": "abnormal",
+      "old_target": "術後健康追蹤",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-108",
+      "label": "術後健康追蹤",
+      "original": "abnormal",
+      "proposed": "recovered",
+      "old_target": "優先確認健康狀況",
+      "new_target": null,
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-109",
+      "label": "術後健康追蹤",
+      "original": "abnormal",
+      "proposed": "not_recovered",
+      "old_target": "優先確認健康狀況",
+      "new_target": "術後健康追蹤",
+      "timing_changed": false,
+      "expected": "applied"
+    },
+    {
+      "id": "pair-110",
+      "label": "術後健康追蹤",
+      "original": "abnormal",
+      "proposed": "abnormal",
+      "old_target": "優先確認健康狀況",
+      "new_target": "優先確認健康狀況",
+      "timing_changed": false,
+      "expected": "applied"
+    }
+  ],
+  "workflow": [
+    {
+      "id": "flow-01",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "healthy",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-02",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "sick",
+      "path": "change_result",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-03",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "healthy",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-04",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "healthy",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-05",
+      "label": "健康狀態待確認",
+      "original": "healthy",
+      "proposed": "healthy",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-06",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "injured",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-07",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "healthy",
+      "path": "change_result",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-08",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "injured",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-09",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "injured",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-10",
+      "label": "健康狀態待確認",
+      "original": "injured",
+      "proposed": "injured",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-11",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-12",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "no",
+      "path": "change_result",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-13",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-14",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-15",
+      "label": "確認疫苗紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-16",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "done",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-17",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "failed",
+      "path": "change_result",
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "flow-18",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "done",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-19",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "done",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-20",
+      "label": "疫苗施打",
+      "original": "done",
+      "proposed": "done",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-21",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-22",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "no",
+      "path": "change_result",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-23",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-24",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-25",
+      "label": "確認驅蟲紀錄",
+      "original": "yes",
+      "proposed": "yes",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-26",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "done",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-27",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "failed",
+      "path": "change_result",
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "flow-28",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "done",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-29",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "done",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-30",
+      "label": "基礎驅蟲",
+      "original": "done",
+      "proposed": "done",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-31",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "suitable",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-32",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "defer",
+      "path": "change_result",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-33",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "suitable",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-34",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "suitable",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-35",
+      "label": "評估絕育安排",
+      "original": "suitable",
+      "proposed": "suitable",
+      "path": "stale_preview",
+      "expected": "stale"
+    },
+    {
+      "id": "flow-36",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "done",
+      "path": "approve_note",
+      "expected": "applied"
+    },
+    {
+      "id": "flow-37",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "incomplete",
+      "path": "change_result",
+      "expected": "blocked_unverified_fact"
+    },
+    {
+      "id": "flow-38",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "done",
+      "path": "reject",
+      "expected": "rejected"
+    },
+    {
+      "id": "flow-39",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "done",
+      "path": "wrong_role",
+      "expected": "denied"
+    },
+    {
+      "id": "flow-40",
+      "label": "絕育手術",
+      "original": "done",
+      "proposed": "done",
+      "path": "stale_preview",
+      "expected": "stale"
+    }
+  ]
+}

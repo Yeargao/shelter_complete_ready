@@ -1,3 +1,26 @@
+## Current amendment blockers (2026-11-30)
+
+- AM-B01 PARTIAL: implemented verified vaccine/deworm omission and exact disputed-record void inside approval with rollback; 233 care regression tests passed on 6e75fe. Additional photo/date guard and 29/29 browser acceptance passed at d84310d. Conflicting clinical origins, unsupported/ambiguous combinations and later events without attributable baseline stay blocked; no global reconciliation certification.
+- AM-B02 PARTIAL: public withdrawal disabled; owner-scoped offline name/date/result/reason/evidence/note collection and confirmed submission, 89 draft tests pass. Broader free-form NLU and independent held-out evaluation remain uncertified. Real Gemini explicitly optional for this task; no paid run.
+- AM-B03 PARTIAL: draft document and fresh Graphify audit passed at d84310d; independent strict review and manual UX still pending.
+- AM-B04 CLOSED for versioned CI: historical v2 unchanged/pinned; current 151 contracts and three 189-case offline acceptance modes remain separately enforced at 100%.
+- AM-B05 CLOSED: cancellation preservation and rollback regression passed.
+
+
+## Remaining N3 and research scope (2026-11-30)
+
+- Automated workflow blockers CLOSED: N3 responsive UX 46402272705 and research validation 46402272803 completed success at d84310d; all 12 workflows green. No runtime changes needed.
+- N3 manual scope OPEN: 586 axe incomplete node observations and 21 small-target diagnostics were traced to two controls; targeted correction passed at 017de22 (0 small targets); incomplete diagnostics require human judgment; physical devices, assistive technology and independent usability evidence not certified. N3 full gate stays IN_PROGRESS.
+- Research scope OPEN: historical baselines are not current acceptance results; 10001-node legacy graph dry-run p95 5.418 s; no real Gemini requested, no independent held-out certification. NF not started.
+
+## Amendment continuation blockers (2026-11-30, Draft PR #11)
+
+- AM-B01 PARTIAL: result/note/date transactions and physical-fact safeguards implemented, full apply matrix (including annual and multi-level dependencies, independent no-add decisions and verified treatment changes) not independently validated.
+- AM-B02 PARTIAL: public legacy withdrawal/preview/correction creation blocked, employee/manager UI and bounded chat integrated; private historical helpers remain, broad NLU and frozen replacement corpus not completed.
+- AM-B03 OPEN: document/Graphify review gates failing; local clone DNS unavailable; no production migration or true Gemini paid run. Remote browser evidence available.
+- AM-B04 OPEN: frozen 189-case workflow evaluation includes 40 old reversal contracts (16 successful withdrawals, 24 old preview guards). Preserve dataset and threshold; new independent acceptance required. No release approval.
+- AM-B05 PENDING: exact-source clinical cancellation schema/rollback fix cb41bd8 CI.
+
 ## V9 post-main regression repair candidate (2026-11-30)
 
 Base main: `3ab98aea5040ed7d1ee3fbc0943eafbe88ad0dec`. Real CI run 46335721748: 34 weekly tests, 2 failures (legacy vaccine link and related schedule), 19 workflow tests, 1 failure (manager-review guidance). Run 46335721758: 1 frozen evaluation test failure (six physical-care cases) and 3 draft-suite failures (idempotent identical requests, mixed-mode replay, registry inventory). Frontend builds and Graphify build succeeded; deploy skipped. Prior graph metadata 433265acb4ca6c6f56be6eef44127845f7214090 is stale for this base; direct source/CI log review used.
@@ -69,3 +92,56 @@ Candidate: restore completion-vs-correction distinction for nonphysical observat
 ## V9 second-round remote evidence (2026-11-30)
 
 Source 684580d508b27da8efc5408d7f6baf86d24116e3: all 34 weekly schedule tests, 13 care dialogue, 19 chat workflows, 12 followups passed (46339176177); Chat Agent backend and frontend jobs succeeded (46339176257), draft suite 86/86. Browser 27/27 passed (46339176158); new-policy offline three modes 189/189 each (46339176338); semantic pilot and mock all succeeded (46339176193); normal document audit success (46339176372); natural-language development baseline success (46339176233). Vercel gate plan tests success, actual deploy skipped (46339176181). Graphify and N3 UX did not trigger on this branch; new candidate fixes those missing evidence triggers and adds formal recovery/property tests. No thresholds removed. Current source research validation still running at observation. Original frozen v2 direct execution failures remain historical evidence; revised execution not comparable. No production DB, paid Gemini or deployment. Strict final N2/N3 remains not accepted.
+
+
+## Amendment intake remote evidence (2026-11-30)
+
+Tested source `e87c648a44b6414830d62dcbf66e38763bfc5598`; Draft PR #11. Reversible care workflow regression run 46382630102, backend job 141725126737, completed success: 37 weekly, 15 report history, 27 care recovery, 98 recovery, 13 care dialogue, 19 chat workflows, 12 followups (221 total, no failures/skips reported). Dynamic allowed-pair matrix and stale-form/second-request HTTP tests passed. This does not verify result/date apply, withdrawal shutdown, UI or full amendment E2E. Document consistency run 46382630107 failed with `critical document requires review: care` (artifact 15359845607); Graphify run 46382630100 built fresh index for exact source (175 files) but failed its document audit (artifact 15358459429); extraction warning HealthPage.tsx. No review receipt or gate altered to hide failure. Other workflow snapshot: Vercel read-only gate 46382630060 success; natural-language baseline 46382630118 success; hybrid scenario 46382630046 success; semantic pilot 46382630193 success; chat agent 46382630076 success; responsive UX 46382630016, isolated browser 46382630127 and research validation 46382630176 still in progress at observation. Main verified unchanged `663729fb69285f60f704f7e53988d0aafc2991fd`; no merge/deploy requested. Local clone DNS failure; no screenshots of unimplemented UI. Pure evidence commit is not a new tested source.
+
+
+## Amendment UI candidate (Draft PR #11)
+
+Employee completed report cards now open the existing report dialog in amendment mode, with server-supplied options, current result/note, observed version, reason, optional date and evidence reference. Existing photos are displayed, not uploaded through this candidate. Manager resource page lists requests and permits preview/reject and explicit per-task retain confirmation for the supported note-only apply. Direct withdrawal buttons removed from these two pages; legacy API, Chatbot and clinical correction flows remain outstanding. Browser tests replace obsolete direct-withdrawal UI assertions with amendment cancel, approval and stale preview/reject assertions; existing backend legacy tests retained. No result/date approval, full dependency choices or full acceptance claimed. No changes to production deployment settings. Previous source completed 9/11 workflows; document and Graphify document audits failed. New exact SHA CI required.
+
+
+## Result/clinical-date transaction candidate (PR #11)
+
+Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+## Versioned evaluation separation candidate (2026-11-30)
+
+Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.
+
+
+## Verified omission correction candidate
+
+A failed vaccine/deworm report can be amended to successful only after a manager verifies occurrence, the employee provides a clinical date within the original stay/report interval and evidence, and the service proves no conflicting same-stay records or clinical reports. Preview is read-only; the approval writes a new exact clinical row and immutable origin/amendment event in the same savepoint as the effective report and task decisions. Existing rows are not adopted or overwritten. This uses the existing clinical amendment ledger with null before-image; clinical date and void readers include that exact origin. New HTTP rollback, duplicate and missing-evidence tests require remote verification. No unverified physical outcomes enabled. Gemini not required for this scope.
+
+
+## Atomic disputed record reversal candidate
+
+A manager may mark the underlying medical fact disputed without changing formal data. When an exact void preview has no clinical/dependency blockers and the employee supplied evidence, the report amendment preview includes the proposed void; the same approval savepoint archives the erroneous record, applies every explicit cancel/retain decision, creates/reuses required retry work, updates the effective version and preserves the original completed task. While an amendment is open, the independent void API cannot bypass this review. Added vaccine cancel and deworm retain rollback tests. Unknown/shared/started clinical provenance remains blocked. Fixed the new localized status filter so `我的` is not treated as an animal name; the prior CI failed the 40 new flows on that lookup, not on business transactions. New source CI required.
+
+
+## N3 measured residual target correction
+
+Downloaded exact d84310d N3 artifact; all 21 small-target observations reduce to two controls: quota link on dashboard/dashboard-chat and skill checkbox on resources across seven widths. Scoped CSS sets minimum 24 CSS px dimensions; new comparison checks all 21 candidate instances without changing historical baseline or other assertions. Candidate exact-source CI required; no broader UI/backend changes. npm ci reported 8 vulnerabilities (5 moderate, 1 high, 2 critical); advisories not identified in log, no unrelated dependency upgrade. Physical device, assistive technology, independent user testing and strict final review remain pending. No main merge/deploy.
+
+
+## N3 residual targets and exact-source automated acceptance (2026-11-30)
+
+Tested source `017de22e3d044cb3b7b6884c11522271ab6852e1`: all 12 workflows completed successfully. [Responsive UX 46404427251](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251), job 141798947858, [artifact 15371478970](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251/artifacts/15371478970): 98 unmasked paired captures (14 states × seven widths); before/after overflow 2/0, small target observations 2679/0, axe violations 333/0, page errors 0/0; 25 geometry exact, 0 pixel exact (intentional N3 changes); incomplete axe observations 563/586, navigation medians 795.225/797.3 ms. Find-animal and first-use-guide each 12/12 before and after, medians 4/3 actions; elapsed 342.63/345.165 and 159.045/148.92 ms. Both specific 24px target families passed all seven widths. Prior aea0ccb runtime run 46404256766 also passed; checkpoint enum fix 017de22 changed documentation only and exact source now passed document/Graphify. [Research 46404427517](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427517) success; no real Gemini. Main unchanged, Draft PR #11, no production deploy. Full manual/physical-device/assistive-technology testing, 586 incomplete observations and strict independent acceptance remain open; do not claim WCAG certification. Dependency audit warnings noted earlier remain untriaged.
+
+- Document consistency: [46404427539](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427539) — success
+- Vercel deployment gate: [46404427133](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427133) — success
+- Graphify code index: [46404427143](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427143) — success
+- Chatbot natural-language development baseline: [46404427184](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427184) — success
+- Reversible care workflow regression: [46404427027](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427027) — success
+- Chat agent regression: [46404427471](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427471) — success
+- Hybrid workflow scenario acceptance: [46404427203](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427203) — success
+- Amendment operational acceptance: [46404427216](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427216) — success
+- Chatbot semantic router pilot: [46404427063](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427063) — success
+- Chatbot isolated browser acceptance: [46404427130](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427130) — success
+- Chatbot research validation: [46404427517](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427517) — success
+- N3 responsive UX: [46404427251](https://github.com/Yeargao/shelter_complete_ready/actions/runs/46404427251) — success

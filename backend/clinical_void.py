@@ -55,7 +55,7 @@ def preview(db,fact_id,manager,recovery):
     f,r,stay=clinical._scope(db,fact_id,manager)
     if f['status']!='disputed': raise ValueError('須先將錯誤照護事實標記爭議')
     records=clinical.records(db,fact_id,manager)
-    payload=json.loads(f['payload']).get('records',{})
+    payload=clinical.origin_rows(db,f)
     if not records or len(records)!=sum(len(v) for v in payload.values()): raise ValueError('缺少完整醫療紀錄來源')
     if not all(x['matches'] and x['record'] and x['record']['animal_id']==f['animal_id'] for x in records): raise ValueError('醫療紀錄已變動或來源不明')
     aid=f['animal_id']; blockers=[]
@@ -137,7 +137,7 @@ def preview(db,fact_id,manager,recovery):
     return {'fact_id':fact_id,'report_id':r['report_id'],'records':records,'clinical_changes':replay['changes'],'blockers':blockers,'fingerprint':clinical.digest(state),'task_remains_completed':True,'cancellations':cancellations,'preserved_independent_doses':preserved}
 
 
-def apply(db,fact_id,manager,uid,reason,evidence,fingerprint,key,recovery):
+def apply(db,fact_id,manager,uid,reason,evidence,fingerprint,key,recovery,*,amendment_reconciler=None):
     if not manager: raise PermissionError('只有管理者可作廢誤報醫療紀錄')
     if not db.in_transaction: raise ValueError('須在寫入交易執行')
     if not reason.strip() or not evidence.strip() or not key.strip(): raise ValueError('須提供原因、佐證與操作識別')
@@ -163,18 +163,37 @@ def apply(db,fact_id,manager,uid,reason,evidence,fingerprint,key,recovery):
             recovery.recovery_projection.audit(db,task,uid,'admin',operation)
             if clinical.exists(db,'weekly_task_operation_history'):
                 db.execute('INSERT INTO weekly_task_operation_history(task_id,user_id,operation,occurred_at,before_payload) VALUES (?,?,?,?,?)',(task['task_id'],uid,operation,recovery.stamp(),recovery.dump({'task':task,'reason':reason})))
-        for item in p['cancellations']:
-            task=item['task']; tid=task['task_id']
-            if recovery.task_journal.current(db,tid)!=item['instance_id']:raise ValueError('衍生任務已變動')
-            recovery.cancel_pending_task(db,r['report_id'],task,uid,'admin',reason,audit)
-            db.execute('INSERT INTO weekly_clinical_void_cancelled_tasks VALUES (?,?,?)',(r['report_id'],item['instance_id'],tid))
-            if clinical.exists(db,'weekly_report_dependencies'):db.execute('DELETE FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(r['task_id'],tid))
-            if clinical.exists(db,'weekly_report_owned_tasks'):db.execute('DELETE FROM weekly_report_owned_tasks WHERE task_id=?',(tid,))
+        cancelled=[]
+        if amendment_reconciler is not None:
+            # Internal callback only: same savepoint, the amendment service
+            # applies the manager's exact retain/cancel choices and new target.
+            amendment_reconciler(p['cancellations'])
+            for item in p['cancellations']:
+                tid=item['task']['task_id']
+                live=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()
+                if not live or db.execute('SELECT 1 FROM weekly_report_instance_dependencies WHERE report_id=? AND child_task_id=?',(r['report_id'],tid)).fetchone():
+                    raise ValueError('醫療作廢的衍生來源尚未完成審核')
+                if live['state']=='cancelled':
+                    if any(live[k] is not None for k in ('staff_id','day','start') if k in live.keys()):
+                        raise ValueError('取消任務未釋放派工')
+                    db.execute('INSERT INTO weekly_clinical_void_cancelled_tasks VALUES (?,?,?)',(r['report_id'],item['instance_id'],tid))
+                    cancelled.append(tid)
+                elif dict(live)!=item['task'] or not db.execute('SELECT 1 FROM weekly_new_tasks WHERE task_id=?',(tid,)).fetchone():
+                    raise ValueError('保留任務須保有原派工及獨立來源')
+        else:
+            for item in p['cancellations']:
+                task=item['task']; tid=task['task_id']
+                if recovery.task_journal.current(db,tid)!=item['instance_id']:raise ValueError('衍生任務已變動')
+                recovery.cancel_pending_task(db,r['report_id'],task,uid,'admin',reason,audit,preserve_row=True)
+                db.execute('INSERT INTO weekly_clinical_void_cancelled_tasks VALUES (?,?,?)',(r['report_id'],item['instance_id'],tid))
+                if clinical.exists(db,'weekly_report_dependencies'):db.execute('DELETE FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(r['task_id'],tid))
+                if clinical.exists(db,'weekly_report_owned_tasks'):db.execute('DELETE FROM weekly_report_owned_tasks WHERE task_id=?',(tid,))
+                cancelled.append(tid)
         recovery.apply_replay(db,r['report_id'],recovery.field_snapshot(db,aid))
         history._event(db,r['report_id'],'CLINICAL_RECORD_VOIDED',uid,'admin',reason.strip(),{'void_ids':ids,'evidence_reference':evidence.strip(),'report_remains_active':True})
         if clinical.exists(db,'weekly_events'):db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'clinical_record_voided')",(aid,))
         if clinical.exists(db,'care_summary_cache'):db.execute('DELETE FROM care_summary_cache WHERE task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)',(aid,))
-        response={'ok':True,'void_ids':ids,'report_id':r['report_id'],'status':'verified_not_performed','task_remains_completed':True,'cancelled_tasks':[x['task']['task_id'] for x in p['cancellations']],'preserved_independent_doses':[x['key'] for x in p['preserved_independent_doses']]}
+        response={'ok':True,'void_ids':ids,'report_id':r['report_id'],'status':'verified_not_performed','task_remains_completed':True,'cancelled_tasks':cancelled,'preserved_independent_doses':[x['key'] for x in p['preserved_independent_doses']]}
         recovery.save_operation(db,uid,key,digest,response)
     except BaseException:
         db.execute('ROLLBACK TO clinical_void_v5');db.execute('RELEASE clinical_void_v5');raise

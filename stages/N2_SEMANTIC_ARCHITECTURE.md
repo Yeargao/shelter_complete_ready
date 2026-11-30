@@ -1,5 +1,10 @@
 # N2 — Hybrid Agent 語意解析架構（實作與待完成契約）
 
+## 異常回報離線語意（2026-11-30）
+
+chat_amendment.py 與 chat_agent.py 使用同一明確槽位解析、姓名／任務及日期範圍、相對日期換算、結果／原因／日期／佐證／備註收集、本人查詢、版本與會話確認。失敗改成功需補問醫療日期與佐證；提交只建立待審申請，Python 管理者服務唯一批准交易。修正「我的」查詢不當成姓名；89 草案回歸在 6e75fe 通過。任意未覆蓋自由語句保守澄清，不冒稱全 NLU 或獨立盲測完成。使用者允許不強求 Gemini；保留 Mock／離線驗收。
+
+
 2026-11-29；本文件不是全功能驗收證明。基線 main 945d5a3b35774aa838f5cf11b941126c80eaa969，Draft PR #6。
 
 ## 已實作：照護比較句
@@ -52,3 +57,23 @@ N3 test fixture is an isolated visual/interaction fixture; it does not replace o
 ## V9 Registry 補充（候選）
 
 目前 11 個高階能力；新增 `list_correction_requests`、`query_reversal_capability`、`verify_legacy_recovery` 均為唯讀，最後一項僅管理者可用，三者不曝露予模型 schema；既有兩個模型 schema 不變。審核提示同時顯示員工禁止自行收回與須管理者審核。非物理觀察的完成收回保留可信事實、誤報更正重播；實體照護兩者均須保護。完整 N2 驗收仍未完成。
+
+
+## 異常回報 UI 候選（PR #11）
+
+本次員工與管理者工作台已改用異常回報 API。現行 Chatbot Function Registry、逆向預覽與自然語言舊流程仍未遷移，不宣稱 N2 或全面停用收回已完成。舊版凍結研究資料與門檻不修改；新瀏覽器測試獨立驗證異常申請、審核及過期預覽保護。
+
+
+## PR #11 current offline amendment routing
+
+`backend/chat_amendment.py` resolves only owned completed tasks by ID, animal/task label and date; ambiguous matches require selection, missing result/reason require clarification. Version observed by employee and confirmation bound to same session; submit uses shared service. Legacy withdrawal public routes deny. 88 draft tests passed; new 189-case three-mode offline acceptance passed. This is bounded deterministic NLU, not completion of general N2 or paid model validation.
+
+
+## Offline clinical correction dialogue extension
+
+The bounded collector distinguishes original report date from explicit proposed clinical date, accepts date/evidence/note slots, resolves relative dates before confirmation, and binds the exact date/evidence to the observed report version and session. A failed vaccine/deworm outcome proposed as successful prompts for the missing clinical date and evidence; no business data changes on chat submission. Read-only animal-name status filtering is scoped before rendering localized statuses. Tests cover modified confirmation, pending requests, other-owner exclusion and no medical writes. No Gemini required; unrestricted free-form interpretation remains outside the tested contract.
+
+
+## N3 residual target-only change
+
+The new CSS affects only the dashboard quota link and resource pool skill checkbox. It is explicitly N3 UI work, not a new semantic or N2 zero-difference claim. Historical pinned N2 comparison remains unchanged; source d84310d passed historical visual and current operational checks. Independent semantic/strict review remains pending.

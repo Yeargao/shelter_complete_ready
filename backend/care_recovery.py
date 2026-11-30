@@ -81,6 +81,9 @@ def migrate(db):
         UNIQUE(report_id,field))''')
     db.execute('''CREATE INDEX IF NOT EXISTS weekly_recovery_field_scope
         ON weekly_recovery_field_events(animal_id,stay_id,field,sequence)''')
+    db.execute("""CREATE TABLE IF NOT EXISTS weekly_amendment_field_overrides (
+        report_id TEXT NOT NULL, field TEXT NOT NULL, value TEXT, version_id TEXT NOT NULL,
+        PRIMARY KEY(report_id,field))""")
     dependency_policy.migrate(db)
     clinical_record_correction.migrate(db)
     recovery_projection.migrate(db)
@@ -169,10 +172,11 @@ def replay_plan(db, report_id, snapshot, exclude_fact=False):
             unknown.append(field); continue
         # A different report that is still valid OR a protected physical fact
         # is an independent source. Never re-run a procedure from its event.
-        latest=db.execute('''SELECT e.value FROM weekly_recovery_field_events e
+        latest=db.execute('''SELECT CASE WHEN o.report_id IS NOT NULL THEN o.value ELSE e.value END FROM weekly_recovery_field_events e
             JOIN weekly_report_instances i ON i.report_id=e.report_id
             LEFT JOIN weekly_care_facts f ON f.report_id=e.report_id
-            WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND
+            LEFT JOIN weekly_amendment_field_overrides o ON o.report_id=e.report_id AND o.field=e.field
+            WHERE e.animal_id=? AND e.stay_id=? AND e.field=? AND (o.report_id IS NULL OR o.value IS NOT NULL) AND
             ((i.status='active' AND i.report_id!=? AND (f.fact_id IS NULL OR f.status!='verified_not_performed'))
             OR (i.status='withdrawn' AND i.provenance='verified_submission' AND f.fact_id IS NULL
                 AND EXISTS(SELECT 1 FROM weekly_report_events w WHERE w.report_id=i.report_id
@@ -444,7 +448,10 @@ def fact_review_preview(db, fact_id, manager):
     task=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(r['task_id'],)).fetchone()
     same_stay=bool(scope and scope==current and r['status']=='active' and r['provenance']=='verified_submission' and task and task['state']=='done' and task_journal.matches_report(db,r['report_id'],r['task_id']))
     data=json.loads(f['payload'])
-    records=any(data.get('records',{}).values())
+    # Include immutable records introduced by an approved amendment without
+    # rewriting the original fact attestation.
+    data={**data,'records':clinical_record_correction.origin_rows(db,f)}
+    records=any(data['records'].values())
     impact=downstream(db,r['report_id'])
     replay=replay_plan(db,r['report_id'],field_snapshot(db,f['animal_id'])) if same_stay else {'changes':{},'unverified':['stay_or_report']}
     # Verify actual existence/content of known clinical rows where available,
@@ -555,7 +562,7 @@ def build_preview(db, record, sid, today, mode, *, status, dependencies, snapsho
         db.rollback()
 
 
-def cancel_pending_task(db,report_id,child,uid,role,reason,audit):
+def cancel_pending_task(db,report_id,child,uid,role,reason,audit,*,preserve_row=False):
     """Shared direct/transitive compensation, inside caller's write transaction."""
     if not db.in_transaction: raise ValueError('補償操作須位於寫入交易')
     live=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(child['task_id'],)).fetchone()
@@ -568,5 +575,14 @@ def cancel_pending_task(db,report_id,child,uid,role,reason,audit):
     for table in ('weekly_new_tasks','care_summary_cache'):
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
             db.execute('DELETE FROM '+table+' WHERE task_id=?',(child['task_id'],))
-    if db.execute('DELETE FROM weekly_tasks WHERE task_id=? AND state=\'pending\'',(child['task_id'],)).rowcount!=1:
+    if preserve_row:
+        # Historical schemas may not have all optional scheduling columns.
+        # Release every existing placement column without deleting the task.
+        fields={"state":"'cancelled'","staff_id":"NULL","day":"NULL","start":"NULL",
+                "locked":"0","reason":"'醫療事實核對取消'"}
+        assignments=','.join(f'{name}={value}' for name,value in fields.items() if name in live.keys())
+        statement="UPDATE weekly_tasks SET "+assignments+" WHERE task_id=? AND state='pending'"
+    else:
+        statement="DELETE FROM weekly_tasks WHERE task_id=? AND state='pending'"
+    if db.execute(statement,(child['task_id'],)).rowcount!=1:
         raise ValueError('取消任務未符合預覽')

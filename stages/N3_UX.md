@@ -1,5 +1,10 @@
 # N3 UI/UX independent development and acceptance
 
+## 異常回報醫療與證據（Draft PR #11）
+
+員工維持原工作台三欄及回報表單，管理者在資源配置查看私有證據照片、補登／日期變更／爭議作廢預覽，逐項選擇並確認。新增隔離瀏覽器案例（0415f034）以員工表單上傳 JPEG、管理者先核實事實再批准，檢查正式醫療列與不可變原回報；測試結果另見 TEST_EVIDENCE。無關 UI 不改，人工 UX 與完整 N3 最終驗收仍待獨立審查。
+
+
 User instructed early N3 start on 2026-11-29; N2 remains IN_PROGRESS, NF NOT_STARTED. Fixed before source: 2e70a6fd1383fe923070b869433e510342f409a9. No frontend changes in the baseline increment. Capture the manager dashboard, animal list/detail, resources, health and caregiver workbench at 360/390/768/1024/1280/1440 widths; collect screenshots, layout/overflow, visible control sizes and document load timing. Include chat open state for both roles. These are diagnostics, not full WCAG certification. Use real isolated HTTP and browser regression for mobile assignment and desktop drag; preserve formal server validation and care colors. Prioritize mobile assignment panel discoverability, explicit selected state, focus restoration and error feedback. Do not change unrelated UI. Preserve historical N2 zero-pixel test separately; compare intended N3 changes against new fixed baseline without masking. No production DB, paid model or deployment. Remaining: per-page evidence and interaction/keyboard testing, contrast and accessibility review, performance and final acceptance.
 
 ## N3-01: manager assignment and caregiver report interaction
@@ -22,3 +27,25 @@ Evaluation environment correction: downloaded N3-03 backend logs showed `ModuleN
 PR #7 source cdbb1d8 passed 26/27 browser tests, with E2E12 failing because completion preview removed care supported by a retained injury observation. Candidate restores the backend mode distinction; original browser assertions remain unchanged. No new layout/CSS changes in this repair. Manual accessibility and independent N3 acceptance remain pending.
 
 Backend changes now also trigger N3 responsive UX on main PRs because backend responses affect the real browser journeys. Existing viewport, pixel, accessibility and interaction assertions remain identical.
+
+
+## Amendment UI candidate (PR #11)
+
+Reuse StaffHome report dialog and existing controls for amendment submission; ResourcePage adds request history and explicit preview/review. Direct withdrawal buttons on both pages removed, backend legacy API and chatbot still outstanding. No general layout/CSS redesign. Browser run 46386049533: 24/27, three test errors (two ambiguous navigation locators, one remaining removed helper call); corrected navigation to actual resources route and retained the legacy clinical regression through its API while the legacy API remains live. New exact source CI required. Evidence references only, new photo upload and result/date approval still pending.
+
+
+## PR #11 current amendment UI
+
+StaffHome reuses reporting dialog with private evidence photos and effective/original versions. ResourcePage shows preview, explicit decisions, proven no-add and stale protection. Browser run 46394048715 succeeded; no general redesign or manual device/accessibility acceptance claimed.
+
+
+## Versioned evaluation separation candidate (2026-11-30)
+
+Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.
+
+
+## N3 final automated acceptance and residual target correction (2026-11-30)
+
+Exact source d84310d91fbcef257908f1b4df4d69063a7aff54: all 12 GitHub Actions workflows succeeded. N3 run 46402272705 job 141791495950 artifact 15371856081: 98 before/after pairs, 14 page/overlay states × 7 widths (320,360,390,768,1024,1280,1440); document/main overflow 2→0, axe violation observations 339→0 (332 contrast, 7 scrollable region), page errors 0→0, small control observations 2679→21, incomplete axe observations 566→586, navigation median 772.865→799.295 ms, geometry exact 25/98, pixel exact 0/98 (intentional N3 change). Both scripted journeys 12/12 before and after; find animal median 4 actions, 336.175→351.675 ms; first-use guide median 3 actions, 159.395→158.52 ms. Downloaded artifact metrics and sampled screenshots; remaining 21 small controls are the Google API quota link (dashboard, dashboard-chat) and skill filter checkbox (resources), seven widths each. Research run 46402272803 succeeded (historical pinned N2 zero-difference visual comparison, fixed historical baselines, budget contract, 100/1000/10000-row dry-run and graph benchmark, historical analysis). Real Gemini not used. Exact-source browser 29/29 (46402272692), care 233/233 (46402272835), draft 89/89 (46402273143), contract 151/151 and three offline 189/189 (46402272719), Graphify and draft document audit passed (46402273024, 46402272958). Main unchanged 663729fb69285f60f704f7e53988d0aafc2991fd.
+
+Only two measured target families are changed: 24 CSS px min dimensions for the quota link and skill filter checkbox, with explicit candidate-only regression assertions across all seven widths. No calendar geometry, backend, routes or task behavior changed. New source requires exact CI; independent physical devices, assistive technology and user testing remain unverified. Axe incomplete observations are not violations and cannot be certified manually solely from screenshots. Do not promote N2/NF or merge.

@@ -103,11 +103,8 @@ def answer(db,uid,question,current,active=None,resolve=None,page=None,check_plac
             return '找不到可查看的指定任務；請核對任務 ID。'
     label=care.display_label(t['label'])
     if '收回回報能力' in question:
-        r=db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()
-        if not r: return '沒有有效回報。'
-        policy=reversal.status(db,{**dict(r),'animal_id':t['animal_id'],'is_active':t['is_active']},staff,current.isoformat())
-        if policy['allowed']: return '可進入收回預覽；請在正式操作頁面確認最新影響。'
-        return '不可直接收回：'+str(policy['reason'] or '須核對')+'。'+('請於工作台申請更正。' if uid!=1 else '請於資源配置核對更正申請。')
+        return '已完成任務不可直接收回；請使用異常回報，由管理員審核。'
+
     if '任務完成狀態' in question:
         return label+'｜'+NAMES.get(t['state'],t['state'])
     if '入所期間' in question:
@@ -177,7 +174,7 @@ def dispatch(db,uid,question,current,active=None,resolve=None,page=None,check_pl
     if re.fullmatch(r'(?:查詢|查看|列出)?(?:我的|所有)?更正申請(?:狀態)?[。?？]*',q):
         name='list_correction_requests'
     elif REQUEST.fullmatch(q) and '收回回報能力' in q:
-        name='query_reversal_capability'
+        name='query_amendment_capability'
     elif uid==1 and re.fullmatch(r'(?:查詢|查看|核對)歷史遷移(?:證據|完整性)?[。?？]*',q):
         name='verify_legacy_recovery'
     else:name='query_shelter'

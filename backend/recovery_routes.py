@@ -3,6 +3,7 @@ The parent schedule's staff_identity and transaction/migration are reused.
 Approval is intentionally routed through the existing compensation endpoint.
 """
 from fastapi import HTTPException, Request
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 
@@ -16,6 +17,8 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         proposed_note: str | None = Field(default=None,max_length=4000)
         proposed_date: str | None = Field(default=None,max_length=10)
         evidence_reference: str = Field(default='',max_length=2000)
+        base_version_id: str | None = Field(default=None,min_length=1,max_length=64)
+        photos: list[str] = Field(default_factory=list,max_length=4)
 
     class AmendmentRejection(BaseModel):
         reason: str = Field(min_length=1,max_length=2000)
@@ -44,6 +47,16 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
             try: return amendment.submit(db,task_id,request.state.user_id,sid,**body.model_dump())
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+
+    @router.get('/amendments/{request_id}/photos/{photo_id}')
+    def amendment_photo(request_id: str, photo_id: str, request: Request):
+        from care_photos import read
+        with legacy.lock, legacy.connect() as db:
+            sid=staff_identity(db,request)
+            try: key=amendment.photo_key(db,request_id,photo_id,request.state.user_id,sid is None)
+            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
+            except ValueError as exc: raise HTTPException(404,str(exc)) from exc
+        return Response(read(key),media_type='image/jpeg',headers={'Cache-Control':'private, no-store'})
 
     @router.post('/amendments/{request_id}/reject')
     def reject_amendment(request_id: str, body: AmendmentRejection, request: Request):
@@ -81,7 +94,7 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
             try: return amendment.apply(db,request_id,request.state.user_id,sid is None,
-                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat(),**body.model_dump())
+                datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat(),**body.model_dump(),catalog=legacy.TASK_CATALOG)
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
 
@@ -110,23 +123,14 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
     @router.post('/tasks/{task_id}/corrections')
     def submit_correction(task_id: str, body: CorrectionInput, request: Request):
         with legacy.lock, legacy.connect() as db:
-            db.execute('BEGIN IMMEDIATE'); migrate(db)
-            sid=staff_identity(db,request)
-            if db.execute("""SELECT 1 FROM weekly_report_amendments q
-                JOIN weekly_report_instances i ON i.report_id=q.report_id
-                WHERE i.task_id=? AND i.status='active'
-                AND q.status IN ('pending','awaiting_impact','amended')""",(task_id,)).fetchone():
-                raise HTTPException(409,'已有異常回報申請或更正版本，不可使用舊版申請')
-            try: return recovery.request_correction(db,task_id,request.state.user_id,sid,body.mode,body.reason)
-            except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
-            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
+            staff_identity(db,request)
+        raise HTTPException(409,'舊版更正申請已停用，請使用異常回報')
 
     @router.post('/corrections/{request_id}/decision')
     def decide_correction(request_id: str, body: CorrectionDecision, request: Request):
-        # Approval MUST run through withdraw-report with a freshly confirmed
-        # preview and correction_request_id; this endpoint cannot approve alone.
+        # Historical requests may be rejected or withdrawn, never approved.
         if body.decision not in ('rejected','withdrawn'):
-            raise HTTPException(422,'核准須使用正式逆向操作預覽')
+            raise HTTPException(422,'舊版申請不得核准，請使用異常回報')
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
@@ -219,6 +223,10 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
+            if sid is None and db.execute("""SELECT 1 FROM weekly_report_amendments a
+                JOIN weekly_care_facts f ON f.report_id=a.report_id
+                WHERE f.fact_id=? AND a.status IN ('pending','awaiting_impact')""",(fact_id,)).fetchone():
+                raise HTTPException(409,'已有異常回報申請，請在同一審核交易完成醫療日期更正')
             try: return recovery.clinical_record_correction.amend(db,fact_id,sid is None,request.state.user_id,body.table,body.key,body.new_date,body.reason,body.evidence_reference,body.fingerprint,body.idempotency_key,recovery)
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
@@ -252,6 +260,10 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE');migrate(db)
             sid=staff_identity(db,request)
+            if sid is None and db.execute("""SELECT 1 FROM weekly_report_amendments a
+                JOIN weekly_care_facts f ON f.report_id=a.report_id
+                WHERE f.fact_id=? AND a.status IN ('pending','awaiting_impact')""",(fact_id,)).fetchone():
+                raise HTTPException(409,'已有異常回報申請，請在同一審核交易完成醫療作廢')
             try:return recovery.clinical_void.apply(db,fact_id,sid is None,request.state.user_id,body.reason,body.evidence_reference,body.fingerprint,body.idempotency_key,recovery)
             except PermissionError as exc:raise HTTPException(403,str(exc)) from exc
             except ValueError as exc:raise HTTPException(409,str(exc)) from exc

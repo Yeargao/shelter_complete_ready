@@ -63,7 +63,13 @@
 | 術後健康追蹤 | 尚未康復 | 視窗回報，可填傷口、食慾及活動力 | → 術後健康追蹤，最早隔日 |
 | 術後健康追蹤 | 出現異常 | 視窗回報，可填異常及傷口情形、照片 | 建立問題回報 → 傷病治療 |
 
-## 五、四大照護流程共用逆向狀態規格
+## 五、異常回報（Draft PR #11 候選規格）
+
+醫療更正：原失敗但實際施作，先由管理者核實事實，員工提供原回報至入所範圍內的實際日期與證據（含照片），批准時同一交易補登專屬疫苗／驅蟲紀錄。原成功但確認誤報時，先標記醫療事實有爭議，再於異常回報預覽核對來源、後續任務及作廢影響；批准才作廢且保留稽核。已有待審申請時，獨立醫療作廢／日期更正不得繞過審核。來源衝突、已開始／已完成受影響照護、未核實實際施作或跨入所資料均保守阻擋。舊節及 PR #8 為歷史證據，不是現行操作指引。
+
+員工在本人已完成任務開啟「異常回報」，核對原始及有效版本，選擇更正結果、日期或備註，填原因及證據，提交待審。管理者在資源配置的申請區核對差異、預覽衍生影響、逐項確認後批准或拒絕；原任務仍已完成，待辦取消保留資料列與歷史。已開始或完成的衍生任務及獨立醫療事實須保留。未核實醫療資料不可自動更改。Chatbot 支援本人任務 ID、動物名稱、任務名稱及日期解析、候選選擇、結果及原因補問、明確確認與狀態查詢；舊公開直接收回端點已停用。完整驗收限制見 stages/REPORT_AMENDMENT_REVIEW.md。
+
+## 歷史五、舊逆向狀態規格（已被異常回報取代，不是操作指引）
 
 前四節正向任務及結果不變；所有回報（含 Chatbot 確認送出的回報）走同一個 weekly report API，依本節規則保存及復原，不按疫苗、驅蟲等類型各自建立收回入口。
 
@@ -128,3 +134,22 @@
 既有第五節是目前正式版本的逆向流程，不代表新規格已完成。新候選使用 `/api/schedule/tasks/{task_id}/amendment-options`、`/amendments` 等獨立 API，員工送出本人回報的更正申請，管理者拒絕或進入影響預覽；預覽不改動任務或醫療紀錄。正式套用目前只支援備註更正，保留原始回報、完成狀態及臨床資料，且需要明確確認、影響版本及冪等鍵。舊收回路徑僅在原回報有新申請或更正版本時阻擋；其餘路徑、結果／日期更正、前端及 Chatbot 尚待整合。詳細限制與 API 見 [異常回報候選](stages/REPORT_AMENDMENT_REVIEW.md)。
 
 遠端回歸 run 46350534149 已成功，獨立 recovery route fixture 已補上新表 migration（a21e79f536ee862ebdac251ebd41d62df2720384）。這是候選範圍的回歸證據，不是完整更正流程或正式部署驗收。
+
+### 異常回報候選：選項與版本（Draft PR #11）
+
+異常回報選項依 `care_workflow.allowed(label)` 取得，標準顯示仍依 `RULES`，額外相容性代碼以 `compatibility_only` 標記。員工提交時需帶入查詢取得的 `base_version_id`（無更正版本時為 null）；舊表單不可默默覆蓋新版本。所有合法結果配對的申請／拒絕測試由規則動態生成。這是待測候選，正式結果／日期更正、全域停用收回、UI 與 Chatbot 尚未完成。
+
+
+## Amendment UI candidate (Draft PR #11)
+
+Employee completed report cards now open the existing report dialog in amendment mode, with server-supplied options, current result/note, observed version, reason, optional date and evidence reference. Existing photos are displayed, not uploaded through this candidate. Manager resource page lists requests and permits preview/reject and explicit per-task retain confirmation for the supported note-only apply. Direct withdrawal buttons removed from these two pages; legacy API, Chatbot and clinical correction flows remain outstanding. Browser tests replace obsolete direct-withdrawal UI assertions with amendment cancel, approval and stale preview/reject assertions; existing backend legacy tests retained. No result/date approval, full dependency choices or full acceptance claimed. No changes to production deployment settings. Previous source completed 9/11 workflows; document and Graphify document audits failed. New exact SHA CI required.
+
+
+## Result/clinical-date transaction candidate (PR #11)
+
+Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+### 異常回報候選補充（2026-11-30）
+
+必要目標可新增、沿用或在後續可信獨立完成照護已符合必要條件時選擇不新增；不得僅憑目前健康狀態略過。保留中間節點須重新計算下游影響。可信施打日期更正同步調整來源明確的年度任務；隔日重試不可誤用年度任務。完整配對與流程驗收見 stages/REPORT_AMENDMENT_REVIEW.md。

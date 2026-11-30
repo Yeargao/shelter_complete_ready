@@ -1,23 +1,74 @@
-# 異常回報更正：第一階段候選（不可正式部署）
+# 異常回報更正：整合候選（Draft PR #11，尚未驗收完成）
 
-本分支只實作獨立申請、拒絕及非變更式影響預覽。舊功能尚未停用，前端和 Chatbot 尚未接入，正式套用目前僅限不改變回報結果及日期的備註更正；結果與醫療日期更正仍被阻擋。不要將本分支視為完成品或部署至正式環境。
+本分支已接入員工工作台、管理者資源配置、回報更正服務、證據照片、受限聊天指令及結果／備註／可信醫療日期更正。原任務維持已完成；舊直接收回及更正申請建立 API 拒絕操作。歷史申請和稽核紀錄保留。不可將候選分支部署至正式環境。
 
 ## API（/api/schedule）
 
-- GET /tasks/{task_id}/amendment-options：讀取有效回報及 care_workflow.RULES 的標準選項。員工只可查本人回報。
-- POST /tasks/{task_id}/amendments：report_id、proposed_result、reason；選填 proposed_note、proposed_date、evidence_reference。後者僅引用既有證據，不代表照片已上傳或核驗。
-- GET /amendments：員工只可查看本人申請，管理者可查看全部。
-- POST /amendments/{request_id}/reject：管理者必須提供原因。
-- POST /amendments/{request_id}/preview：管理者同意進入等待影響確認；以既有 care_workflow、report-instance downstream、AND/OR policy 及 reversal fingerprint 建立預覽，不會改變任務或醫療資料。
+- GET /tasks/{task_id}/amendment-options：有效版本、原始及有效回報、全部 care.allowed 選項、相容性標記；本人或管理者。
+- POST /tasks/{task_id}/amendments：report_id、base_version_id、proposed_result、reason；選填備註、日期、證據參照及最多四張照片。員工僅本人。相同內容重送不建立第二筆開放申請。
+- GET /amendments：本人申請或管理者全部；包含審核狀態與證據識別。
+- POST /amendments/{request_id}/reject：管理者填原因。
+- POST /amendments/{request_id}/preview：管理者核對差異與依賴圖；不修改正式照護資料；15 分鐘有效。
+- POST /amendments/{request_id}/apply：impact_version、逐項 decisions、reason、idempotency_key、confirm=true。重新驗證與寫入同一交易，明確保留／取消待辦衍生任務或新增／沿用必要目標。不得以更正推定實際醫療事實。
+- 舊 withdraw-report、withdraw-preview、corrections 建立端點回傳 409；歷史服務及測試保留，不代表公開入口仍可執行。
 
-- POST /amendments/{request_id}/apply：管理者提交 impact_version、逐項 decisions（備註更正只能 retain）、reason、idempotency_key、confirm=true。重新計算影響版本後才在同一 SQLite 交易寫入版本、正式備註投影及稽核紀錄；不變更任務狀態、依賴、臨床資料。
+## 已核實醫療更正
+
+先核實實際施作或標記爭議，再預覽和批准。補登檢查原始回報日期區間、專屬來源與重複／其他相關醫療事實；新增醫療資料及來源日誌同交易寫入。作廢採既有 `clinical_void` 精確來源及阻擋規則，批准回呼套用相依決策；若任何更新失敗全部回滾。存在待審申請時獨立醫療作廢／日期寫入拒絕。原始回報實例不覆寫。聊天可補問日期、佐證、備註，並將欄位綁定確認；本人查詢保留「我的」範圍。
 
 ## 資料與安全
 
-新增 weekly_report_amendments；原有表不刪除不重建。新表保留原回報識別、任務實例、入所期間、原結果、新結果、申請人、審核人、時間及預覽版本。部分唯一索引阻止同一原回報存在多筆開放申請。相同內容的重送回傳原開放申請。寫入由現有 SQLite BEGIN IMMEDIATE 管理。申請、拒絕、預覽事件寫入既有 append-only journal。預覽不是取消許可。
+weekly_report_amendments 保存申請及版本；weekly_report_amendment_versions 保存不可變的結果、備註及日期更正；weekly_amendment_field_overrides 用於回放有效欄位；weekly_amendment_photos 保存私有照片識別。原 weekly_report_instances 不覆寫。有效 weekly_reports 投影受交易及版本限制。取消衍生任務保留資料列、清除現存派工欄位、保存操作歷史，保護共享來源、實際醫療事實、已開始或完成任務。來源不明、跨入所、醫療事實尚未核實、版本改變須阻擋。醫療日期委派既有臨床事實更正服務。
 
-來源不明及跨入所期間顯示阻擋。未完成的正式套用交易必須整合正向規則、獨立醫療需求、年度疫苗、時間限制、取消／保留確認、臨床紀錄版本、快照與回滾，並驗證舊回報不再被直接收回。備註更正新增不可變 weekly_report_amendment_versions，透過受控投影更新 weekly_reports.note；原 weekly_report_instances 保留，後續申請讀取最近有效版本。歷史資料相容性及完整跨流程交易尚未驗收。
+## 驗收邊界
 
-## 驗收
+14 種正式任務、28 個標準結果、6 個相容性代碼的 110 組原／新配對均已通過正式 HTTP 合約驗收；其中 6 組未核實物理事實更正應拒絕。另 40 個審核流程及一項契約完整性測試通過。必要目標支援新增、沿用與有可信後續完成證明的不新增；多層保留重算與年度疫苗日期測試通過。新 operational-amendment-v3-candidate 三個離線模式各 189/189，非原研究 v2 成績。原研究 40 個舊收回情境（16 成功、24 舊預覽安全條件）不再是現行服務契約；歷史 v2 以固定舊版程式驗收，凍結資料與門檻保留。已實作核實後的疫苗／驅蟲失敗改成功補登、成功誤報作廢同交易、照片及日期佐證、聊天確認與待審獨立寫入阻擋；衝突來源及不明事實仍拒絕。其他未覆蓋組合、廣泛 NLU、獨立審查不宣稱完成；使用者允許不強求真實 Gemini，保留離線與 Mock 驗收。詳見 TEST_EVIDENCE 與 BLOCKERS。
 
-tests/test_weekly_schedule.py 增加真實 HTTP 測試：選項、角色、無效結果、冪等、重複申請、預覽、拒絕以及正式照護資料不變。初期 HTTP 測試遇到員工 POST 路由白名單缺漏，已修正。CI 46348219374 與 46348360759 照護回歸通過。新增 40 組申請／拒絕子案例及備註正式更正交易測試；後者尚待最新 CI 驗收。完整 14 任務／28 結果的更正組合、E2E、部署、Graphify、文件同步及 Chatbot 語料仍待完成。既有回歸不刪除。
+以下為歷史階段紀錄；早期限制不能當成現行 API 規格。
+
+## Full amendment continuation (2026-11-30)
+
+PR #8 was already merged; the original feature branch is three commits behind main. Continue on `feature/report-amendment-review-full` from `663729fb69285f60f704f7e53988d0aafc2991fd` to preserve the newer main-only native deployment configuration and CI changes. Never merge or deploy this candidate without owner confirmation. Graphify source 433265acb4ca6c6f56be6eef44127845f7214090 is stale (verified by Compare); workflow-graph topic used as navigation only, then actual care_workflow, weekly_schedule, recovery_routes and report_amendment source reviewed. Current standard inventory: 14 formal tasks, 28 standard results plus six compatibility codes accepted by care.allowed. Counts are observations, not runtime constraints. Existing amendment choices omit these six codes; current submission also does not bind the employee's observed version. Both are targeted next. No claim of full withdrawal shutdown or result/date application.
+
+Intake candidate: options now follows `care.allowed` and marks compatibility codes, preserving standard result titles; submission checks the observed `base_version_id` before accepting a new request. The existing matrix now enumerates every allowed original/proposed pair, including same-result note corrections, from the authoritative rules rather than fixed counts. The HTTP note-only test additionally checks stale form rejection and a second request against the current version. Test execution and independent documentation review are pending. No result/date application or direct withdrawal shutdown in this increment.
+
+
+## Amendment intake remote evidence (2026-11-30)
+
+Tested source `e87c648a44b6414830d62dcbf66e38763bfc5598`; Draft PR #11. Reversible care workflow regression run 46382630102, backend job 141725126737, completed success: 37 weekly, 15 report history, 27 care recovery, 98 recovery, 13 care dialogue, 19 chat workflows, 12 followups (221 total, no failures/skips reported). Dynamic allowed-pair matrix and stale-form/second-request HTTP tests passed. This does not verify result/date apply, withdrawal shutdown, UI or full amendment E2E. Document consistency run 46382630107 failed with `critical document requires review: care` (artifact 15359845607); Graphify run 46382630100 built fresh index for exact source (175 files) but failed its document audit (artifact 15358459429); extraction warning HealthPage.tsx. No review receipt or gate altered to hide failure. Other workflow snapshot: Vercel read-only gate 46382630060 success; natural-language baseline 46382630118 success; hybrid scenario 46382630046 success; semantic pilot 46382630193 success; chat agent 46382630076 success; responsive UX 46382630016, isolated browser 46382630127 and research validation 46382630176 still in progress at observation. Main verified unchanged `663729fb69285f60f704f7e53988d0aafc2991fd`; no merge/deploy requested. Local clone DNS failure; no screenshots of unimplemented UI. Pure evidence commit is not a new tested source.
+
+
+## Amendment UI candidate (Draft PR #11)
+
+Employee completed report cards now open the existing report dialog in amendment mode, with server-supplied options, current result/note, observed version, reason, optional date and evidence reference. Existing photos are displayed, not uploaded through this candidate. Manager resource page lists requests and permits preview/reject and explicit per-task retain confirmation for the supported note-only apply. Direct withdrawal buttons removed from these two pages; legacy API, Chatbot and clinical correction flows remain outstanding. Browser tests replace obsolete direct-withdrawal UI assertions with amendment cancel, approval and stale preview/reject assertions; existing backend legacy tests retained. No result/date approval, full dependency choices or full acceptance claimed. No changes to production deployment settings. Previous source completed 9/11 workflows; document and Graphify document audits failed. New exact SHA CI required.
+
+
+## Result/clinical-date transaction candidate (PR #11)
+
+Version-bound result application, effective observation overrides, explicit scoped task cancellation/retention and mandatory new target addition/reuse, with clinical-date delegation to the existing audited verified-fact service. Physical outcome changes with unresolved facts remain blocked; no procedure performed or records invented. Task cancellation retains rows and releases placements; old dependency edges archived in report events. Manager UI exposes allowed decisions. Tests add health result cancellation and re-add without reviving cancelled tasks; previous intake nonmutation assertions preserved. Exact source CI pending. Legacy withdrawal and Chatbot retirement still outstanding. No claim of full acceptance.
+
+
+## Amendment v1 operational verification (2026-11-30)
+
+Draft PR #11, source 5c158281f04fa19638a242759ffdb07fb97c3182. New predeclared operational contract: 110 original/proposed result pairs (104 allowed, six unverified physical-fact changes blocked) plus 40 review scenarios and one integrity test. Run 46393009293: 151 tests OK at 8f78a26bf0c5f4e11410fc434ab555684603285e. Contract SHA-256 ec4eb7ca360c406c9cb1e4846548feed12cf11dc634884cd0fa7927fa9af2edd. Exact-source run 46394048981: contract and all three offline modes succeeded, each 189/189 (149 unchanged non-reversal cases + 40 new amendment cases), all safety assertions true. Separate operational-amendment-v3-candidate, NOT frozen research v2 or real Gemini. Care regression 46394048886 success (earlier 46393150904: 228/228), browser 46394048715 success; 88 draft tests passed in 46393604998. Legacy hybrid/semantic-pilot/chat evaluation remain red because 40 old withdrawal paths are incompatible; frozen v2 corpus/threshold unchanged. Main-only deploy gate 46394048700 success; no deploy requested. No paid Gemini. Remaining: independent review, safe clinical fact reconciliation beyond the tested cases, broad NLU, manual UX evidence and legacy-version gate separation. No final acceptance.
+
+
+
+## Versioned evaluation separation candidate (2026-11-30)
+
+Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.
+
+
+## Verified omission correction candidate
+
+A failed vaccine/deworm report can be amended to successful only after a manager verifies occurrence, the employee provides a clinical date within the original stay/report interval and evidence, and the service proves no conflicting same-stay records or clinical reports. Preview is read-only; the approval writes a new exact clinical row and immutable origin/amendment event in the same savepoint as the effective report and task decisions. Existing rows are not adopted or overwritten. This uses the existing clinical amendment ledger with null before-image; clinical date and void readers include that exact origin. New HTTP rollback, duplicate and missing-evidence tests require remote verification. No unverified physical outcomes enabled. Gemini not required for this scope.
+
+
+## Offline clinical correction dialogue extension
+
+The bounded collector distinguishes original report date from explicit proposed clinical date, accepts date/evidence/note slots, resolves relative dates before confirmation, and binds the exact date/evidence to the observed report version and session. A failed vaccine/deworm outcome proposed as successful prompts for the missing clinical date and evidence; no business data changes on chat submission. Read-only animal-name status filtering is scoped before rendering localized statuses. Tests cover modified confirmation, pending requests, other-owner exclusion and no medical writes. No Gemini required; unrestricted free-form interpretation remains outside the tested contract.
+
+
+## Atomic disputed record reversal candidate
+
+A manager may mark the underlying medical fact disputed without changing formal data. When an exact void preview has no clinical/dependency blockers and the employee supplied evidence, the report amendment preview includes the proposed void; the same approval savepoint archives the erroneous record, applies every explicit cancel/retain decision, creates/reuses required retry work, updates the effective version and preserves the original completed task. While an amendment is open, the independent void API cannot bypass this review. Added vaccine cancel and deworm retain rollback tests. Unknown/shared/started clinical provenance remains blocked. Fixed the new localized status filter so `我的` is not treated as an animal name; the prior CI failed the 40 new flows on that lookup, not on business transactions. New source CI required.

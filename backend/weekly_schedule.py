@@ -702,8 +702,8 @@ def mount(legacy):
                         'photos': photos[tid], 'issue': issues.get(tid)}
                 item['care_revision'] = db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events WHERE animal_id=?',(task['animal_id'],)).fetchone()[0]
                 if item['report']:
-                    item['withdrawal'] = reversal.status(db,{**item['report'],'animal_id':task['animal_id'],
-                        'is_active':task['is_active']},sid,today().isoformat())
+                    item['withdrawal'] = {'allowed':False,'can_correct':False,'can_request':False,
+                        'requires_review':True,'reason':'已完成任務不可收回，請使用異常回報'}
                 # Display colours only; solver priorities remain unchanged.
                 colours = {'優先確認健康狀況':0, '健康狀態待確認':1,
                            '健康問題追蹤':5, '疫苗施打':3, '確認疫苗紀錄':3, '基礎驅蟲':3}
@@ -1173,136 +1173,11 @@ def mount(legacy):
 
     @router.get('/tasks/{task_id}/withdraw-preview')
     def withdraw_preview(task_id: str, request: Request, mode: str='completion', preview_id: str|None=None):
-        if mode not in ('completion','correction'):
-            raise HTTPException(422,'請選擇收回完成回報或誤報更正')
-        with legacy.lock, legacy.connect() as db:
-            sid=staff_identity(db,request)
-            record=db.execute("""SELECT r.*,t.animal_id,a.is_active,t.label FROM weekly_reports r
-                JOIN weekly_tasks t ON t.task_id=r.task_id JOIN animals a ON a.id=t.animal_id
-                WHERE r.task_id=? AND t.state='done' AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",
-                (task_id,sid,sid,sid)).fetchone()
-            if not record:
-                raise HTTPException(404,'找不到可收回的本人回報')
-            try:
-                plan=reversal.build_withdrawal_plan(db,record,sid,today().isoformat(),mode)
-            except ValueError as exc:
-                raise HTTPException(409,str(exc)) from exc
-            db.execute('BEGIN IMMEDIATE')
-            auth=reversal.authorization_context(request.headers.get('Authorization',''))
-            fingerprint=plan.pop('plan_hash')
-            if preview_id:
-                try:reversal.validate_preview(db,preview_id,request.state.user_id,record,sid,today().isoformat(),mode,auth,consume=False)
-                except ValueError as exc:raise HTTPException(409,str(exc)) from exc
-                pid=preview_id
-            else:
-                pid=reversal.store_preview(db,request.state.user_id,record['animal_id'],task_id,mode,fingerprint,session_id=auth)
-            return {**plan,'preview_id':pid}
+        raise HTTPException(409,'已完成任務不可收回，請使用異常回報')
 
     @router.post('/tasks/{task_id}/withdraw-report')
     def withdraw_report(task_id: str, request: Request, body: WithdrawInput | None = None):
-        body=body or WithdrawInput()
-        if body.mode not in ('completion','correction'):
-            raise HTTPException(422,'請選擇收回完成回報或誤報更正')
-        with legacy.lock, legacy.connect() as db:
-            db.execute('BEGIN IMMEDIATE')
-            migrate(db)
-            sid = staff_identity(db, request)
-            uid=request.state.user_id
-            key=body.idempotency_key or body.preview_id
-            # A replayed receipt is bound to the original authenticated login,
-            # just like the preview itself. A new login cannot reuse its token.
-            auth_context=reversal.authorization_context(request.headers.get('Authorization',''))
-            operation_hash=reversal.recovery.operation_hash(task_id,{**body.model_dump(),'auth_context':auth_context})
-            if key:
-                try: prior=reversal.recovery.prior_operation(db,uid,key,operation_hash)
-                except ValueError as exc: raise HTTPException(409,str(exc)) from exc
-                if prior is not None: return prior
-            if body.correction_request_id:
-                try: reversal.recovery.check_approval(db,body.correction_request_id,task_id,body.mode,sid is None)
-                except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
-                except ValueError as exc: raise HTTPException(409,str(exc)) from exc
-            record = db.execute("""SELECT r.*,t.animal_id,a.is_active,t.label FROM weekly_reports r
-                JOIN weekly_tasks t ON t.task_id=r.task_id JOIN animals a ON a.id=t.animal_id
-                WHERE r.task_id=? AND t.state='done' AND (? IS NULL OR (r.staff_id=? AND t.staff_id=?))""",
-                (task_id,sid,sid,sid)).fetchone()
-            if not record:
-                raise HTTPException(404, '找不到可收回的本人回報')
-            if db.execute("""SELECT 1 FROM weekly_report_amendments q
-                JOIN weekly_report_instances i ON i.report_id=q.report_id
-                WHERE i.task_id=? AND i.status='active'
-                AND q.status IN ('pending','awaiting_impact','amended')""",(task_id,)).fetchone():
-                raise HTTPException(409,'已有異常回報申請或更正版本，不可使用舊版收回操作')
-            if not body.preview_id:
-                raise HTTPException(409,'請先取得有效的逆向操作預覽')
-            try:
-                reversal.validate_preview(db,body.preview_id,request.state.user_id,record,sid,today().isoformat(),body.mode,
-                    auth_context)
-            except ValueError as exc:
-                raise HTTPException(409,str(exc)) from exc
-            policy=reversal.status(db,record,sid,today().isoformat(),body.mode)
-            if not policy['allowed']:
-                raise HTTPException(409,policy['reason'] or '此回報不可收回')
-            if (body.mode=='correction' or policy['requires_review'] or sid is None) and not body.reason.strip():
-                raise HTTPException(422,'請填寫收回或更正原因')
-            if policy['requires_review'] and not body.acknowledge_downstream:
-                raise HTTPException(409,'須由管理者確認後續紀錄：'+str(policy['reason']))
-            if body.mode=='correction' and not policy['can_correct']:
-                raise HTTPException(409,'舊回報缺少原始快照或入所期間已變更，請人工核對醫療資料')
-            issue=db.execute('SELECT * FROM weekly_issues WHERE task_id=?',(task_id,)).fetchone()
-            photos=rows(db,'SELECT * FROM task_photos WHERE task_id=?',(task_id,))
-            children=reversal.dependencies(db,record)
-            effects=db.execute('SELECT * FROM weekly_report_effects WHERE task_id=?',(task_id,)).fetchone()
-            archived={'report':dict(record),'issue':dict(issue) if issue else None,
-                      'photos':photos,'dependencies':children,'effects':dict(effects) if effects else None,
-                      'mode':body.mode,'reason':body.reason,'actor_user_id':request.state.user_id}
-            preserved=list(reversal.MEDICAL_TABLES)
-            rid=reversal.recovery.active_report(db,task_id)
-            if rid and rid['provenance']=='verified_submission':
-                try: reversal.recovery.apply_withdrawal_replay(db,rid['report_id'],reversal.snapshot(db,record['animal_id']),body.mode,uid,'admin' if sid is None else 'employee')
-                except ValueError as error: raise HTTPException(409,str(error)) from error
-            try: decisions=reversal.child_decisions(db,record,children)
-            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
-            archived['compensation_decisions']=[{'group':g,'decision':d,'reason':r} for g,d,r in decisions]
-            for group,decision,_ in decisions:
-                if decision=='retain' and group['started'] and not group.get('prerequisite_only'):
-                    # Actual care is not undone; re-reporting the same result
-                    # reuses this downstream record instead of creating another.
-                    db.execute('INSERT OR IGNORE INTO weekly_retained_dependencies VALUES (?,?,?)',
-                               (task_id,group['root'],record['result']))
-                elif decision=='remove_pending':
-                    for child in group['tasks']:
-                        if child['state']=='pending':
-                            if not rid: raise HTTPException(409,'缺少有效回報識別')
-                            try: reversal.recovery.cancel_pending_task(db,rid['report_id'],child,uid,
-                                'admin' if sid is None else 'employee',body.reason,audit_task)
-                            except ValueError as exc: raise HTTPException(409,str(exc)) from exc
-                    if not group.get('prerequisite_only'): db.execute('DELETE FROM weekly_report_owned_tasks WHERE task_id=?',(group['root'],))
-            archived['report_id']=reversal.report_history.record_withdrawal(
-                db,task_id,request.state.user_id,'admin' if sid is None else 'employee',body.reason,body.mode)
-            if body.correction_request_id:
-                reversal.recovery.decide(db,body.correction_request_id,uid,True,'approved',body.reason,archived['report_id'])
-            reversal.recovery.invalidate_requests(db,archived['report_id'],body.correction_request_id)
-            archived['preserved_clinical_fields']=preserved
-            db.execute("""INSERT INTO weekly_report_withdrawals(task_id,staff_id,withdrawn_at,payload)
-                VALUES (?,?,?,?)""",(task_id,record['staff_id'],datetime.now(TAIPEI).isoformat(),json.dumps(archived,ensure_ascii=False)))
-            db.execute('DELETE FROM weekly_report_dependencies WHERE parent_id=?',(task_id,))
-            db.execute('DELETE FROM weekly_report_effects WHERE task_id=?',(task_id,))
-            db.execute('DELETE FROM weekly_health_report_baseline WHERE task_id=?',(task_id,))
-            db.execute('DELETE FROM task_photos WHERE task_id=?',(task_id,))
-            db.execute('DELETE FROM weekly_issues WHERE task_id=?',(task_id,))
-            db.execute('DELETE FROM weekly_reports WHERE task_id=?',(task_id,))
-            db.execute('DELETE FROM care_summary_cache WHERE task_id IN (SELECT task_id FROM weekly_tasks WHERE animal_id=?)',(record['animal_id'],))
-            if not record['is_active']:
-                db.execute("UPDATE weekly_tasks SET state='cancelled',reason='動物已離所，回報已更正' WHERE task_id=?",(task_id,))
-            elif record['reported_at'][:10]!=today().isoformat():
-                db.execute("""UPDATE weekly_tasks SET state='pending',staff_id=NULL,day=NULL,start=NULL,locked=0,
-                    reason='跨日回報更正，待重新指派' WHERE task_id=?""",(task_id,))
-            else:
-                db.execute("UPDATE weekly_tasks SET state='pending' WHERE task_id=?",(task_id,))
-            db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'report_withdrawn')",(record['animal_id'],))
-            response={'ok':True,'preserved':preserved,'report_id':archived['report_id']}
-            if key: reversal.recovery.save_operation(db,uid,key,operation_hash,response)
-        return response
+        raise HTTPException(409,'已完成任務不可收回，請使用異常回報')
 
     from recovery_routes import mount_recovery_routes
     mount_recovery_routes(router,legacy,staff_identity,migrate,reversal.recovery)

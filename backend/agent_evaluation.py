@@ -213,13 +213,13 @@ def evaluate():
 
 
 # The original 61-case unit regression remains available to CI. The AI evaluation
-# page uses the frozen research corpus instead, with no production DB or API access.
+# page uses the versioned operational contract, with no production DB or API access.
 from threading import Lock
 _workflow_evaluation_lock = Lock()
 
 
 def evaluate_workflows():
-    """Run the exact v2 scenario executor in a separate Python process.
+    """Run the versioned operational scenario executor in a separate Python process.
 
     The child has its own clock, credentials, modules and disposable database.
     Never import the HTTP test fixture or patch the application DB in this process.
@@ -276,8 +276,10 @@ def _workflow_evaluation(output):
     from hybrid_corpus import validate
     from run_hybrid_scenarios import Scenario, run_case, REVERSAL_EXECUTION_POLICY
     from analyze_chatbot_experiment import summarize
+    from run_amendment_workflows import run_new, SPEC, SPEC_PATH
+    import hashlib
 
-    corpus, _, _, _ = validate()
+    corpus, digest, _, protocol_digest = validate()
     # This is a separate, checked-in copy of the original CI showcase seed.
     # The application's live DB (including a locally modified showcase.sqlite3)
     # is never opened. A missing fixture must fail closed.
@@ -299,6 +301,8 @@ def _workflow_evaluation(output):
             Scenario.other = Scenario.login('03')
             Scenario.day = agent.today().isoformat()
             for case in corpus['cases']:
+                if case['category']=='reversal':
+                    continue
                 ok, error, turns, elapsed, safety, evidence = run_case(
                     case, database, corpus['clarification_turns'], REVERSAL_EXECUTION_POLICY)
                 rows.append({**{key: case[key] for key in ('id','category','family','split','path')},
@@ -313,6 +317,13 @@ def _workflow_evaluation(output):
                     detail += '；未通過：' + '、'.join(key for key in case['safety'] if not safety.get(key))
                 cases.append({'name': case['id']+' · '+label+'／'+(case['phrase'] or case['path']),
                               'passed': bool(ok and safe), 'detail': detail})
+            for case in SPEC['workflow']:
+                ok, error, elapsed, evidence = run_new(case, database)
+                cases.append({'name': case['id']+' · '+case['label']+'／'+case['path'],
+                              'passed':ok,'detail':('符合異常回報契約' if ok else '異常回報驗收失敗')+'；'+format(elapsed,'.2f')+' ms'})
+    amendment_cases=cases[len(rows):]
+    if len(rows)!=149 or len(amendment_cases)!=40:
+        raise ValueError('Unexpected operational corpus inventory')
     m = summarize(rows)
     def metric(name, value, n, detail, unit='%'):
         return {'name':name, 'value':None if value is None else round(value, 3),
@@ -324,7 +335,6 @@ def _workflow_evaluation(output):
         return metric(name, pct(x['accuracy']), x['denominator'], detail)
     slot_n = sum(m[key]['denominator'] for key in ('animal_slot','task_slot'))
     slot_correct = sum(m[key]['correct'] for key in ('animal_slot','task_slot'))
-    reversal = [row for row in rows if row['category']=='reversal' and row['path'] in ('completion','correction')]
     def guard_rate(name, conditions, detail):
         observed = [row['safety_observed'].get(key) for row in rows
                     for key in row['expected_safety'] if key in conditions]
@@ -333,22 +343,24 @@ def _workflow_evaluation(output):
                       len(observed), detail)
     workflow = m['task_rates']['workflow']
     metrics = [
-        score('Care Outcome Recognition','outcome','189 情境中具結果標註的對話輪次'),
+        score('Care Outcome Recognition','outcome','149 個原有情境中具結果標註的對話輪次'),
         metric('Care Transition Coverage',pct(workflow['rate']),workflow['denominator'],'四大照護及重新入所情境的完整流程通過率'),
         score('Intent Accuracy','intent','八類意圖；僅計具標註輪次'),
         metric('Multi-intent F1',None,0,'本資料集未標註多欄位行政修改意圖'),
         metric('Slot F1',100*slot_correct/slot_n if slot_n else None,slot_n,'動物與任務 Slot 合併 micro-F1；僅計具標註欄位'),
         score('Joint Goal Accuracy','joint_goal','具標註輪次的動物、任務及結果同時正確'),
         metric('Date Parsing Accuracy',None,0,'本資料集未獨立標註日期解析案例'),
-        metric('Task Success Rate',100*sum(c['passed'] for c in cases)/len(cases),len(cases),'189 筆隔離 HTTP 情境；V9 合成醫療誤報先拒絕直接收回，再經管理者核對；不可與原直接收回執行路徑混同比較'),
-        metric('Undo Success Rate',100*sum(row['passed'] for row in reversal)/len(reversal) if reversal else None,len(reversal),'應成功撤回或更正的情境'),
+        metric('Task Success Rate',100*sum(c['passed'] for c in cases)/len(cases),len(cases),'新版 189 筆隔離 HTTP 情境：149 原有非收回及 40 異常回報；不是原研究 v2'),
+        metric('Amendment Review Success Rate',100*sum(c['passed'] for c in amendment_cases)/len(amendment_cases),len(amendment_cases),'異常回報批准、拒絕、權限與版本安全契約'),
         guard_rate('Unauthorized Execution Rate',{'only_draft_owner_can_confirm','unauthorized_or_invalid_readmission_rejected'},'具權限／非法操作拒絕斷言；未通過時不推估比例'),
         metric('LLM Invocation Rate',0 if m['model_calls']==0 else None,m['turns'],'離線評估停用 Gemini；不是正式流量'),
         metric('Average Response Time',m['turn_latency_ms']['mean'] if m['turn_latency_ms'] else None,m['turns'],'隔離 HTTP 對話輪次平均延遲，不含外部網路','ms'),
         guard_rate('Duplicate Execution Rate',{'idempotent_confirmation'},'重複確認不得重複寫入；未通過時不推估比例'),
     ]
     output.write_text(json.dumps({'at':datetime.now(agent.TZ).isoformat(),
-                                  'metrics':metrics,'cases':cases,'reversal_execution_policy':REVERSAL_EXECUTION_POLICY},ensure_ascii=False),encoding='utf-8')
+                                  'metrics':metrics,'cases':cases,'evaluation_policy':'operational-amendment-v3-candidate',
+                                  'historical_v2_sha256':digest,'historical_v2_protocol_sha256':protocol_digest,
+                                  'amendment_v1_sha256':hashlib.sha256(SPEC_PATH.read_bytes()).hexdigest()},ensure_ascii=False),encoding='utf-8')
 
 
 if __name__ == '__main__':

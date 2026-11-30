@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type Placement, type Plan, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
+import { api, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
 import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalendar';
 import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
 import TaskPhotos from '../components/common/TaskPhotos';
-import {displayTaskLabel,healthTaskLabels} from '../components/common/taskPresentation';
+import AmendmentPhotos from '../components/common/AmendmentPhotos';
+import {displayTaskLabel,healthTaskLabels,reportText} from '../components/common/taskPresentation';
 
 const skills = [
  ['health:observation','健康觀察'],['health:veterinary','獸醫醫療'],
@@ -102,17 +103,6 @@ export default function ResourcePage() {
  },onSuccess:async(data)=>{if(data){await qc.invalidateQueries({queryKey:['care-facts']});await refresh();}}});
  const corrections=useQuery({queryKey:['care-corrections','admin'],queryFn:api.corrections,refetchInterval:15000});
  const rejectCorrection=useMutation({mutationFn:async(id:string)=>{const reason=window.prompt('請填寫拒絕原因');if(!reason?.trim())return null;return api.decideCorrection(id,'rejected',reason);},onSuccess:()=>qc.invalidateQueries({queryKey:['care-corrections']})});
- const adminWithdraw=useMutation({mutationFn:async({id,mode,correction_request_id}:{id:string;mode:'completion'|'correction';correction_request_id?:string})=>{
-  const plan=await api.withdrawPreview(id,mode);
-  if(plan.blocked||!plan.policy.allowed)throw Error(plan.blocked||plan.policy.reason||'目前不可收回');
-  const reviewed=plan.policy.requires_review;
-  const detail=plan.children.map(c=>(c.action==='remove'?'取消 ':'保留 ')+c.label+'：'+c.reason).join('\n');
-  if(!window.confirm((reviewed?'須確認後續已執行照護不可被取消：'+plan.policy.reason:'請核對逆向操作影響')+'\n'+(detail||'無實際衍生任務')))return null;
-  const reason=window.prompt(mode==='correction'?'確認原回報為誤報，請填寫更正原因':'收回回報並重算可信狀態，保留醫療資料；請填寫原因');
-  if(!reason?.trim())return null;
-  return api.withdrawReport(id,{mode,reason,acknowledge_downstream:reviewed,preview_id:plan.preview_id,correction_request_id});
- },onSuccess:async(data)=>{if(!data)return;setSelected(undefined);setNotice(data.preserved.length?'已收回，其他有效資料已保留：'+data.preserved.join('、'):'已收回回報，請核對待辦及排程');await refresh();}});
- const reviewReport=(t:WeeklyTask,mode:'completion'|'correction')=>adminWithdraw.mutate({id:t.task_id,mode});
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const event=useMutation({mutationFn:({id,date}:{id:string;date?:string})=>api.taskEvent(id,date?{event:'delay',earliest:date}:{event:'start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const saveShift=useMutation({mutationFn:api.saveShift,onSuccess:refresh});
@@ -177,16 +167,17 @@ export default function ResourcePage() {
   if(p[0]===null)return '任務池';
   return [workers.find(w=>w.id===p[0])?.name??p[0],p[1],p[2]===null?'':gridTime(p[2])].join(' ');
  };
- const navigating=preview.isPending||apply.isPending||move.isPending||adminWithdraw.isPending||reverse.isPending;
+ const navigating=preview.isPending||apply.isPending||move.isPending||reverse.isPending;
  const planRows=plan?.changes??[];
  const activeUnassigned=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active);
  return <section className="space-y-4">
   <h1>資源配置</h1>
   {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
   {careFacts.error&&<ErrorView error={careFacts.error}/>}
-  <details className="panel"><summary>更正申請（{corrections.data?.filter(c=>c.status==='pending').length??0} 筆待審核）</summary>
-   {corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · 動物 #{c.animal_id??'?'} · 申請人 #{c.applicant_id} · {c.mode==='correction'?'誤報更正':'收回完成回報'} · {c.reason} · {c.status}</p>{c.status==='pending'&&<div className="weekly-toolbar"><button type="button" className="secondary" disabled={adminWithdraw.isPending} onClick={()=>adminWithdraw.mutate({id:c.task_id,mode:c.mode,correction_request_id:c.request_id},{onSuccess:()=>qc.invalidateQueries({queryKey:['care-corrections']})})}>預覽並核准</button><button type="button" className="secondary" disabled={rejectCorrection.isPending} onClick={()=>rejectCorrection.mutate(c.request_id)}>拒絕</button></div>}</div>)}
-   {corrections.error&&<ErrorView error={corrections.error}/>}{rejectCorrection.error&&<ErrorView error={rejectCorrection.error}/>}{adminWithdraw.error&&<ErrorView error={adminWithdraw.error}/>}
+  <AmendmentReviews refresh={refresh}/>
+  <details className="panel"><summary>舊版更正申請紀錄（{corrections.data?.filter(c=>c.status==='pending').length??0} 筆待審核）</summary>
+   {corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · 動物 #{c.animal_id??'?'} · 申請人 #{c.applicant_id} · {c.mode==='correction'?'誤報更正':'收回完成回報'} · {c.reason} · {c.status}</p>{c.status==='pending'&&<div className="weekly-toolbar"><span>舊申請不可直接核准，請核對後拒絕並請員工重新提出異常回報。</span><button type="button" className="secondary" disabled={rejectCorrection.isPending} onClick={()=>rejectCorrection.mutate(c.request_id)}>拒絕</button></div>}</div>)}
+   {corrections.error&&<ErrorView error={corrections.error}/>}{rejectCorrection.error&&<ErrorView error={rejectCorrection.error}/>}
   </details>
   {week.data&&<div className="ux-stats ux-progress-panel"><span>未指派 <b>{activeUnassigned.length}</b></span><span className="ux-danger">優先處理未指派 <b>{activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length}</b></span><span>檢視日期 <b>{day}</b></span></div>}
   {[week.error,create.error,saveShift.error,resolve.error,saveStaff.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
@@ -238,7 +229,7 @@ export default function ResourcePage() {
     {preview.isPending&&<p role="status">正在計算七天排程…</p>}
     {historical&&<p>歷史週只供查閱</p>}
     {notice&&<p role="status">{notice}</p>}
-    {[preview.error,apply.error,move.error,event.error,resolve.error,reverse.error,adminWithdraw.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
+    {[preview.error,apply.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
     {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><ul className="ux-workload">
      {workers.map(w=>{
       const assigned=tasks.filter(t=>t.staff_id===w.id&&t.day===day&&t.state!=='cancelled').reduce((total,t)=>total+t.hours,0);
@@ -257,16 +248,14 @@ export default function ResourcePage() {
      <button disabled={apply.isPending||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(plan.plan_id)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
      <button className="secondary" onClick={()=>setPlan(undefined)}>取消</button>
     </section>}
-    {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!adminWithdraw.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
+    {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
      <div className="weekly-detail-heading"><h3>{selected.animal_name} · {displayTaskLabel(selected.label)}</h3>
-      <button type="button" className="secondary" disabled={move.isPending||event.isPending||adminWithdraw.isPending||reverse.isPending||resolve.isPending} onClick={closeSelection}>{mobile?'取消選取':'關閉'}</button></div>
+      <button type="button" className="secondary" disabled={move.isPending||event.isPending||reverse.isPending||resolve.isPending} onClick={closeSelection}>{mobile?'取消選取':'關閉'}</button></div>
      <p className="muted">{selected.day??'待指派'}　{selected.start_time??''} {selected.end_time?`– ${selected.end_time}`:''}
       {selected.state==='done'?' · 已完成':selected.state==='in_progress'?' · 執行中':''}</p>
      {selected.note&&<p>{selected.note}</p>}
      {selected.report&&<><p>回報：{selected.report.result} {selected.report.note}</p>
-       {selected.withdrawal?.reason&&<p className="muted">{selected.withdrawal.reason}</p>}
-       {selected.withdrawal?.allowed&&<div className="weekly-toolbar"><button type="button" className="secondary" disabled={adminWithdraw.isPending} onClick={()=>reviewReport(selected,'completion')}>代為收回完成回報</button>
-       {selected.withdrawal.can_correct&&<button type="button" className="secondary" disabled={adminWithdraw.isPending} onClick={()=>reviewReport(selected,'correction')}>誤報更正</button>}</div>}</>}
+       <p className="muted">更正已完成回報請使用異常回報審核。</p></>}
      {selected.issue&&<p>{selected.issue.resolved_at?'問題已解決':'問題待處理'} {!selected.issue.resolved_at&&
       <button type="button" className="secondary" disabled={resolve.isPending} onClick={()=>resolve.mutate(selected.task_id)}>標記已解決</button>}{selected.issue.resolved_at&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認此問題仍需處理？'))reverse.mutate({id:selected.task_id,action:'reopen_issue'});}}>取消已解決標記</button>}</p>}
       {selected.state==='in_progress'&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認任務尚未實際開始，恢復待辦？'))reverse.mutate({id:selected.task_id,action:'reset_start'});}}>恢復待辦</button>}
@@ -287,7 +276,7 @@ export default function ResourcePage() {
      {selected.staff_id&&selected.day===taipeiToday()&&<button type="button" className="secondary"
       onClick={()=>event.mutate({id:selected.task_id})}>標記執行中</button>}
      </form>}
-     {mobile&&[move.error,event.error,resolve.error,reverse.error,adminWithdraw.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
+     {mobile&&[move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
     </section>}
     {week.data&&<ScheduleCalendar columns={columns} shifts={ranges} tasks={tasks} onTask={choose} selectedId={selected?.task_id}
      drag={{start:beginDrag,end:endDrag,
@@ -323,4 +312,49 @@ export default function ResourcePage() {
    </form>}
   </details>
  </section>;
+}
+
+function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
+ const qc=useQueryClient();
+ const requests=useQuery({queryKey:['report-amendments','admin'],queryFn:api.amendments,refetchInterval:15000});
+ const [active,setActive]=useState<AmendmentRequest>();
+ const [plan,setPlan]=useState<AmendmentPreview>();
+ const [reason,setReason]=useState('');
+ const [decisions,setDecisions]=useState<Record<string,string>>({});
+ const [operation,setOperation]=useState('');
+ const update=async()=>{await qc.invalidateQueries({queryKey:['report-amendments']});await refresh();};
+ const preview=useMutation({mutationFn:api.previewAmendment,onSuccess:p=>{setPlan(p);setDecisions({});setOperation(crypto.randomUUID());}});
+ const reject=useMutation({mutationFn:()=>api.rejectAmendment(active!.request_id,reason),onSuccess:async()=>{setActive(undefined);setPlan(undefined);await update();}});
+ const apply=useMutation({mutationFn:()=>api.applyAmendment(active!.request_id,{impact_version:plan!.impact_version,decisions,reason,idempotency_key:operation,confirm:true}),onSuccess:async()=>{setActive(undefined);setPlan(undefined);await update();}});
+ const busy=preview.isPending||reject.isPending||apply.isPending;
+ const open=(a:AmendmentRequest)=>{setActive(a);setPlan(undefined);setReason('');setDecisions({});preview.reset();reject.reset();apply.reset();};
+ const pending=(a:AmendmentRequest)=>['pending','awaiting_impact'].includes(a.status);
+ return <details className="panel"><summary>異常回報審核（{requests.data?.filter(pending).length??0} 筆待處理）</summary>
+  {requests.isLoading&&<p role="status">載入異常回報中…</p>}{requests.error&&<ErrorView error={requests.error}/>}
+  {requests.data?.length===0&&<p className="muted">尚無異常回報</p>}
+  {requests.data?.map(a=><div key={a.request_id} data-amendment-request={a.request_id}><p>{a.animal_name??a.animal_id} · {displayTaskLabel(a.label??a.task_id)} · {({pending:'待審核',awaiting_impact:'待影響確認',amended:'已批准',rejected:'已拒絕'} as Record<string,string>)[a.status]??a.status}</p><p>{a.reason} {a.review_reason??''}</p>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</div>)}
+  {active&&<section aria-label="異常回報審核詳細資料" className="panel space-y-3">
+   <h3>{active.animal_name??active.animal_id} · {displayTaskLabel(active.label??active.task_id)}</h3>
+   <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{active.reported_at??'未知'}</p>
+   <p>更正前：{reportText(active.original_result,null,active.label)} {active.original_note}</p>
+   <p>希望更正成：{reportText(active.proposed_result,null,active.label)} {active.proposed_note??active.original_note}</p>
+   {active.proposed_date&&<p>希望更正日期：{active.proposed_date}</p>}<p>異常原因：{active.reason}</p><p>證據參照：{active.evidence_reference||'無'}</p><AmendmentPhotos request={active}/>
+   <button type="button" className="secondary" disabled={busy} onClick={()=>preview.mutate(active.request_id)}>分析衍生任務</button>
+   {preview.isPending&&<p role="status">分析中…</p>}
+   {plan&&<><p>規則變更：{plan.impact.old_rule_target?displayTaskLabel(plan.impact.old_rule_target):'無'} → {plan.impact.new_rule_target?displayTaskLabel(plan.impact.new_rule_target):'無'}</p>
+    {plan.impact.tasks.map(t=><div key={t.task_id}><p>{displayTaskLabel(t.label)} · {t.state} · {t.review_action}</p>{plan.impact.application_available&&(t.allowed_decisions.length===1?<label><input type="checkbox" checked={decisions[t.task_id]==='retain'} disabled={busy} onChange={e=>setDecisions(old=>{const next={...old};if(e.target.checked)next[t.task_id]='retain';else delete next[t.task_id];return next;})}/>確認保留 {displayTaskLabel(t.label)}</label>:<label>處理 {displayTaskLabel(t.label)}<select value={decisions[t.task_id]??''} disabled={busy} onChange={e=>setDecisions(old=>({...old,[t.task_id]:e.target.value}))}><option value="">請選擇</option><option value="retain">保留</option><option value="cancel">取消（保留歷史）</option></select></label>)}</div>)}
+    {plan.impact.existing_target_candidates.map(t=><p key={t.task_id}>候選既有任務：{displayTaskLabel(t.label)} · {t.state}</p>)}
+    {plan.impact.target_plan&&<label>新衍生任務：{displayTaskLabel(plan.impact.target_plan.label)}（{plan.impact.target_plan.earliest}）<select value={decisions.new_target??''} onChange={e=>setDecisions(old=>({...old,new_target:e.target.value}))} disabled={busy}><option value="">請選擇</option>{plan.impact.target_plan.allowed_decisions.map(d=><option key={d} value={d}>{d==='add'?'新增必要任務':d==='no_add'?'不新增（已有可信完成紀錄）':'沿用既有任務 '+d.slice(6)}</option>)}</select></label>}
+    {plan.impact.target_plan?.satisfied_by&&<p>已完成的獨立照護：{plan.impact.target_plan.satisfied_by.task_id} · {plan.impact.target_plan.satisfied_by.reported_at}</p>}
+    {plan.impact.field_plan&&<p>有效欄位：{plan.impact.field_plan.old_projection} → {plan.impact.field_plan.projected}</p>}
+    {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{JSON.stringify(plan.impact.clinical_plan.before)} → {JSON.stringify(plan.impact.clinical_plan.after)}</p><p>排程變更：{JSON.stringify(plan.impact.clinical_plan.schedule_changes)}</p></>}
+    {plan.impact.clinical_void_plan&&<section aria-label="誤報醫療紀錄作廢"><h4>已核對爭議醫療紀錄（批准時作廢並保存歷史）</h4>{plan.impact.clinical_void_plan.records.map((r,i)=><p key={i}>{r.table==='vaccination_records'?'疫苗施打日期':'驅蟲完成日期'}：{String(r.record.administered_date??r.record.completed_date)}；未施作佐證：{active.evidence_reference||'申請照片'}</p>)}</section>}
+    {plan.impact.tasks.length===0&&<p>無已知受影響衍生任務</p>}
+    {!plan.impact.application_available&&<p role="alert">{plan.impact.application_blocker}；{plan.impact.blockers.join('、')}</p>}
+   </>}
+   <label>審核備註<textarea maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+   <div className="weekly-toolbar"><button type="button" disabled={busy||!reason.trim()||!plan?.impact.application_available||!plan.impact.tasks.every(t=>t.allowed_decisions.includes(decisions[t.task_id]))||(Boolean(plan.impact.target_plan)&&!plan.impact.target_plan?.allowed_decisions.includes(decisions.new_target))} onClick={()=>apply.mutate()}>批准並套用</button><button type="button" className="secondary" disabled={busy||!reason.trim()} onClick={()=>reject.mutate()}>拒絕申請</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setActive(undefined);setPlan(undefined);}}>關閉審核</button></div>
+   {[preview.error,reject.error,apply.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
+  </section>}
+ </details>;
 }

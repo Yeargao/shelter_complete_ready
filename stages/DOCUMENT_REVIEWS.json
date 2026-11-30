@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "c301cd7f9f901d021688fecd1eefcb722a4a7bc769cb862ae7b03530a7bb6286",
-      "document_blob": "21c8a9c229e96302e03f8a75f809b23b75771aae",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "c68407249554e495b130467a6abf18fbd762a8d6f70cdc546e76d4a448caf023",
+      "document_blob": "df5507839859ab06f6251cc413db2b53ebd9a809",
+      "reason": "Reviewed exact workflow change and updated operational contract: mandatory ordinary audit and fresh Graphify check retained; PR #11 only needs both maintainer label and exact checkpoint owner authorization; all other non-draft PRs and explicit research dispatch retain unchanged strict criteria, now with freshly built graph. Independent research review remains pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "8ba75c906b4816f72bb75cb9e0f82ef359ca31d38ef20b40453f256bb4ef6c60",
-      "document_blob": "4a4a77972de49cd7a3059bf9ab9435492be92d03",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "source_fingerprint": "0046e7355f1d3077476a21d8b6482dffbbab0af3b18639a353fb80e738ee13ca",
+      "document_blob": "e8ef7475ea79ef49a2c12d90b4bbe93430c14c5b",
+      "reason": "Reviewed N3-only scoped CSS; no semantic, backend or historical N2 changes; updated semantic document distinguishes scope. Independent review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "b454acbd39f05c03e990b426a0190fc8e6624d5aad00d3fa3b77696c43fa6501",
-      "document_blob": "6c1b64aa368ccbb30fef9a1fed6a475bbb41ee0e",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "48b6dadfd4c308c3896ca7ff143c8361447a12a3e9c610b5159888aadbec9b55",
+      "document_blob": "3bd514a14fe6f33bec46e32071cdb6ea49f02c79",
+      "reason": "Reviewed d84310d actual 98-pair artifact metrics and screenshot samples, isolated two measured controls; new scoped CSS and explicit candidate-only target checks reviewed. Independent/device/manual review and new CI pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,15 +32,21 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "a31a67eaac1121e4d46d1a3e6fe37572fef241f157b26676866f1c07138e04a4",
-      "document_blob": "7de3fe7babab13e98bffb11f6a64e14fa4fbd4ff",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "9361483037631c1d1a1083a89069fefde88bdcb0f025487e7de063c93b6741f9",
+      "document_blob": "05d9a47a7ad45ea46fbf00ef46eae58588127a12",
+      "reason": "Reviewed verified insertion and disputed void transaction, origin ledger, rollback and pending-date/void route guards against care guide and actual tests. Exact runtime fingerprint from 46401933455; independent and unsupported clinical combinations pending."
     },
     "research": {
       "status": "pending",
-      "source_fingerprint": "ba0c493dbdd9a0e3afd3d0d24eea73f51b57cb2517436e00f44d22ba82200c89",
-      "document_blob": "052c5e31b4425f4f84ebccf324abb641be1c5d14",
-      "reason": "Exact candidate source/doc hashes; updated scope and known regression evidence recorded, full content/independent acceptance review remains outstanding."
+      "source_fingerprint": "2bb02a44466941e0ff9b7914789d3e7460e99aecf7a17fe20894af35e88032eb",
+      "document_blob": "6e5bf434d4c06a868f4841307f1f73ddbbc2b761",
+      "reason": "Reviewed original frozen contract and new separate runner, source-pinned historical replay, current operational tests and 100% gate. New separation CI not yet complete; independent research review pending."
+    },
+    "amendment": {
+      "status": "pending",
+      "source_fingerprint": "d9c97d5b47dab386216c1f5dee72165a0efa19f598fd6e21bdca4cd989b74ed5",
+      "document_blob": "6c485be998cedcc094a16cffc1b620dde00b8528",
+      "reason": "Reviewed actual amendment API approval savepoint, clinical origin constraints and independent-write guards, frozen/current separation, bounded offline chat; exact runtime fingerprint from 46401933455. Draft receipt, not release approval."
     }
   },
   "coverage": {},

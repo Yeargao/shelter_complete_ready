@@ -480,45 +480,118 @@ class DraftTests(fixture.DialogueTests):
         blocked=self.send('任務阻礙 '+self.tids[0],self.staff)['answer']['answer']
         self.assertIn('已完成',blocked)
 
-    def test_chat_reversal_preview_reused_by_formal_route(self):
+    def amendment_preview(self,result='healthy',note=None):
+        endpoint='/api/schedule/tasks/'+self.tids[0]
+        opts=self.request('GET',endpoint+'/amendment-options',headers=self.staff)
+        req=self.request('POST',endpoint+'/amendments',{'report_id':opts['report_id'],
+            'base_version_id':opts['base_version_id'],'proposed_result':result,'proposed_note':note,'reason':'測試'},self.staff)
+        url='/api/schedule/amendments/'+req['request_id']
+        plan=self.request('POST',url+'/preview',headers=self.manager)
+        self.assertTrue(plan['impact']['application_available'],plan)
+        decisions={x['task_id']:('cancel' if 'cancel' in x['allowed_decisions'] else 'retain') for x in plan['impact']['tasks']}
+        if plan['impact']['target_plan']:decisions['new_target']=plan['impact']['target_plan']['allowed_decisions'][0]
+        return url,{'impact_version':plan['impact_version'],'decisions':decisions,'reason':'核對','idempotency_key':req['request_id'],'confirm':True}
+
+    def test_chat_amendment_confirmation_submits_request_only(self):
         self.action(self.make('受傷'))
-        endpoint='/api/schedule/tasks/'+self.tids[0]
-        q='預覽動物 #'+str(self.ids[0])+' 收回完成回報 影響 任務 '+self.tids[0]
-        preview=self.send(q,self.staff)['reversal_preview']
-        reused=self.request('GET',endpoint+'/withdraw-preview?preview_id='+preview['preview_id'],headers=self.staff)
-        self.assertEqual(reused['preview_id'],preview['preview_id'])
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':preview['preview_id']},headers=self.staff)
-        self.no_report()
-
-    def test_chat_reversal_preview_invalid_after_dialogue_change(self):
-        self.action(self.make())
-        endpoint='/api/schedule/tasks/'+self.tids[0]
-        q='預覽動物 #'+str(self.ids[0])+' 收回完成回報 影響 任務 '+self.tids[0]
-        preview=self.send(q,self.staff)['reversal_preview']
-        self.send('第一次使用',self.staff)
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':preview['preview_id']},headers=self.staff,expected=409)
+        q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'
+        first=self.send(q,self.staff)
+        self.assertIn('尚未送出',first['answer']['answer'])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        confirmed=self.send(first['suggestions'][0]['question'],self.staff)
+        self.assertIn('已送出',confirmed['answer']['answer'])
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(records),1)
+        self.assertEqual(records[0]['status'],'pending')
+        self.assertIn(records[0]['request_id'],self.send('查詢我的異常回報',self.staff)['answer']['answer'])
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'injured')
 
-    def test_versioned_reversal_preview_rejects_changed_child(self):
-        cmd=self.make('受傷')
-        child=self.action(cmd)['followups'][0]['task_id']
-        endpoint='/api/schedule/tasks/'+self.tids[0]
-        plan=self.request('GET',endpoint+'/withdraw-preview?mode=correction')
+    def test_chat_amendment_natural_name_date_and_missing_reason(self):
+        self.action(self.make('受傷'))
+        q=self.names[0]+'今天的健康回報寫錯了，應該是健康'
+        first=self.send(q,self.staff)
+        self.assertIn('更正原因',first['answer']['answer'])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        next_turn=self.send('原因：原先誤按',self.staff)
+        self.assertIn('尚未送出',next_turn['answer']['answer'])
+        confirmed=self.send(next_turn['suggestions'][0]['question'],self.staff)
+        self.assertIn('已送出',confirmed['answer']['answer'])
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(records),1)
+        self.assertEqual(records[0]['proposed_result'],'healthy')
+        self.assertEqual(records[0]['reason'],'原先誤按')
+
+    def test_chat_amendment_collect_result_and_unknown_name(self):
+        self.action(self.make('受傷'))
+        bad=self.send('異常回報 不存在的測試動物 改成健康 原因：誤按',self.staff)
+        self.assertIn('找不到符合條件',bad['answer']['answer'])
+        start=self.send('異常回報 '+self.tids[0],self.staff)
+        self.assertIn('請選擇更正後的結果',start['answer']['answer'])
+        chosen=self.send('結果：健康',self.staff)
+        self.assertIn('更正原因',chosen['answer']['answer'])
+        final=self.send('原因：誤按',self.staff)
+        self.assertIn('尚未送出',final['answer']['answer'])
+        self.send(final['suggestions'][0]['question'],self.other)
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        self.send(final['suggestions'][0]['question'],self.staff)
+        self.assertTrue(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+
+    def test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound(self):
+        with self.main.connect() as db:db.execute("UPDATE weekly_tasks SET label='疫苗施打' WHERE task_id=?",(self.tids[0],))
+        self.action(self.make('失敗'))
+        q='異常回報 '+self.tids[0]+' 結果：成功 原因：誤按'
+        first=self.send(q,self.staff)
+        self.assertIn('更正日期',first['answer']['answer'])
+        second=self.send('更正日期：今天',self.staff)
+        self.assertIn('佐證',second['answer']['answer'])
+        third=self.send('佐證：原始紀錄 A',self.staff)
+        self.assertIn(self.day,third['answer']['answer'])
+        self.assertIn('原始紀錄 A',third['answer']['answer'])
+        confirmation=third['suggestions'][0]['question']
+        self.send(confirmation.replace(self.day,'2020-01-01'),self.staff)
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        fourth=self.send(q+' 更正日期：'+self.day+' 佐證：原始紀錄 A',self.staff)
+        self.assertIn('尚未送出',fourth['answer']['answer'])
+        self.send(fourth['suggestions'][0]['question'],self.staff)
+        rows=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]['proposed_result'],rows[0]['proposed_date'],rows[0]['evidence_reference']),('done',self.day,'原始紀錄 A'))
+        answer=self.send('查詢'+self.names[0]+'的異常回報進度',self.staff)['answer']['answer']
+        self.assertIn(rows[0]['request_id'],answer)
+        self.assertIn('待審核',answer)
+        other=self.send('查詢'+self.names[0]+'的異常回報進度',self.other)['answer']['answer']
+        self.assertNotIn(rows[0]['request_id'],other)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'failed')
+            self.assertFalse(db.execute('SELECT 1 FROM vaccination_records WHERE animal_id=?',(self.ids[0],)).fetchone())
+
+    def test_chat_amendment_confirmation_invalid_after_dialogue_change(self):
+        self.action(self.make('受傷'))
+        q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'
+        first=self.send(q,self.staff)
+        self.send('第一次使用',self.staff)
+        self.send(first['suggestions'][0]['question'],self.staff)
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+
+    def test_amendment_preview_rejects_changed_child(self):
+        child=self.action(self.make('受傷'))['followups'][0]['task_id']
+        url,body=self.amendment_preview()
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET state='in_progress' WHERE task_id=?",(child,))
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'correction','reason':'測試','acknowledge_downstream':True,'preview_id':plan['preview_id']},expected=409)
+        self.request('POST',url+'/apply',body,self.manager,409)
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'injured')
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'in_progress')
 
-    def test_versioned_reversal_preview_owner_and_success(self):
-        self.action(self.make())
-        endpoint='/api/schedule/tasks/'+self.tids[0]
-        plan=self.request('GET',endpoint+'/withdraw-preview',headers=self.staff)
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','reason':'測試','preview_id':plan['preview_id']},expected=409)
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=self.staff)
-        self.no_report()
+    def test_amendment_preview_owner_and_success(self):
+        self.action(self.make('受傷'))
+        url,body=self.amendment_preview()
+        self.request('POST',url+'/apply',body,self.staff,403)
+        self.request('POST',url+'/apply',body,self.other,403)
+        self.assertEqual(self.request('POST',url+'/apply',body,self.manager)['status'],'amended')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'healthy')
 
     def test_missing_reversal_preview_is_rejected(self):
         self.action(self.make())
@@ -527,16 +600,12 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
 
-    def test_reversal_preview_same_user_new_login_is_rejected(self):
-        self.action(self.make())
-        endpoint='/api/schedule/tasks/'+self.tids[0]
-        plan=self.request('GET',endpoint+'/withdraw-preview',headers=self.staff)
-        other_login=self.login('02')
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=other_login,expected=409)
-        self.request('POST',endpoint+'/withdraw-report',{'mode':'completion','preview_id':plan['preview_id']},headers=self.staff)
-        self.no_report()
-        with self.main.connect() as db:
-            self.assertIsNone(db.execute('SELECT 1 FROM ai_reversal_previews WHERE preview_id=?',(plan['preview_id'],)).fetchone())
+    def test_amendment_chat_confirmation_same_user_new_login_is_rejected(self):
+        self.action(self.make('受傷'))
+        q='異常回報 '+self.tids[0]+' 結果：健康 原因：原先誤按'
+        first=self.send(q,self.staff)
+        self.send(first['suggestions'][0]['question'],self.login('02'))
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
 
     def test_draft_cannot_confirm_after_new_login(self):
         cmd=self.make()
@@ -621,11 +690,11 @@ class DraftTests(fixture.DialogueTests):
         import chat_semantic as semantic
         self.assertEqual(set(semantic.FUNCTIONS), {
             'report_care_task','query_shelter','guide_care_workflow','explain_hypothetical',
-            'withdraw_report_guidance','preview_report_reversal','correct_animal_record',
-            'cancel_draft','list_correction_requests','query_reversal_capability',
+            'guide_report_amendment','submit_report_amendment','query_report_amendment','correct_animal_record',
+            'cancel_draft','list_correction_requests','query_amendment_capability',
             'verify_legacy_recovery',
         })
-        for name in ('list_correction_requests','query_reversal_capability','verify_legacy_recovery'):
+        for name in ('list_correction_requests','query_amendment_capability','verify_legacy_recovery'):
             spec=semantic.resolve_function(name,'manager','QUERY')
             self.assertFalse(spec.writes)
             self.assertFalse(spec.confirmation)
@@ -633,7 +702,7 @@ class DraftTests(fixture.DialogueTests):
             self.assertFalse(spec.session_mutation)
             with self.assertRaises(ValueError):
                 semantic.resolve_function(name,'manager','QUERY','QueryTimeSelection')
-        for name in ('list_correction_requests','query_reversal_capability'):
+        for name in ('list_correction_requests','query_amendment_capability'):
             self.assertFalse(semantic.resolve_function(name,'caregiver','QUERY').writes)
         with self.assertRaises(ValueError):
             semantic.resolve_function('verify_legacy_recovery','caregiver')
@@ -941,99 +1010,62 @@ class DraftTests(fixture.DialogueTests):
         new_stay = self.send('任務依賴 ' + self.tids[0], self.manager)['answer']['answer']
         self.assertNotIn(child, new_stay)
 
-    def test_concurrent_reversal_preview_has_single_effect(self):
-        self.action(self.make())
-        endpoint = '/api/schedule/tasks/' + self.tids[0]
-        preview = self.request('GET', endpoint + '/withdraw-preview', headers=self.staff)
-        body = {'mode': 'completion', 'preview_id': preview['preview_id']}
-        gate = Barrier(2, timeout=15)
-
-        def withdraw():
+    def test_concurrent_amendment_has_single_effect(self):
+        self.action(self.make('受傷'))
+        url,body=self.amendment_preview()
+        gate=Barrier(2,timeout=15)
+        def apply():
             with TestClient(self.main.app) as client:
                 gate.wait()
-                response=client.post(endpoint + '/withdraw-report', json=body, headers=self.staff)
+                response=client.post(url+'/apply',json=body,headers=self.manager)
                 return response.status_code,response.json()
-
         with ThreadPoolExecutor(max_workers=2) as executor:
-            futures = [executor.submit(withdraw) for _ in range(2)]
-            results = [future.result(timeout=40) for future in futures]
-        # The same authenticated request is idempotent; both callers receive
-        # the original receipt, but only one transaction may change the DB.
+            futures=[executor.submit(apply) for _ in range(2)]
+            results=[f.result(timeout=40) for f in futures]
         self.assertEqual([r[0] for r in results],[200,200],results)
         self.assertEqual(results[0][1],results[1][1])
-        self.assertTrue(results[0][1]['report_id'])
-        self.no_report()
-        self.request('POST',endpoint+'/withdraw-report',body,self.login('02'),expected=409)
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
-                                        (self.tids[0],)).fetchone()[0], 1)
-            self.assertIsNone(db.execute('SELECT 1 FROM ai_reversal_previews WHERE preview_id=?',
-                                         (preview['preview_id'],)).fetchone())
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions WHERE request_id=?',(url.rsplit('/',1)[-1],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()[0],'done')
 
-    def test_correction_rolls_back_business_data_and_preview_on_failure(self):
-        report = self.action(self.make('受傷'))
-        child = report['followups'][0]['task_id']
-        endpoint = '/api/schedule/tasks/' + self.tids[0]
-        plan = self.request('GET', endpoint + '/withdraw-preview?mode=correction', headers=self.staff)
-        body = {'mode': 'correction', 'reason': 'isolated rollback test', 'preview_id': plan['preview_id']}
-
+    def test_amendment_rolls_back_business_data_and_preview_on_failure(self):
+        child=self.action(self.make('受傷'))['followups'][0]['task_id']
+        url,body=self.amendment_preview()
         def state():
             with self.main.connect() as db:
-                return tuple(tuple(tuple(row) for row in db.execute(sql, args)) for sql, args in (
-                    ('SELECT * FROM animals WHERE id=?', (self.ids[0],)),
-                    ('SELECT * FROM weekly_tasks WHERE task_id IN (?,?) ORDER BY task_id', (self.tids[0], child)),
-                    ('SELECT * FROM weekly_reports WHERE task_id=?', (self.tids[0],)),
-                    ('SELECT * FROM weekly_report_dependencies WHERE parent_id=?', (self.tids[0],)),
-                    ('SELECT * FROM ai_reversal_previews WHERE preview_id=?', (plan['preview_id'],)),
-                    ('SELECT * FROM weekly_report_withdrawals WHERE task_id=?', (self.tids[0],)),
-                ))
-
-        before = state()
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_report_dependencies',
+                                      'weekly_report_amendments','weekly_report_amendment_versions')}
+        before=state()
         with self.main.connect() as db:
-            db.execute("""CREATE TRIGGER inject_isolated_withdrawal_failure
-                BEFORE INSERT ON weekly_report_withdrawals
+            db.execute("""CREATE TRIGGER inject_isolated_amendment_failure
+                BEFORE UPDATE ON weekly_report_amendments WHEN NEW.status='amended'
                 BEGIN SELECT RAISE(ABORT,'isolated rollback test'); END""")
         try:
-            with TestClient(self.main.app, raise_server_exceptions=False) as client:
-                response = client.post(endpoint + '/withdraw-report', headers=self.staff, json=body)
-            self.assertEqual(response.status_code, 500)
-            self.assertEqual(state(), before)
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                response=client.post(url+'/apply',headers=self.manager,json=body)
+            self.assertEqual(response.status_code,500)
+            self.assertEqual(state(),before)
         finally:
-            with self.main.connect() as db:
-                db.execute('DROP TRIGGER inject_isolated_withdrawal_failure')
-        answer = self.request('POST', endpoint + '/withdraw-report', body, self.staff)
-        self.assertTrue(answer['ok'])
-        self.no_report()
+            with self.main.connect() as db:db.execute('DROP TRIGGER inject_isolated_amendment_failure')
+        self.assertEqual(self.request('POST',url+'/apply',body,self.manager)['status'],'amended')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
 
-    def test_concurrent_mixed_reversals_apply_only_one_transaction(self):
+    def test_competing_amendment_keys_apply_only_one_transaction(self):
         self.action(self.make('受傷'))
-        endpoint = '/api/schedule/tasks/' + self.tids[0]
-        modes = ('completion', 'correction')
-        previews = {mode: self.request('GET', endpoint + '/withdraw-preview?mode=' + mode, headers=self.staff)
-                    for mode in modes}
-        gate = Barrier(len(modes), timeout=15)
-
-        def attempt(mode):
+        url,body=self.amendment_preview()
+        gate=Barrier(2,timeout=15)
+        def attempt(key):
             with TestClient(self.main.app) as client:
                 gate.wait()
-                response = client.post(endpoint + '/withdraw-report', headers=self.staff,
-                    json={'mode': mode, 'reason': 'isolated race', 'preview_id': previews[mode]['preview_id']})
-                return mode, response.status_code
-
-        with ThreadPoolExecutor(max_workers=len(modes)) as pool:
-            outcome = dict(pool.map(attempt, modes))
-        winner = [mode for mode in modes if outcome[mode] == 200]
-        self.assertEqual(len(winner), 1, outcome)
-        self.assertIn(next(code for mode, code in outcome.items() if mode != winner[0]), (404, 409))
-        self.no_report()
+                return client.post(url+'/apply',headers=self.manager,json={**body,'idempotency_key':key}).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(attempt,('first-key','second-key')))
+        self.assertEqual(sorted(results),[200,409])
         with self.main.connect() as db:
-            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',
-                                        (self.tids[0],)).fetchone()[0], 1)
-            health = db.execute('SELECT health_status FROM animals WHERE id=?', (self.ids[0],)).fetchone()[0]
-        self.assertEqual(previews['completion']['clinical_changes'],{})
-        self.assertEqual(previews['correction']['clinical_changes']['health_status'],
-                         {'before':'injured','after':'unknown'})
-        self.assertEqual(health, 'unknown' if winner[0] == 'correction' else 'injured')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions WHERE request_id=?',(url.rsplit('/',1)[-1],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'healthy')
 
     def test_status_checks_expiry_without_mutating_draft(self):
         cmd = self.make()

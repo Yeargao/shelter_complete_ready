@@ -60,22 +60,25 @@ class RouteTests(unittest.TestCase):
     def request(self,method,path,uid=42,**kw):
         return self.client.request(method,'/api/schedule'+path,headers={'X-Test-Uid':str(uid)},**kw)
     def submit(self,uid=42): return self.request('POST','/tasks/t/corrections',uid,json={'mode':'correction','reason':'核對'})
+    def seed_historical_request(self):
+        with self.legacy.connect() as db:
+            return recovery.request_correction(db,'t',42,7,'correction','historical request')['request_id']
     def test_http_submit_and_owner_filter(self):
-        self.assertEqual(self.submit(43).status_code,403)
+        self.assertEqual(self.submit(43).status_code,409)
         self.assertEqual(self.submit(0).status_code,403)
-        self.assertEqual(self.submit(1).status_code,403)
-        a=self.submit(); self.assertEqual(a.status_code,200)
-        self.assertEqual(self.submit().json()['request_id'],a.json()['request_id'])
+        self.assertEqual(self.submit(1).status_code,409)
+        self.assertEqual(self.submit().status_code,409)
+        self.seed_historical_request()
         self.assertEqual(self.request('GET','/corrections',43).json(),[])
         self.assertEqual(len(self.request('GET','/corrections',1).json()),1)
     def test_http_cannot_approve_without_compensation(self):
-        q=self.submit().json()['request_id']; path='/corrections/'+q+'/decision'
+        q=self.seed_historical_request(); path='/corrections/'+q+'/decision'
         self.assertEqual(self.request('POST',path,1,json={'decision':'approved','reason':'yes'}).status_code,422)
         self.assertEqual(self.request('POST',path,42,json={'decision':'rejected','reason':'no'}).status_code,403)
         self.assertEqual(self.request('POST',path,1,json={'decision':'rejected','reason':'no'}).status_code,200)
         self.assertEqual(self.request('GET','/corrections').json()[0]['status'],'rejected')
     def test_http_withdraw_and_reject_other(self):
-        q=self.submit().json()['request_id'];path='/corrections/'+q+'/decision'
+        q=self.seed_historical_request();path='/corrections/'+q+'/decision'
         self.assertEqual(self.request('POST',path,43,json={'decision':'withdrawn'}).status_code,403)
         self.assertEqual(self.request('POST',path,42,json={'decision':'withdrawn'}).status_code,200)
         self.assertEqual(self.request('GET','/corrections').json()[0]['status'],'withdrawn')
