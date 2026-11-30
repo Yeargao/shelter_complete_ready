@@ -105,3 +105,8 @@ Version-bound result application, effective observation overrides, explicit scop
 ## Versioned evaluation separation candidate (2026-11-30)
 
 Source ab8693cef48b492d3d1f446c048e56dae83bda18: current operational contract is independently required at 100% and all safety assertions in offline and mock modes. The legacy v2 workflow/paired metrics and isolated evaluation test are replayed unchanged against fixed V9 source 684580d508b27da8efc5408d7f6baf86d24116e3, rather than expecting retired withdrawal behavior on the new service. Historic failures on the new source remain evidence. AI evaluation page executes the current isolated operational 189 cases, labels its policy and source digests, and uses a new cache key; semantic metrics remain explicitly scoped to the 149 annotated unchanged cases. No thresholds, original corpus, Vercel settings or real Gemini modified. New CI evidence pending; no release approval.
+
+
+## Verified omission correction candidate
+
+A failed vaccine/deworm report can be amended to successful only after a manager verifies occurrence, the employee provides a clinical date within the original stay/report interval and evidence, and the service proves no conflicting same-stay records or clinical reports. Preview is read-only; the approval writes a new exact clinical row and immutable origin/amendment event in the same savepoint as the effective report and task decisions. Existing rows are not adopted or overwritten. This uses the existing clinical amendment ledger with null before-image; clinical date and void readers include that exact origin. New HTTP rollback, duplicate and missing-evidence tests require remote verification. No unverified physical outcomes enabled. Gemini not required for this scope.

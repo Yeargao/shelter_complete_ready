@@ -448,7 +448,10 @@ def fact_review_preview(db, fact_id, manager):
     task=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(r['task_id'],)).fetchone()
     same_stay=bool(scope and scope==current and r['status']=='active' and r['provenance']=='verified_submission' and task and task['state']=='done' and task_journal.matches_report(db,r['report_id'],r['task_id']))
     data=json.loads(f['payload'])
-    records=any(data.get('records',{}).values())
+    # Include immutable records introduced by an approved amendment without
+    # rewriting the original fact attestation.
+    data={**data,'records':clinical_record_correction.origin_rows(db,f)}
+    records=any(data['records'].values())
     impact=downstream(db,r['report_id'])
     replay=replay_plan(db,r['report_id'],field_snapshot(db,f['animal_id'])) if same_stay else {'changes':{},'unverified':['stay_or_report']}
     # Verify actual existence/content of known clinical rows where available,

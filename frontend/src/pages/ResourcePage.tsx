@@ -347,7 +347,7 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
     {plan.impact.target_plan&&<label>新衍生任務：{displayTaskLabel(plan.impact.target_plan.label)}（{plan.impact.target_plan.earliest}）<select value={decisions.new_target??''} onChange={e=>setDecisions(old=>({...old,new_target:e.target.value}))} disabled={busy}><option value="">請選擇</option>{plan.impact.target_plan.allowed_decisions.map(d=><option key={d} value={d}>{d==='add'?'新增必要任務':d==='no_add'?'不新增（已有可信完成紀錄）':'沿用既有任務 '+d.slice(6)}</option>)}</select></label>}
     {plan.impact.target_plan?.satisfied_by&&<p>已完成的獨立照護：{plan.impact.target_plan.satisfied_by.task_id} · {plan.impact.target_plan.satisfied_by.reported_at}</p>}
     {plan.impact.field_plan&&<p>有效欄位：{plan.impact.field_plan.old_projection} → {plan.impact.field_plan.projected}</p>}
-    {plan.impact.clinical_plan&&<><p>醫療日期變更：{JSON.stringify(plan.impact.clinical_plan.before)} → {JSON.stringify(plan.impact.clinical_plan.after)}</p><p>排程變更：{JSON.stringify(plan.impact.clinical_plan.schedule_changes)}</p></>}
+    {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{JSON.stringify(plan.impact.clinical_plan.before)} → {JSON.stringify(plan.impact.clinical_plan.after)}</p><p>排程變更：{JSON.stringify(plan.impact.clinical_plan.schedule_changes)}</p></>}
     {plan.impact.tasks.length===0&&<p>無已知受影響衍生任務</p>}
     {!plan.impact.application_available&&<p role="alert">{plan.impact.application_blocker}；{plan.impact.blockers.join('、')}</p>}
    </>}

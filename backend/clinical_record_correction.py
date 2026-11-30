@@ -77,11 +77,23 @@ def _scope(db,fact_id,manager):
     return dict(f),dict(r),stay
 
 
+def origin_rows(db,fact):
+    """Original attestation plus exact, immutable, manager-approved insertions."""
+    data=json.loads(fact['payload']).get('records',{})
+    rows={table:list(data.get(table,[])) for table in TABLES}
+    for event in db.execute("""SELECT table_name,after_row FROM weekly_clinical_record_amendments
+        WHERE fact_id=? AND before_row='null' ORDER BY sequence""",(fact['fact_id'],)):
+        table=event['table_name']
+        if table in rows: rows[table].append(json.loads(event['after_row']))
+    return rows
+
+
 def records(db,fact_id,manager):
     f,r,stay=_scope(db,fact_id,manager)
     out=[]
+    origins=origin_rows(db,f)
     for table,keys in TABLES.items():
-        for origin in json.loads(f['payload']).get('records',{}).get(table,[]):
+        for origin in origins[table]:
             if not all(k in origin for k in keys) or not exists(db,table): continue
             key=key_of(table,origin)
             last=db.execute('''SELECT after_row,projection_sequence FROM weekly_clinical_record_amendments WHERE fact_id=? AND table_name=? AND record_key=? ORDER BY sequence DESC LIMIT 1''',(fact_id,table,dump(key))).fetchone()
@@ -93,6 +105,74 @@ def records(db,fact_id,manager):
             same_incarnation=bool(origin_proof and observed and observed['sequence']==expected_sequence)
             out.append({'table':table,'key':key,'record':live,'matches':live==expected and same_incarnation,'verified':f['status']=='verified_performed'})
     return out
+
+
+def verified_insert_preview(db,fact_id,manager,clinical_date):
+    """Record a separately verified, previously omitted administration.
+    Never adopt an existing row by matching dates or infer care from a result.
+    """
+    f,r,stay=_scope(db,fact_id,manager)
+    table={'疫苗施打':'vaccination_records','基礎驅蟲':'deworming_events'}.get(f['kind'])
+    if not table or f['status']!='verified_performed' or r['result']!='failed':
+        raise ValueError('須先核對原先失敗回報的實際醫療事實')
+    if any(origin_rows(db,f).values()):
+        raise ValueError('已有本回報的醫療來源，不可重建')
+    try:
+        d=date.fromisoformat(clinical_date)
+        if d.isoformat()!=clinical_date or not date.fromisoformat(r['intake_date'])<=d<=date.fromisoformat(r['reported_at'][:10]):
+            raise ValueError()
+    except (TypeError,ValueError):
+        raise ValueError('實際日期須位於入所至原回報期間') from None
+    aid=f['animal_id']
+    existing=[dict(x) for x in db.execute('SELECT * FROM '+table+' WHERE animal_id=?',(aid,))]
+    # A known same-stay record or another clinical report requires independent
+    # reconciliation; do not duplicate it or claim ownership by coincidence.
+    if table=='vaccination_records':
+        if any(x['administered_date']>=r['intake_date'] for x in existing):
+            raise ValueError('本次入所已有疫苗紀錄，須核對來源，不可重複建立')
+        try: due=date(d.year+1,d.month,min(d.day,calendar.monthrange(d.year+1,d.month)[1])).isoformat()
+        except ValueError: raise ValueError('疫苗日期超出可用範圍') from None
+        after={'animal_id':aid,'vaccine_type':'general','administered_date':clinical_date,'next_due_date':due,'source':'staff_report'}
+    else:
+        if any(x['intake_date']==r['intake_date'] for x in existing):
+            raise ValueError('本次入所已有驅蟲紀錄，須核對來源，不可重複建立')
+        after={'animal_id':aid,'intake_date':r['intake_date'],'completed_date':clinical_date,'source':'staff_report'}
+    other=[dict(x) for x in db.execute("""SELECT i.report_id,i.task_id,t.label FROM weekly_report_instances i
+        JOIN weekly_tasks t ON t.task_id=i.task_id JOIN weekly_recovery_report_stays s ON s.report_id=i.report_id
+        WHERE i.animal_id=? AND s.stay_id=? AND i.status='active' AND i.report_id!=?""",(aid,stay,r['report_id']))
+        if ('疫苗' if table=='vaccination_records' else '驅蟲') in x['label']]
+    if other: raise ValueError('存在本次入所的其他有效醫療回報，須核對來源')
+    return {'kind':'verified_insert','fact_id':fact_id,'table':table,'new_date':clinical_date,
+            'before':None,'after':after,'schedule_changes':[],'blockers':[],
+            'fingerprint':digest({'fact':f,'report':r,'stay':stay,'after':after,'existing':sorted(existing,key=dump),'other':other})}
+
+
+def verified_insert(db,plan,uid,reason,evidence,version_id,recovery):
+    if not db.in_transaction or not reason.strip() or not evidence.strip():
+        raise ValueError('須在審核交易提供實際醫療佐證')
+    p=verified_insert_preview(db,plan['fact_id'],True,plan['new_date'])
+    if p!=plan: raise ValueError('醫療補登預覽已變動')
+    f,r,stay=_scope(db,p['fact_id'],True)
+    table=p['table']; row=p['after']
+    cols=tuple(row)
+    cursor=db.execute('INSERT INTO '+table+'('+','.join(cols)+') VALUES ('+','.join('?' for _ in cols)+')',tuple(row[k] for k in cols))
+    key={'id':cursor.lastrowid} if table=='vaccination_records' else key_of(table,row)
+    live=get_row(db,table,key)
+    if not live or any(live[k]!=value for k,value in row.items()):
+        raise ValueError('醫療補登未符合預覽')
+    bind_origins(db,f['fact_id'],f['animal_id'],{}, {table:[live]})
+    observed=_last_observation(db,table,key,f['animal_id'])
+    origin=db.execute('SELECT projection_sequence FROM weekly_clinical_record_origins WHERE fact_id=? AND table_name=? AND record_key=?',
+                      (f['fact_id'],table,dump(key))).fetchone()
+    if not origin or not observed or origin[0]!=observed['sequence'] or observed['operation']!='insert':
+        raise ValueError('缺少可信補登事件')
+    db.execute("""INSERT INTO weekly_clinical_record_amendments(amendment_id,fact_id,report_id,animal_id,stay_id,
+        table_name,record_key,before_row,after_row,actor_id,reason,evidence_reference,occurred_at,projection_sequence)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",(version_id,f['fact_id'],r['report_id'],f['animal_id'],stay,
+        table,dump(key),dump(None),dump(live),uid,reason,evidence,recovery.stamp(),observed['sequence']))
+    history._event(db,r['report_id'],'CLINICAL_RECORD_VERIFIED_INSERTED',uid,'admin',reason,
+                   {'version_id':version_id,'record':live,'evidence_reference':evidence})
+    return live
 
 
 def _related(db,aid,table):

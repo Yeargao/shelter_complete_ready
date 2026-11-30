@@ -664,6 +664,89 @@ class WeeklyTests(unittest.TestCase):
             self.assertTrue(db.execute("""SELECT 1 FROM weekly_report_dependencies d JOIN weekly_tasks t ON t.task_id=d.child_id
                 WHERE d.parent_id=? AND t.label='更新絕育狀態' AND t.state='pending'""",(task,)).fetchone())
 
+    def verified_failed_task(self,label):
+        task='isolated-clinical-'+label
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET vaccinated='no',dewormed='no' WHERE id=1")
+            _,skill,hours,_=self.main.TASK_CATALOG[label]
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start)
+                VALUES (?,1,?,?,3,?,?,?,?,2,40)""",(task,label,skill,int(hours*4),MONDAY,MONDAY,MONDAY))
+        endpoint='/api/schedule/tasks/'+task
+        self.request('POST',endpoint+'/report',{'result':'failed'},self.other)
+        fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
+        base='/api/schedule/care-facts/'+fact['fact_id']
+        p=self.request('GET',base+'/preview').json()
+        self.request('POST',base+'/review',{'decision':'verified_performed','reason':'核對實際施作',
+            'evidence_reference':'isolated verified clinical fixture','fingerprint':p['fingerprint'],'idempotency_key':'fact-'+task})
+        return task,endpoint,base
+
+    def clinical_amendment_request(self,endpoint,result,clinical_date=None,evidence='original clinical record'):
+        opts=self.request('GET',endpoint+'/amendment-options',headers=self.other).json()
+        req=self.request('POST',endpoint+'/amendments',{'report_id':opts['report_id'],
+            'base_version_id':opts['base_version_id'],'proposed_result':result,'reason':'核對原報',
+            'proposed_date':clinical_date,'evidence_reference':evidence},self.other).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        p=self.request('POST',url+'/preview').json()
+        decisions={x['task_id']:('cancel' if 'cancel' in x['allowed_decisions'] else 'retain') for x in p['impact']['tasks']}
+        if p['impact']['target_plan']: decisions['new_target']=p['impact']['target_plan']['allowed_decisions'][0]
+        body={'impact_version':p['impact_version'],'decisions':decisions,'reason':'核對原始醫療佐證',
+            'idempotency_key':req['request_id'],'confirm':True}
+        return url,p,body,opts
+
+    def assert_verified_insert(self,label,table,date_col):
+        task,endpoint,fact_url=self.verified_failed_task(label)
+        url,p,body,opts=self.clinical_amendment_request(endpoint,'done',MONDAY)
+        self.assertTrue(p['impact']['application_available'],p)
+        self.assertEqual(p['impact']['clinical_plan']['kind'],'verified_insert')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'failed')
+        self.request('POST',url+'/apply',body,self.other,expected=403)
+        # Actual SQL rollback after clinical insert and report/dependency writes.
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER fail_verified_insert BEFORE UPDATE ON weekly_report_amendments
+                WHEN NEW.status='amended' BEGIN SELECT RAISE(ABORT,'fixture rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                self.assertEqual(client.post(url+'/apply',json=body,headers=self.manager).status_code,500)
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],0)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_clinical_record_amendments').fetchone()[0],0)
+                self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'failed')
+        finally:
+            with self.main.connect() as db:db.execute('DROP TRIGGER fail_verified_insert')
+        approved=self.request('POST',url+'/apply',body).json()
+        self.assertEqual(approved,self.request('POST',url+'/apply',body).json())
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT '+date_col+' FROM '+table+' WHERE animal_id=1').fetchone()[0],MONDAY)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT result FROM weekly_report_instances WHERE report_id=?',(opts['report_id'],)).fetchone()[0],'failed')
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'done')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_clinical_record_origins').fetchone()[0],1)
+        self.assertEqual(self.request('GET',endpoint+'/amendment-options',headers=self.other).json()['effective_date'],MONDAY)
+        records=self.request('GET',fact_url+'/clinical-records').json()
+        # API returns records under its response key.
+        if isinstance(records,dict):records=records['records']
+        self.assertEqual(len(records),1)
+        self.assertTrue(records[0]['matches'])
+        self.assertTrue(records[0]['verified'])
+
+    def test_verified_failed_vaccine_amendment_creates_exact_record_once(self):
+        self.assert_verified_insert('疫苗施打','vaccination_records','administered_date')
+
+    def test_verified_failed_deworm_amendment_creates_exact_record_once(self):
+        self.assert_verified_insert('基礎驅蟲','deworming_events','completed_date')
+
+    def test_verified_occurrence_without_date_or_evidence_stays_blocked(self):
+        task,endpoint,_=self.verified_failed_task('疫苗施打')
+        for day,evidence in ((None,'proof'),(MONDAY,''),('2026-11-24','proof')):
+            url,p,body,_=self.clinical_amendment_request(endpoint,'done',day,evidence)
+            self.assertFalse(p['impact']['application_available'],p)
+            self.request('POST',url+'/apply',body,expected=409)
+            self.request('POST',url+'/reject',{'reason':'缺少日期或佐證'})
+        with self.main.connect() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM vaccination_records').fetchone()[0],0)
+
     def test_vaccine_unverified_result_amendment_preserves_records(self):
         task=self.add('疫苗施打')
         self.place(task,2,start='10:00')

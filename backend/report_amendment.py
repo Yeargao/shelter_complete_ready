@@ -334,7 +334,11 @@ def _date_plan(db,q):
     fact=recovery.fact(db,q['report_id'])
     if not fact: raise ValueError('缺少可核對的實際醫療紀錄')
     if not q['evidence_reference'].strip() and not q['photo_ids']: raise ValueError('醫療日期更正須提供佐證')
-    records=[x for x in recovery.clinical_record_correction.records(db,fact['fact_id'],True) if x['matches'] and x['record']]
+    clinical=recovery.clinical_record_correction
+    all_records=clinical.records(db,fact['fact_id'],True)
+    records=[x for x in all_records if x['matches'] and x['record']]
+    if not all_records and q['original_result']=='failed' and q['proposed_result']=='done':
+        return clinical.verified_insert_preview(db,fact['fact_id'],True,q['proposed_date'])
     if len(records)!=1: raise ValueError('醫療紀錄來源不唯一，須先核對')
     item=records[0]
     plan=recovery.clinical_record_correction.preview(db,fact['fact_id'],True,item['table'],item['key'],q['proposed_date'])
@@ -511,11 +515,11 @@ def _impact(db,q,today):
         elif original['label']!='絕育手術' and desired=='verified_performed':
             try:
                 records=recovery.clinical_record_correction.records(db,fact['fact_id'],True)
-                if not records or not all(x['matches'] and x['record'] and x['verified'] for x in records):
+                if not (clinical_plan and clinical_plan.get('kind')=='verified_insert') and (not records or not all(x['matches'] and x['record'] and x['verified'] for x in records)):
                     blockers.append('成功施打或驅蟲缺少本回報的可信醫療紀錄；不可自行產生醫療事實')
             except ValueError as exc: blockers.append(str(exc))
         elif desired=='verified_not_performed':
-            records=json.loads(fact['payload']).get('records',{})
+            records=recovery.clinical_record_correction.origin_rows(db,fact)
             archived=db.execute('SELECT COUNT(*) FROM weekly_clinical_voids WHERE fact_id=?',(fact['fact_id'],)).fetchone()[0]
             if archived!=sum(len(v) for v in records.values()):
                 blockers.append('誤報所產生的醫療紀錄須先完成獨立作廢核對')
@@ -670,18 +674,22 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
         raise ValueError('請逐項確認合法的衍生任務處理方式')
     before=_snapshot(db,q)
     effective_note=q['original_note'] if q['proposed_note'] is None else q['proposed_note']
+    version_id=uuid4().hex
     if impact['clinical_plan']:
         cp=impact['clinical_plan']
-        recovery.clinical_record_correction.amend(db,cp['fact_id'],True,uid,cp['table'],cp['key'],cp['new_date'],
-            reason,q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids']),cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
-    version_id=uuid4().hex
+        evidence=q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids'])
+        if cp.get('kind')=='verified_insert':
+            recovery.clinical_record_correction.verified_insert(db,cp,uid,reason,evidence,version_id,recovery)
+        else:
+            recovery.clinical_record_correction.amend(db,cp['fact_id'],True,uid,cp['table'],cp['key'],cp['new_date'],
+                reason,evidence,cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
     now=recovery.stamp()
     db.execute("""INSERT INTO weekly_report_amendment_versions
         (version_id,request_id,report_id,prior_version_id,old_result,new_result,old_note,new_note,
          actor_id,created_at,operation_key,operation_hash,old_date,new_date) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (version_id,request_id,q['report_id'],q['base_version_id'],q['original_result'],q['proposed_result'],
          q['original_note'],effective_note,uid,now,idempotency_key,operation_hash,
-         impact['clinical_plan']['before'][recovery.clinical_record_correction.DATE_FIELDS[impact['clinical_plan']['table']]] if impact['clinical_plan'] else None,q['proposed_date']))
+         impact['clinical_plan']['before'][recovery.clinical_record_correction.DATE_FIELDS[impact['clinical_plan']['table']]] if impact['clinical_plan'] and impact['clinical_plan']['before'] is not None else None,q['proposed_date']))
     db.execute('INSERT INTO weekly_report_amendment_write_guard VALUES (?,?)',(version_id,q['task_id']))
     changed=db.execute("""UPDATE weekly_reports SET result=?,note=? WHERE task_id=? AND note=? AND result=?""",
         (q['proposed_result'],effective_note,q['task_id'],q['original_note'],q['original_result'])).rowcount

@@ -55,7 +55,7 @@ def preview(db,fact_id,manager,recovery):
     f,r,stay=clinical._scope(db,fact_id,manager)
     if f['status']!='disputed': raise ValueError('須先將錯誤照護事實標記爭議')
     records=clinical.records(db,fact_id,manager)
-    payload=json.loads(f['payload']).get('records',{})
+    payload=clinical.origin_rows(db,f)
     if not records or len(records)!=sum(len(v) for v in payload.values()): raise ValueError('缺少完整醫療紀錄來源')
     if not all(x['matches'] and x['record'] and x['record']['animal_id']==f['animal_id'] for x in records): raise ValueError('醫療紀錄已變動或來源不明')
     aid=f['animal_id']; blockers=[]
