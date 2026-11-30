@@ -342,9 +342,13 @@ def _date_plan(db,q):
     return plan
 
 
+def _retry_target(label,result,target):
+    return target==label and result in ('failed','defer','improving','not_recovered')
+
+
 def _target_spec(label,result,target,today):
     earliest=today
-    if target==label and result in ('failed','defer','improving','not_recovered'):
+    if _retry_target(label,result,target):
         earliest=(date.fromisoformat(today)+timedelta(days=1)).isoformat()
     return earliest
 
@@ -478,6 +482,8 @@ def _impact(db,q,today):
         blockers.append('絕育狀態更新的來源未核對')
     old=care.next_task(original['label'],q['original_result'],from_surgery=surgery)
     new=care.next_task(original['label'],q['proposed_result'],from_surgery=surgery)
+    timing_changed=old==new and bool(new) and _retry_target(original['label'],q['original_result'],old)!=_retry_target(original['label'],q['proposed_result'],new)
+    target_changed=old!=new or timing_changed
     downstream=recovery.downstream(db,q['report_id'])
     if downstream['uncertain'] or downstream['cycle']:
         blockers.append('依賴來源不明或循環，須人工核對')
@@ -525,11 +531,11 @@ def _impact(db,q,today):
         action=item['impact_action']
         if q['original_result']==q['proposed_result']:
             action='retain_same_result'
-        elif item['task_id'] in direct and old==new and item['label']==new:
+        elif item['task_id'] in direct and not target_changed and item['label']==new:
             action='retain_common_rule'
         elif action=='candidate_cancel_pending':
             action='review_candidate_cancel'
-        retire=bool(changed_result and old!=new and item['task_id'] in direct and item['label']==old)
+        retire=bool(changed_result and target_changed and item['task_id'] in direct and item['label']==old)
         group=groups.get(item['root_task_id'])
         can_cancel=bool(retire and action=='review_candidate_cancel' and group and group['exclusive'] and not group['started']
                         and len(group['tasks'])==1 and t and t['state']=='pending'
@@ -554,7 +560,7 @@ def _impact(db,q,today):
         except ValueError as exc: blockers.append(str(exc))
     candidates=[]
     target_plan=None
-    if new and new!=old and scoped:
+    if new and target_changed and scoped:
         candidates=[dict(x) for x in db.execute("""SELECT t.task_id,t.label,t.state,t.staff_id,t.day,t.start,t.earliest,t.due,i.instance_id
             FROM weekly_tasks t JOIN weekly_task_instances i ON i.task_id=t.task_id AND i.ended_at IS NULL
             WHERE t.animal_id=? AND i.stay_id=? AND i.disposition='live'
@@ -565,8 +571,10 @@ def _impact(db,q,today):
         # candidate whose descendants would introduce a cycle.
         candidates=[c for c in candidates if c['earliest']<=earliest and (not c['due'] or c['due']<=earliest)
                     and not db.execute('SELECT 1 FROM weekly_recovery_support_rules WHERE root_instance_id=?',(c['instance_id'],)).fetchone()
+                    and not db.execute('SELECT 1 FROM weekly_annual_vaccine_sources WHERE instance_id=?',(c['instance_id'],)).fetchone()
+                    and not any(t['task_id']==c['task_id'] and t['retire_source'] for t in tasks)
                     and not any(e['child_id']==q['task_id'] for e in task_instance_graph.reachable(db,{'animal_id':q['animal_id'],'task_id':c['task_id']})[1])]
-        retry=new==original['label'] and q['proposed_result'] in ('failed','defer','improving','not_recovered')
+        retry=_retry_target(original['label'],q['proposed_result'],new)
         if retry:
             candidates=[c for c in candidates if c['earliest']==earliest and (not c['day'] or c['day']>=earliest)]
         proof=None if retry else _satisfied_target(db,q,new,field_plan)
@@ -580,7 +588,7 @@ def _impact(db,q,today):
     note_only=(q['original_result']==q['proposed_result'] and q['proposed_note'] is not None
                and q['proposed_note']!=q['original_note'] and q['proposed_date'] is None)
     available=bool(scoped and not blockers and (note_only or changed_result or clinical_plan or q['photo_ids'] or q['evidence_reference'].strip()))
-    impact={'old_rule_target':old,'new_rule_target':new,'rule_target_unchanged':old==new,
+    impact={'old_rule_target':old,'new_rule_target':new,'rule_target_unchanged':not target_changed,'rule_timing_changed':timing_changed,
             'downstream':downstream,'tasks':tasks,'existing_target_candidates':candidates,
             'annual_vaccine_sources':annual,'clinical_fact_review':bool(recovery.fact(db,q['report_id'])),
             'blockers':blockers,'application_available':available,'note_only':note_only,

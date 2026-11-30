@@ -288,6 +288,93 @@ class WeeklyTests(unittest.TestCase):
         self.request('POST',url+'/apply',{'impact_version':p['impact_version'],'decisions':{'new_target':'no_add'},'reason':'skip','idempotency_key':'skip-without-proof','confirm':True},expected=409)
         self.request('POST',url+'/reject',{'reason':'另行核對'})
 
+    def test_amendment_no_add_with_later_verified_care(self):
+        import weekly_schedule
+        class Later(Monday):
+            @classmethod
+            def now(cls,tz=None): return cls(2026,11,23,10,tzinfo=tz)
+        original=self.add('健康狀態待確認')
+        self.place(original,1)
+        path='/api/schedule/tasks/'+original
+        self.request('POST',path+'/report',{'result':'healthy'},self.staff)
+        later=self.add('優先確認健康狀況')
+        self.place(later,2,start='10:00')
+        with patch.object(weekly_schedule,'datetime',Later):
+            self.request('POST','/api/schedule/tasks/'+later+'/report',{'result':'recovered'},self.other)
+        opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',path+'/amendments',{'report_id':opts['report_id'],'proposed_result':'sick','reason':'更正較早觀察'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        p=self.request('POST',url+'/preview').json()
+        self.assertTrue(p['impact']['application_available'],p)
+        target=p['impact']['target_plan']
+        self.assertEqual(target['satisfied_by']['task_id'],later)
+        self.assertIn('no_add',target['allowed_decisions'])
+        self.request('POST',url+'/apply',{'impact_version':p['impact_version'],'decisions':{'new_target':'no_add'},'reason':'後續照護已康復','idempotency_key':'skip-with-proof','confirm':True})
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(later,)).fetchone()[0],'done')
+            self.assertFalse(db.execute("SELECT 1 FROM weekly_tasks WHERE animal_id=1 AND label='優先確認健康狀況' AND state IN ('pending','in_progress')").fetchone())
+
+    def test_amendment_cascade_retained_intermediate_protects_descendant(self):
+        import cascade_compensation
+        task=self.add('健康狀態待確認')
+        self.place(task,1)
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/report',{'result':'sick'},self.staff)
+        root='followup:'+task
+        with self.main.connect() as db:
+            for tid in ('cascade-middle','cascade-leaf'):
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                    VALUES (?,1,'健康問題追蹤','health:veterinary',3,1,?,?)""",(tid,MONDAY,MONDAY))
+            cascade_compensation.register(db,'cascade-middle',[[root]],'test-forward-rule')
+            cascade_compensation.register(db,'cascade-leaf',[['cascade-middle']],'test-forward-rule')
+        opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',path+'/amendments',{'report_id':opts['report_id'],'proposed_result':'healthy','reason':'更正根來源'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        p=self.request('POST',url+'/preview').json()
+        self.assertTrue(p['impact']['application_available'],p)
+        for tid in (root,'cascade-middle','cascade-leaf'):
+            self.assertIn('cancel',next(t for t in p['impact']['tasks'] if t['task_id']==tid)['allowed_decisions'])
+        body={'impact_version':p['impact_version'],'decisions':{root:'cancel','cascade-middle':'retain','cascade-leaf':'cancel'},
+              'reason':'核對依賴','idempotency_key':'cascade-review','confirm':True}
+        self.request('POST',url+'/apply',body,expected=409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'sick')
+        body['decisions']['cascade-leaf']='retain'
+        self.request('POST',url+'/apply',body)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(root,)).fetchone()[0],'cancelled')
+            for tid in ('cascade-middle','cascade-leaf'):
+                self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'pending')
+
+    def test_amendment_date_reschedules_bound_annual_vaccine(self):
+        task=self.add('更新疫苗紀錄')
+        self.place(task,1)
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/report',{'result':'done','administered_date':'2026-11-20'},self.staff)
+        fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
+        fact_url='/api/schedule/care-facts/'+fact['fact_id']
+        proof=self.request('GET',fact_url+'/preview').json()
+        self.request('POST',fact_url+'/review',{'decision':'verified_performed','reason':'核對實際日期','evidence_reference':'fixture',
+            'fingerprint':proof['fingerprint'],'idempotency_key':'annual-fact'})
+        opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+        self.assertEqual(opts['effective_date'],'2026-11-20')
+        req=self.request('POST',path+'/amendments',{'report_id':opts['report_id'],'proposed_result':'done','proposed_date':'2026-11-19',
+            'reason':'施打日期誤植','evidence_reference':'原始紀錄'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        p=self.request('POST',url+'/preview').json()
+        self.assertTrue(p['impact']['application_available'],p)
+        change=p['impact']['clinical_plan']['schedule_changes'][0]
+        self.assertEqual(change['after']['due'],'2027-11-19')
+        body={'impact_version':p['impact_version'],'decisions':{t['task_id']:'retain' for t in p['impact']['tasks']},
+            'reason':'核對日期','idempotency_key':'annual-date','confirm':True}
+        self.request('POST',url+'/apply',body)
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT administered_date,next_due_date FROM vaccination_records WHERE animal_id=1').fetchone()),('2026-11-19','2027-11-19'))
+            self.assertEqual(tuple(db.execute('SELECT state,due FROM weekly_tasks WHERE task_id=?',(change['before']['task_id'],)).fetchone()),('pending','2027-11-19'))
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+        self.assertEqual(self.request('GET',path+'/amendment-options',headers=self.staff).json()['effective_date'],'2026-11-19')
+
     def test_amendment_photo_and_expired_approval_are_scoped(self):
         task=self.add('健康狀態待確認')
         self.place(task,1)
