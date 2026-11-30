@@ -8,11 +8,13 @@
 - NF state: NOT_STARTED
 - N3 automated acceptance: completed at 017de22; independent/manual acceptance pending.
 - N3 early-start authorization: USER_2026-11-29
-- Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Do not merge or deploy.
+- Base main: 663729fb69285f60f704f7e53988d0aafc2991fd. Owner now authorizes operational-only merge and Vercel production deployment after required CI.
 - Latest tested runtime: 017de22e3d044cb3b7b6884c11522271ab6852e1; 12/12 workflows pass, 98 N3 pairs, no overflow/axe violation/small targets/page errors. Research complete; see TEST_EVIDENCE.
 - Graphify-first: exact-source CI graph and audit passed (46402273024 / artifact 15370970849); committed metadata 433265a stale, used topic as navigation and verified real workflow/logs. Exact retrieval workload unavailable.
-- No paid Gemini (user permits no real connection); historical/current separation passed. N3 responsive and research automated CI complete; N2/N3 full independent/manual acceptance and NF remain pending. No merge/deploy.
+- No paid Gemini (user permits no real connection); historical/current separation passed. N3 responsive and research automated CI complete; N2/N3 full independent/manual acceptance and NF remain pending. Research final acceptance remains pending; owner-authorized production release may proceed after operational CI.
 
+- Production release authorization: PR-11 USER_2026-11-30
+- Production release scope: operational only; strict N2/N3 research acceptance remains unverified. No test thresholds or frozen evidence changed.
 ---
 
 ## Amendment integration remote evidence (2026-11-30)

@@ -8,9 +8,9 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "68b5d50c1282d6102fa9dc4bfbe1524f4183e164c08be91260e13075dacbfded",
-      "document_blob": "5e5619331735d600e2f33dd00af0daee2870b6bb",
-      "reason": "Reviewed managed source paths and actual recovery_routes request models, seven declared OpenAPI checks, and new immutable acceptance data; exact audit fingerprints from run 46395357004. Full coverage review pending."
+      "source_fingerprint": "c68407249554e495b130467a6abf18fbd762a8d6f70cdc546e76d4a448caf023",
+      "document_blob": "df5507839859ab06f6251cc413db2b53ebd9a809",
+      "reason": "Reviewed exact workflow change and updated operational contract: mandatory ordinary audit and fresh Graphify check retained; PR #11 only needs both maintainer label and exact checkpoint owner authorization; all other non-draft PRs and explicit research dispatch retain unchanged strict criteria, now with freshly built graph. Independent research review remains pending."
     },
     "semantic": {
       "status": "pending",

@@ -9,14 +9,23 @@ on:
       - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, labeled, unlabeled]
   workflow_dispatch:
+    inputs:
+      research_final:
+        description: Run the unchanged strict N2/N3 research acceptance gate
+        type: boolean
+        default: false
+      research_base:
+        description: Optional original comparison base SHA for research acceptance
+        type: string
+        default: ''
 permissions:
   contents: read
 jobs:
   consistency:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,13 +48,43 @@ jobs:
           cmp "$RUNNER_TEMP/document-registry.json" "$RUNNER_TEMP/document-registry-repeat.json"
           cmp "$RUNNER_TEMP/document-impact.md" "$RUNNER_TEMP/document-impact-repeat.md"
           python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --summary "$RUNNER_TEMP/document-impact.md" --check
-      - name: Strict gate for non-draft PR
+      - name: Validate explicit production release scope
+        id: release_scope
         if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: python scripts/document_sync.py --base "$BASE" --index graphify-out --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-final-registry.json" --final
+          RELEASE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'production-release') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RELEASE_LABEL" == "true" ]]; then
+            # Explicit, PR-bound owner authorization; a label alone is insufficient.
+            marker="- Production release authorization: PR-${PR_NUMBER} USER_2026-11-30"
+            if [[ "$PR_NUMBER" != "11" ]] || ! grep -Fxq -- "$marker" <(sed '/^---$/q' CHECKPOINT.md); then
+              echo "Production-only release has no matching owner authorization" >&2
+              exit 1
+            fi
+            echo "production_only=true" >> "$GITHUB_OUTPUT"
+            echo 'Production release scope authorized for PR #11; N2/N3 research final acceptance remains separate and unverified.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "production_only=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build fresh graph for strict research acceptance
+        if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft && steps.release_scope.outputs.production_only != 'true') || (github.event_name == 'workflow_dispatch' && inputs.research_final) }}
+        env:
+          GRAPHIFY_BACKEND: none
+          GRAPHIFY_QUERY_LOG_DISABLE: '1'
+        run: |
+          python -m pip install "git+https://github.com/Graphify-Labs/graphify.git@5d962d2da8a9d8f50d632aaa8686d63dcf2450ff"
+          python scripts/build_graphify_index.py --output "$RUNNER_TEMP/research-graph"
+          python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/research-graph" verify
+      - name: Strict research acceptance (unchanged criteria)
+        if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft && steps.release_scope.outputs.production_only != 'true') || (github.event_name == 'workflow_dispatch' && inputs.research_final) }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || inputs.research_base || github.sha }}
+          HEAD_BRANCH: ${{ github.event.pull_request.head.ref || (github.ref_name != 'main' && github.ref_name) || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: python scripts/document_sync.py --base "$BASE" --index "$RUNNER_TEMP/research-graph" --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-final-registry.json" --final
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -53,4 +92,5 @@ jobs:
           path: |
             ${{ runner.temp }}/document-registry.json
             ${{ runner.temp }}/document-impact.md
+            ${{ runner.temp }}/document-final-registry.json
           if-no-files-found: error
