@@ -98,6 +98,38 @@ class WeeklyTests(unittest.TestCase):
             'break_end':'10:00','available_hours':hours,'scheduled_hours':0,
         })
 
+    def test_amendment_intake_matrix_all_standard_results(self):
+        # Isolated fixture: validate the intake contract, not clinical execution.
+        import care_workflow as care
+        import report_history
+        import report_amendment
+        self.assertEqual(len(care.RULES),14)
+        self.assertEqual(sum(map(len,care.RULES.values())),28)
+        cases=0
+        with self.main.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            for index,(label,rules) in enumerate(care.RULES.items()):
+                for original,_,_ in rules:
+                    tid=f'amendment-matrix-{index}-{original}'
+                    db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,state,staff_id)
+                        VALUES (?,1,?,'admin:records',3,1,?,'done',1)""",(tid,label,MONDAY))
+                    db.execute('INSERT INTO weekly_reports VALUES (?,?,?,?,?)',(tid,1,original,'original note',MONDAY+'T09:00:00+08:00'))
+                    rid=report_history.record_submission(db,tid,1,'2026-11-01',2)
+                    choices=report_amendment.options(db,tid,1)['choices']
+                    self.assertEqual({c['code'] for c in choices},{rule[0] for rule in rules})
+                    proposed=[code for code,_,_ in rules if code!=original] or [original]
+                    for code in proposed:
+                        with self.subTest(label=label,original=original,proposed=code):
+                            request=report_amendment.submit(db,tid,2,1,rid,code,'correct report',
+                                proposed_note='correct note' if code==original else None)
+                            self.assertEqual(request['original_result'],original)
+                            self.assertEqual(request['proposed_result'],code)
+                            report_amendment.reject(db,request['request_id'],1,True,'matrix review')
+                            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],original)
+                            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+                            cases+=1
+            self.assertEqual(cases,40)
+
     def test_amendment_intake_review_is_non_mutating(self):
         tid=next(t['task_id'] for t in self.week()['tasks'] if t['label']=='確認疫苗紀錄')
         self.place(tid,1)
