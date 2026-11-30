@@ -33,6 +33,20 @@ class DiagnosticTest(unittest.TestCase):
             self.assertEqual(result["write_operations"],0)
             self.assertEqual(path.read_bytes(),before)
             self.assertEqual(module.diagnose(path,date(2026,2,1),2)["findings"],[])
+            with sqlite3.connect(path) as db:
+                db.execute("CREATE TABLE consistency_cache(animal_id INTEGER PRIMARY KEY,findings TEXT)")
+                db.execute("INSERT INTO consistency_cache VALUES (1,'[]')")
+                db.execute("CREATE TABLE weekly_reports(task_id TEXT,note TEXT)")
+                db.execute("INSERT INTO weekly_reports VALUES ('old','private note')")
+            before=path.read_bytes()
+            result=module.diagnose(path,date(2026,2,1),include_evidence=True)
+            e=result["evidence"][0]
+            self.assertEqual(e["animal_id"],1)
+            self.assertEqual(e["sources"]["animals"][0]["vaccinated"],"yes")
+            self.assertTrue(e["cache_differs"])
+            self.assertEqual(len(e["source_fingerprint"]),64)
+            self.assertNotIn("weekly_reports",e["sources"])
+            self.assertEqual(path.read_bytes(),before)
 
 
 if __name__=="__main__":

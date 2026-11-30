@@ -72,6 +72,22 @@ def verify(index, revision="HEAD", check_worktree=True, check_graph=False):
     return {"status": state, "target_sha": sha, "source_sha": meta["source_sha"],
             "source_fingerprint": fingerprint(actual), "indexed_files": len(actual)}
 
+def committed_index_current(index, revision="HEAD"):
+    """Publication guard only, not a substitute for building/auditing in CI."""
+    required=("metadata.json","graph.json","INDEX.md","MODULES.md","GRAPH_REPORT.md")
+    if not all((index/name).is_file() and (index/name).stat().st_size for name in required):
+        return False
+    try:
+        if verify(index,revision,check_graph=True)["status"]!="fresh":
+            return False
+        meta=json.loads((index/"metadata.json").read_text(encoding="utf-8"))
+        graph=json.loads((index/"graph.json").read_text(encoding="utf-8"))
+        return bool(graph.get("nodes") and graph.get("links",graph.get("edges",[]))
+                    and meta.get("manifest_version")==1
+                    and any((index/"queries").glob("*.md")) and any((index/"modules").glob("*.md")))
+    except (OSError,ValueError,KeyError,TypeError):
+        return False
+
 def query(index, terms, depth=1, limit=24, edge_limit=36, byte_limit=12000):
     """Rank seeds then walk adjacent edges with deterministic bounded output."""
     if not 0 <= depth <= 2 or not 1 <= limit <= 60 or not 1 <= edge_limit <= 100 or not 1000 <= byte_limit <= 24000:
@@ -178,6 +194,7 @@ def main():
     parser.add_argument("--revision", default="HEAD")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("verify")
+    sub.add_parser("publish-needed",help="exit 0 if committed graph is current; 2 if rebuild publication needed")
     q = sub.add_parser("query")
     q.add_argument("terms")
     q.add_argument("--depth", type=int, default=1)
@@ -204,6 +221,8 @@ def main():
         content, count = read_source(args.path, args.start, args.end, args.revision)
         print(content)
         return 0
+    if args.command == "publish-needed":
+        return 0 if committed_index_current(args.index,args.revision) else 2
     result = verify(args.index, args.revision, check_graph=args.command == "query")
     print(json.dumps(result, ensure_ascii=False))
     if result["status"] != "fresh":

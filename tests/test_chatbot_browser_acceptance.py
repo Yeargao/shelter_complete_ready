@@ -739,6 +739,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         employee = manager.get_by_label('員工', exact=True)
         expect(employee.locator('option').first).to_be_attached(timeout=60000)
         employee.select_option(str(self.staff))
+        expect(manager.get_by_label('全員資源概況')).to_be_visible()
         view = manager.get_by_label('日曆檢視')
         view.select_option('day')
         expect(employee).to_have_value('all')

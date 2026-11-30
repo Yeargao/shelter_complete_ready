@@ -2,27 +2,27 @@
   "documents": {
     "retrieval": {
       "status": "pending",
-      "source_fingerprint": "876d7e723ae6fc6ce0e98ca220728937efee1013e2fda3eb1ead9a736c44eb93",
-      "document_blob": "55b1eb1cb16235603db4be6c99f3a941ea3a0d73",
-      "reason": "CI trigger alignment / release evidence repair candidate; source and document hashes verified against staged tree. Prior independent final review remains pending; this receipt is not final acceptance."
+      "source_fingerprint": "c0113d539c3dd069c44034eab0f2a27edc2cead96cb04cc23c0b471af5333e10",
+      "document_blob": "c9e74b1da0c1fa9acc178f4dd7db5a68a7e2055c",
+      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
     },
     "sync": {
       "status": "pending",
       "source_fingerprint": "ee07ca8313198dfc4b3146d7a246a6030fdc001e29638d396fbac048362bcd14",
-      "document_blob": "d3b93cac8dc1e95a088d5fc2d38a99071190df87",
-      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
+      "document_blob": "257aeba0fc2447193f885f092861573e22c9c283",
+      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "9030241a84a71af6d0ddd25c77f7bba3817d4243558996cc37e740fd9ae67a8a",
+      "source_fingerprint": "ef4f9039f2628dfedb0f1b9745abfc78182000cda0edd3235cd5aae9a02b2e0a",
       "document_blob": "df2fe391d58c7e385f43ace8a57e94b13ee83243",
-      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
+      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "1520328f54f7751bb71f2caaf09a47017e04cfba1980471fb060fc1e6e39d0b9",
-      "document_blob": "9d3be027a4e1d0da9c7b2f9b9729246fba8b6907",
-      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
+      "source_fingerprint": "ceb32ae0d8654067e64a3941bc6f0bedeaafe03de16e92fb8144b734fd907dba",
+      "document_blob": "87db4b52f322b1bae4c6188154c0b0af6a78bccb",
+      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "e202cfff7e885e4670b7a2b2cab378112cb52fa85dacae4b70b1a60a270722cf",
-      "document_blob": "338980cdc0cb0445fd524b700a9904d2627329b9",
-      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
+      "source_fingerprint": "2b614e669a7b28b6c3e64f01ae2007f6628f4a0d527cf851b6cc943dfa892155",
+      "document_blob": "c6162750c75fdf77c76552c31055dad166603aa4",
+      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "f27a1f6ddefbbd34ab7024c0980eb5ca4d34eb531b88443913bf2464a105df63",
+      "source_fingerprint": "71b2d88f1ef44d23fcc4105f2935600430e329015663078727f4b0738e8cee40",
       "document_blob": "e31abdb25f5d9d32f8953b4385c4dcd14c858d32",
-      "reason": "Reviewed rule-derived care graph, registry roles, safe prompt fill, scoped injury observations and affected assignment notification reuse. Exact-head CI and independent/manual acceptance remain pending."
+      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
     }
   },
   "coverage": {},

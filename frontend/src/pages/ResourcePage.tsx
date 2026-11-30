@@ -114,12 +114,15 @@ export default function ResourcePage() {
  const columns=view==='week'?days.map(date=>({day:date,sid,title:date.slice(5)})):workers.map(w=>({day,sid:w.id,title:w.name}));
  const ranges=week.data?.shifts??[];
  const historical=days.length>0&&days[days.length-1]<taipeiToday();
- const pool=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active&&[t.label,t.animal_name,t.animal_id].join(' ').toLowerCase().includes(search.replace('傷病治療','優先確認健康狀況').toLowerCase()));
+ const matchesSearch=(t:WeeklyTask)=>[t.label,displayTaskLabel(t.label),t.animal_name,t.animal_id].join(' ').toLowerCase().includes(search.trim().toLowerCase());
+ const pool=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active&&matchesSearch(t));
  const go=(date:string)=>{setDay(date);setShift(undefined);setSelected(undefined);setNotice('');setDropIssue('');};
  const focusedWorker=view==='week'?workers.find(w=>w.id===sid):undefined;
- const completedPool=tasks.filter(t=>t.state==='done'&&[t.label,displayTaskLabel(t.label),t.animal_name,t.animal_id].join(' ').toLowerCase().includes(search.toLowerCase()));
- const visiblePool=(poolTab==='done'?completedPool:pool.filter(t=>poolTab==='derived'?t.is_derived:!t.is_derived))
-  .filter(t=>!eligibleOnly||!focusedWorker||focusedWorker.skills.includes(t.skill));
+ const eligible=(t:WeeklyTask)=>!eligibleOnly||!focusedWorker||focusedWorker.skills.includes(t.skill);
+ const pendingPool=pool.filter(t=>!t.is_derived&&eligible(t));
+ const derivedPool=pool.filter(t=>t.is_derived&&eligible(t));
+ const completedPool=tasks.filter(t=>t.state==='done'&&matchesSearch(t)&&eligible(t));
+ const visiblePool=poolTab==='done'?completedPool:poolTab==='derived'?derivedPool:pendingPool;
  const choose=(t:WeeklyTask,trigger?:HTMLElement)=>{
   if(move.isPending)return;
   selectionTrigger.current=trigger??(document.activeElement instanceof HTMLElement?document.activeElement:null);
@@ -178,6 +181,9 @@ export default function ResourcePage() {
  const navigating=preview.isPending||apply.isPending||move.isPending||reverse.isPending;
  const planRows=plan?.changes??[];
  const activeUnassigned=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active);
+ const dayShifts=workers.map(w=>ranges.find(s=>s.id===w.id&&s.day===day));
+ const sumShift=(field:'daily_capacity_hours'|'assignable_hours')=>dayShifts.every(s=>s?.[field]!==undefined)?dayShifts.reduce((sum,s)=>sum+(s?.[field]??0),0):undefined;
+ const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
  return <section className="space-y-4">
   <h1>資源配置</h1>
   {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
@@ -209,8 +215,8 @@ export default function ResourcePage() {
     </form></details>
     <input aria-label="搜尋任務" placeholder="搜尋動物或任務" value={search} onChange={e=>setSearch(e.target.value)}/>
     <div className="weekly-pool-tabs" aria-label="任務類別">
-     <button type="button" aria-pressed={poolTab==='pending'} className={poolTab==='pending'?'':'secondary'} onClick={()=>setPoolTab('pending')}><span>未指派</span><span className="weekly-pool-count">（{pool.filter(t=>!t.is_derived).length} 件）</span></button>
-     <button type="button" aria-pressed={poolTab==='derived'} className={poolTab==='derived'?'':'secondary'} onClick={()=>setPoolTab('derived')}><span>衍生任務</span><span className="weekly-pool-count">（{pool.filter(t=>t.is_derived).length} 件）</span></button>
+     <button type="button" aria-pressed={poolTab==='pending'} className={poolTab==='pending'?'':'secondary'} onClick={()=>setPoolTab('pending')}><span>未指派</span><span className="weekly-pool-count">（{pendingPool.length} 件）</span></button>
+     <button type="button" aria-pressed={poolTab==='derived'} className={poolTab==='derived'?'':'secondary'} onClick={()=>setPoolTab('derived')}><span>衍生任務</span><span className="weekly-pool-count">（{derivedPool.length} 件）</span></button>
      <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}><span>已完成</span><span className="weekly-pool-count">（{completedPool.length} 件）</span></button>
     </div>
     <label className="weekly-checkbox"><input type="checkbox" checked={eligibleOnly} disabled={!focusedWorker} onChange={e=>setEligibleOnly(e.target.checked)}/>只顯示{focusedWorker? ` ${focusedWorker.name} `:'所選員工'}技能符合的任務</label>
@@ -238,14 +244,14 @@ export default function ResourcePage() {
     {historical&&<p>歷史週只供查閱</p>}
     {notice&&<p role="status">{notice}</p>}
     {[preview.error,apply.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
-    {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><ul className="ux-workload">
+    {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><div className="ux-stats" aria-label="全員資源概況"><span>出勤 <b>{dayShifts.filter(s=>s?.attending).length}/{workers.length}</b></span><span>可用工時 <b>{sumShift('daily_capacity_hours')?.toFixed(2)??'—'}h</b></span><span>已排工時 <b>{assignedHours.toFixed(2)}h</b></span><span>可再排工時 <b>{sumShift('assignable_hours')?.toFixed(2)??'—'}h</b></span></div><ul className="ux-workload">
      {workers.map(w=>{
       const daily=tasksByShift.get(w.id+':'+day)??[];
       const assigned=daily.reduce((total,t)=>total+t.hours,0);
       const shift=ranges.find(s=>s.id===w.id&&s.day===day);
       const remaining=shift?.assignable_hours;
-      const total=remaining===undefined?undefined:assigned+remaining;
-      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>{shift?.attending?`${shift.shift_start}–${shift.shift_end}`:'未出勤'} · {daily.length} 件 · 已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={assigned} max={total}/>}</li>;
+      const total=shift?.daily_capacity_hours??(remaining===undefined?undefined:assigned+remaining);
+      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>{shift?.attending?`${shift.shift_start}–${shift.shift_end}`:'未出勤'} · {daily.length} 件 · 已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={Math.min(assigned,total)} max={total}/>}</li>;
      })}
     </ul></details>}
     {plan&&<section className="weekly-plan space-y-2"><h3>調整方案 · CP-SAT {plan.solver_status}</h3>
