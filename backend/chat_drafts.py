@@ -6,6 +6,7 @@ import hashlib
 import json
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, ValidationError
+from report_notes import OptionalNote
 import care_workflow as care
 import report_reversal as reversal
 
@@ -15,7 +16,7 @@ TTL = timedelta(minutes=30)
 
 class Payload(BaseModel):
     result: str
-    note: str = Field(default='', max_length=4000)
+    note: OptionalNote = Field(default='', max_length=4000)
     administered_date: date | None = None
 
 def now():

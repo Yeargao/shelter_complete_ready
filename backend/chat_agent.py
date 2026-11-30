@@ -17,7 +17,7 @@ import care_workflow as care
 import care_dialogue as cd
 import chat_semantic as semantic
 import chat_drafts as drafts
-from chat_workflows import guide as work_guide, DIRECT_REPORT_TASKS, reverse_topic
+from chat_workflows import guide as work_guide, reverse_topic
 import report_reversal as reversal
 from shelter_chat import Question
 from smart_tools import Command, Check, report
@@ -899,9 +899,6 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         if not known:
                             missing={'staff_report':cmd,'staff_date':True}
                             result.append(message(original,'缺少可信的疫苗施打日期。請輸入實際日期（例如 1128 或 2026-11-28），確認前不會送出回報。'));continue
-                    if code in care.NOTE_RESULTS and t['label'] not in DIRECT_REPORT_TASKS and not cmd['note']:
-                        missing={'staff_report':cmd}
-                        result.append(message(original,'可補充觀察或處理情況，例如「備註：今天早上發現精神不佳，已通知主管」，也可輸入「略過備註」。照片請至個人工作台上傳。確認前不會送出回報。'));continue
                     missing=None
                     result.append(turn(original,command=cmd));continue
                 q_for_entity=q

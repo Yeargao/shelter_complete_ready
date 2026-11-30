@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
+from report_notes import OptionalNote
 import llm_service
 import care_workflow as care
 import report_reversal as reversal
@@ -929,7 +930,7 @@ def mount(legacy):
         earliest: date
         due: date
         priority: int = Field(ge=0, le=4)
-        note: str = Field(default='', max_length=2000)
+        note: OptionalNote = Field(default='', max_length=2000)
 
 
     @router.post('/tasks')
@@ -1013,7 +1014,7 @@ def mount(legacy):
 
     class ReportInput(BaseModel):
         result: str
-        note: str = Field(default='', max_length=4000)
+        note: OptionalNote = Field(default='', max_length=4000)
         administered_date: date | None = None
         photos: list[str] = Field(default_factory=list, max_length=4)
         expected_day: date | None = None

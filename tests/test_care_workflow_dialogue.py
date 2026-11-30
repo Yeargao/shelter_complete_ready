@@ -201,9 +201,8 @@ class CareDialogueTests(fixture.DialogueTests):
     def test_novice_optional_note_and_direct_failure(self):
         self.reset_care()
         tid=self.assign('健康狀態待確認')
-        first=self.send('回報 '+tid+' 結果：受傷',self.staff)
-        self.assertIn('略過備註',first['command']['message'])
-        cmd=self.send('略過備註',self.staff)['command']
+        # Explicit result with no note now creates a confirmation-bound draft.
+        cmd=self.send('回報 '+tid+' 結果：受傷',self.staff)['command']
         self.assertEqual((cmd['type'],cmd['task_id'],cmd['note']),('staff_report',tid,''))
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
