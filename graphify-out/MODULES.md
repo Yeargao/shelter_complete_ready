@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
+Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -112,7 +112,6 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/pages/AnimalDetail.tsx](modules/ff78635eef491fe9.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalList.tsx](modules/312ada85502c2127.md) — Page-level UI and user journeys.
 - [frontend/src/pages/Dashboard.tsx](modules/7eabb6a1b28e1d41.md) — Page-level UI and user journeys.
-- [frontend/src/pages/EvaluationPage.tsx](modules/caba1f07769457fe.md) — Page-level UI and user journeys.
 - [frontend/src/pages/HealthPage.css](modules/d9f3adbd70b21d3e.md) — Page-level UI and user journeys.
 - [frontend/src/pages/HealthPage.tsx](modules/0ddf7e2f5a7306ed.md) — Page-level UI and user journeys.
 - [frontend/src/pages/ResourceBoard.css](modules/7ff7366fd4b6a2de.md) — Page-level UI and user journeys.

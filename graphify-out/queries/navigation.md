@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
+Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
 
 Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,8 +16,8 @@ Static extraction only; verify all edges against source.
 - login() — `frontend/src/App.tsx:L72`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
-- login() — `backend/main.py:L61`
-- LoginInput — `backend/main.py:L43`
+- login() — `backend/main.py:L59`
+- LoginInput — `backend/main.py:L41`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L141`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`

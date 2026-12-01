@@ -1,15 +1,14 @@
 # design-system
 
-Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
+Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
 
-Matched 6 nodes; showing 6 nodes and up to 40 adjacent edges.
+Matched 5 nodes; showing 5 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
-- Card() — `frontend/src/pages/EvaluationPage.tsx:L37`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L30`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 
@@ -28,11 +27,6 @@ Static extraction only; verify all edges against source.
 - AmendmentCard() → taskTypePriority() (calls; EXTRACTED)
 - useActions() → button() (contains; EXTRACTED)
 - button() → run() (calls; EXTRACTED)
-- EvaluationPage.tsx → Card() (contains; EXTRACTED)
-- Card() → Adoption() (calls; EXTRACTED)
-- Card() → Health() (calls; EXTRACTED)
-- Card() → Occupancy() (calls; EXTRACTED)
-- EvaluationPage() → Card() (calls; EXTRACTED)
 - ResourcePage.tsx → AmendmentCard.tsx (imports_from; EXTRACTED)
 - ResourcePage.tsx → AmendmentCard() (imports; EXTRACTED)
 - AmendmentReviews() → AmendmentCard() (calls; EXTRACTED)
@@ -54,6 +48,11 @@ Static extraction only; verify all edges against source.
 - TaskCard() → addPhoto() (contains; EXTRACTED)
 - TaskCard() → cancelReport() (contains; EXTRACTED)
 - TaskCard() → needsNote() (contains; EXTRACTED)
+- TaskCard() → openAmendment() (contains; EXTRACTED)
+- TaskCard() → openReport() (contains; EXTRACTED)
+- TaskCard() → refresh() (contains; EXTRACTED)
+- TaskCard() → resetPhoto() (contains; EXTRACTED)
+- CareDialogueTests → .test_novice_exact_buttons_and_followup() (method; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)

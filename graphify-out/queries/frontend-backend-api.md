@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
+Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
 
-Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,75 +20,75 @@ Static extraction only; verify all edges against source.
 - .test_literal_endpoint() — `tests/test_document_sync.py:L121`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
-- add_staff() — `backend/main.py:L518`
-- adoption() — `backend/main.py:L381`
-- allocate() — `backend/main.py:L858`
-- analyze_animal_photo() — `backend/main.py:L1202`
-- animal() — `backend/main.py:L311`
-- animal_deworming() — `backend/main.py:L570`
-- animal_needs() — `backend/main.py:L429`
-- animal_stays() — `backend/main.py:L286`
-- animal_vaccinations() — `backend/main.py:L564`
-- AnimalExitInput — `backend/main.py:L241`
-- AnimalInput — `backend/main.py:L228`
-- AnimalReadmitInput — `backend/main.py:L245`
-- animals() — `backend/main.py:L276`
-- assess() — `backend/main.py:L363`
-- auth_guard() — `backend/main.py:L69`
-- batch_health() — `backend/main.py:L376`
-- batch_reassign() — `backend/main.py:L1134`
-- BatchRequest — `backend/main.py:L1129`
-- build_tasks() — `backend/main.py:L755`
-- change_task() — `backend/main.py:L600`
-- connect() — `backend/main.py:L106`
+- add_staff() — `backend/main.py:L373`
+- allocate() — `backend/main.py:L713`
+- analyze_animal_photo() — `backend/main.py:L1002`
+- animal() — `backend/main.py:L270`
+- animal_deworming() — `backend/main.py:L425`
+- animal_stays() — `backend/main.py:L245`
+- animal_vaccinations() — `backend/main.py:L419`
+- AnimalExitInput — `backend/main.py:L200`
+- AnimalInput — `backend/main.py:L187`
+- AnimalReadmitInput — `backend/main.py:L204`
+- animals() — `backend/main.py:L235`
+- auth_guard() — `backend/main.py:L67`
+- batch_reassign() — `backend/main.py:L989`
+- BatchRequest — `backend/main.py:L984`
+- build_tasks() — `backend/main.py:L610`
+- change_task() — `backend/main.py:L455`
+- connect() — `backend/main.py:L104`
+- create_animal() — `backend/main.py:L272`
+- create_profile() — `backend/main.py:L327`
+- delete_profile() — `backend/main.py:L340`
+- edit_staff() — `backend/main.py:L381`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
-- main.py → adoption() (contains; EXTRACTED)
 - main.py → allocate() (contains; EXTRACTED)
 - main.py → analyze_animal_photo() (contains; EXTRACTED)
 - main.py → animal() (contains; EXTRACTED)
 - main.py → animal_deworming() (contains; EXTRACTED)
-- main.py → animal_needs() (contains; EXTRACTED)
 - main.py → animal_stays() (contains; EXTRACTED)
 - main.py → animal_vaccinations() (contains; EXTRACTED)
 - main.py → AnimalExitInput (contains; EXTRACTED)
 - main.py → AnimalInput (contains; EXTRACTED)
 - main.py → AnimalReadmitInput (contains; EXTRACTED)
 - main.py → animals() (contains; EXTRACTED)
-- main.py → assess() (contains; EXTRACTED)
 - main.py → auth_guard() (contains; EXTRACTED)
-- main.py → batch_health() (contains; EXTRACTED)
 - main.py → batch_reassign() (contains; EXTRACTED)
 - main.py → BatchRequest (contains; EXTRACTED)
 - main.py → build_tasks() (contains; EXTRACTED)
 - main.py → change_task() (contains; EXTRACTED)
 - main.py → connect() (contains; EXTRACTED)
+- main.py → create_animal() (contains; EXTRACTED)
+- main.py → create_profile() (contains; EXTRACTED)
+- main.py → delete_profile() (contains; EXTRACTED)
+- main.py → edit_staff() (contains; EXTRACTED)
 - add_staff() → connect() (calls; EXTRACTED)
 - analyze_animal_photo() → connect() (indirect_call; INFERRED)
 - animal_deworming() → connect() (calls; EXTRACTED)
-- animal_needs() → connect() (calls; EXTRACTED)
 - animal_stays() → connect() (calls; EXTRACTED)
 - animal_vaccinations() → connect() (calls; EXTRACTED)
 - animals() → connect() (calls; EXTRACTED)
-- batch_health() → assess() (calls; EXTRACTED)
-- batch_health() → connect() (calls; EXTRACTED)
 - batch_reassign() → BatchRequest (references; EXTRACTED)
 - batch_reassign() → connect() (calls; EXTRACTED)
 - build_tasks() → connect() (calls; EXTRACTED)
 - change_task() → connect() (calls; EXTRACTED)
+- create_animal() → AnimalInput (references; EXTRACTED)
+- create_animal() → connect() (calls; EXTRACTED)
+- create_profile() → connect() (calls; EXTRACTED)
+- delete_profile() → connect() (calls; EXTRACTED)
+- edit_staff() → connect() (calls; EXTRACTED)
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - main.py → ai_tools.py (imports_from; EXTRACTED)
 - main.py → mount() (imports; EXTRACTED)
 - main.py → care_workflow.py (imports_from; EXTRACTED)
-- main.py → refresh() (imports; EXTRACTED)
-- main.py → create_animal() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L6, L98, L126 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/chat_agent.py — L308, L316, L1208, L1233 (7 matches)
-- backend/main.py — L60, L272, L275, L279 (44 matches)
+- backend/main.py — L58, L231, L234, L238 (44 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)

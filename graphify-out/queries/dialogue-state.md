@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
+Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
 
 Matched 48 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,8 +13,8 @@ Static extraction only; verify all edges against source.
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - _slot_text() — `backend/chat_amendment.py:L31`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L122`
-- find_slot() — `backend/main.py:L824`
-- eligible_slot() — `backend/main.py:L1010`
+- find_slot() — `backend/main.py:L679`
+- eligible_slot() — `backend/main.py:L865`
 - slot() — `backend/weekly_schedule.py:L79`
 - @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`

@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `2f3c302e882efd0990fcf4be2f8916e7949871e8`
+Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
 
-Matched 109 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 105 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -16,8 +16,6 @@ Static extraction only; verify all edges against source.
 - weekly_schema.py — `backend/weekly_schema.py:L1`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
-- forecast() — `backend/main.py:L404`
-- needs_forecast() — `backend/main.py:L447`
 - dashboard_forecast() — `backend/occupancy_dashboard.py:L41`
 - Dashboard-only forecast adapter. Does not change resource or Stage 2 APIs.… — `backend/occupancy_dashboard.py:L1`
 - resource_forecast() — `backend/stage2_service.py:L305`
@@ -25,8 +23,6 @@ Static extraction only; verify all edges against source.
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L1267`
-- Forecast — `frontend/src/types/index.ts:L49`
-- ForecastPoint — `frontend/src/types/index.ts:L42`
 - run_case() — `tests/run_hybrid_scenarios.py:L306`
 - run_case() — `tests/run_natural_language_candidate.py:L84`
 - setup_case() — `tests/run_natural_language_candidate.py:L48`
@@ -41,11 +37,13 @@ Static extraction only; verify all edges against source.
 - .test_cascade_preserves_started_and_its_children() — `tests/test_recovery_v4.py:L199`
 - .test_cascade_rollback_all_rows_notifications_and_journal() — `tests/test_recovery_v4.py:L233`
 - .test_cascade_stale_instance_fails_closed() — `tests/test_recovery_v4.py:L221`
+- .test_projection_no_changes_on_verify_and_migration() — `tests/test_recovery_v4.py:L170`
+- Historical migration evidence and clinical scope regression tests. — `tests/test_recovery_v9.py:L1`
+- .test_legacy_migration_no_fabricated_stay_or_actor() — `tests/test_report_history.py:L55`
+- .test_migration_rollback() — `tests/test_report_history.py:L100`
 
 ## Edges
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
-- needs_forecast() → forecast() (calls; EXTRACTED)
-- needs_forecast() → resource_forecast() (calls; EXTRACTED)
 - SharedMigrationTests → .test_fresh_and_repeated_migration_preserve_data() (method; EXTRACTED)
 - SharedMigrationTests → .test_legacy_agent_migration_is_atomic_and_retryable() (method; EXTRACTED)
 - weekly_schema.py → chat_drafts.py (imports; EXTRACTED)
@@ -83,3 +81,5 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → migrate() (contains; EXTRACTED)
 - chat_drafts.py → now() (contains; EXTRACTED)
 - chat_drafts.py → Payload (contains; EXTRACTED)
+- chat_drafts.py → prepare() (contains; EXTRACTED)
+- chat_drafts.py → statuses() (contains; EXTRACTED)
