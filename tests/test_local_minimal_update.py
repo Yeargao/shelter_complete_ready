@@ -20,11 +20,8 @@ class LocalUpdateTests(unittest.TestCase):
         backend=cls.root/'backend'
         backend.mkdir()
         for filename in ('main.py','weekly_schedule.py','llm_service.py','shelter_chat.py',
-                         'stage2_service.py','daily_history.csv','showcase.sqlite3'):
+                         'daily_history.csv','showcase.sqlite3'):
             shutil.copy2(ROOT/'backend'/filename,backend/filename)
-        shutil.copytree(ROOT/'models',cls.root/'models')
-        # Saved model inputs are read-only; they are not changed by these tests.
-        shutil.copytree(ROOT/'stage2_training',cls.root/'stage2_training')
         try:
             from ortools.sat.python import cp_model  # noqa: F401
             cls.fake_solver=False
@@ -101,13 +98,6 @@ class LocalUpdateTests(unittest.TestCase):
             m.change_task(m.TaskChange(animal_id=r['animal_id'],label=r['label'],state='done',result=new,resolved=r['resolved'],note='不改變判定',edit_report=True),req)
         self.assertEqual(error.exception.status_code,409)
 
-    def test_stage2_metrics_still_use_saved_files(self):
-        from stage2_service import metrics_report
-        # Uses the real Stage 2 metrics, not placeholder data.
-        report=metrics_report(horizon=30)
-        self.assertEqual(len(report['lightgbm']['metrics']),5)
-        self.assertIn('MAE',report['catboost']['exit_count']['overall_test'])
-        self.assertEqual(len(report['lightgbm']['calibration']),25)
 
 
 if __name__=='__main__':unittest.main()

@@ -18,17 +18,7 @@
 
 ## 現行執行與歷史研究的界線
 
-正式服務使用 `backend/requirements.txt`，不安裝 LightGBM 或 CatBoost。舊機器學習預測及模型評估 API 已退役（410），原 `/evaluation` 導向管理者的 `/ai-tools` 或員工工作台。實際健康行政、照護、資源配置、現行 AI 評估與 Gemini 功能仍保留。歷史模型程式 `backend/stage2_service.py`、`backend/occupancy_dashboard.py` 及 `stage2_training/`、`models/` 僅供離線重現，不掛載至正式 HTTP。`stage2_training/requirements.txt` 是歷史訓練環境，不是正式服務的安裝清單。舊版說明及 CI 歷史基線保留原貌；現行候選尚待驗收。
-
-如需在獨立環境重現已保存的模型（只使用可信專案模型及測試資料，不連線正式資料庫）：
-
-```bash
-python -m venv .venv-legacy-models
-# Linux/macOS; Windows 使用 .venv-legacy-models/Scripts/python.exe
-.venv-legacy-models/bin/python -m pip install -r backend/requirements.txt 'catboost>=1.2.8,<2' 'lightgbm>=4.0,<5'
-.venv-legacy-models/bin/python -m unittest discover -s tests -p test_stage2_integration.py -v
-.venv-legacy-models/bin/python -m unittest discover -s tests -p test_resource_coverage.py -v
-```
+正式服務使用 `backend/requirements.txt`，不安裝 LightGBM 或 CatBoost。舊機器學習預測及模型評估 API 維持最小 fail-closed 410 相容邊界（未知快取客戶端）；原 `/evaluation` 導向現行頁面。健康行政、照護、資源配置、現行 AI 評估與 Gemini 功能仍保留。退役專屬模型、訓練資料、訓練／推論程式及專屬回歸移出現行 Git tree；原始資料與歷史測試可透過固定 SHA 在隔離工作區重現，參見 [退役模型歷史索引](stages/RETIRED_MODEL_HISTORY.md)。候選尚待 CI 驗證，不代表研究驗收。
 
 ## 功能與資料權威位置
 
@@ -51,3 +41,8 @@ python -m venv .venv-legacy-models
 ## 現行本機開發指令
 
 在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`；不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+Old offline rule-estimate and global demo-reset implementations, preview CSV, reset-only manifest and dedicated reset test have been removed from the current candidate. The five old reset endpoints are hidden from OpenAPI and retain only explicit fail-closed responses for cached clients. Historical replay is pinned in stages/RETIRED_MODEL_HISTORY.md; current data, migration and safety tests remain.

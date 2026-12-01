@@ -1,4 +1,21 @@
 
+
+## 2026-12-01 — PR #14 operational release boundary
+
+- Current source Graphify and staff undo regression passed; exact release head CI still required. User authorized operational merge; independent N2/N3 research acceptance not authorized as passed.
+- External scheduler and shared historical reversal internals remain unverified; retain instead of deleting. Vercel team API returned 403 and Render workspace not selected; provider GitHub status and read-only public health are fallback evidence.
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+- Exact-head CI and generated Graphify publication remain pending for second cleanup batch. Prior source 21ba656c passed document consistency and Graphify build; PR event publish skipped. External scheduler/provider verification unavailable. Smart monitor no-op and shared withdrawal/recovery internals remain blocked pending direct external/use-path evidence.
+
+
+## 2026-12-01 — PR #14 retired-asset removal
+
+- PR #14 exact-head CI and regenerated Graphify publication pending; first source document and Graphify checks failed on three stale review receipts; document check also detected active PR mismatch. No acceptance waiver.
+- Remaining external CLI/scheduler consumers, reset/historical reversal boundaries, and whole-repository exclusive asset audit unresolved. GitHub code search returned false negatives; no local clone due DNS. Preserve unverified/shared assets until evidence supports deletion.
+
 ## 2026-12-01 — final governance evidence boundary
 
 - npm lock mismatch resolved using actual npm diff; source 8cb81b3 frontend job passed npm ci, reconciliation, build, static regression. Source workflow snapshot recorded in PROGRESS; generated-only 294d88c 12 action_required, sample zero jobs. Evidence-only head requires CI; do not conflate source and exact-head evidence.

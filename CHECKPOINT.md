@@ -1,3 +1,19 @@
+# Active Checkpoint (2026-12-01 retired feature removal)
+
+- Active branch: improve/retired-feature-removal-20261201
+- Active PR: 14
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Production release authorization: PR-14 USER_2026-12-01
+- Base main: 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea
+- Status: owner-authorized retired-only model cleanup candidate; 48 deleted files / 12327959 gross bytes; owner explicitly authorizes operational release after fixing errors (2026-12-01 10:10 Asia/Taipei); research acceptance remains separate. See stages/RETIRED_MODEL_HISTORY.md. Preserve prior evidence, core functions, immutable corpora and protected current assets. Additional retired demo CLI/asset cleanup and safety checks; Graphify regenerated and published; exact-head CI pending; no paid calls or production DB access.
+- Graphify: verified generated-only successor d500611edf48d6301cd0b1a30389965a905524e6 of bde1b382aa460c8754d93e41d299446dfb3c0277; 174 indexed source files. Local clone unavailable; CI artifacts and direct GitHub sources used.
+- Next: complete current operational CI, merge PR #14 if checks pass, confirm native Vercel exact main SHA status. N2/N3 research acceptance not claimed. Prior source CI and generated-index evidence recorded in TEST_EVIDENCE.md.
+
+---
 # Active Checkpoint (2026-12-01 repository governance)
 
 - Active branch: improve/repository-governance-20261201

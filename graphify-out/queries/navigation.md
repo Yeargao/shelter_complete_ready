@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `8cb81b329d961acc7e6101361dfeb7d5ce2b835d`
+Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
 
 Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -26,14 +26,14 @@ Static extraction only; verify all edges against source.
 - .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L699`
 - .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L706`
 - .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L980`
-- .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L121`
+- .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L155`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L160`
 - .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L282`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
-- .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L13`
+- .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 - .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L90`
 - RecoveryPropertiesUnavailable — `tests/test_recovery_properties.py:L10`
 - .login() — `tests/test_weekly_schedule.py:L66`

@@ -769,7 +769,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             cancel_requested=True
                             missing=None;cancelled_turns.append(len(result))
                             result.append(message(q,'已取消尚未送出的回報'));continue
-                        result.append(message(q,'如需收回已送出的本人回報，請至個人工作台核對「收回回報」或「誤報更正」；跨日或已有後續執行紀錄時請聯絡管理者。'));continue
+                        result.append(message(q,'已送出的完成回報不可自行收回；請至個人工作台提出異常回報，由管理者審核並確認衍生任務影響後正式更正。'));continue
                     with legacy.connect() as db:
                         pending=db.execute("SELECT action_id FROM ai_action_history WHERE user_id=? AND session_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1",(uid,sid)).fetchone()
                         if pending or missing:

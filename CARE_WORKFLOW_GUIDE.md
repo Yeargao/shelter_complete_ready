@@ -175,3 +175,18 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 ## 治理補充：舊資源估算展示
 
 管理者總覽已移除規則式飼料／基礎照護估算展示，不影響收容容量、可配置工時、待辦及異常；保留現行資料庫資源欄位及相容性回傳，不自行改變庫存查詢、排程、照護或歷史資料。四個無使用的前端套件同步清理，既有回歸及 npm 驗證待 CI。
+
+
+## 2026-12-01 — PR #14 retired-asset removal
+
+Former offline model adapters, training assets and model-exclusive tests have now been removed from the active candidate tree; historical reproduction is source-pinned at 3fb151977 (see stages/RETIRED_MODEL_HISTORY.md). The current operational requirements, core care rules, task/stock/schedule functionality, historical data, and authorization remain. Retired endpoint 410 rejection contracts remain subject to existing security tests; new cold-start assertion checks absence of retired files. Exact-head CI and independent review pending.
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+Old standalone demo-reset and estimate-only scripts are absent from candidate tree; the old reset HTTP paths are explicitly fail-closed, not advertised in OpenAPI. Existing stored reset mode compatibility, database, business resource coefficients, reports, care and amendments remain. Current tests assert no writes for all five old reset endpoints. No historical or safety contract is silently certified.
+
+
+## 2026-12-01 — PR #14 production release scope
+
+Staff generic undo without an outstanding draft no longer suggests retired withdrawal. It directs the staff member to submit an amendment; actual stored completed report and task state remain unchanged. Pending draft cancellation and administrative edit undo are unaffected. Added authenticated HTTP regression. CI pending.

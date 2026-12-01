@@ -49,7 +49,7 @@ Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗�
 
 Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map, actual Git diff, and explicit content review receipts. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
 
-正式合併前須通過 document_sync.py --final；Draft 的一般檢查通過不代表正式文件驗收。保留 TEST_EVIDENCE.md 已有證據，不得改寫。
+正式研究驗收須通過 document_sync.py --final；Draft 的一般檢查通過不代表正式文件驗收。營運上線僅在使用者明確授權特定 PR，且既有 production-release 驗證與所有一般 CI 通過時可獨立執行。保留 TEST_EVIDENCE.md 已有證據，不得改寫。
 
 ## Production deployment gate
 
@@ -57,4 +57,9 @@ Use the **Active policy** in [stages/DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.
 
 ## Repository governance and cleanup
 
-Use the existing Graphify-first retrieval and document synchronization authority map, not a parallel graph or duplicate knowledge base. Distinguish runtime, build, dynamic/indirect dependencies, research assets and historical evidence before removing anything. UNKNOWN or missing search results are not evidence of disuse. Preserve protected files, frozen tests, migrations and research artifacts; require dependency evidence and regression tests for any proposed runtime removal. For this governance task, only the development branch and pre-merge validation are authorized; do not merge main, initiate production deployments, modify production data or skip CI. Keep historical release permissions scoped to their original PR.
+Use the existing Graphify-first retrieval and document synchronization authority map, not a parallel graph or duplicate knowledge base. Distinguish runtime, build, dynamic/indirect dependencies, research assets and historical evidence before removing anything. UNKNOWN or missing search results are not evidence of disuse. Preserve protected files, frozen tests, migrations and research artifacts; require dependency evidence and regression tests for any proposed runtime removal. Default to development branch and pre-merge validation; do not merge main or initiate production deployments without explicit PR-specific owner authorization. Never modify production data or skip CI. Keep historical release permissions scoped to their original PR.
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+User-authorized retired-exclusive asset removal supersedes prior archival-only retention for verified retired assets. Preserve history through pinned commits, never rewrite it. Retain shared current data, immutable research, migrations, backups and active safety tests. See stages/RETIRED_MODEL_HISTORY.md and file-specific lifecycle/deletion records. External compatibility uncertainty remains BLOCKED. Subsequent explicit owner instruction 2026-12-01 10:10 Asia/Taipei authorizes only PR #14 operational merge after errors are fixed; the existing scoped release gate and matching CI still apply, and strict research acceptance remains separate.

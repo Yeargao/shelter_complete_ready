@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `8cb81b329d961acc7e6101361dfeb7d5ce2b835d`
+Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -14,6 +14,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/deployment-gate.yml](modules/29ceae47be278d73.md) — CI workflow.
 - [.github/workflows/document-consistency.yml](modules/510b75ceaf0be238.md) — CI workflow.
 - [.github/workflows/graphify-index.yml](modules/fd850d1cad19d0e5.md) — CI workflow.
+- [.github/workflows/historical-retired-model-replay.yml](modules/3868bde90a44ed5f.md) — CI workflow.
 - [.github/workflows/n3-ux.yml](modules/288853b6fb35a272.md) — CI workflow.
 - [.github/workflows/reversible-care-regression.yml](modules/e4cdc4528ff5baab.md) — CI workflow.
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
@@ -43,12 +44,10 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/consistency_audit.py](modules/5587ce874637145d.md) — Backend source; inspect actual entry points before editing.
 - [backend/dependency_policy.py](modules/7fab80e382e9c597.md) — Backend source; inspect actual entry points before editing.
 - [backend/dialogue_state.py](modules/c337b28f1ff4a290.md) — Backend source; inspect actual entry points before editing.
-- [backend/enrich_animal_needs.py](modules/03eb305645af596e.md) — Backend source; inspect actual entry points before editing.
 - [backend/historical_recovery.py](modules/40659ecdff3ee001.md) — Backend source; inspect actual entry points before editing.
 - [backend/llm_service.py](modules/f84e22ac2359a2f5.md) — Model transport, usage and limits.
 - [backend/main.py](modules/df5184bf1f67239f.md) — Backend source; inspect actual entry points before editing.
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
-- [backend/occupancy_dashboard.py](modules/62f73a50b3481bae.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_projection.py](modules/bffe23c7ffb242c5.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_routes.py](modules/89afb08ec2634f61.md) — Backend source; inspect actual entry points before editing.
@@ -60,7 +59,6 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/shelter_chat.py](modules/d99303bd226c2185.md) — Authenticated read-only query entry.
 - [backend/smart_monitor.py](modules/4904374e05ed7359.md) — Backend source; inspect actual entry points before editing.
 - [backend/smart_tools.py](modules/ad5ca0e6388a5f35.md) — Backend source; inspect actual entry points before editing.
-- [backend/stage2_service.py](modules/240345c29b3853bd.md) — Backend source; inspect actual entry points before editing.
 - [backend/stay_scope.py](modules/2c8c572be5f1c3a0.md) — Backend source; inspect actual entry points before editing.
 - [backend/task_instance_graph.py](modules/60943c26cc6dc0d6.md) — Backend source; inspect actual entry points before editing.
 - [backend/task_journal.py](modules/5d0a90c9ea025746.md) — Backend source; inspect actual entry points before editing.
@@ -70,8 +68,6 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/tools/import_austin_162.py](modules/b79ece9a2711159b.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/inspect_consistency_findings.py](modules/c41f96c575fed8d6.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/limit_demo_animals.py](modules/69cf1d7345370660.md) — Backend source; inspect actual entry points before editing.
-- [backend/tools/reset_demo_animals_80_82.py](modules/ab07fe646e38106c.md) — Backend source; inspect actual entry points before editing.
-- [backend/tools/reset_showcase_tasks.py](modules/243a1ff6ac438e5e.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/set_demo_roster_82.py](modules/a682faa3cfac26d9.md) — Backend source; inspect actual entry points before editing.
 - [backend/weekly_schedule.py](modules/a419766fdcae84e7.md) — Weekly task and scheduling services.
 - [backend/weekly_schema.py](modules/44c1e4e6ea228be0.md) — Weekly task and scheduling services.
@@ -129,11 +125,6 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
-- [stage2_training/catboost/train.py](modules/abc982c2eee24b6a.md) — Configuration or source module.
-- [stage2_training/common/__init__.py](modules/6d470d1916e6140c.md) — Configuration or source module.
-- [stage2_training/common/metrics.py](modules/2140fdcace287c76.md) — Configuration or source module.
-- [stage2_training/lightgbm_hazard/evaluate.py](modules/0c36cacace185536.md) — Configuration or source module.
-- [stage2_training/lightgbm_hazard/train.py](modules/52288b83136bb299.md) — Configuration or source module.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_graphify_governance.py](modules/13465f5e7fd268b1.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
@@ -183,10 +174,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_recovery_v9.py](modules/9169a90d191913f7.md) — Regression or research test code.
 - [tests/test_report_history.py](modules/358501fd4f2c5423.md) — Regression or research test code.
 - [tests/test_research_gemini_budget.py](modules/5e98b4754e4d6c0d.md) — Regression or research test code.
-- [tests/test_resource_coverage.py](modules/3dbbfb1d0f75b8ed.md) — Regression or research test code.
 - [tests/test_schedule.py](modules/a8711f3e8985fa8d.md) — Regression or research test code.
-- [tests/test_stage2_integration.py](modules/fdae78d20af00eab.md) — Regression or research test code.
-- [tests/test_task_demo_reset.py](modules/c5547cfc7e1eb4c7.md) — Regression or research test code.
 - [tests/test_v4_regressions.py](modules/fee97af53c65c410.md) — Regression or research test code.
 - [tests/test_weekly_schedule.py](modules/9c60684e5e66076d.md) — Regression or research test code.
 - [vercel.json](modules/a3265310f552fb66.md) — Configuration or source module.

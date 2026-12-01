@@ -1,6 +1,6 @@
 # backend/cleanup_long_stay.py
 
-Source SHA: `8cb81b329d961acc7e6101361dfeb7d5ce2b835d`
+Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -14,7 +14,7 @@ Verify permissions, database effects, compatibility and existing tests.
 - main() — `backend/cleanup_long_stay.py:L8`
 
 ## Cross-module dependency leads
-- No static cross-module edge found; verify imports and callers.
+- in: `backend/agent_evaluation.py` (indirect_call)
 
 ## Test leads (verify actual coverage)
 - No direct static match; consult browser-acceptance or relevant topic index.

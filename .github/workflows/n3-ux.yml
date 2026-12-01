@@ -92,10 +92,6 @@ jobs:
             wait "$backend" "$frontend" || true
             trap - EXIT
           done
-      - name: Replay archived model and resource coverage without operational HTTP
-        run: |
-          "$RUNNER_TEMP/legacy-model-env/bin/python" -m unittest discover -s tests -p test_stage2_integration.py -v
-          "$RUNNER_TEMP/legacy-model-env/bin/python" -m unittest discover -s tests -p test_resource_coverage.py -v
       - name: Compare N3 paired screenshots and viewport metrics
         run: |
           python tests/compare_n3_ux.py --root "$RUNNER_TEMP/visual"

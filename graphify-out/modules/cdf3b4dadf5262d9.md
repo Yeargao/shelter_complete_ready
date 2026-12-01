@@ -1,6 +1,6 @@
 # frontend/src/components/common/AmendmentCard.tsx
 
-Source SHA: `8cb81b329d961acc7e6101361dfeb7d5ce2b835d`
+Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
 
 ## Purpose
 Reusable UI components.
