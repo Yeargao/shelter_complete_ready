@@ -1,6 +1,6 @@
 # workflow-graph
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
 Matched 170 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -34,13 +34,13 @@ Static extraction only; verify all edges against source.
 - Evidence-backed traversal of the current stay's exact task incarnations. Carry… — `backend/task_instance_graph.py:L1`
 - reachable() — `backend/task_instance_graph.py:L33`
 - walk() — `backend/task_instance_graph.py:L40`
-- mount() — `backend/weekly_schedule.py:L22`
-- animal_photos() — `backend/weekly_schedule.py:L984`
-- apply() — `backend/weekly_schedule.py:L814`
-- as_task() — `backend/weekly_schedule.py:L235`
-- audit_task() — `backend/weekly_schedule.py:L92`
-- check_placement() — `backend/weekly_schedule.py:L898`
-- clock() — `backend/weekly_schedule.py:L75`
+- mount() — `backend/weekly_schedule.py:L21`
+- animal_photos() — `backend/weekly_schedule.py:L983`
+- apply() — `backend/weekly_schedule.py:L813`
+- as_task() — `backend/weekly_schedule.py:L234`
+- audit_task() — `backend/weekly_schedule.py:L91`
+- check_placement() — `backend/weekly_schedule.py:L897`
+- clock() — `backend/weekly_schedule.py:L74`
 
 ## Edges
 - care_workflow.py → allowed() (contains; EXTRACTED)

@@ -1,13 +1,13 @@
 # interaction-events
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
 Matched 35 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L591`
-- handled() — `backend/chat_agent.py:L321`
+- handled() — `backend/chat_agent.py:L320`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L186`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L133`

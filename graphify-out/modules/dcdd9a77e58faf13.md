@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -11,35 +11,35 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 ## Entry points and symbols
 - chat_agent.py — `backend/chat_agent.py:L1`
 - Local-first agent: explicit drafts, role-scoped reads and transactional… — `backend/chat_agent.py:L1`
-- migrate() — `backend/chat_agent.py:L111`
-- action() — `backend/chat_agent.py:L1209`
-- _migrate() — `backend/chat_agent.py:L122`
-- report_draft() — `backend/chat_agent.py:L1234`
-- cancel_reports() — `backend/chat_agent.py:L1268`
-- evaluation() — `backend/chat_agent.py:L1282`
-- statuses() — `backend/chat_agent.py:L1287`
-- snapshot() — `backend/chat_agent.py:L143`
-- resolve() — `backend/chat_agent.py:L152`
-- describe_edit() — `backend/chat_agent.py:L173`
-- draft() — `backend/chat_agent.py:L182`
-- restore_medical() — `backend/chat_agent.py:L211`
-- apply_action() — `backend/chat_agent.py:L230`
-- AgentInput — `backend/chat_agent.py:L277`
-- ActionInput — `backend/chat_agent.py:L282`
-- read_only_connection() — `backend/chat_agent.py:L287`
-- mount() — `backend/chat_agent.py:L297`
-- turn() — `backend/chat_agent.py:L302`
-- message() — `backend/chat_agent.py:L307`
-- care_guide() — `backend/chat_agent.py:L309`
-- chat() — `backend/chat_agent.py:L318`
-- handled() — `backend/chat_agent.py:L321`
-- today() — `backend/chat_agent.py:L38`
-- stamp() — `backend/chat_agent.py:L40`
-- dump() — `backend/chat_agent.py:L42`
-- normalize_date() — `backend/chat_agent.py:L45`
-- parse_edit() — `backend/chat_agent.py:L67`
-- Only explicit assertions become drafts, never questions or invented dates. — `backend/chat_agent.py:L68`
-- put() — `backend/chat_agent.py:L75`
+- migrate() — `backend/chat_agent.py:L110`
+- action() — `backend/chat_agent.py:L1208`
+- _migrate() — `backend/chat_agent.py:L121`
+- report_draft() — `backend/chat_agent.py:L1233`
+- cancel_reports() — `backend/chat_agent.py:L1267`
+- evaluation() — `backend/chat_agent.py:L1281`
+- statuses() — `backend/chat_agent.py:L1286`
+- snapshot() — `backend/chat_agent.py:L142`
+- resolve() — `backend/chat_agent.py:L151`
+- describe_edit() — `backend/chat_agent.py:L172`
+- draft() — `backend/chat_agent.py:L181`
+- restore_medical() — `backend/chat_agent.py:L210`
+- apply_action() — `backend/chat_agent.py:L229`
+- AgentInput — `backend/chat_agent.py:L276`
+- ActionInput — `backend/chat_agent.py:L281`
+- read_only_connection() — `backend/chat_agent.py:L286`
+- mount() — `backend/chat_agent.py:L296`
+- turn() — `backend/chat_agent.py:L301`
+- message() — `backend/chat_agent.py:L306`
+- care_guide() — `backend/chat_agent.py:L308`
+- chat() — `backend/chat_agent.py:L317`
+- handled() — `backend/chat_agent.py:L320`
+- today() — `backend/chat_agent.py:L37`
+- stamp() — `backend/chat_agent.py:L39`
+- dump() — `backend/chat_agent.py:L41`
+- normalize_date() — `backend/chat_agent.py:L44`
+- parse_edit() — `backend/chat_agent.py:L66`
+- Only explicit assertions become drafts, never questions or invented dates. — `backend/chat_agent.py:L67`
+- put() — `backend/chat_agent.py:L74`
 
 ## Cross-module dependency leads
 - in: `backend/agent_evaluation.py` (calls)

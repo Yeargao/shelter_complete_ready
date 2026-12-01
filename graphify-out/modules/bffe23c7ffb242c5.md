@@ -1,6 +1,6 @@
 # backend/recovery_projection.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.

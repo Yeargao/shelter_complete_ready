@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
 Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -10,7 +10,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L21`
 - timelineLayout.ts — `frontend/src/components/common/timelineLayout.ts:L1`
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
-- Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L31`
+- Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L30`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L626`

@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
-Matched 222 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 207 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -92,7 +92,6 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L22, L35 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
-- frontend/src/components/common/Labels.tsx — L1, L2, L3, L4 (4 matches)
 - frontend/src/components/common/LlmUsage.tsx — L16 (1 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L8 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
@@ -103,3 +102,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
 - frontend/src/components/common/aiStatus.ts — L20 (1 matches)
 - frontend/src/components/common/assignmentPresentation.ts — L3 (1 matches)
+- frontend/src/components/common/chatPageContext.ts — L8, L16 (2 matches)

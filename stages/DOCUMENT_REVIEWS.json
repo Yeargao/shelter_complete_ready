@@ -14,9 +14,9 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "7df6477c1e44c3d90ba862359325c2a808cd24ee29a5b5864201b99676b3d124",
+      "source_fingerprint": "cebb76f69814f209fcacfdaa2e3a14c82f2cb0d1e2b3fd9db5aa5443ffbbe65e",
       "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "reason": "Reviewed the removed unregistered schedule_answer branch and obsolete smart-state exports against the still-mounted query path and exact baseline/candidate registry fingerprints. Independent research acceptance remains pending."
     },
     "n3": {
       "status": "pending",
@@ -32,21 +32,21 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "e13998bcd898732a4990b4c55b65db98ae76ea72e92e09e645184b9092fd876a",
+      "source_fingerprint": "3fddfda3979a921b957a60a570a15e9d21666f6b7db7c217395c55667d6d5b79",
       "document_blob": "4bc1d0f89df5be51095d7d2d59d932e2a74cf0c8",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "reason": "Reviewed caller-free withdrawal preview storage, validation and clinical rollback functions against the shared amendment dependencies, schema migration and registered fail-closed routes. Local scheduler, history and recovery cases passed."
     },
     "research": {
       "status": "pending",
-      "source_fingerprint": "2bb02a44466941e0ff9b7914789d3e7460e99aecf7a17fe20894af35e88032eb",
+      "source_fingerprint": "4c0866c18b95abdd38d87c41b37bff545cb33ab22160b5cfe4a4a55e356f12db",
       "document_blob": "6e5bf434d4c06a868f4841307f1f73ddbbc2b761",
-      "reason": "Reviewed original frozen contract and new separate runner, source-pinned historical replay, current operational tests and 100% gate. New separation CI not yet complete; independent research review pending."
+      "reason": "Reviewed the removed unused import inside agent_evaluation against the actual frozen case imports and runner. Protected cases, time-machine evaluation, Gemini ledger and acceptance thresholds are unchanged."
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "422e939b14915706941db9551b8ef04f7d17d7eae4f0d4289d357b993eaa1c40",
+      "source_fingerprint": "67012d634e495a0543501fca6dd41e5f5b8160cb1ca1026886b3541c45120d73",
       "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
-      "reason": "Scoped PR #14 retirement and safety-contract impact; no independent acceptance claim. Latest CI and document review pending."
+      "reason": "Reviewed the affected main.py block and report_amendment callers. Preservation of report snapshots, preview fingerprint and dependency decisions is covered by the unchanged runtime contract and 151 amendment tests."
     }
   },
   "coverage": {},

@@ -1,6 +1,6 @@
 # function-registry
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `b98ab1fcd162eb71b2f8cd64b4cdf491e8108f43`
 
 Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -40,7 +40,7 @@ Static extraction only; verify all edges against source.
 - TimeRole — `backend/chat_semantic.py:L135`
 - validate_query_time() — `backend/chat_semantic.py:L307`
 - validate_selection() — `backend/chat_semantic.py:L150`
-- care_task_steps() — `backend/chat_workflows.py:L30`
+- care_task_steps() — `backend/chat_workflows.py:L29`
 
 ## Edges
 - chat_queries.py → day_range() (contains; EXTRACTED)
