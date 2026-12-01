@@ -6,6 +6,17 @@
 - `smart_monitor.py` is a retired no-op with an unverified external scheduler command. The mounted legacy smart endpoints still expose historical OpenAPI declarations while the outer middleware rejects execution. Confirm external clients and scheduler configuration before changing either compatibility contract. Shared historical replay code, official data and potentially unique backups require separate dependency and retention evidence.
 - Formal document/research gate remains open for N2/N3 verification, independent reviews, Graphify impact coverage and protected changes. Original fonts are blocked by Cloud egress. Local paired rendering uses the same system fallback and axe release for both revisions.
 
+## Necessity audit continuation
+
+- GitHub HTTPS Git and public Actions pages are reachable. GitHub REST and GraphQL are denied by the Cloud egress proxy at CONNECT. Repository PR write rights and protection rules cannot be inferred from that denial. Git transport remains usable.
+- `backend/smart_monitor.py` exits with a retirement message and no database access. Keep the external scheduler entry until its actual scheduler configuration and invocation contract can be verified.
+- `backend/daily_history.csv` matches its initial Git blob byte for byte. Its current loader is absent. Retention and data provenance are unverified.
+- `backend/showcase.sqlite3.user_backup` matches its initial tracked Git blob. No restore inventory confirms an alternate usable backup. Preserve the file.
+- `backend/cleanup_long_stay.py`, `backend/tools/limit_demo_animals.py` and `backend/tools/set_demo_roster_82.py` are standalone tools that can mutate data when explicitly invoked. There is no tracked scheduler or workflow invocation. The latter two retain focused archive/roster tests. Confirm operator usage and the data retention contract before retirement.
+- `frontend/src/components/common/assignmentPresentation.ts` resolved. Only three historical helper assertions referenced it. Removed the file and those assertions while retaining current dashboard, health and timeline assertions. Historical replay uses c060c8e7.
+- The retired smart execution handlers are removed. HTTP compatibility remains in the authentication middleware. The strict documentation gate and independent N2/N3 research criteria remain separate from local regression evidence.
+
+
 ## 2026-12-01 — PR #14 operational release boundary
 
 - Current source Graphify and staff undo regression passed; exact release head CI still required. User authorized operational merge; independent N2/N3 research acceptance not authorized as passed.

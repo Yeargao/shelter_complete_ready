@@ -373,6 +373,10 @@
     "frontend/src/components/common/Labels.tsx": {
       "old_blob": "8ada0cb28c19f79ab970f906fd67aac895e570b6",
       "reason": "Orphaned four presentation exports. No frontend import, re-export or glob and no test or workflow caller. AnimalDetail uses its own same-named helper; shipped UI validated independently."
+    },
+    "frontend/src/components/common/assignmentPresentation.ts": {
+      "old_blob": "31b5ff701f5a078b65a3b175dad35d9f079e6b77",
+      "reason": "No current UI import, glob, route or bundle consumer. The three helper-only regression assertions remain reproducible at c060c8e7; the current dashboard, health and timeline assertions are retained in frontend/tests/test_v5_ui.cjs."
     }
   }
 }

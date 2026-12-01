@@ -12,7 +12,9 @@
 - Graphify: locally rebuilt with the pinned offline generator for source e5fd144e17dc9e3f03de6a2c1da4ec60c30df035, 173 indexed sources. Baseline e204bed7 had 174.
 - Retrieval: transaction-safety, frontend-backend-api and module pages for report_reversal, shelter_chat and ai_tools; bounded repository references, Ruff and Vulture used as leads and verified against source. Exact token, source-line delivery and elapsed retrieval counts unavailable.
 - Verification: local API/registry and frontend bundle comparisons, transaction/recovery and operational scenarios recorded in TEST_EVIDENCE.md. Paired browser capture complete on the same local CJK fallback; 98/98 pixel-exact. No independent accessibility claim.
-- Delivery: normal Git push succeeded on this branch. Draft PR creation blocked by GitHub API egress. Verify the remote candidate and all required PR CI after restoring access. No release authorization applies.
+- Delivery: normal Git push succeeded on this branch. Draft PR creation blocked by GitHub API egress. Verify the remote candidate and all required PR CI after restoring access. The requested release remains conditional on PR and required checks.
+
+- Continuation: removed dormant business handlers behind the existing retired smart HTTP boundary and the historical assignment presentation helper. The same public 401/403/410 behavior is exercised with database dump equality. Retired operations are absent from OpenAPI. Explicit dashboard data readiness added to N3 capture. Full PR verification still requires authenticated GitHub API access and the applicable PR-bound release policy.
 
 ---
 

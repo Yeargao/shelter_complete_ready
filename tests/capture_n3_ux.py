@@ -92,6 +92,12 @@ def capture(out, historical_model_page):
                         page.goto(ORIGIN + path, wait_until='networkidle', timeout=90000)
                     page.wait_for_load_state('networkidle', timeout=90000)
                     expect(page.locator('main.content')).to_be_visible(timeout=60000)
+                    if label=='manager-dashboard':
+                        overview = page.locator('.shelter-resource-overview')
+                        if not historical_model_page:
+                            expect(overview).to_be_visible(timeout=60000)
+                            expect(page.get_by_role('link').filter(
+                                has_text='待審核異常回報')).not_to_contain_text('載入中', timeout=60000)
                     if label=='manager-model-evaluation':
                         if historical_model_page:
                             expect(page.get_by_role('heading',name='模型評估')).to_be_visible(timeout=90000)
