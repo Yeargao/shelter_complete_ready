@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `8cb81b329d961acc7e6101361dfeb7d5ce2b835d`
+Source SHA: `1eb3cb26852272bc113b7e672ab5996d467eb9a2`
 
-Matched 105 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 96 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -12,13 +12,9 @@ Static extraction only; verify all edges against source.
 - cascade_compensation.py — `backend/cascade_compensation.py:L1`
 - chat_drafts.py — `backend/chat_drafts.py:L1`
 - report_reversal.py — `backend/report_reversal.py:L1`
-- reset_showcase_tasks.py — `backend/tools/reset_showcase_tasks.py:L1`
 - weekly_schema.py — `backend/weekly_schema.py:L1`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
-- dashboard_forecast() — `backend/occupancy_dashboard.py:L41`
-- Dashboard-only forecast adapter. Does not change resource or Stage 2 APIs.… — `backend/occupancy_dashboard.py:L1`
-- resource_forecast() — `backend/stage2_service.py:L305`
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
@@ -41,8 +37,13 @@ Static extraction only; verify all edges against source.
 - Historical migration evidence and clinical scope regression tests. — `tests/test_recovery_v9.py:L1`
 - .test_legacy_migration_no_fabricated_stay_or_actor() — `tests/test_report_history.py:L55`
 - .test_migration_rollback() — `tests/test_report_history.py:L100`
+- .test_migration_upgrades_legacy_vaccination_table() — `tests/test_schedule.py:L45`
+- .test_amendment_cascade_retained_intermediate_protects_descendant() — `tests/test_weekly_schedule.py:L318`
+- .test_generation_independent_completion_and_migration() — `tests/test_weekly_schedule.py:L428`
+- Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 
 ## Edges
+- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
 - SharedMigrationTests → .test_fresh_and_repeated_migration_preserve_data() (method; EXTRACTED)
 - SharedMigrationTests → .test_legacy_agent_migration_is_atomic_and_retryable() (method; EXTRACTED)
@@ -51,7 +52,6 @@ Static extraction only; verify all edges against source.
 - run_case() → setup_case() (calls; EXTRACTED)
 - agent_evaluation.py → weekly_schema.py (imports_from; EXTRACTED)
 - Optional AI tools; no dependency on the shelter's forecasting models. → ai_tools.py (rationale_for; EXTRACTED)
-- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - care_recovery.py → cascade_compensation.py (imports; EXTRACTED)
 - cascade_compensation.py → _availability() (contains; EXTRACTED)
 - cascade_compensation.py → _current() (contains; EXTRACTED)

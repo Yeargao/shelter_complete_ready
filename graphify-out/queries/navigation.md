@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `8cb81b329d961acc7e6101361dfeb7d5ce2b835d`
+Source SHA: `1eb3cb26852272bc113b7e672ab5996d467eb9a2`
 
 Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -33,7 +33,7 @@ Static extraction only; verify all edges against source.
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L160`
 - .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L282`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
-- .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L13`
+- .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 - .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L90`
 - RecoveryPropertiesUnavailable — `tests/test_recovery_properties.py:L10`
 - .login() — `tests/test_weekly_schedule.py:L66`
