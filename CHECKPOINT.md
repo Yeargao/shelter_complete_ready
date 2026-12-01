@@ -9,9 +9,9 @@
 - N3 early-start authorization: USER_2026-11-29
 - Production release authorization: PR-14 USER_2026-12-01
 - Base main: 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea
-- Status: owner-authorized retired-only model cleanup candidate; 48 deleted files / 12327959 gross bytes; owner explicitly authorizes operational release after fixing errors (2026-12-01 10:10 Asia/Taipei); research acceptance remains separate. See stages/RETIRED_MODEL_HISTORY.md. Preserve prior evidence, core functions, immutable corpora and protected current assets. Additional retired demo CLI/asset cleanup and safety checks; latest CI and regenerated Graphify pending; no paid calls or production DB access.
-- Graphify: prior source 8cb81b329d961acc7e6101361dfeb7d5ce2b835d compared to base: 207 generated changes plus 5 documents; no source change. Candidate source requires fresh index. Local DNS unavailable; GitHub code search returned zero even for known references, so prior graph and direct source/workflow reads used; additional repository-wide static and runtime validation pending.
-- Next: validate exact-head CI and generated Graphify; resolve remaining retirement candidates only with evidence. First source 4d889260: document/Graphify gates failed for stale pending receipts and active PR mismatch; Graphify extraction succeeded for 178 files. Operational merge only after current checks; no final research acceptance.
+- Status: owner-authorized retired-only model cleanup candidate; 48 deleted files / 12327959 gross bytes; owner explicitly authorizes operational release after fixing errors (2026-12-01 10:10 Asia/Taipei); research acceptance remains separate. See stages/RETIRED_MODEL_HISTORY.md. Preserve prior evidence, core functions, immutable corpora and protected current assets. Additional retired demo CLI/asset cleanup and safety checks; Graphify regenerated and published; exact-head CI pending; no paid calls or production DB access.
+- Graphify: verified generated-only successor d500611edf48d6301cd0b1a30389965a905524e6 of bde1b382aa460c8754d93e41d299446dfb3c0277; 174 indexed source files. Local clone unavailable; CI artifacts and direct GitHub sources used.
+- Next: complete current operational CI, merge PR #14 if checks pass, confirm native Vercel exact main SHA status. N2/N3 research acceptance not claimed. Prior source CI and generated-index evidence recorded in TEST_EVIDENCE.md.
 
 ---
 # Active Checkpoint (2026-12-01 repository governance)

@@ -1,5 +1,11 @@
 
 
+## 2026-12-01 — PR #14 operational release boundary
+
+- Current source Graphify and staff undo regression passed; exact release head CI still required. User authorized operational merge; independent N2/N3 research acceptance not authorized as passed.
+- External scheduler and shared historical reversal internals remain unverified; retain instead of deleting. Vercel team API returned 403 and Render workspace not selected; provider GitHub status and read-only public health are fallback evidence.
+
+
 ## 2026-12-01 — PR #14 additional retired demo assets
 
 - Exact-head CI and generated Graphify publication remain pending for second cleanup batch. Prior source 21ba656c passed document consistency and Graphify build; PR event publish skipped. External scheduler/provider verification unavailable. Smart monitor no-op and shared withdrawal/recovery internals remain blocked pending direct external/use-path evidence.
