@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `1eb3cb26852272bc113b7e672ab5996d467eb9a2`
+Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
 
 Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -26,7 +26,7 @@ Static extraction only; verify all edges against source.
 - .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L699`
 - .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L706`
 - .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L980`
-- .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L121`
+- .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L155`

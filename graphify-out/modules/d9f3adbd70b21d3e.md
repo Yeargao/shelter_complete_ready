@@ -1,6 +1,6 @@
 # frontend/src/pages/HealthPage.css
 
-Source SHA: `1eb3cb26852272bc113b7e672ab5996d467eb9a2`
+Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
 
 ## Purpose
 Page-level UI and user journeys.
