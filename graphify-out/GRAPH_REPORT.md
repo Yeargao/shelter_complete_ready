@@ -1,10 +1,10 @@
-# Graph Report - shelter-graph-_mic0kju  (2026-12-01)
+# Graph Report - shelter-graph-brd6f1jh  (2026-12-01)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 2716 nodes · 6429 edges · 128 communities (92 shown, 36 thin omitted)
+- 2716 nodes · 6430 edges · 128 communities (92 shown, 36 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 136 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
@@ -540,7 +540,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Why does `V3Tests` connect `Community 35` to `Community 1`?**
   _High betweenness centrality (0.033) - this node is a cross-community bridge._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.055246913580246915 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05555555555555555 - nodes in this community are weakly interconnected._
 - **Why does `mount()` connect `Community 27` to `Community 0`, `Community 66`, `Community 72`, `Community 73`, `Community 43`, `Community 16`, `Community 49`, `Community 17`, `Community 53`, `Community 25`, `Community 26`?**
   _High betweenness centrality (0.030) - this node is a cross-community bridge._
 - **Should `Community 2` be split into smaller, more focused modules?**
