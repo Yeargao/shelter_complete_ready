@@ -2,27 +2,27 @@
   "documents": {
     "retrieval": {
       "status": "pending",
-      "source_fingerprint": "c0113d539c3dd069c44034eab0f2a27edc2cead96cb04cc23c0b471af5333e10",
-      "document_blob": "c9e74b1da0c1fa9acc178f4dd7db5a68a7e2055c",
-      "reason": "Reviewed exact-head graph publication guard, evidence-only consistency diagnostic, and common resource-pool filters and daily totals. Existing CI and independent acceptance criteria retained; new exact-head evidence pending."
+      "source_fingerprint": "709c6905758f40511059ccf917d69249e9d601e032655304afbaaa55ec749697",
+      "document_blob": "37ddb67252bf3afa3c238bd1b03ccd3554eadd3a",
+      "reason": "Scoped review: use existing bounded query and exact source-verified 32 static questions; compare base/candidate fresh fingerprints and hash, no full graph output or paid calls. Real AI answer evaluation remains unmeasured; CI pending."
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "3fc993ee21900381fb1e90a00430bc8593c97eaa7d0de275533880259f076204",
-      "document_blob": "4d5dca381ceddcd60bd87fe6daaa6246630b46fa",
-      "reason": "Scoped source review: remove obsolete model page authority and bind deletion to PR-base blob and replacement route. Historical model assets and tests preserved. Independent document acceptance pending."
+      "source_fingerprint": "2f32a2a8fc9a2f41e5d669a3b50bb2ddba4e61b34616d0b939fe91feb2d0a8d0",
+      "document_blob": "05eaebf187fbfe1073bb61026ba0808f62ba7c66",
+      "reason": "Scoped review: source map includes lock and operational requirements, existing lifecycle receipts for historical documents/adapters; strict final gate and protected evidence unchanged. Independent acceptance pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "1f2fcf061b9c7cb185ec12dc23037bff1b9f927265f96690826b476b24848ed4",
-      "document_blob": "f27222d3db1102d46d7135ee79ff8568ef938e4d",
-      "reason": "Scoped review: replace obsolete naked div assertion with stronger completed-report branch and two actual handler/API checks; production code unchanged. Independent review and new CI pending."
+      "source_fingerprint": "959ce29b2158d244bd46691e12b5c15a0715a9b901aeb08e7f2f63b8e493ab69",
+      "document_blob": "fef1025763dee9e905e91bc187586c37d9c13c59",
+      "reason": "Scoped actual-source review: four unused root npm dependencies and obsolete dashboard rule estimate removed; fixed current browser/static regression, retain all other UI and service boundaries; lock and full CI pending. Independent N2 review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "7462beb2aa7d224e5b0280aa99e17653d4d5aca5cd0a1b1f59c497797411569c",
-      "document_blob": "312e986edf0c4b9f76838e704f22550d9937a91a",
-      "reason": "Scoped source review: remove historical model page, retain role-correct legacy URL redirect and 98 visual pairs; fixed historical baseline still checks actual model display. Candidate and independent review pending."
+      "source_fingerprint": "f9a8a9c1a036a750c9581d1157cc01263de8961ac3235c4838b37467b04ce64f",
+      "document_blob": "18f2242b135978e82281ee10733203da23defffe",
+      "reason": "Scoped review: obsolete resource estimate absent at both widths, six core metrics and unrelated UI retained; current browser test strengthens absence. Existing visual/accessibility gates unchanged; CI pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "54e1fd0081b0e276f1723fb286171789cbb4279106eb7720ccc74a647a298014",
-      "document_blob": "3834fe8905a943fd1701d2260582daeef85831db",
-      "reason": "Scoped source review: retire historical model execution, keep core resource totals, task and care services, existing RBAC and history. Cold-start and no-write regression pending."
+      "source_fingerprint": "b0d3145dad90088f3c40c203788f18cd0f1e18bd059845c1809ff4d1861dacc1",
+      "document_blob": "4422012a7dfdba2e7c01966e8305eb8c8f2dd978",
+      "reason": "Scoped source review: obsolete rule-estimate presentation removed while existing backend resource totals and core care/stock/schedule remain; dependency and cold-start tests now tracked, CI pending."
     },
     "research": {
       "status": "pending",
@@ -51,7 +51,100 @@
   },
   "coverage": {},
   "protected": {},
-  "lifecycle": {},
+  "lifecycle": {
+    "README_V2.md": {
+      "blob": "1d4a66519eec99c4be83377615336ba0514490cd",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_V3.md": {
+      "blob": "b01075bc42c5e892f0dd4a11bf6483719e5c64ae",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_完整整合說明.md": {
+      "blob": "11423c42d3dca7c9bbb7ca8694fa847dc3c94c21",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_本次修改與驗收.md": {
+      "blob": "f9be419468e66d36e0484181605430d646a42c6e",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_智慧工作流程.md": {
+      "blob": "00863c2b180b933d94e4a30209333bee799e7229",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_AI_TOOLS.md": {
+      "blob": "6bfd419ab6edc433bb3913daad55b4331af3dcf4",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_CHAT_AGENT.md": {
+      "blob": "c494cee391d9770a8444961e6e8dd44822afa48f",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "README_CHAT_WORKFLOWS.md": {
+      "blob": "8ff9747d7de409b3c33717d9d14f5c723241c626",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "CHATBOT_REMOTE_TEST_ENV.md": {
+      "blob": "dbc38f43aae76290606774ef4cf76e356824e46c",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "CHATBOT_SEMANTIC_PILOT.md": {
+      "blob": "d4f44228fb32385641c5a85bbdf48c1897e44bc3",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "FINAL_REPORT.md": {
+      "blob": "2c630a8376b769638163fabad9e335784f2010cc",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "TEST_RESULTS.md": {
+      "blob": "824bcf81ea738362ef5283273e37cee249ea411e",
+      "state": "ARCHIVED",
+      "replacement": "README.md",
+      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
+    },
+    "backend/stage2_service.py": {
+      "blob": "c80c7389ab315a349454c95f4b1ec002b6f994e4",
+      "state": "ARCHIVED",
+      "reason": "Historical offline model inference/metrics retained for original Stage2 and resource tests; no operational HTTP call after prediction retirement."
+    },
+    "backend/occupancy_dashboard.py": {
+      "blob": "6fcbe1b951a3778e35bc1a32569b7ef529e1a783",
+      "state": "ARCHIVED",
+      "reason": "Historical forecast adapter, only model research dependencies; no operational caller; retained for reproducibility."
+    },
+    "backend/smart_monitor.py": {
+      "blob": "ea1fb25c0038c56e75095ef0a9dd6e4be4ac1a7e",
+      "state": "DEPRECATED",
+      "reason": "Source explicitly retired no-op compatibility command. No active workflow consumer found; external scheduler not verified, so retain rather than delete."
+    },
+    "backend/enrich_animal_needs.py": {
+      "blob": "22b67db903b692574e3bc09d529a31664ae885bc",
+      "state": "ARCHIVED",
+      "reason": "Historical demo resource enrichment script references 162-animal fixture and can write a DB if explicitly applied; not operational runtime. Preserve offline history and do not execute on live DB."
+    }
+  },
   "deletions": {
     "frontend/src/pages/EvaluationPage.tsx": {
       "old_blob": "6e259805e4c45607e3106d77b3106fb11b8ae405",

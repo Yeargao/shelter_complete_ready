@@ -62,6 +62,16 @@ jobs:
           python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/final-registry.json" --summary "$RUNNER_TEMP/document-fresh/final-impact.md" --final || rc=$?
           if [ "$rc" -gt 1 ]; then exit "$rc"; fi
           echo "Strict documentation gate diagnostic exit: $rc"
+      - name: Compare 32 fixed static Graphify retrieval cases
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/base-graph" "$RUNNER_TEMP/document-fresh"
+          git archive "$BASE_SHA" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
+          python tests/benchmark_graphify_governance.py --base "$BASE_SHA" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
       - uses: actions/upload-artifact@v4
         if: always() && (startsWith(github.ref, 'refs/heads/improve/') || github.event_name == 'pull_request')
         with:

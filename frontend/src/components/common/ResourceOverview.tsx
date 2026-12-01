@@ -32,8 +32,5 @@ export default function ResourceOverview() {
     <span>{label}</span><strong>{value} <small>{unit}</small></strong>
    </div>)}
   </div>
-  <details className="overview-resource-estimate"><summary>規則式資源估算</summary>
-   <p>每日飼料需求 {data.daily_food_kg} kg，基礎照護需求 {data.daily_care_hours} 小時。</p>
-  </details>
  </section>;
 }

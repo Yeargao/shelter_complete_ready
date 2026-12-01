@@ -29,3 +29,25 @@ python -m venv .venv-legacy-models
 .venv-legacy-models/bin/python -m unittest discover -s tests -p test_stage2_integration.py -v
 .venv-legacy-models/bin/python -m unittest discover -s tests -p test_resource_coverage.py -v
 ```
+
+## 功能與資料權威位置
+
+動物／入所期間、照護紀錄、衍生任務、異常回報、排程、對話與權限以實際原始碼及需求為準：
+
+| 資訊 | 原始碼／規格入口 |
+|---|---|
+| 動物、帳號與 API 權限 | [main.py](backend/main.py)、[stay_scope.py](backend/stay_scope.py) |
+| 業務狀態與合法照護結果 | [care_workflow.py](backend/care_workflow.py)、[照護規格](CARE_WORKFLOW_GUIDE.md) |
+| 任務因果及衍生依賴 | [task_instance_graph.py](backend/task_instance_graph.py)、[dependency_policy.py](backend/dependency_policy.py) |
+| 異常回報、交易與歷史 | [report_amendment.py](backend/report_amendment.py)、[recovery_routes.py](backend/recovery_routes.py)、[report_history.py](backend/report_history.py) |
+| 資料庫 schema／增量遷移 | [weekly_schema.py](backend/weekly_schema.py)、[migrations](backend/migrations/) |
+| 排程、技能、時間與資源限制 | [weekly_schedule.py](backend/weekly_schedule.py) |
+| Function Registry、會話及模型預算 | [chat_semantic.py](backend/chat_semantic.py)、[dialogue_state.py](backend/dialogue_state.py)、[llm_service.py](backend/llm_service.py) |
+| 現行 API Schema | 本機啟動後 `/openapi.json`；[runtime contract tests](tests/generate_runtime_contract.py) |
+| 現行 UI | [App.tsx](frontend/src/App.tsx)、[ResourcePage.tsx](frontend/src/pages/ResourcePage.tsx)、[StaffHome.tsx](frontend/src/pages/StaffHome.tsx) |
+
+舊總覽規則式飼料／照護估算展示已移除（包括手機）。即時收容容量、工時、待辦及異常不變。舊資料庫估算欄位及相容性 API 回傳欄位未刪除；正式庫存與派工查詢仍按既有業務契約執行。
+
+## 現行本機開發指令
+
+在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`；不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。

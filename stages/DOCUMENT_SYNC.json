@@ -24,7 +24,8 @@
         "backend/chat_amendment.py",
         "backend/care_dialogue.py",
         "backend/report_notes.py",
-        "tests/test_care_workflow_dialogue.py"
+        "tests/test_care_workflow_dialogue.py",
+        "frontend/package-lock.json"
       ],
       "authorities": [
         "backend/chat_semantic.py",
@@ -92,7 +93,9 @@
         "backend/tools/inspect_consistency_findings.py",
         "tests/test_consistency_diagnostic.py",
         "tests/test_care_workflow_dialogue.py",
-        "tests/test_chat_workflows.py"
+        "tests/test_chat_workflows.py",
+        "backend/requirements.txt",
+        "tests/test_cold_start.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -100,7 +103,8 @@
       ],
       "tests": [
         "tests/test_care_workflow_dialogue.py",
-        "tests/test_consistency_diagnostic.py"
+        "tests/test_consistency_diagnostic.py",
+        "tests/test_cold_start.py"
       ],
       "references": [
         {
@@ -122,14 +126,16 @@
         "scripts/graphify_retrieval.py",
         "scripts/build_graphify_index.py",
         ".github/workflows/graphify-index.yml",
-        "tests/test_graphify_retrieval.py"
+        "tests/test_graphify_retrieval.py",
+        "tests/benchmark_graphify_governance.py"
       ],
       "authorities": [
         "scripts/graphify_retrieval.py",
         ".github/workflows/graphify-index.yml"
       ],
       "tests": [
-        "tests/test_graphify_retrieval.py"
+        "tests/test_graphify_retrieval.py",
+        "tests/benchmark_graphify_governance.py"
       ]
     },
     {

@@ -721,7 +721,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(overview.locator('.overview-grid .metric')).to_have_count(6)
         self.assertEqual(overview.locator('.overview-grid').evaluate(
             "el => getComputedStyle(el).gridTemplateColumns.split(' ').length"), 3)
-        expect(overview.get_by_text('規則式資源估算', exact=True)).not_to_be_visible()
+        expect(overview.get_by_text('規則式資源估算', exact=True)).to_have_count(0)
+        desktop = manager.viewport_size
+        manager.set_viewport_size({'width':390,'height':844})
+        expect(overview.locator('.overview-grid .metric')).to_have_count(6)
+        expect(overview.get_by_text('規則式資源估算', exact=True)).to_have_count(0)
+        manager.set_viewport_size(desktop)
         manager.goto(ORIGIN + '/animals')
         heading = manager.locator('.ux-animal-list-heading')
         expect(heading.get_by_role('heading', name='在養名單')).to_be_visible()

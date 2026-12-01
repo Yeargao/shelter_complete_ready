@@ -95,3 +95,7 @@ Removed unused legacy frontend request wrappers, reversal-preview sessionStorage
 The old Stage 2 structured statistical answer and model metrics endpoints are retired (410 for authorized callers; existing RBAC remains). They are not Hybrid Agent functions. The active local rules, Gemini schema, Function Registry, report drafts, care guidance, AI evaluation and frozen research contracts are unchanged. Prior model tests remain offline; new cold-start and retired endpoint regressions pending.
 
 The first retirement CI exposed an obsolete JSX-only assertion (`t.report?<div>`). The present completed-report branch has a dedicated class and two explicit controls. Keep the completed-task condition and strengthen the static check to require both view-report and amendment handlers plus the actual amendment API call. No business implementation or test threshold changed; retest pending.
+
+## Governance — frontend dependency cleanup
+
+Audit of all 57 tracked frontend source/style/config/test paths and 12 workflow files found no current references to recharts, clsx, tailwind-merge or @radix-ui/react-slot. Lucide remains in the dashboard, notifications and chat UI. Remove four root dependencies and only unreachable lock records (40); retained versions and integrity metadata unchanged. CI npm ci and npm lock-only reconciliation must validate the result; no registry/function, semantic, role or backend transaction changes. Independent N2 review remains pending.

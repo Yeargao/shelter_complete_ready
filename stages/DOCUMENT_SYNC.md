@@ -79,3 +79,9 @@ The owner explicitly requested `程式外觀問題解決了就可以了，上傳
 ## Governance increment — retired model page (PR #13)
 
 The removed `frontend/src/pages/EvaluationPage.tsx` is no longer a current N3 source authority: the legacy URL is defined in `frontend/src/App.tsx`, redirects to current AI evaluation, and is verified by `tests/capture_n3_ux.py`. Its prior implementation is retained in Git history; deletion review binds the PR-base blob and identifies the replacement route. Protected training files, models, frozen data and evidence remain untouched. Candidate review receipts remain pending; this is not final acceptance.
+
+## Governance — legacy documents and dependency cleanup
+
+Historical README and research/test-result snapshots retain original bodies, receive a prominent historical scope notice and exact-blob ARCHIVED lifecycle review; current README links to authority sources. Do not interpret historical model/reset/withdrawal commands as current operational procedures. Legacy adapters and compatibility CLI remain archived/deprecated rather than deleted. Dependency cleanup uses existing lock graph reachability and mandatory npm lock-only reconciliation/clean install in existing CI, not dependency version upgrades. The document authority map and independent strict gate are unchanged.
+
+The current dependency-aware source map explicitly includes `frontend/package-lock.json`, `backend/requirements.txt` and the cold-start/retired-route regression, so future dependency changes invalidate the appropriate semantic or care review. The 32-case static retrieval benchmark belongs to the existing retrieval group. No final gate or protected-history rule changes.

@@ -1,5 +1,7 @@
 # 收容所完整專案：Stage 2 AI 整合版
 
+> **歷史版本／研究紀錄（非現行操作規格）**：保留本文件原始時點、命令與結果供稽核。現行功能、安裝方式、權限、異常回報、部署政策及驗收狀態請以 [README.md](README.md)、[CHECKPOINT.md](CHECKPOINT.md) 與其指向的權威來源為準。不可依本文的舊收回、重置或模型部署指令操作正式資料。
+
 這是**完整資料夾**，不是差異包。由使用者提供的 `shelter_complete_ready(2).zip` 與 `stage2_training(1).zip` 組成，保留原 SQLite、原 React 頁面、原模型與訓練資料。
 
 ## 已改動與未改動

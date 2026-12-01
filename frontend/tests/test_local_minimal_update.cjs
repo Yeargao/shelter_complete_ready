@@ -45,3 +45,13 @@ assert.match(agentPage,/<h1>AI 評估<\/h1>/);
 assert.equal(fs.existsSync(path.join(root,'pages/EvaluationPage.tsx')),false);
 assert.match(css,/\.weekly-board/);
 console.log('Overlap-column behavior, TSX parsing, task ID reporting and retired model route and current AI evaluation wiring passed');
+
+const manifest=JSON.parse(fs.readFileSync(path.join(root,'../package.json'),'utf8'));
+const lock=JSON.parse(fs.readFileSync(path.join(root,'../package-lock.json'),'utf8'));
+for(const name of ['recharts','clsx','tailwind-merge','@radix-ui/react-slot']){
+ assert.ok(!(name in manifest.dependencies));
+ assert.ok(!Object.keys(lock.packages).some(p=>p.endsWith('/node_modules/'+name)||p==='node_modules/'+name));
+}
+assert.deepEqual(manifest.dependencies,lock.packages[''].dependencies);
+assert.ok(manifest.dependencies['lucide-react']);
+assert.doesNotMatch(file('components/common/ResourceOverview.tsx'),/規則式資源估算|overview-resource-estimate/);

@@ -1,4 +1,10 @@
 
+## 2026-12-01 — dependency cleanup / premerge checkpoint
+
+- Previous b2c389d 12/12 workflow success. New candidate requires lock reconciliation, all regression CI and Graphify rebuild. Do not treat earlier results as latest acceptance.
+- Remaining unknown external consumers of legacy CLI/compatibility APIs and protected research artifacts retained. Original source and frozen contracts preserved; no DB drops or migrations altered.
+- Strict research N2/N3 and independent document/coverage reviews remain incomplete; local GitHub DNS/gh unavailable and branch protection not verified. No authorization to waive research gate or merge main. Record actual final diagnostic, no production or paid calls.
+
 ## 2026-12-01 — retirement CI follow-up
 
 - 461f3a78 backend regression passed. Frontend build passed but newly re-enabled static legacy regression failed on obsolete exact naked div assertion; candidate test now checks completed-report branch plus both current actions and actual amendment API. Retest required.

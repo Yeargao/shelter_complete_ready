@@ -1,4 +1,8 @@
 
+## 2026-12-01 — dependency and obsolete presentation cleanup (PR #13)
+
+Exact previous b2c389d all 12 workflow runs success (including care 46548868251, N3 46548868156, Graphify 46548868155). Current candidate removes obsolete manager dashboard rule estimate, retains six metrics and backend compatibility fields, strengthens 390px/desktop DOM assertion. Four dependencies absent in all 57 frontend source/style/config/test paths and 12 workflows; lock graph has 40 now-unreachable records (258→218 including root), retained versions/integrities unchanged. npm lock-only reconciliation and clean install mandatory. Historical documentation classified ARCHIVED with original bodies and current authority links preserved; 12 snapshots, no historical evidence deletion. No user backup, models/training or production data changed. Prior Graphify source matches b2c389d eligible sources; new source rebuild required. Exact-head CI and final review pending.
+
 ## 2026-12-01 — stale test correction and remaining dependency leads
 
 461f3a78 reversible care run 46548366991: backend job 142304982317 success; frontend job 142304981972 failed on old assertion `/t.report\\?<div>/` after successful build. The current completed report branch uses `staff-report-actions` with view and amendment actions. Strengthened test to assert both handlers and amendment API; no source UI change or skipped test. Graphify generated-only c368ae63 (207 generated files only; 185 indexed sources, 2825 nodes, 6747 edges). Audited all 42 tracked TS/TSX/CJS frontend files for literal recharts, clsx, tailwind-merge, @radix-ui/react-slot references, none found; configs, external/build dependencies and lockfile reachability still need verification. No npm removal yet. New exact-head CI pending.

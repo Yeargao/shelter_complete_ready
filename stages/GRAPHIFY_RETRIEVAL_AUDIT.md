@@ -13,3 +13,7 @@
 後續每次開始任務依 GRAPHIFY.md 執行 verify，記錄實際選讀索引、source ranges、tool calls、tokens（若平台可取得）與 elapsed time，使用 scripts/graphify_retrieval.py record；未知量保持 null。要宣稱減少工作量，應以相同任務、相同程式基線、相同安全與測試條件配對比較，不把生成圖譜 Token=0 誤作 AI 開發 Token=0。
 
 本次受驗程式：0d1cad0a531b0b009bdbdb99c81bd7a63ac91c62。Graphify 141 source files、1877 nodes、4558 edges、16 topics；這是索引規模，不是 AI 閱讀量。
+
+## 2026-12-01 governance paired static benchmark
+
+32 fixed representative questions with fixed symbol-assisted query strings and checked source targets are defined in `tests/benchmark_graphify_governance.py`. Compare exact PR base graph and freshly built candidate using identical depth/limit/edge/byte bounds; verify both source fingerprints and graph hashes. Per-case localization, selected related-file coverage, returned-file count, output bytes, diagnostic time, and regressions are emitted to the existing Graphify document artifact. This is not an AI model run, so actual Context Token, AI calls, AI reading and correctness of natural-language answers remain null/unmeasured. Initial results pending; no savings claim.
