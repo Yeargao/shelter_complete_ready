@@ -5,6 +5,7 @@
 - 遠端 main `e204bed72d4729ed1b3a18a987824302b275f6ec`，447 個追蹤檔案／8,713,708 bytes，公開 PR 清單顯示 0 個 open。既有 Graphify 對該 SHA 核對 fresh。
 - 現行排程問答從 `shelter_chat.ask_single` 走 `chat_queries.execute`；現行資料核對由 `consistency_audit` 提供；臨床更正及異常回報仍共用 `report_reversal` 的依賴、快照與版本指紋。只移除無呼叫者的獨立或局部實作。舊資料庫 schema、API 拒絕及歷史 replay 維持。
 - 舊 V2/V3 與智慧入口操作說明由 README 現行導覽取代，原文與個別變更紀錄可由固定基準 SHA 查閱。AI 舊統計偵測／文字核對的獨立測試隨實作退出，現行一致性及照片測試繼續驗證。
+- 補跑基準的本機照護回歸，確認舊測試預期直接編輯已完成回報而失敗。更新為 409、異常回報指引及資料不變驗證，三項通過。七種 viewport 配對結果見 TEST_EVIDENCE.md。
 
 ## 2026-12-01 — PR #14 operational release evidence (source bde1b382)
 
