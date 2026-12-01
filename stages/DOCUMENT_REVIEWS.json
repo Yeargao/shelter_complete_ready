@@ -20,9 +20,9 @@
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "ddeefd36d02b356daa752868eb4f84da0bd37e37ce70e1984dec540ca82a81bf",
+      "source_fingerprint": "10dabbf98f266634d7ac83b341b59fd3e35e8d7067005c05a1e0f3dcf58700d1",
       "document_blob": "4ea38b6c02c1eae3ad8881f4d493cc50ce587e6e",
-      "reason": "Reviewed that the visually unused frontend helper is absent from the bundle both before and after. Dashboard capture now waits for runtime data; historical model capture condition unchanged. Independent accessibility assessment pending."
+      "reason": "Reviewed that the visually unused frontend helper is absent from the bundle both before and after. Dashboard capture now waits for runtime data; historical model capture condition unchanged. Independent accessibility assessment pending. PR15 continuation: inspected N3_UX.md diagnostic and fixed historical baseline contract against capture_n3_ux.py and n3-ux.yml. Node-level axe incomplete details supplement, but do not change existing counts, thresholds or pass logic. Historical run 46570517281 artifact 15451110549 proves sklearn import missing in the pinned baseline pickle loader; isolated venv now installs .comparison/backend/requirements.txt and checks dependencies, without restoring sklearn to current requirements. Existing document's diagnostic-only and settled historical evaluation assertions remain valid. New exact-source CI and independent manual accessibility/physical-device review pending."
     },
     "deployment": {
       "status": "pending",
