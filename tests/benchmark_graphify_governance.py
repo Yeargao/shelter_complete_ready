@@ -16,6 +16,29 @@ CASES = json.loads("[[\"合法照護結果在哪驗證\",\"care_workflow.py allo
 def git(*args):
     return subprocess.check_output(["git", *args])
 
+def inventory(sha):
+    entries = []
+    for raw in git("ls-tree", "-r", "-l", "-z", sha).split(b"\x00"):
+        if not raw:
+            continue
+        metadata, name = raw.split(b"\t", 1)
+        mode, kind, blob, size = metadata.decode("ascii").split()
+        if kind == "blob":
+            entries.append((name.decode("utf-8"), int(size)))
+    selected = [(p,s) for p,s in entries if p.startswith(("backend/","frontend/src/","tests/","scripts/","stage2_training/"))
+                and Path(p).suffix.lower() in {".py",".ts",".tsx",".js",".jsx",".css",".cjs"}]
+    py = git("show", sha + ":backend/requirements.txt").decode("utf-8")
+    package = json.loads(git("show", sha + ":frontend/package.json"))
+    lock = json.loads(git("show", sha + ":frontend/package-lock.json"))
+    return {"tracked_blobs":len(entries),"tracked_bytes":sum(s for _,s in entries),
+            "source_files":len(selected),"source_bytes":sum(s for _,s in selected),
+            "source_lines":sum(len(git("show",sha+":"+p).splitlines()) for p,_ in selected),
+            "non_generated_markdown":sum(p.endswith(".md") and not p.startswith("graphify-out/") for p,_ in entries),
+            "backend_requirement_entries":sum(bool(line.strip()) and not line.lstrip().startswith("#") for line in py.splitlines()),
+            "frontend_direct_runtime":len(package["dependencies"]),
+            "frontend_direct_dev":len(package["devDependencies"]),
+            "npm_lock_records_including_root":len(lock["packages"])}
+
 def evaluate(index, sha):
     fresh = gr.verify(index, sha, check_worktree=False, check_graph=True)
     if fresh["status"] != "fresh":
@@ -63,11 +86,18 @@ def main():
     report = {"scope":"fixed symbol-assisted static locator and related-file lead coverage; not answer accuracy or impact correctness",
               "case_count":len(CASES),"query_calls_per_revision":len(CASES),
               "model_tokens":None,"ai_tool_calls":None,"ai_source_read_count":None,
-              "before":before,"after":after,"regressions":regressions}
+              "before":before,"after":after,"regressions":regressions,
+              "inventory_before":inventory(args.base),"inventory_after":inventory(head)}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
     print(json.dumps({"cases":len(CASES),"before_hits":before["symbol_hits"],"after_hits":after["symbol_hits"],
                       "before_related":before["related_hits"],"after_related":after["related_hits"],
+                      "related_total":after["related_total"],
+                      "missed_ids":[row["id"] for row in after["cases"] if not row["located"]],
+                      "before_bytes":before["total_output_bytes"],"after_bytes":after["total_output_bytes"],
+                      "before_returned_files":before["total_returned_files"],"after_returned_files":after["total_returned_files"],
+                      "before_median_ms":before["median_query_ms"],"after_median_ms":after["median_query_ms"],
+                      "inventory_before":report["inventory_before"],"inventory_after":report["inventory_after"],
                       "regressions":regressions,"scope":report["scope"]},ensure_ascii=False))
     if regressions:
         raise SystemExit("Static retrieval regression: " + str(regressions))

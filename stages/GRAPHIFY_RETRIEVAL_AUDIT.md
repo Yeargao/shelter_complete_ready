@@ -17,3 +17,5 @@
 ## 2026-12-01 governance paired static benchmark
 
 32 fixed representative questions with fixed symbol-assisted query strings and checked source targets are defined in `tests/benchmark_graphify_governance.py`. Compare exact PR base graph and freshly built candidate using identical depth/limit/edge/byte bounds; verify both source fingerprints and graph hashes. Per-case localization, selected related-file coverage, returned-file count, output bytes, diagnostic time, and regressions are emitted to the existing Graphify document artifact. This is not an AI model run, so actual Context Token, AI calls, AI reading and correctness of natural-language answers remain null/unmeasured. Initial results pending; no savings claim.
+
+Initial actual run 46552004329 (source 6a60af3): 31/32 symbols located before and after, 4 related-file leads on both, regressions []. Next run prints aggregate bytes/files/query time and same-definition source lines, dependency and file counts. Query latency is runner diagnostic and not human/AI task time.

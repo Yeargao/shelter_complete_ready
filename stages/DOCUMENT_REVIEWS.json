@@ -2,9 +2,9 @@
   "documents": {
     "retrieval": {
       "status": "pending",
-      "source_fingerprint": "709c6905758f40511059ccf917d69249e9d601e032655304afbaaa55ec749697",
-      "document_blob": "37ddb67252bf3afa3c238bd1b03ccd3554eadd3a",
-      "reason": "Scoped review: use existing bounded query and exact source-verified 32 static questions; compare base/candidate fresh fingerprints and hash, no full graph output or paid calls. Real AI answer evaluation remains unmeasured; CI pending."
+      "source_fingerprint": "ca11a567439e4bb00aaddfd8f7127cbcb5d08b0d323baaa738346db338df3ed2",
+      "document_blob": "df45b0c163182c67466a01a42ecdba9cdda375ef",
+      "reason": "Actual static paired run 31/32 before/after, 4 related hits each, no regressions. Add deterministic source inventory and aggregate diagnostic metrics, no query or gate changes. Real AI evaluation not measured; independent review pending."
     },
     "sync": {
       "status": "pending",
@@ -14,9 +14,9 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "959ce29b2158d244bd46691e12b5c15a0715a9b901aeb08e7f2f63b8e493ab69",
-      "document_blob": "fef1025763dee9e905e91bc187586c37d9c13c59",
-      "reason": "Scoped actual-source review: four unused root npm dependencies and obsolete dashboard rule estimate removed; fixed current browser/static regression, retain all other UI and service boundaries; lock and full CI pending. Independent N2 review pending."
+      "source_fingerprint": "8631e0940cb8b2ff890637b0e35c6244e3e66c4ffac46fb9cc35e154466d60a1",
+      "document_blob": "8cb485846ed0e7fb1a6ac6b878cfac87e473c8cd",
+      "reason": "Actual npm reconciliation produced exactly two metadata flags, applied matching generated lock blob 534dce9; no dependency versions or Agent functions changed. New CI and independent review pending."
     },
     "n3": {
       "status": "pending",

@@ -1,4 +1,9 @@
 
+## 2026-12-01 — npm lock reconciliation / strict gate
+
+- 6a60af3 npm ci passed; npm-generated metadata-only diff caused consistency failure. Apply exact npm output and rerun, do not remove validation.
+- Static paired retrieval 31/32 each and four selected related hits each, zero regressions; full real AI answer/token/time evaluation unavailable. Strict diagnostic exit 1: N2/N3 unverified, managed reviews, changed-source coverage and protected review pending. No authorized waiver. Main branch API protected=false but detailed protection endpoint 403, ruleset endpoint unavailable.
+
 ## 2026-12-01 — dependency cleanup / premerge checkpoint
 
 - Previous b2c389d 12/12 workflow success. New candidate requires lock reconciliation, all regression CI and Graphify rebuild. Do not treat earlier results as latest acceptance.
