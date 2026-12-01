@@ -8,9 +8,9 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "2f32a2a8fc9a2f41e5d669a3b50bb2ddba4e61b34616d0b939fe91feb2d0a8d0",
-      "document_blob": "05eaebf187fbfe1073bb61026ba0808f62ba7c66",
-      "reason": "Scoped review: source map includes lock and operational requirements, existing lifecycle receipts for historical documents/adapters; strict final gate and protected evidence unchanged. Independent acceptance pending."
+      "source_fingerprint": "e897be8401cc42aee5c6ac5e85729b82173ddc0c32b2eb8300b7fa39c19246b5",
+      "document_blob": "f21207c5603a918be5494813fcda3a0aac5690e2",
+      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
     },
     "semantic": {
       "status": "pending",
@@ -20,9 +20,9 @@
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "f9a8a9c1a036a750c9581d1157cc01263de8961ac3235c4838b37467b04ce64f",
-      "document_blob": "18f2242b135978e82281ee10733203da23defffe",
-      "reason": "Scoped review: obsolete resource estimate absent at both widths, six core metrics and unrelated UI retained; current browser test strengthens absence. Existing visual/accessibility gates unchanged; CI pending."
+      "source_fingerprint": "b6b07cbfae4cef02c087a65af829255b7337de19ef5cdd76ab7981ef216e4a12",
+      "document_blob": "4ea38b6c02c1eae3ad8881f4d493cc50ce587e6e",
+      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "b0d3145dad90088f3c40c203788f18cd0f1e18bd059845c1809ff4d1861dacc1",
-      "document_blob": "4422012a7dfdba2e7c01966e8305eb8c8f2dd978",
-      "reason": "Scoped source review: obsolete rule-estimate presentation removed while existing backend resource totals and core care/stock/schedule remain; dependency and cold-start tests now tracked, CI pending."
+      "source_fingerprint": "6333b57fc05a9ce93dc7dfd11fcae5344233f7705acbbed6be19e7bba81cabc2",
+      "document_blob": "797b1610bd7e8ea874dfa77299105e915fa63742",
+      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
     },
     "research": {
       "status": "pending",

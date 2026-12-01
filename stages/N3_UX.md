@@ -91,3 +91,8 @@ The obsolete `/evaluation` model page is removed; its old URL redirects managers
 ## Governance — retired rule estimate and dependency cleanup
 
 Remove only the obsolete rule-based resource-estimate details from the manager dashboard at all viewport widths and its dedicated desktop-hide selector. Retain six overview metrics, capacity, work hours, issue links, current AI evaluation and backend compatibility fields. Browser regression now requires the retired text to be absent (not merely hidden) at desktop and 390px, retains the six metrics and existing desktop geometry checks, and restores viewport before unrelated checks. No other CSS or UI changes intended. Four unused npm direct dependencies are removed with unchanged retained lock resolution; CI reconciles via npm, builds and runs the existing 98-pair N3 gate. Exact-head CI pending.
+
+
+## 2026-12-01 — PR #14 retired-asset removal
+
+The candidate no longer contains retired model files or their dedicated tests. N3 preserves the existing pinned historical baseline and model-loaded screenshot assertion; historical-only dependencies are installed for that baseline, not candidate runtime. Offline model-specific tests run only in the separate manual workflow pinned to 3fb151977; they are not current feature acceptance. Current 98-pair thresholds and candidate UI assertions are unchanged. Exact-head CI and independent review pending.

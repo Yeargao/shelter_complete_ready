@@ -1,7 +1,7 @@
 # Active Checkpoint (2026-12-01 retired feature removal)
 
 - Active branch: improve/retired-feature-removal-20261201
-- Active PR: pending
+- Active PR: 14
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -10,7 +10,7 @@
 - Base main: 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea
 - Status: owner-authorized retired-only model cleanup candidate; 42 deleted files / 12264746 gross bytes; no main release authorization. See stages/RETIRED_MODEL_HISTORY.md. Preserve prior evidence, core functions, immutable corpora and protected current assets. Current CI and regenerated Graphify pending; no paid calls or production DB access.
 - Graphify: prior source 8cb81b329d961acc7e6101361dfeb7d5ce2b835d compared to base: 207 generated changes plus 5 documents; no source change. Candidate source requires fresh index. Local DNS unavailable; GitHub code search returned zero even for known references, so prior graph and direct source/workflow reads used; additional repository-wide static and runtime validation pending.
-- Next: create draft PR, record actual PR number, inspect CI and document pending receipts; continue remaining retirement candidates only with evidence.
+- Next: validate exact-head CI and generated Graphify; resolve remaining retirement candidates only with evidence. First source 4d889260: document/Graphify gates failed for stale pending receipts and active PR mismatch; Graphify extraction succeeded for 178 files. No main merge or research acceptance.
 
 ---
 # Active Checkpoint (2026-12-01 repository governance)

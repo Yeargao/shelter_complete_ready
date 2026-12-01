@@ -1,4 +1,10 @@
 
+
+## 2026-12-01 — PR #14 retired-asset removal
+
+- PR #14 exact-head CI and regenerated Graphify publication pending; first source document and Graphify checks failed on three stale review receipts; document check also detected active PR mismatch. No acceptance waiver.
+- Remaining external CLI/scheduler consumers, reset/historical reversal boundaries, and whole-repository exclusive asset audit unresolved. GitHub code search returned false negatives; no local clone due DNS. Preserve unverified/shared assets until evidence supports deletion.
+
 ## 2026-12-01 — final governance evidence boundary
 
 - npm lock mismatch resolved using actual npm diff; source 8cb81b3 frontend job passed npm ci, reconciliation, build, static regression. Source workflow snapshot recorded in PROGRESS; generated-only 294d88c 12 action_required, sample zero jobs. Evidence-only head requires CI; do not conflate source and exact-head evidence.

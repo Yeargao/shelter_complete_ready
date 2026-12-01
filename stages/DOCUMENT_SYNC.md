@@ -85,3 +85,8 @@ The removed `frontend/src/pages/EvaluationPage.tsx` is no longer a current N3 so
 Historical README and research/test-result snapshots retain original bodies, receive a prominent historical scope notice and exact-blob ARCHIVED lifecycle review; current README links to authority sources. Do not interpret historical model/reset/withdrawal commands as current operational procedures. Legacy adapters and compatibility CLI remain archived/deprecated rather than deleted. Dependency cleanup uses existing lock graph reachability and mandatory npm lock-only reconciliation/clean install in existing CI, not dependency version upgrades. The document authority map and independent strict gate are unchanged.
 
 The current dependency-aware source map explicitly includes `frontend/package-lock.json`, `backend/requirements.txt` and the cold-start/retired-route regression, so future dependency changes invalidate the appropriate semantic or care review. The 32-case static retrieval benchmark belongs to the existing retrieval group. No final gate or protected-history rule changes.
+
+
+## 2026-12-01 — PR #14 retired-asset removal
+
+Owner explicitly authorized removing only verified retired-exclusive model/training assets from the current tree. The earlier archival-only decision is superseded for these assets: models/* and stage2_training/* protection is removed, with file-specific deletion receipts and pinned historical replay. Other protected/immutable patterns and strict final gate remain unchanged. Remaining archival/compatibility candidates are not implicitly authorized as safe to delete without dependency evidence. See RETIRED_MODEL_HISTORY.md. Independent review pending.
