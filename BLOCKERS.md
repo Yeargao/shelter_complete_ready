@@ -1,4 +1,10 @@
 
+## 2026-12-01 — final governance evidence boundary
+
+- npm lock mismatch resolved using actual npm diff; source 8cb81b3 frontend job passed npm ci, reconciliation, build, static regression. Source workflow snapshot recorded in PROGRESS; generated-only 294d88c 12 action_required, sample zero jobs. Evidence-only head requires CI; do not conflate source and exact-head evidence.
+- Graphify paired static result 31/32 and 4/10 both, no regression; one symbol and six expected related leads missed, genuine AI/token/answer evaluation unavailable. No claim of efficiency improvement.
+- Strict document diagnostic exit 1: N2/N3 independent verification not complete; eight managed reviews, impact coverage and protected change review outstanding. User requested no main merge; do not mark research verified or create production-release authorization. Detailed branch protection endpoint 403, branch metadata reports protected=false, ruleset unavailable. Independent manual WCAG/real Gemini/external compatibility evidence and protected assets remain. Keep Draft; no production access or deployment.
+
 ## 2026-12-01 — npm lock reconciliation / strict gate
 
 - 6a60af3 npm ci passed; npm-generated metadata-only diff caused consistency failure. Apply exact npm output and rerun, do not remove validation.
