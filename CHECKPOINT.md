@@ -1,3 +1,20 @@
+# Active Checkpoint (current-function necessity audit)
+
+- Active branch: improve/current-function-minimization
+- Active PR: pending
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: e204bed72d4729ed1b3a18a987824302b275f6ec
+- Status: isolated anti-regression audit and removal of unused scheduler-chat, AI quality and withdrawal implementation, plus orphaned frontend exports and obsolete guide snapshots.
+- Graphify: baseline fresh at 174 indexed sources; rebuild with the repository-pinned offline generator after committing source.
+- Retrieval: transaction-safety, frontend-backend-api and module pages for report_reversal, shelter_chat and ai_tools; bounded repository references, Ruff and Vulture used as leads and verified against source. Exact token, source-line delivery and elapsed retrieval counts unavailable.
+- Next: perform paired local validation, publish a draft candidate if GitHub permits, and verify exact-head CI. No release authorization applies.
+
+---
+
 # Active Checkpoint (2026-12-01 retired feature removal)
 
 - Active branch: improve/retired-feature-removal-20261201

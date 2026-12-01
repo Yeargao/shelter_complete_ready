@@ -52,18 +52,6 @@
   "coverage": {},
   "protected": {},
   "lifecycle": {
-    "README_V2.md": {
-      "blob": "1d4a66519eec99c4be83377615336ba0514490cd",
-      "state": "ARCHIVED",
-      "replacement": "README.md",
-      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
-    },
-    "README_V3.md": {
-      "blob": "b01075bc42c5e892f0dd4a11bf6483719e5c64ae",
-      "state": "ARCHIVED",
-      "replacement": "README.md",
-      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
-    },
     "README_完整整合說明.md": {
       "blob": "11423c42d3dca7c9bbb7ca8694fa847dc3c94c21",
       "state": "ARCHIVED",
@@ -72,12 +60,6 @@
     },
     "README_本次修改與驗收.md": {
       "blob": "f9be419468e66d36e0484181605430d646a42c6e",
-      "state": "ARCHIVED",
-      "replacement": "README.md",
-      "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
-    },
-    "README_智慧工作流程.md": {
-      "blob": "00863c2b180b933d94e4a30209333bee799e7229",
       "state": "ARCHIVED",
       "replacement": "README.md",
       "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
@@ -375,6 +357,22 @@
       "old_blob": "ed5e1ee40338343572df92627159e9119d2d2820",
       "replacement": "stages/RETIRED_MODEL_HISTORY.md",
       "reason": "One historical test solely exercises the removed reset CLI on a disposable copy. Preserve pinned replay, replace live safety coverage with no-write 401/403/410 assertions. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "README_V2.md": {
+      "old_blob": "1d4a66519eec99c4be83377615336ba0514490cd",
+      "reason": "Historical V2 operations guide. Reviewed as archived; current install, API and deployment authorities linked from README.md. Original preserved at baseline main."
+    },
+    "README_V3.md": {
+      "old_blob": "b01075bc42c5e892f0dd4a11bf6483719e5c64ae",
+      "reason": "Historical V3 operations guide. Reviewed as archived; current install, Gemini governance, API and deployment authorities linked from README.md. Original preserved at baseline main."
+    },
+    "README_智慧工作流程.md": {
+      "old_blob": "00863c2b180b933d94e4a30209333bee799e7229",
+      "reason": "Retired entry summary duplicates the main README authority map and points to historical chatbot documents; original preserved at baseline main."
+    },
+    "frontend/src/components/common/Labels.tsx": {
+      "old_blob": "8ada0cb28c19f79ab970f906fd67aac895e570b6",
+      "reason": "Orphaned four presentation exports. No frontend import, re-export or glob and no test or workflow caller. AnimalDetail uses its own same-named helper; shipped UI validated independently."
     }
   }
 }

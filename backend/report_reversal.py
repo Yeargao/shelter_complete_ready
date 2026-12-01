@@ -4,9 +4,7 @@ The weekly report transaction is the only writer of report effects. Legacy
 reports lack reliable before-images; they may be reviewed but never guessed.
 """
 import json
-import sqlite3
 import hashlib
-from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 import care_workflow as care
 import report_history
@@ -250,73 +248,6 @@ def status(db, record, sid, today, mode='completion'):
             'retain_count':len(expanded if expanded is not None else children)-len(cancellable)}
 
 
-def restore_clinical(db, record):
-    effects=db.execute('SELECT * FROM weekly_report_effects WHERE task_id=?',(record['task_id'],)).fetchone()
-    if not effects:
-        raise ValueError('舊回報沒有原始資料快照，不能自動復原醫療資料')
-    before,after=json.loads(effects['before_payload']),json.loads(effects['after_payload'])
-    aid=record['animal_id']
-    current=snapshot(db,aid)
-    if current['intake_date']!=after['intake_date']:
-        raise ValueError('動物入所期間已變更，須人工核對醫療紀錄')
-    preserved=[]
-    other_effects=[]
-    for row in rows(db,"""SELECT e.* FROM weekly_report_effects e JOIN weekly_reports r ON r.task_id=e.task_id
-        JOIN weekly_tasks t ON t.task_id=e.task_id WHERE t.animal_id=? AND e.task_id!=?""",(aid,record['task_id'])):
-        other_effects.append((row['task_id'],json.loads(row['before_payload']),json.loads(row['after_payload'])))
-    for field in FIELDS:
-        previous_version=before['versions'][field]
-        report_version=after['versions'][field]
-        if previous_version==report_version:
-            continue
-        if current['versions'][field]!=report_version or current['fields'][field]!=after['fields'][field]:
-            # Do not overwrite a subsequent valid write. Rebase only a directly
-            # linked successor's before-image, so a later correction of that
-            # successor cannot resurrect the now-invalid value.
-            successors=[(tid,b,a) for tid,b,a in other_effects if
-                        b['versions'][field]==report_version and a['versions'][field]>report_version]
-            if len(successors)==1:
-                tid,b,a=successors[0]
-                b['fields'][field]=before['fields'][field]
-                b['versions'][field]=previous_version
-                save_effects(db,tid,b,a)
-            preserved.append(field)
-        else:
-            if current['fields'][field]!=before['fields'][field]:
-                db.execute(f'UPDATE animals SET {field}=? WHERE id=?',(before['fields'][field],aid))
-            new_version=db.execute('SELECT version FROM weekly_clinical_versions WHERE animal_id=? AND field=?',(aid,field)).fetchone()[0]
-            predecessors=[(tid,b,a) for tid,b,a in other_effects if
-                          a['versions'][field]==previous_version and b['versions'][field]<previous_version]
-            if len(predecessors)==1:
-                tid,b,a=predecessors[0]
-                a['versions'][field]=new_version
-                save_effects(db,tid,b,a)
-    # Remove only rows introduced by this exact report, never a pre-existing
-    # administration. Later reports in the same workflow may rely on these rows.
-    for table in MEDICAL_TABLES:
-        inserted=[r for r in after[table] if r not in before[table]]
-        group='疫苗' if table=='vaccination_records' else '驅蟲'
-        labels=tuple(care.GROUPS[group])
-        marks=','.join('?' for _ in labels)
-        later=db.execute(f"""SELECT 1 FROM weekly_reports r JOIN weekly_tasks t ON t.task_id=r.task_id
-            WHERE t.animal_id=? AND r.task_id!=? AND t.label IN ({marks})
-            AND julianday(r.reported_at)>=julianday(?)""",(aid,record['task_id'],*labels,record['reported_at'])).fetchone()
-        for row in inserted:
-            field='vaccinated' if table=='vaccination_records' else 'dewormed'
-            if row not in current[table] or later or current['versions'][field]!=after['versions'][field]:
-                preserved.append(table)
-                continue
-            if table=='vaccination_records':
-                if db.execute('SELECT 1 FROM task_vaccination_link WHERE record_id=? AND animal_id=?',(row['id'],aid)).fetchone():
-                    preserved.append(table)
-                    continue
-                db.execute('DELETE FROM vaccination_records WHERE id=? AND animal_id=?',(row['id'],aid))
-            else:
-                db.execute('DELETE FROM deworming_events WHERE animal_id=? AND intake_date=? AND completed_date=?',
-                           (aid,row['intake_date'],row['completed_date']))
-    return sorted(set(preserved))
-
-
 def child_decisions(db,record,groups,animal_override=None):
     """The same decision used by preview and the real withdrawal transaction."""
     decisions=[]
@@ -380,39 +311,9 @@ def preview_fingerprint(db, animal_id, task_id, sid, today, mode):
     return hashlib.sha256(canonical(state).encode()).hexdigest()
 
 
-def store_preview(db,uid,animal_id,task_id,mode,plan_hash,session_id=None,chat_session_id=None,chat_session_version=None):
-    created=datetime.now(timezone.utc)
-    pid=uuid4().hex
-    db.execute('DELETE FROM ai_reversal_previews WHERE expires_at<=?',(created.isoformat(),))
-    db.execute("""INSERT INTO ai_reversal_previews
-        (preview_id,user_id,session_id,animal_id,task_id,mode,plan_hash,created_at,expires_at,chat_session_id,chat_session_version)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?)""",(pid,uid,session_id,animal_id,task_id,mode,plan_hash,
-        created.isoformat(),(created+timedelta(minutes=15)).isoformat(),chat_session_id,chat_session_version))
-    return pid
-
-
 def authorization_context(authorization):
     """Bind a preview to the authenticated login without retaining bearer credentials."""
     return hashlib.sha256(authorization.strip().encode('utf-8')).hexdigest()
-
-
-def validate_preview(db,pid,uid,record,sid,today,mode,session_id,consume=True):
-    p=db.execute('SELECT * FROM ai_reversal_previews WHERE preview_id=? AND user_id=?',(pid,uid)).fetchone()
-    if (not p or p['task_id']!=record['task_id'] or p['animal_id']!=record['animal_id']
-        or not session_id or p['session_id']!=session_id
-        or p['mode']!=mode or datetime.fromisoformat(p['expires_at'])<=datetime.now(timezone.utc)
-        or p['plan_hash']!=preview_fingerprint(db,record['animal_id'],record['task_id'],sid,today,mode)):
-        raise ValueError('逆向操作預覽已失效，請重新核對最新影響')
-    if p['chat_session_id'] is not None:
-        session=db.execute('SELECT session_version,auth_context,expires_at FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
-                           (uid,p['chat_session_id'])).fetchone()
-        if (not session or session['session_version']!=p['chat_session_version'] or session['auth_context']!=session_id
-            or not session['expires_at'] or datetime.fromisoformat(session['expires_at'])<=datetime.now(timezone.utc)):
-            raise ValueError('對話版本已變動，請重新核對逆向預覽')
-    # Consumption and the real operation share the same transaction. On any
-    # writer/policy error the deletion rolls back with the rest of the operation.
-    if consume and db.execute('DELETE FROM ai_reversal_previews WHERE preview_id=?',(pid,)).rowcount!=1:
-        raise ValueError('逆向操作預覽已使用')
 
 
 def build_withdrawal_plan(db,record,sid,today,mode='completion'):

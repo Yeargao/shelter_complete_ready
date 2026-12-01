@@ -1,8 +1,7 @@
 """Role-scoped shelter queries and optional Gemini synthesis."""
-from datetime import date, datetime, timedelta
+from datetime import datetime
 import hashlib
 import hmac
-import json
 import re
 from zoneinfo import ZoneInfo
 
@@ -25,13 +24,12 @@ class Question(BaseModel):
 
 SCHEMA = {'type': 'object', 'properties': {'order': {'type': 'array', 'items': {'type': 'integer'}}},
           'required': ['order'], 'additionalProperties': False}
-ACTIVE = ('pending', 'in_progress')
 HEALTH = {'healthy': '健康', 'sick': '生病', 'injured': '受傷', 'serious': '嚴重狀況',
           'needs_review': '待確認', 'unknown': '未確認'}
 TAIPEI = ZoneInfo('Asia/Taipei')
 
 
-def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tasks_for):
+def mount(legacy, staff_identity, today, shifts_for, daily_limit, tasks_for):
     router = APIRouter(prefix='/api')
 
     def sign(request, aid):
@@ -131,116 +129,6 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
         if not count_only and len(tasks) > 12:
             lines.append('顯示前 12 項，完整清單請查看排程。')
         return (lines[:1] if count_only else lines), sources
-
-    def schedule_answer(db, question, sid):
-        current = today()
-        selected = current
-        date_text = re.search(r'\b\d{4}-\d{2}-\d{2}\b', question)
-        if date_text:
-            try:
-                selected = date.fromisoformat(date_text[0])
-            except ValueError:
-                return ['請輸入有效日期（YYYY-MM-DD）。'], []
-        elif '下週' in question:
-            selected += timedelta(days=7)
-        elif '上週' in question:
-            selected -= timedelta(days=7)
-        days = week_days(selected, rolling=True)
-        day = selected.isoformat()
-        workers, shifts = shifts_for(db, days)
-        if sid is not None:
-            workers = {key: item for key, item in workers.items() if key == sid}
-        tasks = [t for t in tasks_for(db, days) if sid is None or t['staff_id'] == sid]
-        active = [t for t in tasks if t['state'] in ACTIVE and t['is_active']]
-        daily = [t for t in active if t['day'] == day or (not t['day'] and t['earliest'] <= day)]
-        by_time = lambda t: (t['day'] or '9999', t['start'] if t['start'] is not None else 96, t['priority'])
-        active.sort(key=by_time)
-        daily.sort(key=by_time)
-        if sid is None and any(word in question for word in ('容納', '容量', '收容多少', '收容幾', '多少隻', '幾隻')):
-            count = db.execute('SELECT COUNT(*) FROM animals WHERE is_active=1').fetchone()[0]
-            profile = db.execute('SELECT capacity FROM profiles WHERE id=1').fetchone()
-            detail = f'設定容量 {profile[0]} 隻，剩餘 {max(0, profile[0]-count)} 隻。' if profile else '目前沒有容量設定。'
-            return [f'目前在養 {count} 隻。{detail}'], ['在養動物名單', '收容所設定 #1']
-        if '工時' in question:
-            lines, sources = [], []
-            for key, worker in workers.items():
-                own = [t for t in tasks if t['staff_id'] == key and t['state'] != 'cancelled']
-                daily_used = sum(t['quarters'] for t in own if t['day'] == day)
-                today_left = max(0, daily_limit(shifts[key, day]) - daily_used)
-                lines.append(f'{worker["name"]} · {day} 已排 {daily_used/4:g} 小時，剩餘 {today_left/4:g} 小時。')
-                sources.append(f'員工班表 #{key} · {days[0]}–{days[-1]}')
-            return lines or ['目前沒有員工班表。'], sources
-        if sid is None and '請假' in question:
-            matches = [w for w in workers.values() if w['name'] in question]
-            affected = [t for t in active if t['staff_id'] in {w['id'] for w in matches or workers.values()} and t['day'] >= current.isoformat()]
-            if not matches:
-                return ['請提供查詢的員工姓名，例如「王小明請假會影響哪些任務？」。'], []
-            if date_text:
-                affected = [t for t in affected if t['day'] == day]
-            return task_answer(affected, '該員工目前排定、請假時需核對的任務', workers)
-        if any(word in question for word in ('為什麼', '為何', '原因', '怎麼會')):
-            named = next((t for t in tasks if len(t['task_id']) > 4 and t['task_id'] in question), None)
-            if named is None:
-                names = {t['animal_name'] for t in tasks if t['animal_name'] and t['animal_name'] in question}
-                labels = {t['label'] for t in tasks if t['label'] and (t['label'] in question or display_label(t['label']) in question)}
-                candidates = active if ('週' in question or names or labels) and not date_text else daily
-                matches = [t for t in candidates if (not names or t['animal_name'] in names)
-                           and (not labels or t['label'] in labels)]
-                if len(matches) == 1:
-                    named = matches[0]
-                elif matches:
-                    lines = [f"找到 {len(matches)} 項符合的任務，以下為已記錄的排程原因："]
-                    sources = []
-                    for task in matches[:12]:
-                        reason = task['reason'] or ('目前已指派，沒有其他已記錄原因。' if task['staff_id'] else '目前沒有已記錄的未指派原因。')
-                        lines.append(f"{task['day'] or '待指派'} · {task['animal_name']} · {display_label(task['label'])}：{reason}")
-                        sources.append(f"任務 {task['task_id']}")
-                    if len(matches) > 12:
-                        lines.append('僅顯示前 12 項，可加入動物名稱或任務名稱縮小範圍。')
-                    return lines, sources
-                else:
-                    visible = active if not date_text and not names and not labels else candidates
-                    return task_answer(visible, '未找到指定任務；以下是可查看的任務，可依名稱或 ID 再查詢', workers)
-            applied = db.execute('SELECT body FROM weekly_applied WHERE week=?', (days[0],)).fetchone()
-            proposal = json.loads(applied['body']) if applied else None
-            recorded = proposal and next((change for change in proposal['changes']
-                if change['task_id'] == named['task_id'] and change['reason'] == named['reason']), None)
-            detail = f'此原因來自已套用的 CP-SAT {proposal["status"]} 方案。' if recorded else ''
-            reason = named['reason'] or ('目前已指派。' if named['staff_id'] else '目前沒有已記錄的未指派原因。')
-            return [reason, *([detail] if detail else [])], [f'任務 {named["task_id"]}', *([f'CP-SAT {proposal["status"]}'] if recorded else [])]
-        if any(word in question for word in ('調整紀錄', '派工變動', '重新最佳化結果')):
-            applied = db.execute('SELECT * FROM weekly_applied WHERE week=?', (days[0],)).fetchone()
-            if not applied:
-                return ['目前沒有此週已套用的最佳化紀錄。'], []
-            allowed = {task['task_id'] for task in tasks}
-            ids = {change['task_id'] for change in json.loads(applied['body'])['changes']
-                   if change['task_id'] in allowed}
-            lines, sources = task_answer([t for t in tasks if t['task_id'] in ids], '上次方案中可查看的變動任務', workers)
-            return [f"套用時間 {applied['applied_at']}，CP-SAT {applied['solver_status']}。", *lines], sources
-        if '異常' in question and not any(word in question for word in ('緊急','任務')):
-            matched = db.execute("""SELECT i.task_id,i.animal_id,r.reported_at FROM weekly_issues i
-                JOIN weekly_tasks t ON t.task_id=i.task_id JOIN weekly_reports r ON r.task_id=i.task_id
-                WHERE i.resolved_at IS NULL AND (? IS NULL OR t.staff_id=?)
-                ORDER BY r.reported_at DESC,i.task_id LIMIT 13""", (sid,sid)).fetchall()
-            lines = [f"動物 #{item['animal_id']} · {item['reported_at'][:10]} · 待處理異常"
-                     for item in matched[:12]]
-            return lines or ['目前沒有可查看的待處理異常。'], [f"任務 {item['task_id']}" for item in matched[:12]]
-        if any(word in question for word in ('尚未安排', '待指派', '未指派')):
-            return task_answer([t for t in active if not t['staff_id']], '本週待指派任務', workers)
-        if '下一' in question:
-            now = datetime.now(TAIPEI)
-            tick = now.hour*4 + now.minute//15
-            next_tasks = [t for t in daily if t['day'] == day and t['start'] is not None
-                          and (day != current.isoformat() or t['start']+t['quarters'] > tick)]
-            return task_answer(next_tasks[:1], '下一項排定任務', workers)
-        if any(word in question for word in ('緊急', '優先', '注意', '異常')):
-            return task_answer([t for t in (active if '週' in question else daily)
-                                if t['priority'] <= 1 or t['health_status'] in ('sick','injured','serious')],
-                               '需優先留意的照護任務', workers)
-        if any(word in question for word in ('任務', '班表', '排程', '工作', '未完成')):
-            return task_answer(active if '週' in question else daily, '待完成任務', workers,
-                               any(word in question for word in ('幾項', '多少項', '幾個')))
-        return None
 
     @router.get('/llm/usage')
     def usage(request: Request):

@@ -14,7 +14,6 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from report_notes import OptionalNote
-import llm_service
 import care_workflow as care
 import report_reversal as reversal
 from weekly_schema import migrate_schema
@@ -1273,7 +1272,7 @@ def mount(legacy):
     legacy.ensure_weekly_schema = ensure_weekly_schema
     ensure_weekly_schema()
     from shelter_chat import mount as mount_chat
-    chat_router=mount_chat(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tasks_for)
+    chat_router=mount_chat(legacy, staff_identity, today, shifts_for, daily_limit, tasks_for)
     legacy.app.include_router(chat_router)
     from smart_tools import mount as mount_smart
     smart_router=mount_smart(legacy, populate, week_days, schedule_catalog, quarters)

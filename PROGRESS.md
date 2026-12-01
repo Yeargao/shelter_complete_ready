@@ -1,5 +1,11 @@
 
 
+## 現行功能必要性稽核
+
+- 遠端 main `e204bed72d4729ed1b3a18a987824302b275f6ec`，447 個追蹤檔案／8,713,708 bytes，公開 PR 清單顯示 0 個 open。既有 Graphify 對該 SHA 核對 fresh。
+- 現行排程問答從 `shelter_chat.ask_single` 走 `chat_queries.execute`；現行資料核對由 `consistency_audit` 提供；臨床更正及異常回報仍共用 `report_reversal` 的依賴、快照與版本指紋。只移除無呼叫者的獨立或局部實作。舊資料庫 schema、API 拒絕及歷史 replay 維持。
+- 舊 V2/V3 與智慧入口操作說明由 README 現行導覽取代，原文與個別變更紀錄可由固定基準 SHA 查閱。AI 舊統計偵測／文字核對的獨立測試隨實作退出，現行一致性及照片測試繼續驗證。
+
 ## 2026-12-01 — PR #14 operational release evidence (source bde1b382)
 
 Source CI observed: Vercel deployment gate 46559336448: success; Graphify code index 46559336457: success; Chatbot natural-language development baseline 46559336463: success; Reversible care workflow regression 46559336466: success; Chat agent regression 46559336511: success; N3 responsive UX 46559336530: in_progress; Hybrid workflow scenario acceptance 46559336546: success; Chatbot research validation 46559336569: in_progress; Amendment operational acceptance 46559336624: success; Chatbot semantic router pilot 46559336625: success; Chatbot isolated browser acceptance 46559336629: in_progress; Document consistency 46559350634: success. New staff completed-report undo regression passed in care regression 46559336466 and Chat agent regression 46559336511. PR-bound production release scope passed document consistency 46559350634; strict research-final steps intentionally not invoked for this owner-authorized release (N2/N3 remain unverified). Graphify push 46559328911 build and publication passed; generated successor d500611edf48d6301cd0b1a30389965a905524e6 differs from source solely in 195 graphify-out paths. Metadata 174 files, 2746 nodes, 6476 edges; source fingerprint 38ab238cc0fe2187a4f2bde6d5e98edbed4c218d40bf148c5f9c1b34407436eb. Generated head's automatic PR checks are action_required; this evidence-only update requests fresh ordinary CI on exact release candidate, without modifying code or bypassing checks. No production DB writes, paid model calls, or provider deployments initiated at observation. Retired external scheduler and shared historical reversal internals still retained pending evidence. Vercel direct API 403; use exact main SHA's native GitHub Vercel provider status after merge.

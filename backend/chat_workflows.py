@@ -7,7 +7,6 @@ import re
 from datetime import timedelta
 import chat_intent as ci
 import care_workflow as care
-import report_reversal as reversal
 from fastapi import HTTPException
 
 HEALTH={'healthy':'健康','sick':'生病','injured':'受傷','serious':'嚴重狀況','unknown':'未確認','needs_review':'待確認'}
