@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `e5fd144e17dc9e3f03de6a2c1da4ec60c30df035`
+Source SHA: `27dd0783790acaa0fdac0f73e94ee1a6eed8e4e0`
 
 ## Purpose
 Regression or research test code.

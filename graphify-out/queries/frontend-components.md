@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `e5fd144e17dc9e3f03de6a2c1da4ec60c30df035`
+Source SHA: `27dd0783790acaa0fdac0f73e94ee1a6eed8e4e0`
 
-Matched 205 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 203 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -18,8 +18,6 @@ Static extraction only; verify all edges against source.
 - AmendmentPhotos.tsx — `frontend/src/components/common/AmendmentPhotos.tsx:L1`
 - AmendmentPhotos() — `frontend/src/components/common/AmendmentPhotos.tsx:L8`
 - EvidencePhoto() — `frontend/src/components/common/AmendmentPhotos.tsx:L3`
-- assignmentPresentation.ts — `frontend/src/components/common/assignmentPresentation.ts:L1`
-- visibleAssignments() — `frontend/src/components/common/assignmentPresentation.ts:L3`
 - CameraCapture.tsx — `frontend/src/components/common/CameraCapture.tsx:L1`
 - CameraCapture() — `frontend/src/components/common/CameraCapture.tsx:L35`
 - close() — `frontend/src/components/common/CameraCapture.tsx:L43`
@@ -41,6 +39,8 @@ Static extraction only; verify all edges against source.
 - adjacentQuarterHourPairs() — `frontend/src/components/common/DailyTimeline.tsx:L14`
 - DailyTimeline() — `frontend/src/components/common/DailyTimeline.tsx:L27`
 - fmt() — `frontend/src/components/common/DailyTimeline.tsx:L9`
+- minutes() — `frontend/src/components/common/DailyTimeline.tsx:L8`
+- priorityColor() — `frontend/src/components/common/DailyTimeline.tsx:L10`
 
 ## Edges
 - AnimalForm.tsx → AnimalForm() (contains; EXTRACTED)
@@ -55,7 +55,6 @@ Static extraction only; verify all edges against source.
 - AmendmentPhotos.tsx → AmendmentPhotos() (contains; EXTRACTED)
 - AmendmentPhotos.tsx → EvidencePhoto() (contains; EXTRACTED)
 - AmendmentPhotos() → EvidencePhoto() (calls; EXTRACTED)
-- assignmentPresentation.ts → visibleAssignments() (contains; EXTRACTED)
 - CameraCapture.tsx → CameraCapture() (contains; EXTRACTED)
 - CameraCapture.tsx → cameraError() (contains; EXTRACTED)
 - CameraCapture.tsx → photoFile() (contains; EXTRACTED)
@@ -79,10 +78,11 @@ Static extraction only; verify all edges against source.
 - DailyTimeline.tsx → adjacentQuarterHourPairs() (contains; EXTRACTED)
 - DailyTimeline.tsx → DailyTimeline() (contains; EXTRACTED)
 - DailyTimeline.tsx → fmt() (contains; EXTRACTED)
+- DailyTimeline.tsx → minutes() (contains; EXTRACTED)
+- DailyTimeline.tsx → priorityColor() (contains; EXTRACTED)
 - DailyTimeline() → adjacentQuarterHourPairs() (calls; EXTRACTED)
 - DailyTimeline() → fmt() (calls; EXTRACTED)
-- AnimalForm.tsx → scheduleDates.ts (imports_from; EXTRACTED)
-- AnimalForm.tsx → taipeiToday() (imports; EXTRACTED)
+- DailyTimeline() → minutes() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/timelineLayout.ts — L4 (1 matches)
@@ -101,5 +101,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/States.tsx — L1, L5, L10 (3 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
 - frontend/src/components/common/aiStatus.ts — L20 (1 matches)
-- frontend/src/components/common/assignmentPresentation.ts — L3 (1 matches)
 - frontend/src/components/common/chatPageContext.ts — L8, L16 (2 matches)
+- frontend/src/components/common/scheduleDates.ts — L2, L5, L10, L13 (5 matches)

@@ -14,15 +14,15 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "c9acc1409a750df9927dbc425dfa73cecb8263edcfab76560a5cc12ebca95bed",
+      "source_fingerprint": "0634b62c634123c3e91ce9830cc1c00a456907c9d1b264fd645ea6db3da2a5e0",
       "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Compared the unchanged semantic registry and mounted query path. Removed unreachable old smart command branches behind the established rejection, corrected fallback guidance, retained cached command handling, and verified direct command and Hybrid API tests. Independent research acceptance remains pending."
+      "reason": "Reviewed retired smart-router execution removal, retained assistant registry and cached-client boundary, and orphaned assignment UI behavior. Formal independent research pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "b6b07cbfae4cef02c087a65af829255b7337de19ef5cdd76ab7981ef216e4a12",
+      "source_fingerprint": "ddeefd36d02b356daa752868eb4f84da0bd37e37ce70e1984dec540ca82a81bf",
       "document_blob": "4ea38b6c02c1eae3ad8881f4d493cc50ce587e6e",
-      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
+      "reason": "Reviewed that the visually unused frontend helper is absent from the bundle both before and after. Dashboard capture now waits for runtime data; historical model capture condition unchanged. Independent accessibility assessment pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "3fddfda3979a921b957a60a570a15e9d21666f6b7db7c217395c55667d6d5b79",
+      "source_fingerprint": "ae227bc35de53c473280fb039de5a1e5ecb7bf2a23d91b0c634ca3bab15000bc",
       "document_blob": "4bc1d0f89df5be51095d7d2d59d932e2a74cf0c8",
-      "reason": "Reviewed caller-free withdrawal preview storage, validation and clinical rollback functions against the shared amendment dependencies, schema migration and registered fail-closed routes. Local scheduler, history and recovery cases passed."
+      "reason": "Inspected retired middleware ordering and verified all seven old endpoints preserve the HTTP rejection contract and database dump equality. Current schedule, care and migration contracts unchanged."
     },
     "research": {
       "status": "pending",

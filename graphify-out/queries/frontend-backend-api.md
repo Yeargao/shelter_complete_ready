@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `e5fd144e17dc9e3f03de6a2c1da4ec60c30df035`
+Source SHA: `27dd0783790acaa0fdac0f73e94ee1a6eed8e4e0`
 
 Matched 88 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -91,7 +91,7 @@ Static extraction only; verify all edges against source.
 - backend/main.py — L58, L231, L234, L238 (44 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L133, L369 (2 matches)
-- backend/smart_tools.py — L184, L191, L261, L283 (14 matches)
+- backend/smart_tools.py — L94, L101, L171, L193 (7 matches)
 - backend/weekly_schedule.py — L610, L640, L663, L730 (19 matches)
 - frontend/src/App.tsx — L60, L84 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)

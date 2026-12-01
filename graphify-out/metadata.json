@@ -1,13 +1,13 @@
 {
-  "source_sha": "e5fd144e17dc9e3f03de6a2c1da4ec60c30df035",
-  "source_fingerprint": "f7455df67ddb57387c9cf85016c8bb6e2ae2c1e5a52cf89867dd909ffa62c528",
+  "source_sha": "27dd0783790acaa0fdac0f73e94ee1a6eed8e4e0",
+  "source_fingerprint": "ee14861aebd17f45aa33caadcc22ad4f97a76d34863c78a99888c5f591d7be62",
   "manifest_version": 1,
   "graphify_upstream_sha": "5d962d2da8a9d8f50d632aaa8686d63dcf2450ff",
   "graphify_version": "0.9.123",
   "scope": "committed allowlisted source only; offline tree-sitter; no LLM",
-  "source_files": 173,
-  "nodes": 2716,
-  "edges": 6430,
-  "graph_sha256": "b6852dc16e63fec138f101a36abfd21097ca4bec7e11c3bd147cf552feb5bc37",
+  "source_files": 172,
+  "nodes": 2698,
+  "edges": 6382,
+  "graph_sha256": "887802ffd8502255fe14f7065d038b28a334801bf36f7433884c93f2d8ca472e",
   "html_available": true
 }
