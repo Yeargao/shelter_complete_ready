@@ -49,9 +49,11 @@ jobs:
           node-version: '22'
       - run: |
           python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
-          # Only the fixed historical model page needs the retired prediction libraries.
-          python -m venv --system-site-packages "$RUNNER_TEMP/legacy-model-env"
-          "$RUNNER_TEMP/legacy-model-env/bin/python" -m pip install 'catboost>=1.2.8,<2' 'lightgbm>=4.0,<5'
+          # Replay the fixed historical source with its own declared dependencies.
+          # Do not inherit or restore retired model dependencies in the candidate environment.
+          python -m venv "$RUNNER_TEMP/legacy-model-env"
+          "$RUNNER_TEMP/legacy-model-env/bin/python" -m pip install -r .comparison/backend/requirements.txt
+          "$RUNNER_TEMP/legacy-model-env/bin/python" -m pip check
           python -m playwright install --with-deps chromium
           npm --prefix .comparison/frontend ci
           npm --prefix frontend ci

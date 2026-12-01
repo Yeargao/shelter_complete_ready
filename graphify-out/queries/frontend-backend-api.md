@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `14516881a5c04a4c388455eef4461ed84afd3e60`
 
-Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 88 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -21,8 +21,8 @@ Static extraction only; verify all edges against source.
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L373`
-- allocate() — `backend/main.py:L713`
-- analyze_animal_photo() — `backend/main.py:L1002`
+- allocate() — `backend/main.py:L710`
+- analyze_animal_photo() — `backend/main.py:L998`
 - animal() — `backend/main.py:L270`
 - animal_deworming() — `backend/main.py:L425`
 - animal_stays() — `backend/main.py:L245`
@@ -32,8 +32,8 @@ Static extraction only; verify all edges against source.
 - AnimalReadmitInput — `backend/main.py:L204`
 - animals() — `backend/main.py:L235`
 - auth_guard() — `backend/main.py:L67`
-- batch_reassign() — `backend/main.py:L989`
-- BatchRequest — `backend/main.py:L984`
+- batch_reassign() — `backend/main.py:L985`
+- BatchRequest — `backend/main.py:L980`
 - build_tasks() — `backend/main.py:L610`
 - change_task() — `backend/main.py:L455`
 - connect() — `backend/main.py:L104`
@@ -86,13 +86,13 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L6, L98, L126 (3 matches)
-- backend/ai_tools.py — L146, L158 (2 matches)
-- backend/chat_agent.py — L308, L316, L1208, L1233 (7 matches)
+- backend/ai_tools.py — L56, L68 (2 matches)
+- backend/chat_agent.py — L307, L315, L1207, L1232 (7 matches)
 - backend/main.py — L58, L231, L234, L238 (44 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
-- backend/shelter_chat.py — L245, L481 (2 matches)
-- backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
-- backend/weekly_schedule.py — L611, L641, L664, L731 (19 matches)
+- backend/shelter_chat.py — L133, L369 (2 matches)
+- backend/smart_tools.py — L94, L101, L171, L193 (7 matches)
+- backend/weekly_schedule.py — L610, L640, L663, L730 (19 matches)
 - frontend/src/App.tsx — L60, L84 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)

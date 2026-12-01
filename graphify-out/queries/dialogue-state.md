@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `14516881a5c04a4c388455eef4461ed84afd3e60`
 
 Matched 46 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,9 +13,9 @@ Static extraction only; verify all edges against source.
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - _slot_text() — `backend/chat_amendment.py:L31`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L122`
-- find_slot() — `backend/main.py:L679`
-- eligible_slot() — `backend/main.py:L865`
-- slot() — `backend/weekly_schedule.py:L79`
+- find_slot() — `backend/main.py:L676`
+- eligible_slot() — `backend/main.py:L861`
+- slot() — `backend/weekly_schedule.py:L78`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L830`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L367`

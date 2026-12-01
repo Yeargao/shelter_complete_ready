@@ -1,4 +1,18 @@
+## PR15 continuation (2026-12-01)
 
+- Historical-only sklearn dependency restored to isolated baseline environment; ordinary CI 12/12 passed on f99321b, then generated Graphify successor fe14dca published. Authority map covers five previously unmapped current source paths. Source-bound receipts stay pending rather than claiming independent review.
+- New candidate: four named ARIA group fixes, narrow mobile resource category/count wrapping, added dialog/geometry/scroll interaction assertions. Review of 606 axe incomplete observations from real-font remote capture recorded in TEST_EVIDENCE.md. Exact candidate CI pending; no unrelated UI redesign, production writes or paid model calls.
+
+
+
+## 現行功能必要性稽核
+
+- 遠端 main `e204bed72d4729ed1b3a18a987824302b275f6ec`，447 個追蹤檔案／8,713,708 bytes，公開 PR 清單顯示 0 個 open。既有 Graphify 對該 SHA 核對 fresh。
+- 現行排程問答從 `shelter_chat.ask_single` 走 `chat_queries.execute`；現行資料核對由 `consistency_audit` 提供；臨床更正及異常回報仍共用 `report_reversal` 的依賴、快照與版本指紋。只移除無呼叫者的獨立或局部實作。舊資料庫 schema、API 拒絕及歷史 replay 維持。
+- 舊 V2/V3 與智慧入口操作說明由 README 現行導覽取代，原文與個別變更紀錄可由固定基準 SHA 查閱。AI 舊統計偵測／文字核對的獨立測試隨實作退出，現行一致性及照片測試繼續驗證。
+- 補跑基準的本機照護回歸，確認舊測試預期直接編輯已完成回報而失敗。更新為 409、異常回報指引及資料不變驗證，三項通過。七種 viewport 配對結果見 TEST_EVIDENCE.md。
+
+- 接續移除已由 HTTP 拒絕的舊智慧提醒、工作流程與交接實作，以及只有歷史測試引用的指派呈現模組。保留 HTTP 拒絕、現行 UI 測試及歷史重現，並在視覺測試先確認總覽資料就緒。
 
 ## 2026-12-01 — PR #14 operational release evidence (source bde1b382)
 

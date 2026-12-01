@@ -24,22 +24,12 @@ export async function smartRequest<T>(path:string,body?:object,method?:string):P
 
 export const metrics={stock:'飼料庫存低於（公斤）',stay:'在所超過（天）且健康待確認',overdue:'緊急任務逾期',load:'今日排定工時達（%）',vaccine:'疫苗即將到期（天）'};
 export const events={intake:'動物入所',sick:'生病',injured:'受傷',serious:'嚴重健康異常'};
-export const labels=['健康狀態待確認','優先確認健康狀況','確認疫苗紀錄','確認驅蟲紀錄','健康問題追蹤'];
 export type Metric=keyof typeof metrics;
 export type EventKind=keyof typeof events;
 export type ReportKind='health'|'species'|'tasks'|'staff'|'intake';
 export type Command={type:'rule';metric:Metric;threshold:number}|{type:'report';kind:ReportKind;start:string;end:string}|{type:'link';path:string;message:string}|{type:'clarify';message:string}|{type:'task';animal_id:number;label:string;earliest:string;due:string;name:string}|{type:'workflow';event:EventKind;labels:string[]};
 export type Report={title:string;rows:{label:string;value:number;total?:number;completed?:number}[];note:string;start:string;end:string;unit:string};
-export type Option={id:number;name:string};
-export type Options={animals:Option[];staff:Option[];labels:string[]};
-export type Rule={id:string;metric:Metric;threshold:number};
-export type Workflow={id:string;event:EventKind;labels:string;cursor:number};
-export type Inbox={id:string;kind:string;detail:string;created:string;state:string};
-export type Monitor={rules:Rule[];workflows:Workflow[];inbox:Inbox[];history:Inbox[]};
 export type Check={ok:boolean;issues:string[];note:string};
-export type Handover={name:string;day:string;done:number;pending:number;tasks:{task_id:string;name:string;label:string;state:string;result:string|null;note:string|null}[];issues:{task_id:string;name:string;note:string}[]};
-export function isSmartCommand(text:string){return /提醒|通知|統計|報表|分布|完成率|開啟|前往|我要(?:修改|編輯|新增|處理|看)|工作流程|自動化流程|(?:新增|建立|安排|加一個|加一項).*任務/.test(text)}
-export function splitCommands(text:string){return text.split(/[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)/).map(s=>s.trim().replace(/^(並且|並|再|另外)/,'')).filter(Boolean)}
 export async function executeCommand(command:Command){
  if(command.type==='rule'||command.type==='workflow')throw Error('此功能已移除');
  if(command.type==='task'){const r=await smartRequest<{message:string}>('/task',{animal_id:command.animal_id,label:command.label,earliest:command.earliest,due:command.due});return r.message}

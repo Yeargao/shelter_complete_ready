@@ -41,3 +41,9 @@
  .app-shell .chat-panel input{font-size:16px}
 }
 @media(max-width:380px){.app-shell .overview-grid,.app-shell .llm-usage-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Preserve both the task category and count on narrow mobile screens. */
+@media(max-width:400px){
+ .app-shell .weekly-pool-tabs>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:normal;overflow-wrap:anywhere}
+ .app-shell .weekly-pool-tabs>button>span{max-width:100%;text-align:center;line-height:1.25}
+}

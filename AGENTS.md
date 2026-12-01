@@ -63,3 +63,7 @@ Use the existing Graphify-first retrieval and document synchronization authority
 ## 2026-12-01 — PR #14 additional retired demo assets
 
 User-authorized retired-exclusive asset removal supersedes prior archival-only retention for verified retired assets. Preserve history through pinned commits, never rewrite it. Retain shared current data, immutable research, migrations, backups and active safety tests. See stages/RETIRED_MODEL_HISTORY.md and file-specific lifecycle/deletion records. External compatibility uncertainty remains BLOCKED. Subsequent explicit owner instruction 2026-12-01 10:10 Asia/Taipei authorizes only PR #14 operational merge after errors are fixed; the existing scoped release gate and matching CI still apply, and strict research acceptance remains separate.
+
+## Current-function necessity audit handoff
+
+Use the active checkpoint and file-specific deletion receipts to resume this audit. The current branch audit covers unused helpers independently of the PR #14 model retirement. Preserve shared clinical replay, frozen evidence and compatibility contracts while the external dependencies recorded in BLOCKERS.md remain unverified.

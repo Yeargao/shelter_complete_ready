@@ -1,4 +1,3 @@
-import sqlite3
 import sys
 import unittest
 from io import BytesIO
@@ -8,42 +7,6 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'backend'))
 import ai_tools
 
 class AIToolsTests(unittest.TestCase):
-    def test_scope_and_open_issues(self):
-        db=sqlite3.connect(':memory:')
-        db.row_factory=sqlite3.Row
-        self.addCleanup(db.close)
-        db.executescript("""
-            CREATE TABLE animals(id INTEGER,name TEXT);
-            CREATE TABLE weekly_tasks(task_id TEXT,animal_id INTEGER,label TEXT,staff_id INTEGER,day TEXT,earliest TEXT);
-            CREATE TABLE weekly_reports(task_id TEXT,note TEXT,reported_at TEXT);
-            CREATE TABLE weekly_issues(task_id TEXT,note TEXT,resolved_at TEXT);
-            INSERT INTO animals VALUES(1,'A'),(2,'B');
-            INSERT INTO weekly_tasks VALUES('t1',1,'健康',11,'2026-11-26','2026-11-26'),('t2',2,'健康',22,'2026-11-26','2026-11-26');
-            INSERT INTO weekly_reports VALUES('t1','跛行','2026-11-26'),('t2','私有備註','2026-11-26');
-            INSERT INTO weekly_issues VALUES('t1','跛行',NULL);
-        """)
-        self.assertEqual([r['task_id'] for r in ai_tools.collect_notes(db,11)],['t1'])
-        self.assertEqual(ai_tools.collect_notes(db,22,True),[])
-        self.assertEqual(ai_tools.collect_notes(db,11,True)[0]['text'],'跛行')
-
-    def test_audit_is_read_only(self):
-        db=sqlite3.connect(':memory:')
-        db.row_factory=sqlite3.Row
-        self.addCleanup(db.close)
-        db.executescript("""
-            CREATE TABLE animals(id INTEGER,name TEXT,is_active INTEGER,species TEXT,health_status TEXT,vaccinated TEXT,dewormed TEXT,intake_date TEXT,food_grams_per_day REAL,routine_care_hours_per_day REAL);
-            CREATE TABLE vaccination_records(animal_id INTEGER,administered_date TEXT);
-            CREATE TABLE deworming_events(animal_id INTEGER,intake_date TEXT);
-            CREATE TABLE weekly_issues(animal_id INTEGER,resolved_at TEXT);
-            INSERT INTO animals VALUES(1,'A',1,'dog','healthy','yes','yes','2020-01-01',100,1);
-            INSERT INTO weekly_issues VALUES(1,NULL);
-        """)
-        before=db.total_changes
-        findings,groups=ai_tools.audit(db)
-        self.assertEqual(len(findings),3)
-        self.assertEqual(groups,0)
-        self.assertEqual(before,db.total_changes)
-
     def test_image_signature_identical(self):
         from PIL import Image
         def raw(color):

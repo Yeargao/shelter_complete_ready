@@ -646,9 +646,6 @@ def build_tasks(animals,overrides=None,include_done=False):
    tasks.append({'id':task_id,'animal_id':a['id'],'animal_name':a['name'],'category':category,'skill':skill,'label':label,'hours':hours,'serious':serious,'state':state,'due_date':due,'source':info.get('source','rule'),'is_new':bool(info.get('is_new',False)),'completed_at':(task_reports.get((a['id'],label)) or {}).get('updated_at') if state=='done' else None,'result':(task_reports.get((a['id'],label)) or {}).get('result'),'note':(task_reports.get((a['id'],label)) or {}).get('note'),'priority':1 if label=='健康狀態待確認' else 2 if label=='健康問題追蹤' else 0 if serious else 1 if due and due<WORK_DATE.isoformat() else 2 if due==WORK_DATE.isoformat() else 3 if category=='health' else 4})
  return sorted(tasks,key=lambda t:(t['due_date'] or '9999-12-31',t['priority'],t['animal_id'],t['id']))
 
-def expand_recurring(tasks,days=1):
- return tasks
-
 def quarter(hours):
  return max(1,math.ceil(float(hours)*4-1e-9))
 
@@ -767,7 +764,6 @@ def _resources_locked(p:ResourceRequest):
  work_date=WORK_DATE.isoformat()
  with connect() as c:
   existing=schedule_fixed(c,work_date)
-  generated_ids={r['task_id'] for r in c.execute('SELECT task_id FROM generated_tasks')}
  tasks=[t for t in build_tasks(animals,overrides) if t['label']!='疫苗施打' or not t['due_date'] or t['due_date']<=work_date]
  # Historical snapshots must retain their original dates. New work gets date-qualified IDs.
  with connect() as c:

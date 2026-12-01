@@ -1,13 +1,14 @@
 """Focused regression tests; only a temporary copy of SQLite is ever written."""
 import importlib.util
 import shutil
-import sqlite3
+import os
 import sys
 import tempfile
 import types
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -16,11 +17,12 @@ class LocalUpdateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temp=tempfile.TemporaryDirectory()
+        cls.addClassCleanup(cls.temp.cleanup)
         cls.root=Path(cls.temp.name)
         backend=cls.root/'backend'
         backend.mkdir()
         for filename in ('main.py','weekly_schedule.py','llm_service.py','shelter_chat.py',
-                         'daily_history.csv','showcase.sqlite3'):
+                         'showcase.sqlite3'):
             shutil.copy2(ROOT/'backend'/filename,backend/filename)
         try:
             from ortools.sat.python import cp_model  # noqa: F401
@@ -32,7 +34,11 @@ class LocalUpdateTests(unittest.TestCase):
             for name in cls.module_restore:sys.modules[name]=types.ModuleType(name)
             sys.modules['ortools.sat.python'].cp_model=sys.modules['ortools.sat.python.cp_model']
         cls.original_path=list(sys.path)
-        sys.path.insert(0,str(backend))
+        sys.path[:0]=[str(backend),str(ROOT/'backend')]
+        settings=patch.dict(os.environ,SHELTER_DB_PATH=str(backend/'showcase.sqlite3'),
+                            LLM_ENABLED='0',GEMINI_API_KEY='',GOOGLE_API_KEY='')
+        settings.start()
+        cls.addClassCleanup(settings.stop)
         spec=importlib.util.spec_from_file_location('isolated_local_minimal_update',backend/'main.py')
         cls.module=importlib.util.module_from_spec(spec)
         sys.modules[spec.name]=cls.module
@@ -50,7 +56,6 @@ class LocalUpdateTests(unittest.TestCase):
             for name,previous in cls.module_restore.items():
                 if previous is None:sys.modules.pop(name,None)
                 else:sys.modules[name]=previous
-        cls.temp.cleanup()
 
     def test_same_injury_not_regenerated_on_refresh(self):
         m=self.module
@@ -65,7 +70,7 @@ class LocalUpdateTests(unittest.TestCase):
         self.assertEqual(len(first['assignments']),len(second['assignments']))
         self.assertFalse(any(a['is_new'] for a in second['assignments'] if a['label']=='優先確認健康狀況' and a['date'] and a['date']!=m.WORK_DATE.isoformat()))
 
-    def test_completed_report_note_update_is_in_place(self):
+    def test_completed_report_direct_note_update_is_rejected_without_writes(self):
         m=self.module
         req=SimpleNamespace(state=SimpleNamespace(user_id=1))
         with m.connect() as c:
@@ -75,17 +80,16 @@ class LocalUpdateTests(unittest.TestCase):
             counts={table:c.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0] for table in ('generated_tasks','assignment_snapshot','task_overrides','vaccination_records','deworming_events','task_report_history')}
         value='回歸測試：更新已儲存備註'
         body=m.TaskChange(animal_id=original['animal_id'],label=original['label'],state='done',result=original['result'],resolved=original['resolved'],note=value,edit_report=True)
-        out=m.change_task(body,req)
-        self.assertTrue(out['edit_report'])
+        with self.assertRaises(m.HTTPException) as error:
+            m.change_task(body,req)
+        self.assertEqual(error.exception.status_code,409)
+        self.assertIn('異常回報',error.exception.detail)
         with m.connect() as c:
-            after=dict(c.execute('SELECT * FROM task_overrides WHERE animal_id=? AND label=?',(original['animal_id'],original['label'])).fetchone())
-            self.assertEqual(after['note'],value)
-            self.assertEqual(after['state'],'done')
-            self.assertEqual(after['result'],original['result'])
-            self.assertEqual(after['resolved'],original['resolved'])
-            for table,count in counts.items():self.assertEqual(c.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0],count,table)
-        m.change_task(m.TaskChange(animal_id=original['animal_id'],label=original['label'],state='done',result=original['result'],resolved=original['resolved'],note='第二次更新',edit_report=True),req)
-        with m.connect() as c:self.assertEqual(c.execute('SELECT note FROM task_overrides WHERE animal_id=? AND label=?',(original['animal_id'],original['label'])).fetchone()[0],'第二次更新')
+            after=dict(c.execute('SELECT * FROM task_overrides WHERE animal_id=? AND label=?',
+                                 (original['animal_id'],original['label'])).fetchone())
+            self.assertEqual(after,original)
+            for table,count in counts.items():
+                self.assertEqual(c.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0],count,table)
 
     def test_medical_result_change_is_rejected(self):
         m=self.module

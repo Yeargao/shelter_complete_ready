@@ -60,7 +60,42 @@ def capture(out, historical_model_page):
                             raise RuntimeError('N3_AXE_PATH is required for WCAG diagnostics')
                         if not page.evaluate('Boolean(window.axe)'):
                             page.add_script_tag(path=axe_path)
-                        audit=page.evaluate("""async () => {const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length})),passes:a.passes.map(v=>v.id)};}""")
+                        audit=page.evaluate("""async () => {const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length,description:v.description,helpUrl:v.helpUrl,tags:v.tags,details:v.nodes.map(n=>({target:n.target,html:n.html,summary:n.failureSummary,impact:n.impact,any:n.any,all:n.all,none:n.none}))})),passes:a.passes.map(v=>v.id)};}""")
+                        # Keep aggregate counts compatible with historical comparisons while retaining
+                        # node-level evidence for manual review. Incomplete is never a pass.
+                        for rule in audit['incomplete']:
+                            assert rule['nodes'] == len(rule['details']), rule['id']
+                            assert all(node['target'] for node in rule['details']), rule['id']
+                        if not historical_model_page and name != 'login':
+                            launcher = page.locator('.chat-launcher')
+                            dialog = page.locator('#shelter-chat-dialog')
+                            expect(launcher).to_have_attribute('aria-haspopup','dialog')
+                            expect(launcher).to_have_attribute('aria-controls','shelter-chat-dialog')
+                            expect(dialog).to_have_count(1)
+                            expect(dialog).to_have_attribute('aria-labelledby','shelter-chat-title')
+                            if name.endswith('-chat'):
+                                expect(launcher).to_have_attribute('aria-expanded','true')
+                                expect(page.get_by_role('dialog',name='收容所助理')).to_be_visible()
+                            else:
+                                expect(launcher).to_have_attribute('aria-expanded','false')
+                                expect(dialog).to_be_hidden()
+                            group_names = {
+                                'manager-resources': ('任務類別','全員資源概況'),
+                                'manager-health': ('健康任務狀態',),
+                                'caregiver-workbench': ('篩選照護任務',),
+                            }
+                            for group_name in group_names.get(name, ()):
+                                expect(page.get_by_role('group',name=group_name,exact=True)).to_be_visible()
+                            if name == 'manager-resources' and width <= 400:
+                                expect(page.locator('.weekly-pool-tabs>button>span')).to_have_count(6)
+                                clipped = page.evaluate("""() => [...document.querySelectorAll('.weekly-pool-tabs>button')].flatMap(button => {
+                                    const bounds=button.getBoundingClientRect();
+                                    return [...button.querySelectorAll(':scope > span')].filter(span=>{
+                                        const range=document.createRange();range.selectNodeContents(span);
+                                        return [...range.getClientRects()].some(r=>r.left<bounds.left-0.5||r.right>bounds.right+0.5||r.top<bounds.top-0.5||r.bottom>bounds.bottom+0.5);
+                                    }).map(span=>span.textContent);
+                                })""")
+                                assert not clipped, (width, clipped)
                         metrics = page.evaluate("""() => {
                           const main = document.querySelector('main.content')||document.querySelector('main');
                           const controls = [...document.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(e => {
@@ -92,6 +127,12 @@ def capture(out, historical_model_page):
                         page.goto(ORIGIN + path, wait_until='networkidle', timeout=90000)
                     page.wait_for_load_state('networkidle', timeout=90000)
                     expect(page.locator('main.content')).to_be_visible(timeout=60000)
+                    if label=='manager-dashboard':
+                        overview = page.locator('.shelter-resource-overview')
+                        if not historical_model_page:
+                            expect(overview).to_be_visible(timeout=60000)
+                            expect(page.get_by_role('link').filter(
+                                has_text='待審核異常回報')).not_to_contain_text('載入中', timeout=60000)
                     if label=='manager-model-evaluation':
                         if historical_model_page:
                             expect(page.get_by_role('heading',name='模型評估')).to_be_visible(timeout=90000)
@@ -108,6 +149,17 @@ def capture(out, historical_model_page):
                     if label=='caregiver-workbench':
                         expect(page.get_by_text('N3照護測試動物',exact=False).first).to_be_visible(timeout=30000)
                     snapshot(label,elapsed)
+                    # Exercise the intentionally scrollable table after the unmodified screenshot.
+                    if not historical_model_page and label in ('manager-animals','caregiver-animals') and width in (768,1024):
+                        region=page.get_by_role('region',name='在養動物資料表')
+                        expect(region).to_be_visible()
+                        link=region.locator('tbody tr').first.locator('td:nth-child(8) a')
+                        expect(link).to_have_count(1)
+                        link.scroll_into_view_if_needed()
+                        link.focus()
+                        expect(link).to_be_focused()
+                        link.click(trial=True)
+                        assert link.evaluate("""el=>{const r=el.getBoundingClientRect(),p=el.closest('.ux-animal-table').getBoundingClientRect();return r.left>=p.left-0.5&&r.right<=p.right+0.5&&r.top>=p.top-0.5&&r.bottom<=p.bottom+0.5;}"""), (label,width)
                     if label in ('manager-dashboard','caregiver-workbench'):
                         page.get_by_role('button',name='收容所助理').click()
                         expect(page.get_by_role('dialog')).to_be_visible()

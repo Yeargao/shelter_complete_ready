@@ -158,7 +158,6 @@ def evaluate():
     test('日期缺漏後續補齊',missing_date)
     import care_workflow as care
     from care_dialogue_cases import DIALOGUES
-    import care_dialogue as cd
     recognition=[];transitions=[]
     for label,phrase,expected_code,expected_next in DIALOGUES:
         tid=uuid4().hex;sid=uuid4().hex;actual=None;preview='';correct=False;transition=False

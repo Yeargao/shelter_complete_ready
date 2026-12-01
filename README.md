@@ -14,7 +14,7 @@
 | UI/UX、測試與歷史證據 | [N3 UX](stages/N3_UX.md)、[TEST_EVIDENCE.md](TEST_EVIDENCE.md) |
 | 部署現行政策 | [DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.md) 的 Active policy |
 
-舊版 README_V2/V3、整合說明、歷史研究資料及歷史測試結果不代表目前狀態。請先核對目前 SHA、Graphify 及 CI。正式執行以原始碼及正式需求為準；本 PR 尚未完成合併前驗收。
+現行操作以本頁及上列權威來源為準。原 V2/V3 與智慧功能舊入口說明可在 [固定歷史快照](https://github.com/Yeargao/shelter_complete_ready/tree/e204bed72d4729ed1b3a18a987824302b275f6ec) 查閱。歷史研究及測試結果以各自的證據 SHA 為準。
 
 ## 現行執行與歷史研究的界線
 
@@ -40,7 +40,7 @@
 
 ## 現行本機開發指令
 
-在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`；不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。
+在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`。若部署本地 CLIP 照片比對，另安裝 `backend/requirements-ai-local.txt` 並以 `SHELTER_CLIP_MODEL_DIR` 指向既有本機模型；未設定時使用現行本機影像特徵。不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。
 
 
 ## 2026-12-01 — PR #14 additional retired demo assets

@@ -214,7 +214,7 @@ export default function ResourcePage() {
      <button disabled={create.isPending}>新增</button>
     </form></details>
     <input aria-label="搜尋任務" placeholder="搜尋動物或任務" value={search} onChange={e=>setSearch(e.target.value)}/>
-    <div className="weekly-pool-tabs" aria-label="任務類別">
+    <div className="weekly-pool-tabs" role="group" aria-label="任務類別">
      <button type="button" aria-pressed={poolTab==='pending'} className={poolTab==='pending'?'':'secondary'} onClick={()=>setPoolTab('pending')}><span>未指派</span><span className="weekly-pool-count">（{pendingPool.length} 件）</span></button>
      <button type="button" aria-pressed={poolTab==='derived'} className={poolTab==='derived'?'':'secondary'} onClick={()=>setPoolTab('derived')}><span>衍生任務</span><span className="weekly-pool-count">（{derivedPool.length} 件）</span></button>
      <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}><span>已完成</span><span className="weekly-pool-count">（{completedPool.length} 件）</span></button>
@@ -244,7 +244,7 @@ export default function ResourcePage() {
     {historical&&<p>歷史週只供查閱</p>}
     {notice&&<p role="status">{notice}</p>}
     {[preview.error,apply.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
-    {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><div className="ux-stats" aria-label="全員資源概況"><span>出勤 <b>{dayShifts.filter(s=>s?.attending).length}/{workers.length}</b></span><span>可用工時 <b>{sumShift('daily_capacity_hours')?.toFixed(2)??'—'}h</b></span><span>已排工時 <b>{assignedHours.toFixed(2)}h</b></span><span>可再排工時 <b>{sumShift('assignable_hours')?.toFixed(2)??'—'}h</b></span></div><ul className="ux-workload">
+    {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><div className="ux-stats" role="group" aria-label="全員資源概況"><span>出勤 <b>{dayShifts.filter(s=>s?.attending).length}/{workers.length}</b></span><span>可用工時 <b>{sumShift('daily_capacity_hours')?.toFixed(2)??'—'}h</b></span><span>已排工時 <b>{assignedHours.toFixed(2)}h</b></span><span>可再排工時 <b>{sumShift('assignable_hours')?.toFixed(2)??'—'}h</b></span></div><ul className="ux-workload">
      {workers.map(w=>{
       const daily=tasksByShift.get(w.id+':'+day)??[];
       const assigned=daily.reduce((total,t)=>total+t.hours,0);

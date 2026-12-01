@@ -1,3 +1,25 @@
+## PR15 continuation (2026-12-01)
+
+- GitHub connector resolved earlier PR creation/API blocker; draft PR #15 exists and all twelve ordinary checks passed at f99321b. Earlier Cloud egress observations below are historical. Current candidate needs exact-source CI. Original fonts successfully loaded in remote N3 artifact 15451210978. Independent physical-device/AT review and full manual accessibility acceptance still outstanding.
+- Render workspace selection requires explicit owner confirmation. External scheduler/client compatibility, operator use of three mutation tools, CSV retention and unique backup inventory remain unverified; six paths retained. N2 independent dataset and complete metrics, strict document review, impact coverage/protected-change review and PR-specific production release authorization remain open. No production writes or paid calls.
+
+
+
+## Current-function necessity audit
+
+- Draft PR creation from Cloud returned `Post "https://api.github.com/graphql": Forbidden`. Normal Git push worked and public workflow metadata was readable. Creating the draft and verifying all exact-head PR checks and logs require an authenticated GitHub control path with API egress.
+- `smart_monitor.py` is a retired no-op with an unverified external scheduler command. The mounted legacy smart endpoints still expose historical OpenAPI declarations while the outer middleware rejects execution. Confirm external clients and scheduler configuration before changing either compatibility contract. Shared historical replay code, official data and potentially unique backups require separate dependency and retention evidence.
+- Formal document/research gate remains open for N2/N3 verification, independent reviews, Graphify impact coverage and protected changes. Original fonts are blocked by Cloud egress. Local paired rendering uses the same system fallback and axe release for both revisions.
+
+## Necessity audit continuation
+
+- GitHub HTTPS Git and public Actions pages are reachable. GitHub REST and GraphQL are denied by the Cloud egress proxy at CONNECT. Repository PR write rights and protection rules cannot be inferred from that denial. Git transport remains usable.
+- `backend/smart_monitor.py` exits with a retirement message and no database access. Keep the external scheduler entry until its actual scheduler configuration and invocation contract can be verified.
+- `backend/daily_history.csv` matches its initial Git blob byte for byte. Its current loader is absent. Retention and data provenance are unverified.
+- `backend/showcase.sqlite3.user_backup` matches its initial tracked Git blob. No restore inventory confirms an alternate usable backup. Preserve the file.
+- `backend/cleanup_long_stay.py`, `backend/tools/limit_demo_animals.py` and `backend/tools/set_demo_roster_82.py` are standalone tools that can mutate data when explicitly invoked. There is no tracked scheduler or workflow invocation. The latter two retain focused archive/roster tests. Confirm operator usage and the data retention contract before retirement.
+- `frontend/src/components/common/assignmentPresentation.ts` resolved. Only three historical helper assertions referenced it. Removed the file and those assertions while retaining current dashboard, health and timeline assertions. Historical replay uses c060c8e7.
+- The retired smart execution handlers are removed. HTTP compatibility remains in the authentication middleware. The strict documentation gate and independent N2/N3 research criteria remain separate from local regression evidence.
 
 
 ## 2026-12-01 — PR #14 operational release boundary

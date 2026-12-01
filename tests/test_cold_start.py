@@ -79,6 +79,13 @@ with TestClient(main.app) as client:
         ('GET','/api/stage2/evaluation',410),
         ('POST','/api/stage2/answer',410),
         ('GET','/api/stage2/animal/1/risks',410),
+        ('GET','/api/smart/monitor',410),
+        ('POST','/api/smart/rules',403),
+        ('POST','/api/smart/workflows',403),
+        ('DELETE','/api/smart/rules/retired',403),
+        ('POST','/api/smart/inbox/retired/ack',403),
+        ('POST','/api/smart/inbox/retired/apply',403),
+        ('POST','/api/smart/handover',410),
         ('GET','/api/demo/snapshot',410),
         ('POST','/api/demo/reset',403),
         ('POST','/api/demo/reset/A',403),
@@ -95,6 +102,9 @@ with TestClient(main.app) as client:
     with main.connect() as db: assert tuple(db.iterdump())==before
     paths=main.app.openapi()['paths']
     assert not any(p.startswith(('/api/stage2/','/api/occupancy/','/api/adoption/')) for p in paths)
+    retired_smart=('/api/smart/monitor','/api/smart/rules','/api/smart/workflows',
+                   '/api/smart/inbox','/api/smart/handover')
+    assert not any(p.startswith(retired_smart) for p in paths)
     assert '/api/model/evaluation' not in paths
     assert not any(p.startswith('/api/demo/') or p=='/api/tasks/reset-pending' for p in paths)
     assert '/api/agent/care-guide' in paths
