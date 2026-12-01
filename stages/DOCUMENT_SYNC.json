@@ -324,8 +324,6 @@
   ],
   "protected": [
     "research/*",
-    "models/*",
-    "stage2_training/*",
     "backend/*migration*",
     "backend/weekly_schema.py",
     "TEST_EVIDENCE.md",

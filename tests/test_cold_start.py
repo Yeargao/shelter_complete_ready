@@ -10,6 +10,12 @@ ROOT=Path(__file__).resolve().parents[1]
 
 
 class ColdStartTests(unittest.TestCase):
+    def test_retired_model_assets_are_absent_from_current_tree(self):
+        for path in ('models', 'stage2_training', 'backend/stage2_service.py',
+                     'backend/occupancy_dashboard.py', 'tests/test_stage2_integration.py',
+                     'tests/test_resource_coverage.py'):
+            self.assertFalse((ROOT / path).exists(), path)
+
     def test_health_and_login_do_not_import_prediction_or_solver_libraries(self):
         with tempfile.TemporaryDirectory() as directory:
             env={**os.environ,'SHELTER_DB_PATH':str(Path(directory)/'startup.sqlite3'),

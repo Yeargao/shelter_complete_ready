@@ -124,16 +124,6 @@
       "replacement": "README.md",
       "reason": "Reviewed historical version/experiment snapshot, not current operational authority. Original content preserved with prominent scope warning; use README and CHECKPOINT for current instructions."
     },
-    "backend/stage2_service.py": {
-      "blob": "c80c7389ab315a349454c95f4b1ec002b6f994e4",
-      "state": "ARCHIVED",
-      "reason": "Historical offline model inference/metrics retained for original Stage2 and resource tests; no operational HTTP call after prediction retirement."
-    },
-    "backend/occupancy_dashboard.py": {
-      "blob": "6fcbe1b951a3778e35bc1a32569b7ef529e1a783",
-      "state": "ARCHIVED",
-      "reason": "Historical forecast adapter, only model research dependencies; no operational caller; retained for reproducibility."
-    },
     "backend/smart_monitor.py": {
       "blob": "ea1fb25c0038c56e75095ef0a9dd6e4be4ac1a7e",
       "state": "DEPRECATED",
@@ -150,6 +140,216 @@
       "old_blob": "6e259805e4c45607e3106d77b3106fb11b8ae405",
       "replacement": "frontend/src/App.tsx",
       "reason": "Verified legacy model page had no active navigation consumer; obsolete runtime/API removed. Role-correct redirect to current AI evaluation/workbench, N3 historical baseline still renders original page and retains pair count. Previous implementation retained at PR base; protected model assets and offline regressions unchanged."
+    },
+    "backend/occupancy_dashboard.py": {
+      "old_blob": "6fcbe1b951a3778e35bc1a32569b7ef529e1a783",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "backend/stage2_service.py": {
+      "old_blob": "c80c7389ab315a349454c95f4b1ec002b6f994e4",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "models/intakes_catboost.cbm": {
+      "old_blob": "0afdfa0169285172250e2bdd1af7a8f30739506f",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "models/outcomes_catboost.cbm": {
+      "old_blob": "a665b503c283108490e786c95094217fd6cce7ba",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/README.md": {
+      "old_blob": "7bfe0c964e99b8679005ce7b82f0573c4a3e1340",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/README_差異安裝說明.md": {
+      "old_blob": "f0f34a2022651c594b19221bd127cec3f60cdaba",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/catboost/train.py": {
+      "old_blob": "f62b04b6d274e055bf7d8127062a5a962803bf09",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/common/__init__.py": {
+      "old_blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/common/metrics.py": {
+      "old_blob": "2d71a4da023d318a08248c1cb9830366b0059364",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/inputs/catboost_daily.csv": {
+      "old_blob": "bcb3533aa4a8f409ba1b69ac89610c53f3f85e07",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/inputs/data_report.json": {
+      "old_blob": "6642b7b098fae277507040be30f030ea40f54228",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/inputs/lightgbm_hazard.csv": {
+      "old_blob": "fd64d55535a5e9971dd78b9590aa7c123bbe81ba",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/inputs/resource_by_condition.csv": {
+      "old_blob": "49650abeebc51982ead50a3ce9f83376c1022089",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/lightgbm_hazard/evaluate.py": {
+      "old_blob": "bf44958748cffc03dcdc4490f16e1d854675fc58",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/lightgbm_hazard/train.py": {
+      "old_blob": "6fb957f9b49c3551140db3d54cdbc3ec785bbb77",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/best_model.cbm": {
+      "old_blob": "8722a52eb92e4ee7d775eceb42354e29537df99c",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/feature_importance.csv": {
+      "old_blob": "ae8b30dabf5cf50e0037d04e4c688795a394de02",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/metrics.json": {
+      "old_blob": "0221d023060b24cd69f0dad3eda7fbb1daebe1d4",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/metrics_by_species.csv": {
+      "old_blob": "0ab41cf91d569ba1b0885586ab0decd008d0e4f2",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/optuna.db": {
+      "old_blob": "8b9eb6da077441bdf7dd55c30ff43ec83502c548",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/optuna_trials.csv": {
+      "old_blob": "7de96f1763f83302d1c677c364177577f87fb472",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/exit_count/test_predictions.csv": {
+      "old_blob": "b7cb6bf7eb5d8f26d78aef048ee4addd8aba8bcd",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/best_model.cbm": {
+      "old_blob": "edde27968c1a34aaacaafc9cf7b699c0053ab536",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/feature_importance.csv": {
+      "old_blob": "66a7bb09a2638b32fc141d40f20c070f19e25f6e",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/metrics.json": {
+      "old_blob": "a2678ebf28b9394387137b9f2b35af8bf6a1c2a8",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/metrics_by_species.csv": {
+      "old_blob": "2d63f34f0020122e992a870e8fd4d0c9a0f141d4",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/optuna.db": {
+      "old_blob": "d159a9b3aa8c8ffe518568474db6d0309402e591",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/optuna_trials.csv": {
+      "old_blob": "deedfdab0836ce9d0ce966a6ff8f117810a94504",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/intake_count/test_predictions.csv": {
+      "old_blob": "4f050d35cfe699dc36f92d5e8d600f73e11913b1",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/catboost/run_summary.json": {
+      "old_blob": "d5d2ee283bd04e5c6fa319a2f762ecea97ed696f",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/best_models.pkl": {
+      "old_blob": "4b5cf019b26f334765bac992c503835254c3b946",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/calibration.csv": {
+      "old_blob": "a309901722cf1d0d78776e0cd87448599a7ea679",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/calibration_20261116_200706.csv": {
+      "old_blob": "48d31a4cf79f616f494fe7b5a9c244895d3f73fb",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/evaluation_summary_20261116_200706.json": {
+      "old_blob": "ef09bbf8a2d1a9946f8fce858b8f733176805381",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/metrics_by_cause.csv": {
+      "old_blob": "10e9fbfd1214cc0adaaad02a1580798483387962",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/metrics_by_cause_backup.csv": {
+      "old_blob": "bc88d69e374a8a7ac17a7327c7d3e7909c5c27e3",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/optuna.db": {
+      "old_blob": "10a3ba7a8eac8698d3981ad254e80b519e8bcdf0",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/optuna_trials.csv": {
+      "old_blob": "36097ef0eff48504e464572d4c7890b4f5f8e497",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/outputs/lightgbm_hazard/run_summary.json": {
+      "old_blob": "f534fca7c0dfcaad32ae97a56d730a758f34777d",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "stage2_training/requirements.txt": {
+      "old_blob": "f467cb37840af5c9ab44871655e3e17b4558d9c5",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "tests/test_resource_coverage.py": {
+      "old_blob": "1fc388d09916e3b52c9c80df214216ff6db75982",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "tests/test_stage2_integration.py": {
+      "old_blob": "c15d699c5a1c24d7d5d83746d077ab783dc47e68",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
     }
   }
 }

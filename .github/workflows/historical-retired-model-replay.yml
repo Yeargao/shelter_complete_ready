@@ -1,0 +1,29 @@
+name: Historical retired model replay
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay-fixed-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install historical-only requirements
+        run: python -m pip install -r backend/requirements.txt 'catboost>=1.2.8,<2' 'lightgbm>=4.0,<5'
+      - name: Reproduce five historical model assertions
+        run: |
+          python -m unittest discover -s tests -p test_stage2_integration.py -v
+          python -m unittest discover -s tests -p test_resource_coverage.py -v
