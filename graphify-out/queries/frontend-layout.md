@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `f99321b579ae253d72d7e80b3ed70a5177595a9c`
+Source SHA: `14516881a5c04a4c388455eef4461ed84afd3e60`
 
 Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -89,7 +89,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (8 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
 - frontend/src/index.css — L3, L5, L25, L26 (10 matches)
-- frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
+- frontend/src/mobile.css — L5, L7, L11, L12 (15 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (19 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
