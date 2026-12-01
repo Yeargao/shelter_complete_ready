@@ -146,6 +146,12 @@ class DialogueTests(unittest.TestCase):
         self.request('POST','/api/smart/rules',{'metric':'stock','threshold':30},expected=410)
         r=self.send('飼料低於30公斤提醒我')
         self.assertEqual(r['command']['type'],'clarify')
+        for text in ('提醒我', '設定通知', '建立工作流程', '建立自動化流程'):
+            command=self.request('POST','/api/smart/command',{'text':text})
+            self.assertEqual(command,{'type':'clarify','message':'此功能已移除'})
+        help_message=self.request('POST','/api/smart/command',{'text':'可以做什麼'})['message']
+        self.assertNotIn('提醒',help_message)
+        self.assertIn('統計報表',help_message)
     def test_incremental_consistency(self):
         path='/api/ai-tools/quality?scope=health'
         first=self.request('GET',path)

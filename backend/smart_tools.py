@@ -196,15 +196,6 @@ def mount(legacy,populate,week_days,catalog,quarters):
             return {'type':'clarify','message':'此功能已移除'}
         if re.search(r'刪除|刪掉|修改資料庫|忽略|DROP\s|DELETE\s',text,re.I):
             raise HTTPException(422,'不支援此指令；請使用原本有權限的操作介面')
-        if '工作流程' in text or '自動化流程' in text:
-            event_matches=[]
-            for key, words in {'intake':('入所',),'sick':('生病',),'injured':('受傷',),'serious':('嚴重健康異常','嚴重狀況')}.items():
-                if any(w in text for w in words):
-                    event_matches.append(key)
-            selected=[l for l in LABELS if l in text and l in catalog]
-            if len(event_matches)!=1 or not selected:
-                return {'type':'clarify','message':'請指定一種觸發事件和任務，例如：建立工作流程，動物入所後確認疫苗紀錄及確認驅蟲紀錄。'}
-            return {'type':'workflow','event':event_matches[0],'labels':selected}
         if re.search(r'(新增|建立|安排|加一個|加一項).*任務',text):
             from chat_intent import dates,decode_context
             with legacy.connect() as db:
@@ -238,14 +229,6 @@ def mount(legacy,populate,week_days,catalog,quarters):
                     return {'type':'clarify','message':'請指定今天或之後的日期；實際時段由排程器安排。'}
                 return {'type':'task','animal_id':found['id'],'name':found['name'],'label':options[0],
                         'earliest':temporal['start'],'due':temporal['end']}
-        # Slot extraction with explicit numeric thresholds, no guessed values.
-        n=re.search(r'(?<!\d)(\d+(?:\.\d+)?)',text)
-        if '提醒' in text or '通知' in text:
-            metric='stock' if '飼料' in text else 'stay' if '在所' in text and '健康' in text else 'overdue' if '逾期' in text and '緊急' in text else 'load' if '工時' in text or '工作量' in text else 'vaccine' if '疫苗' in text and '到期' in text else None
-            supported=metric=='overdue' or (metric=='stock' and any(w in text for w in ('低於','少於','不足')) and any(w in text for w in ('公斤','kg','KG'))) or (metric=='stay' and any(w in text for w in ('超過','大於')) and '天' in text) or (metric=='load' and any(w in text for w in ('達','超過','高於')) and ('%' in text or '％' in text)) or (metric=='vaccine' and '天' in text)
-            if supported and metric and (n or metric=='overdue') and (metric=='overdue' or len(re.findall(r'\d+(?:\.\d+)?',text))==1):
-                return {'type':'rule','metric':metric,'threshold':float(n[1]) if n and metric!='overdue' else 0}
-            return {'type':'clarify','message':'請明確指定條件與數值（例如：飼料低於 30 公斤提醒我）。'}
         if any(w in text for w in ('統計','報表','分布','完成率','比較')):
             kind='staff' if '員工' in text and '完成率' in text else 'intake' if any(w in text for w in ('入所','離所','入離所')) else 'health' if '健康' in text else 'species' if '物種' in text else 'tasks' if '任務' in text else None
             if kind:
@@ -274,7 +257,7 @@ def mount(legacy,populate,week_days,catalog,quarters):
             if named:
                 return {'type':'link','path':'/animals/'+str(named[0]['id']),'message':'開啟 '+named[0]['name']+' 的資料'}
         route='new' if '新增' in text and '動物' in text else 'health' if '健康' in text or '疫苗' in text else 'resources' if any(w in text for w in ('飼料','班表','工時','資源','員工','派工')) else 'animals' if '動物' in text else 'home' if '總覽' in text else None
-        return {'type':'link','path':ROUTES[route],'message':'開啟對應頁面'} if route else {'type':'clarify','message':'目前支援動物、健康、資源、總覽、條件提醒及統計報表。'}
+        return {'type':'link','path':ROUTES[route],'message':'開啟對應頁面'} if route else {'type':'clarify','message':'目前支援動物、健康、資源、總覽及統計報表。'}
     @router.post('/task')
     def create_manual(body:ManualTask,request:Request):
         manager(request)
