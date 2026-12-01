@@ -60,7 +60,12 @@ def capture(out, historical_model_page):
                             raise RuntimeError('N3_AXE_PATH is required for WCAG diagnostics')
                         if not page.evaluate('Boolean(window.axe)'):
                             page.add_script_tag(path=axe_path)
-                        audit=page.evaluate("""async () => {const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length})),passes:a.passes.map(v=>v.id)};}""")
+                        audit=page.evaluate("""async () => {const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length,description:v.description,helpUrl:v.helpUrl,tags:v.tags,details:v.nodes.map(n=>({target:n.target,html:n.html,summary:n.failureSummary,impact:n.impact,any:n.any,all:n.all,none:n.none}))})),passes:a.passes.map(v=>v.id)};}""")
+                        # Keep aggregate counts compatible with historical comparisons while retaining
+                        # node-level evidence for manual review. Incomplete is never a pass.
+                        for rule in audit['incomplete']:
+                            assert rule['nodes'] == len(rule['details']), rule['id']
+                            assert all(node['target'] for node in rule['details']), rule['id']
                         metrics = page.evaluate("""() => {
                           const main = document.querySelector('main.content')||document.querySelector('main');
                           const controls = [...document.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(e => {
