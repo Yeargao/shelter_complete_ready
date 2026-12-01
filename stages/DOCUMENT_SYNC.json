@@ -25,7 +25,9 @@
         "backend/care_dialogue.py",
         "backend/report_notes.py",
         "tests/test_care_workflow_dialogue.py",
-        "frontend/package-lock.json"
+        "frontend/package-lock.json",
+        "backend/test_smart_tools.py",
+        "tests/test_agent_live_api.py"
       ],
       "authorities": [
         "backend/chat_semantic.py",
@@ -36,7 +38,9 @@
       "tests": [
         "tests/test_chat_report_drafts.py",
         "tests/test_chat_workflows.py",
-        "tests/test_chatbot_browser_acceptance.py"
+        "tests/test_chatbot_browser_acceptance.py",
+        "backend/test_smart_tools.py",
+        "tests/test_agent_live_api.py"
       ],
       "references": [
         {
@@ -95,7 +99,12 @@
         "tests/test_care_workflow_dialogue.py",
         "tests/test_chat_workflows.py",
         "backend/requirements.txt",
-        "tests/test_cold_start.py"
+        "tests/test_cold_start.py",
+        "backend/ai_tools.py",
+        "backend/test_smart_tools.py",
+        "tests/test_agent_live_api.py",
+        "tests/test_ai_tools.py",
+        "tests/test_local_minimal_update.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -104,7 +113,11 @@
       "tests": [
         "tests/test_care_workflow_dialogue.py",
         "tests/test_consistency_diagnostic.py",
-        "tests/test_cold_start.py"
+        "tests/test_cold_start.py",
+        "backend/test_smart_tools.py",
+        "tests/test_agent_live_api.py",
+        "tests/test_ai_tools.py",
+        "tests/test_local_minimal_update.py"
       ],
       "references": [
         {
@@ -302,7 +315,8 @@
         "backend/main.py",
         "frontend/src/components/common/AmendmentCard.tsx",
         "frontend/src/components/common/NotificationCenter.tsx",
-        "tests/test_chat_report_drafts.py"
+        "tests/test_chat_report_drafts.py",
+        "tests/test_local_minimal_update.py"
       ],
       "authorities": [
         "backend/report_amendment.py",
@@ -310,7 +324,8 @@
       ],
       "tests": [
         "tests/test_amendment_acceptance.py",
-        "tests/run_amendment_workflows.py"
+        "tests/run_amendment_workflows.py",
+        "tests/test_local_minimal_update.py"
       ],
       "critical": true
     }

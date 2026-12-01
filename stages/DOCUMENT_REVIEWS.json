@@ -8,15 +8,15 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "e029acadaec042597d5176eede0cdad7105eeca36687c385b8e6a627be24dfd7",
+      "source_fingerprint": "26d55b8cd0d6a575cefa882e1406dfd6deb2bdd9540cd01955b804a8821209cb",
       "document_blob": "883047a632ff6d9ec2daf9606b29ded7d76b9324",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending. PR15 resolves the five previously unmapped changed-source leads by extending the existing authority map only. Existing deterministic audit, protected rules and strict final conditions unchanged. Cross-checked all previous group hashes and the actual referenced files; independent impact/coverage review remains pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "0634b62c634123c3e91ce9830cc1c00a456907c9d1b264fd645ea6db3da2a5e0",
+      "source_fingerprint": "8daffdf35f6f661eaff9a49933e3b1a26030c54b257005b25a148b7d9b7ccdc1",
       "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Reviewed retired smart-router execution removal, retained assistant registry and cached-client boundary, and orphaned assignment UI behavior. Formal independent research pending."
+      "reason": "Reviewed retired smart-router execution removal, retained assistant registry and cached-client boundary, and orphaned assignment UI behavior. Formal independent research pending. PR15 mapped actual smart_tools current-health test and live agent API tests: retired smart commands fail closed, guidance no longer advertises reminders, current query and draft behavior preserved; checked source against N2 document. Independent N2 acceptance remains pending."
     },
     "n3": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "ae227bc35de53c473280fb039de5a1e5ecb7bf2a23d91b0c634ca3bab15000bc",
+      "source_fingerprint": "f195653eb028bdeabc817788e1fb0085b9fef576da8a78bfc6fd67943eba962e",
       "document_blob": "4bc1d0f89df5be51095d7d2d59d932e2a74cf0c8",
-      "reason": "Inspected retired middleware ordering and verified all seven old endpoints preserve the HTTP rejection contract and database dump equality. Current schedule, care and migration contracts unchanged."
+      "reason": "Inspected retired middleware ordering and verified all seven old endpoints preserve the HTTP rejection contract and database dump equality. Current schedule, care and migration contracts unchanged. PR15 mapped ai_tools manager-only consistency_audit refresh and photo similarity, health exclusion test, live consistency/RBAC and image signature tests, and local injury idempotency and completed-report 409/no-write tests to the existing care authority. Current source checked; no new runtime behavior or assertion reductions. Independent review pending."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "67012d634e495a0543501fca6dd41e5f5b8160cb1ca1026886b3541c45120d73",
+      "source_fingerprint": "c771dda0fdee0e2eb359b8e15d4d07ea53b6c22a6282f2c48f07d543c70e347f",
       "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
-      "reason": "Reviewed the affected main.py block and report_amendment callers. Preservation of report snapshots, preview fingerprint and dependency decisions is covered by the unchanged runtime contract and 151 amendment tests."
+      "reason": "Reviewed the affected main.py block and report_amendment callers. Preservation of report snapshots, preview fingerprint and dependency decisions is covered by the unchanged runtime contract and 151 amendment tests. PR15 mapped test_local_minimal_update.py: existing 409, amendment guidance, unchanged completed-report row and table counts, and medical-result rejection substantiate the documented amendment boundary. Independent review pending."
     }
   },
   "coverage": {},
