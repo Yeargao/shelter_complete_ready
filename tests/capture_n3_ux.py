@@ -38,7 +38,7 @@ def seed_workbench():
             (animal,day,day,day,staff))
 
 
-def capture(out):
+def capture(out, historical_model_page):
     seed_workbench()
     out.mkdir(parents=True, exist_ok=True)
     records = []
@@ -93,9 +93,14 @@ def capture(out):
                     page.wait_for_load_state('networkidle', timeout=90000)
                     expect(page.locator('main.content')).to_be_visible(timeout=60000)
                     if label=='manager-model-evaluation':
-                        expect(page.get_by_role('heading',name='模型評估')).to_be_visible(timeout=90000)
-                        page.get_by_text('載入 Stage 2 測試結果中…',exact=True).wait_for(state='hidden',timeout=120000)
-                        expect(page.get_by_role('heading',name='離所競爭風險模型')).to_be_visible(timeout=120000)
+                        if historical_model_page:
+                            expect(page.get_by_role('heading',name='模型評估')).to_be_visible(timeout=90000)
+                            page.get_by_text('載入 Stage 2 測試結果中…',exact=True).wait_for(state='hidden',timeout=120000)
+                            expect(page.get_by_role('heading',name='離所競爭風險模型')).to_be_visible(timeout=120000)
+                        else:
+                            expect(page).to_have_url(ORIGIN+'/ai-tools',timeout=90000)
+                            expect(page.get_by_role('heading',name='AI 評估')).to_be_visible(timeout=90000)
+                            expect(page.get_by_role('heading',name='離所競爭風險模型')).to_have_count(0)
                     page.evaluate('document.fonts.ready')
                     if fonts:
                         raise RuntimeError('Font capture failed: ' + '; '.join(fonts))
@@ -124,4 +129,6 @@ def capture(out):
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--out',type=Path,required=True)
-    capture(parser.parse_args().out)
+    parser.add_argument('--historical-model-page',action='store_true',help='Require the original model UI for the pinned historical baseline')
+    args=parser.parse_args()
+    capture(args.out,args.historical_model_page)

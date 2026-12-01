@@ -1,4 +1,10 @@
 
+## 2026-12-01 — third governance increment
+
+- Prior operational source 2f3c302 now 12/12 workflow success (N3 46487688456 and research 46487688644 included). Generated-only f749848 still action_required for all 12 PR runs; no job in sampled run 46487901435. No approval capability confirmed. New source CI pending.
+- Historical ML retirement implemented in candidate, not deployed. The protected model/data assets and legacy offline code are still tracked, so repository-size reduction is limited; actual current no-ML runtime, historical replay and seven-width browser checks pending. External direct clients receive 410 after authentication, not replacement predictions.
+- Independent final documentation/research acceptance, all other optional/deprecated dependency or CLI paths, duplicate docs and full LOC/build/AI retrieval cost evidence still unresolved. No production access, paid calls or merging.
+
 ## 2026-12-01 governance second increment (Draft PR #13)
 
 - GOV-B01 PARTIAL: full tracked file and size inventory obtained through untruncated Git Tree API despite local DNS/gh failure. Full LOC, install/build and AI retrieval metrics remain unmeasured.

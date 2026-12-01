@@ -29,6 +29,10 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'hypothesis>=6.100,<7'
       - run: python -m compileall -q backend tests
+      - name: Cold start and retired prediction routes without prediction dependencies
+        run: |
+          python -c "import importlib.util; assert all(importlib.util.find_spec(x) is None for x in ('catboost','lightgbm'))"
+          python tests/test_cold_start.py
       - run: python -m unittest discover -s tests -p test_consistency_diagnostic.py -v
       - run: python -m unittest discover -s tests -p test_weekly_schedule.py -v
       - if: always()
@@ -59,3 +63,4 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      - run: node tests/test_local_minimal_update.cjs

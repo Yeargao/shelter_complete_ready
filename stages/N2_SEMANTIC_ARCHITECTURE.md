@@ -89,3 +89,7 @@ The four care graphs are generated from backend RULES/GROUPS/next_task, with exp
 ## Repository governance candidate (2026-12-01, PR #13)
 
 Removed unused legacy frontend request wrappers, reversal-preview sessionStorage handoff and generic guidance that suggested manager withdrawal. Current user-facing correction guidance uses the existing amendment review process; no new Function Registry capability, model exposure, query scope or transaction authorization is introduced. Retained historical correction read/reject/withdraw and notification paths. Added targeted direct-guide and retired-demo-route HTTP regressions; exact-head CI and independent N2 acceptance pending.
+
+## Historical model retirement boundary (PR #13)
+
+The old Stage 2 structured statistical answer and model metrics endpoints are retired (410 for authorized callers; existing RBAC remains). They are not Hybrid Agent functions. The active local rules, Gemini schema, Function Registry, report drafts, care guidance, AI evaluation and frozen research contracts are unchanged. Prior model tests remain offline; new cold-start and retired endpoint regressions pending.

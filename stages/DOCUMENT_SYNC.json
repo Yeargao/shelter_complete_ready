@@ -217,7 +217,6 @@
         "frontend/src/components/animals/AnimalForm.tsx",
         "frontend/src/components/common/CameraCapture.tsx",
         "frontend/src/pages/AnimalCreate.tsx",
-        "frontend/src/pages/EvaluationPage.tsx",
         "frontend/src/pages/AgentEvaluation.tsx",
         "tests/n3_interaction_cost.py",
         "frontend/src/components/common/AmendmentPhotos.tsx",
@@ -237,7 +236,6 @@
         "frontend/src/components/animals/AnimalForm.tsx",
         "frontend/src/components/common/CameraCapture.tsx",
         "frontend/src/pages/AnimalCreate.tsx",
-        "frontend/src/pages/EvaluationPage.tsx",
         "frontend/src/pages/AgentEvaluation.tsx"
       ],
       "tests": [

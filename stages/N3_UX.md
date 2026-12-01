@@ -83,3 +83,7 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 ## Repository governance candidate (2026-12-01, PR #13)
 
 The old model-evaluation page's global task reset control is retired; authenticated legacy reset URLs fail with HTTP 410 rather than mutating data. Saved model evaluation display and the separate Hybrid Agent evaluation page are retained pending verified model-retirement scope. Removed uncalled frontend service wrappers and obsolete reversal-preview storage handoff; other visible controls, geometry and responsive behavior are not intentionally changed. Full paired browser evidence pending; prior N3 results remain historical.
+
+## Repository governance — retirement of historical model UI (PR #13)
+
+The obsolete `/evaluation` model page is removed; its old URL redirects managers to `/ai-tools` and caregivers to their workbench. Current AI guide and Hybrid Agent evaluation remain unchanged. The N3 visual runner still captures all 98 pairs across all seven widths: the pinned historical baseline must render the original LightGBM heading and loaded data, while the candidate must reach AI 評估 at the legacy URL, with no legacy risk heading. No pixel, overflow, axe or target-size threshold is lowered. Historical model inference dependencies are installed in a separate venv for baseline and offline replay; the candidate uses the operational environment. The same archived model and resource tests remain unchanged. Browser and CI evidence pending for this source.

@@ -84,3 +84,7 @@ The four care graphs are generated from backend RULES/GROUPS/next_task, with exp
 ## Repository governance candidate (2026-12-01, PR #13)
 
 Legacy demo-wide reset and reset-pending HTTP routes now fail closed with 410 for authenticated authorized callers; no blanket rollback of completed task records or derived-task deletion is allowed through these paths. The isolated CLI reset utility and its historical research tests remain preserved. Generic assistant guidance distinguishes unstarted assignment changes from completed-report amendment. Current legacy request history, rejection/withdrawal and notifications are preserved; no approval path restored. New HTTP rejection/no-write and role checks are pending CI.
+
+## Governance: historical prediction separation (PR #13)
+
+Old prediction/model-evaluation HTTP routes are retired with explicit 410 after existing authentication and authorization; no model import, business-data writes or changes to amendment service, report history, clinical facts or derived-task logic. Core schedule/resource and current AI guide remain operational. New regression snapshots the isolated SQLite database before/after authorized and unauthorized retired requests. Candidate CI pending.

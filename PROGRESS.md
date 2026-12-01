@@ -1,4 +1,8 @@
 
+## 2026-12-01 — runtime retirement increment (Draft PR #13)
+
+Previous source 2f3c302: all 12 observed PR workflows completed success; generated-only f749848 contains only Graphify changes and its 12 runs report action_required, not executed. Current candidate uses Graphify module pages and exact-source dependency scans. Removes old model classifiers, forecasts, Stage 2 statistical routes and legacy UI execution; eleven legacy endpoints respond 410 after prior auth/RBAC, excluded from OpenAPI. Old URL redirects by role. Drops CatBoost/LightGBM from operational requirements, old env example and unused frontend forecast types. Historical stage2_service, occupancy adapter, models/data and old tests stay intact; isolated replay and historical N3 page use model-only venv, candidate uses operational Python. Existing tests remain; add cold-start/no-import/no-write/authorization checks and maintain 98-pair visual threshold. No protected data changed. Current source CI and Graphify pending. Remaining dependency/document/compatibility cleanup and final acceptance open.
+
 ## 2026-12-01 full-tree governance and retired-function cleanup (PR #13)
 
 Untruncated Git tree baseline main: 504 tracked blobs, 21,124,669 bytes; 48 non-generated Markdown files; 167 code files (backend/frontend/src/tests/scripts/stage2_training, py/ts/tsx/js/jsx/css/cjs) and 1,893,876 code bytes. Previous doc-only head: 504 blobs, 21,130,709 bytes. Graphify 207 blobs / 3,322,039 bytes; models 2 / 5,806,152 bytes; stage2_training 36 / 6,423,428 bytes. Bytes are sum of tracked blob sizes, not repository history or compressed checkout. Inventory is available via Git tree and existing document-registry artifact; no second index. Full LOC/time/token metrics unavailable.

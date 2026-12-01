@@ -152,8 +152,6 @@ export const api = {
   tasks:()=>request<Task[]>("/api/tasks"),
   updateStaff:(id:number,body:Omit<Staff,"id">)=>request<Staff>(`/api/resources/staff/${id}`,{method:"PUT",body:JSON.stringify(body)}),
   animals: (q = "", species = "", dataset = "user", skip = 0, limit = 50) => request<Animal[]>(`/api/animals?q=${encodeURIComponent(q)}&species=${encodeURIComponent(species)}&dataset=${encodeURIComponent(dataset)}&skip=${skip}&limit=${limit}`),
-  evaluation: () => request<Record<string, unknown>>("/api/model/evaluation"),
-  stage2Evaluation: () => request<any>("/api/stage2/evaluation?days=30"),
   animal: (id: number) => request<Animal>(`/api/animals/${id}`),
   create: (animal: AnimalInput) => request<Animal>("/api/animals", { method: "POST", body: JSON.stringify(animal) }),
   update: (id: number, animal: Partial<AnimalInput>) => request<Animal>(`/api/animals/${id}`, { method: "PATCH", body: JSON.stringify(animal) }),

@@ -15,3 +15,17 @@
 | 部署現行政策 | [DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.md) 的 Active policy |
 
 舊版 README_V2/V3、整合說明、歷史研究資料及歷史測試結果不代表目前狀態。請先核對目前 SHA、Graphify 及 CI。正式執行以原始碼及正式需求為準；本 PR 尚未完成合併前驗收。
+
+## 現行執行與歷史研究的界線
+
+正式服務使用 `backend/requirements.txt`，不安裝 LightGBM 或 CatBoost。舊機器學習預測及模型評估 API 已退役（410），原 `/evaluation` 導向管理者的 `/ai-tools` 或員工工作台。實際健康行政、照護、資源配置、現行 AI 評估與 Gemini 功能仍保留。歷史模型程式 `backend/stage2_service.py`、`backend/occupancy_dashboard.py` 及 `stage2_training/`、`models/` 僅供離線重現，不掛載至正式 HTTP。`stage2_training/requirements.txt` 是歷史訓練環境，不是正式服務的安裝清單。舊版說明及 CI 歷史基線保留原貌；現行候選尚待驗收。
+
+如需在獨立環境重現已保存的模型（只使用可信專案模型及測試資料，不連線正式資料庫）：
+
+```bash
+python -m venv .venv-legacy-models
+# Linux/macOS; Windows 使用 .venv-legacy-models/Scripts/python.exe
+.venv-legacy-models/bin/python -m pip install -r backend/requirements.txt 'catboost>=1.2.8,<2' 'lightgbm>=4.0,<5'
+.venv-legacy-models/bin/python -m unittest discover -s tests -p test_stage2_integration.py -v
+.venv-legacy-models/bin/python -m unittest discover -s tests -p test_resource_coverage.py -v
+```

@@ -38,23 +38,3 @@ export type AnimalInput = {
   intake_date: string;
   photo_url: string | null;
 };
-
-export type ForecastPoint = {
-  date: string;
-  expected_occupancy: number;
-  lower_bound: number;
-  upper_bound: number;
-};
-
-export type Forecast = {
-  mock: boolean;
-  mode: "real" | "mock";
-  horizon_days: number;
-  current_count: number;
-  forecast: ForecastPoint[];
-  warnings?: string[];
-  model_version?: string;
-  generated_at?: string;
-  interval_method?: string;
-  demo?: boolean;
-};

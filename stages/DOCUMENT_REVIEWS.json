@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "e9e0884fef064eaa165fa801e9cb60e63819536f7152d15d3229675632580d75",
-      "document_blob": "84f039df7ca9473eb5677221cf56626c2f8667e8",
-      "reason": "Explicit owner-authorized PR #12 operational release only; verified prior exact-head ordinary CI and UI evidence. Strict research gate unchanged; independent review pending."
+      "source_fingerprint": "3fc993ee21900381fb1e90a00430bc8593c97eaa7d0de275533880259f076204",
+      "document_blob": "4d5dca381ceddcd60bd87fe6daaa6246630b46fa",
+      "reason": "Scoped source review: remove obsolete model page authority and bind deletion to PR-base blob and replacement route. Historical model assets and tests preserved. Independent document acceptance pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "c651db6db0b3f2f0988d507861d2fc41de185332eb29ae744b9accfba4a1bfaa",
-      "document_blob": "080cdc6f9cca1a4dac52d98a38a793028110ba95",
-      "reason": "Scoped review: remove uncalled client request wrappers and obsolete reversal-preview handoff; correction guidance and route rejection tested on the new candidate. Independent N2/content review remains pending."
+      "source_fingerprint": "177cc568becc1d48c84ac49c5eb4d0137e61defb6e5ae5af1c02bab1dbb32d48",
+      "document_blob": "e013387d670241f5cf6d5fa19bffd99f142f8ca7",
+      "reason": "Scoped source review: remove obsolete model UI and request/types, redirect to current AI evaluation; no change to Hybrid Agent registry or frozen contracts. New source CI and independent review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "405c69039f09a7984ea0241ef87328e35115a8cdd96db7819723c231fd97b2e4",
-      "document_blob": "88f4e105b550886e7aa0e51b1f605f912ee33b9d",
-      "reason": "Scoped review: retire only the unsafe legacy global reset UI and uncalled service wrappers; remaining model evaluation display and core UI retained. Paired browser and independent accessibility review pending."
+      "source_fingerprint": "7462beb2aa7d224e5b0280aa99e17653d4d5aca5cd0a1b1f59c497797411569c",
+      "document_blob": "312e986edf0c4b9f76838e704f22550d9937a91a",
+      "reason": "Scoped source review: remove historical model page, retain role-correct legacy URL redirect and 98 visual pairs; fixed historical baseline still checks actual model display. Candidate and independent review pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "bad74fd359822c1f44038763c54348209136877b662e4469403e04a5b3ffce0b",
-      "document_blob": "893c46e72e435e001ba2c5e68b3b70fffc13450c",
-      "reason": "Scoped review: completed task correction guidance and global demo reset retirement aligned to existing amendment workflow. Historical sections remain marked historical. New no-write regression and full care CI pending."
+      "source_fingerprint": "54e1fd0081b0e276f1723fb286171789cbb4279106eb7720ccc74a647a298014",
+      "document_blob": "3834fe8905a943fd1701d2260582daeef85831db",
+      "reason": "Scoped source review: retire historical model execution, keep core resource totals, task and care services, existing RBAC and history. Cold-start and no-write regression pending."
     },
     "research": {
       "status": "pending",
@@ -44,13 +44,19 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "da1949d6168fc71ce1059cbfc73bf9efc6e8d203c2753177c79071a6d5008168",
-      "document_blob": "71f52b58670ef40832e5895349aeb53d87b139dd",
-      "reason": "Scoped review: legacy global reset endpoints now fail closed; completed task amendment semantics unchanged, historical CLI and records preserved. New authenticated denial and no-write regression pending."
+      "source_fingerprint": "37e1e24ba21a98bfa52587c5fec1363f5770b8570396fb38be4e3d58f49ffcf8",
+      "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
+      "reason": "Scoped source review: old model HTTP routes fail closed, amendment logic and history unchanged. New source CI pending."
     }
   },
   "coverage": {},
   "protected": {},
   "lifecycle": {},
-  "deletions": {}
+  "deletions": {
+    "frontend/src/pages/EvaluationPage.tsx": {
+      "old_blob": "6e259805e4c45607e3106d77b3106fb11b8ae405",
+      "replacement": "frontend/src/App.tsx",
+      "reason": "Verified legacy model page had no active navigation consumer; obsolete runtime/API removed. Role-correct redirect to current AI evaluation/workbench, N3 historical baseline still renders original page and retains pair count. Previous implementation retained at PR base; protected model assets and offline regressions unchanged."
+    }
+  }
 }

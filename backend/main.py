@@ -1,8 +1,7 @@
-"""Demo API. Loads user-supplied trained models; never trains or fabricates evaluation scores."""
+"""Shelter operational API. Historical prediction models are offline research only."""
 from __future__ import annotations
 import json, random, sqlite3, threading, os, hmac, hashlib, base64, time, sys
 from contextlib import closing
-from functools import lru_cache
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 import calendar, math
@@ -24,7 +23,6 @@ if DB!=SEED_DB.resolve() and not DB.exists():
  DB.parent.mkdir(parents=True,exist_ok=True)
  if not SEED_DB.is_file():raise RuntimeError('Missing seed SQLite database')
  with closing(sqlite3.connect(SEED_DB)) as source, source, closing(sqlite3.connect(DB)) as target, target:source.backup(target)
-MODELS=ROOT/'models'
 lock=threading.RLock()
 app=FastAPI(title='Shelter AI Showcase',version='1.0')
 allowed_origins=['http://127.0.0.1:8000','http://localhost:8000']
@@ -184,45 +182,6 @@ def init():
 
 init()
 
-def load(cls,filename):
- m=cls();m.load_model(str(MODELS/filename));return m
-# Model files are optional in demo mode; never pretend generated values are trained predictions.
-DEMO_MODE=os.environ.get('SHELTER_MODEL_MODE','demo').lower()=='demo'
-@lru_cache(maxsize=4)
-def optional_model(kind, filename):
- path=MODELS/filename
- if DEMO_MODE and not path.is_file():return None
- if not path.is_file():raise FileNotFoundError(f'Missing required model file: {path}')
- from catboost import CatBoostClassifier, CatBoostRegressor
- cls=CatBoostClassifier if kind=='classifier' else CatBoostRegressor
- return load(cls,filename)
-
-def get_health_model():
- return optional_model('classifier','health_catboost.cbm')
-
-def get_adoption_model():
- return optional_model('classifier','adoption_catboost.cbm')
-
-def model_availability(filename):
- # Health checks must never import ML libraries or load model weights.
- return 'on_demand' if (MODELS/filename).is_file() else 'demo' if DEMO_MODE else 'missing'
-occupancy_metrics=json.loads((MODELS/'best_params_and_metrics.json').read_text(encoding='utf-8')) if (MODELS/'best_params_and_metrics.json').is_file() else {}
-
-@lru_cache(maxsize=1)
-def occupancy_research_inputs():
- import pandas as pd
- intake_model=optional_model('regressor','intakes_catboost.cbm')
- outcome_model=optional_model('regressor','outcomes_catboost.cbm')
- history_path=Path(__file__).parent/'daily_history.csv'
- if history_path.is_file():
-  history=pd.read_csv(history_path,parse_dates=['date']).sort_values('date')
- elif DEMO_MODE:
-  rng=random.Random(731)
-  end=date.today()-timedelta(days=1)
-  history=pd.DataFrame([{'date':pd.Timestamp(end-timedelta(days=119-i)),'intakes':rng.randint(1,7),'outcomes':rng.randint(1,6)} for i in range(120)])
- else:raise FileNotFoundError(f'Missing required history file: {history_path}')
- return intake_model,outcome_model,history
-
 WORK_DATE=datetime.now(ZoneInfo("Asia/Taipei")).date() # Taiwan-local task scheduling date
 
 class AnimalInput(BaseModel):
@@ -271,7 +230,7 @@ def resource_totals(animals, food_rate, care_minutes):
 
 @app.get('/healthz')
 def healthz():
- return {'status':'ok','health_catboost':model_availability('health_catboost.cbm'),'adoption_catboost':model_availability('adoption_catboost.cbm'),'occupancy_catboost':'on_demand'}
+ return {'status':'ok','health_catboost':'retired','adoption_catboost':'retired','occupancy_catboost':'retired'}
 @app.get('/api/animals')
 def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
  with connect() as c:rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
@@ -342,128 +301,24 @@ def summary():
   review=c.execute("SELECT COUNT(*) FROM animals WHERE is_active=1 AND health_status!='healthy'").fetchone()[0]
  return {'in_care_count':count,'dog_count':dog,'cat_count':count-dog,'review_count':review,'demo':True}
 
-def pet_type(a):return '1' if a['species']=='dog' else '2'
-def tri(v):return {'yes':'1','no':'2','unknown':'3'}.get(v,'3')
-def gender(a):return {'male':'1','female':'2','unknown':'3'}[a['sex']]
-def health_features(a, model=None):
- import pandas as pd
- model=model if model is not None else get_health_model()
- return pd.DataFrame([{'Type':pet_type(a),'Age':int((a['age_months'] or 24)/12),'Gender':gender(a),'Vaccinated':tri(a['vaccinated']),'Dewormed':tri(a['dewormed']),'Sterilized':tri(a['sterilized'])}])[model.feature_names_]
-def health_prediction(a):
- health_model=get_health_model()
- if health_model is None:
-  labels=['1','2','3'];seed=int(a['id'])*41+int(a.get('age_months') or 24)
-  base=[0.72,0.20,0.08] if a.get('health_status')=='healthy' else ([0.12,0.26,0.62] if a.get('health_status')=='serious' else [0.22,0.60,0.18])
-  jitter=(seed%11-5)*0.005
-  probs=[round(base[0]+jitter,5),round(base[1]-jitter,5),round(base[2],5)]
-  return {'status':'demo','mode':'demo','predicted_label':labels[max(range(3),key=lambda i:probs[i])],'class_probabilities':dict(zip(labels,probs))}
- x=health_features(a,health_model);prob=health_model.predict_proba(x)[0];labels=[str(k) for k in health_model.classes_];ix=max(range(len(prob)),key=lambda i:prob[i])
- return {'status':'ready','predicted_label':labels[ix],'class_probabilities':dict(zip(labels,[round(float(v),5) for v in prob]))}
+# Old non-core prediction endpoints fail explicitly for cached clients.
+# Do not import archived models, training inputs or pickle into operational HTTP.
+@app.post('/api/health/assess', include_in_schema=False)
+@app.get('/api/health/batch', include_in_schema=False)
+@app.post('/api/adoption/predict', include_in_schema=False)
+@app.get('/api/occupancy/forecast', include_in_schema=False)
+@app.get('/api/resources/animal-needs', include_in_schema=False)
+@app.get('/api/resources/needs-forecast', include_in_schema=False)
+@app.get('/api/model/evaluation', include_in_schema=False)
+@app.get('/api/stage2/counts', include_in_schema=False)
+@app.get('/api/stage2/evaluation', include_in_schema=False)
+@app.post('/api/stage2/answer', include_in_schema=False)
+def retired_prediction():
+ raise HTTPException(410,'舊機器學習預測與模型評估已退役；請使用現行收容管理及 AI 評估功能')
 
-def assess(a):
- health_model=get_health_model()
- ml=health_prediction(a)
- tasks=[]
- if a['vaccinated']!='yes':tasks.append('確認疫苗紀錄')
- if a['dewormed']!='yes':tasks.append('確認驅蟲紀錄')
- if a['sterilized']!='yes':tasks.append('評估絕育安排')
- if a['health_status'] in ('sick','injured','serious'):tasks.append('傷病治療')
- elif a['health_status']!='healthy':tasks.append('健康狀態待確認')
- return {'mock':health_model is None,'mode':'demo' if health_model is None else 'real','ml_status':'demo' if health_model is None else 'real','ml_model':ml,'priority':'high' if a['health_status'] in ('serious','sick','injured') else 'medium' if tasks else 'low','tasks':tasks,'model_version':'health_catboost.cbm' if health_model is not None else 'synthetic-demo-health-v1','warnings':['模型標籤來自 PetFinder，輸入欄位有示範映射；結果僅供展示，不可作為醫療診斷。']}
-@app.post('/api/health/assess')
-def health_assess(animal_id:int):return assess(get_animal(animal_id))
-@app.get('/api/health/batch')
-def batch_health():
- with connect() as c:rows=c.execute('SELECT * FROM animals WHERE is_active=1 ORDER BY id').fetchall()
- return [{'animal_id':a['id'],**assess(row(a))} for a in rows]
-
-@app.post('/api/adoption/predict')
-def adoption(animal_id:int):
- a=get_animal(animal_id)
- adoption_model=get_adoption_model()
- if adoption_model is None:
-  seed=int(a['id'])*13+int(a.get('age_months') or 24)
-  probs=[0.08,0.17,0.36,0.25,0.14]
-  idx=seed%5;probs[idx]+=0.05;total=sum(probs);probs=[round(v/total,4) for v in probs]
-  return {'mode':'demo','ml_status':'demo','model_version':'synthetic-demo-adoption-v1','adoption_speed':{'predicted_class':max(range(5),key=lambda i:probs[i]),'class_probabilities':{str(i):v for i,v in enumerate(probs)},'label_meaning':'展示用送養速度類別 0–4，非真實模型預測'},'adoption_event':{'available':False,'note':'展示模式未提供真實送養事件預測'},'warnings':['此結果為固定規則產生的模擬資料，不是 CatBoost 推論。']}
- import pandas as pd
- x=pd.DataFrame([{'Type':pet_type(a),'Age':int((a['age_months'] or 24)/12),'Breed1':'307','Breed2':'0','Gender':gender(a),'MaturitySize':'2','FurLength':'1','Vaccinated':tri(a['vaccinated']),'Dewormed':tri(a['dewormed']),'Sterilized':tri(a['sterilized']),'Health':str({'healthy':1,'needs_review':2,'serious':3}.get(a['health_status'],1)),'Fee':0,'PhotoAmt':0}])[adoption_model.feature_names_]
- p=adoption_model.predict_proba(x)[0];pred=int(adoption_model.classes_[max(range(len(p)),key=lambda i:p[i])])
- return {'mode':'real','ml_status':'real','model_version':'adoption_catboost.cbm','adoption_speed':{'predicted_class':pred,'class_probabilities':{str(k):round(float(v),4) for k,v in zip(adoption_model.classes_,p)},'label_meaning':'PetFinder 送養速度類別 0–4，不等於精確天數'},'warnings':['PetFinder 特徵中的品種代碼、費用、照片數為展示假設值；跨資料集預測未經在地驗證。']}
-
-def features_for(target_date, hist):
- import numpy as np
- f={'dayofweek':target_date.weekday(),'month':target_date.month,'dayofyear':target_date.timetuple().tm_yday,'dayofmonth':target_date.day,'is_weekend':int(target_date.weekday()>=5),'time_idx':(target_date-date.fromisoformat('2025-05-06')).days}
- for target in ['intakes','outcomes']:
-  values=[float(r[target]) for r in hist]
-  for lag in (1,2,3,7,14,21,28):f[f'{target}_lag_{lag}']=values[-lag]
-  for window in (7,14,28):
-   f[f'{target}_mean_{window}']=float(np.mean(values[-window:]));f[f'{target}_std_{window}']=float(np.std(values[-window:],ddof=1))
- return f
-@app.get('/api/occupancy/forecast')
-def forecast(days:int=30):
- if days not in (7,14,30):raise HTTPException(422,'僅支援 7、14、30 天')
- import numpy as np
- import pandas as pd
- intake_model,outcome_model,history=occupancy_research_inputs()
- hist=history[['intakes','outcomes']].to_dict('records');last=date.fromisoformat(str(history.iloc[-1]['date'].date()))
- count=summary()['in_care_count'];running=count;points=[]
- # Model training data ends 2026-10-22; forecast is explicitly anchored at that historical cutoff.
- for i in range(1,days+1):
-  dt=last+timedelta(days=i);features=features_for(dt,hist)
-  if intake_model is None or outcome_model is None:
-   intake=max(0,int(round(float(np.mean([r['intakes'] for r in hist[-14:]]))+(i%5-2)*0.3)))
-   outcome=max(0,int(round(float(np.mean([r['outcomes'] for r in hist[-14:]]))+(i%7-3)*0.2)))
-  else:
-   intake=max(0,round(float(intake_model.predict(pd.DataFrame([features])[intake_model.feature_names_])[0])))
-   outcome=max(0,round(float(outcome_model.predict(pd.DataFrame([features])[outcome_model.feature_names_])[0])))
-  running=max(0,running+intake-outcome)
-  hist.append({'intakes':intake,'outcomes':outcome})
-  # 以歷史逐日入離所量的殘差代理波動估算未校正情境帶；不是信賴區間。
-  daily_variance=float(history['intakes'].var()+history['outcomes'].var())
-  margin=1.645*np.sqrt(max(0.0,daily_variance)*i)
-  points.append({'date':dt.isoformat(),'expected_occupancy':running,'lower_bound':max(0,int(np.floor(running-margin))),'upper_bound':int(np.ceil(running+margin)),'predicted_intakes':intake,'predicted_outcomes':outcome})
- return {'mock':intake_model is None or outcome_model is None,'mode':'demo' if intake_model is None or outcome_model is None else 'real','demo':True,'current_count':count,'horizon_days':days,'forecast':points,'model_version':'synthetic-demo-occupancy-v1' if intake_model is None or outcome_model is None else 'intakes_catboost.cbm + outcomes_catboost.cbm','interval_method':'歷史每日入所與離所量變異數的平方根時間擴散 ×1.645，未校正情境帶（非統計信賴區間）','warnings':['預測以歷史資料截止日 2026-10-22 為起點，將目前展示名單數量作為假設基準。','多日預測採遞迴法，尚未有多步回測；上下界使用歷史量變異近似，非經驗證的信賴或預測區間。']}
-
-@app.get('/api/resources/animal-needs')
-def animal_needs():
- with connect() as c:rows=c.execute('SELECT * FROM animals WHERE is_active=1 ORDER BY id').fetchall()
- if (ROOT/'stage2_training').exists():
-  from stage2_service import resource_rate_for_animal,resource_table
-  resource=resource_table()
-  results=[]
-  for r in rows:
-   a=dict(r)
-   try:
-    food,care,source=resource_rate_for_animal(a,resource)
-    a.update(food_grams_per_day=round(food*1000,2),routine_care_hours_per_day=round(care,4),resource_source=source)
-   except ValueError as exc:
-    a.update(resource_source=str(exc))
-   results.append({k:a[k] for k in ('id','name','species','food_grams_per_day','routine_care_hours_per_day','resource_source')})
-  return results
- return [dict(r) for r in rows]
-
-@app.get('/api/resources/needs-forecast')
-def needs_forecast(days:int=30):
- if days < 1 or days > 30:raise HTTPException(422,'資源需求前端僅支援 1–30 天')
- with connect() as c:
-  animals=[dict(r) for r in c.execute('SELECT * FROM animals WHERE is_active=1')]
- if (ROOT/'stage2_training').exists():
-  from stage2_service import resource_forecast
-  try:return resource_forecast(animals,datetime.now(ZoneInfo("Asia/Taipei")).date(),days)
-  except (FileNotFoundError,ValueError) as exc:raise HTTPException(503,f'Stage 2 模型推論失敗：{exc}') from exc
- occupancy=forecast(days)
- with connect() as c:
-  animals=[dict(r) for r in c.execute('SELECT * FROM animals WHERE is_active=1')]
-  profile=c.execute('SELECT * FROM profiles ORDER BY id LIMIT 1').fetchone()
- rate=float(profile['food_rate']) if profile else .4
- minutes=float(profile['care_minutes']) if profile else 15
- food,care=resource_totals(animals,rate,minutes)
- count=len(animals)
- daily_food=food/count if count else rate
- daily_care=care/count if count else minutes/60
- points=[{'date':p['date'],'expected_food_kg':round(p['expected_occupancy']*daily_food,2),'food_lower_kg':round(p['lower_bound']*daily_food,2),'food_upper_kg':round(p['upper_bound']*daily_food,2),'expected_care_hours':round(p['expected_occupancy']*daily_care,2),'care_lower_hours':round(p['lower_bound']*daily_care,2),'care_upper_hours':round(p['upper_bound']*daily_care,2)} for p in occupancy['forecast']]
- return {'mode':'rule_based_demo','forecast':points,'daily_food_kg':round(food,2),'daily_care_hours':round(care,2),'animal_count':count,'estimated_animals':sum(a['food_grams_per_day'] is not None and a['routine_care_hours_per_day'] is not None for a in animals),'note':'Austin 欄位衍生之規則式個體需求估算；未來動物組成按目前平均值固定，非真實餵食建議或已驗證模型。'}
+@app.get('/api/stage2/animal/{animal_id}/risks', include_in_schema=False)
+def retired_animal_risk(animal_id:str):
+ return retired_prediction()
 
 @app.get('/api/resources/profiles')
 def profiles():
@@ -1138,61 +993,6 @@ def batch_reassign(item:BatchRequest):
   for task_id in item.task_ids:
    results.append(_reassign_in_tx(c,task_id,ReassignRequest(staff_id=item.staff_id)))
   return {'results':results,'count':len(results)}
-
-@app.get('/api/model/evaluation')
-def evaluation():
- # Only genuine saved evaluation data; do not invent health/adoption metrics.
- targets=occupancy_metrics.get('targets',{});models={}
- if targets:models['occupancy_catboost']={'status':'evaluated','metrics':[{'target':k,**v.get('test_metrics',{})} for k,v in targets.items()],'method':occupancy_metrics.get('evaluation')}
- return {'models':models,'note':'只顯示 ZIP 中可核對的已保存評估數值；其他模型已載入但未提供可核對的評估檔。'}
-
-
-# Stage 2 API is isolated from the existing React layout and occupancy dashboard.
-@app.get('/api/stage2/animal/{animal_id}/risks')
-def stage2_animal_risks(animal_id:int,days:int=30,as_of_date:date|None=None):
- from stage2_service import animal_probabilities
- if not 1<=days<=30:raise HTTPException(422,'前端只支援 1–30 天')
- try:return animal_probabilities(get_animal(animal_id),as_of_date or date.today(),days)
- except (ValueError,FileNotFoundError) as exc:raise HTTPException(422,str(exc)) from exc
-
-@app.get('/api/stage2/counts')
-def stage2_counts(days:int=30,species:str|None=None):
- from stage2_service import predict_counts
- if not 1<=days<=30:raise HTTPException(422,'前端只支援 1–30 天')
- try:return {'mode':'trained_catboost_recursive','forecast':predict_counts(days,species),'warning':'測試指標是單步預測；遞迴多日誤差尚未獨立驗證'}
- except (ValueError,FileNotFoundError) as exc:raise HTTPException(503,str(exc)) from exc
-
-@app.get('/api/stage2/evaluation')
-def stage2_evaluation(cause:str|None=None,species:str|None=None,days:int=30):
- from stage2_service import metrics_report
- if not 1<=days<=30:raise HTTPException(422,'只能查詢 1–30 天')
- return metrics_report(cause,species,days)
-
-class Stage2Question(BaseModel):
- question:str=Field(min_length=1,max_length=1000)
- species:str|None=None
- cause:str='adoption'
- days:int=Field(default=30,ge=1,le=30)
-
-@app.post('/api/stage2/answer')
-def stage2_answer(body:Stage2Question):
- """Structured, auditable answer for future chat integration; not a generative AI response."""
- from stage2_service import metrics_report
- report=metrics_report(body.cause,body.species,body.days)
- light=report.get('lightgbm',{});rows=light.get('metrics',[])
- chosen=rows[0] if rows else None
- messages=['統計指標來自現有輸出檔案，非模型即時預測值。']
- if chosen:
-  messages.append(f"{body.cause} 原因的獨立測試 C-index：{chosen.get('cause_specific_c_index')}（風險排序能力，非準確率）；IBS：{chosen.get('integrated_brier_score')}（離散時間點積分近似，越低通常越好，須與基準模型比較）。")
-  messages.append(f"{body.days} 天校準分組：{len(light.get('calibration',[]))} 組；需同時比較各組 predicted、observed 和 n。")
- else:messages.append('找不到對應離所原因的測試指標，不提供推測數值。')
- for target,detail in report.get('catboost',{}).items():
-  values=detail.get('species_test') if body.species else None
-  metrics=(values or [detail['overall_test']])[0]
-  messages.append(f"CatBoost {target} 測試 MAE={metrics.get('MAE')}, RMSE={metrics.get('RMSE')}, WAPE={metrics.get('WAPE')}%；屬單步測試，不能解讀成準確率。")
- messages.extend(report['warnings'])
- return {'question':body.question,'model_explanation':'\n'.join(messages),'evaluation':report,'note':'此端點只提供可稽核的模型表現敘述；預測值請從 /api/stage2/animal/{id}/risks、/api/stage2/counts 或 /api/resources/needs-forecast 取得。'}
-
 
 from weekly_schedule import mount as mount_weekly_schedule
 app.include_router(mount_weekly_schedule(sys.modules[__name__]))

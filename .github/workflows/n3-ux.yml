@@ -49,6 +49,9 @@ jobs:
           node-version: '22'
       - run: |
           python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
+          # Only the fixed historical model page needs the retired prediction libraries.
+          python -m venv --system-site-packages "$RUNNER_TEMP/legacy-model-env"
+          "$RUNNER_TEMP/legacy-model-env/bin/python" -m pip install 'catboost>=1.2.8,<2' 'lightgbm>=4.0,<5'
           python -m playwright install --with-deps chromium
           npm --prefix .comparison/frontend ci
           npm --prefix frontend ci
@@ -64,7 +67,13 @@ jobs:
             root="${pair#*:}"
             export SHELTER_DB_PATH="$RUNNER_TEMP/visual-$name.sqlite3"
             touch "$SHELTER_DB_PATH"
-            (cd "$root/backend" && exec python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/visual/$name-backend.log" 2>&1 &
+            server_python="$(command -v python)"
+            historical_args=()
+            if [ "$name" = before ]; then
+              server_python="$RUNNER_TEMP/legacy-model-env/bin/python"
+              historical_args+=(--historical-model-page)
+            fi
+            (cd "$root/backend" && exec "$server_python" -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/visual/$name-backend.log" 2>&1 &
             backend=$!
             (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/visual/$name-frontend.log" 2>&1 &
             frontend=$!
@@ -77,12 +86,16 @@ jobs:
               done
               test "$ready" = 1
             done
-            python tests/capture_n3_ux.py --out "$RUNNER_TEMP/visual/$name"
+            python tests/capture_n3_ux.py --out "$RUNNER_TEMP/visual/$name" "${historical_args[@]}"
             python tests/n3_interaction_cost.py --out "$RUNNER_TEMP/visual/$name/interaction-cost.json"
             kill "$backend" "$frontend"
             wait "$backend" "$frontend" || true
             trap - EXIT
           done
+      - name: Replay archived model and resource coverage without operational HTTP
+        run: |
+          "$RUNNER_TEMP/legacy-model-env/bin/python" -m unittest discover -s tests -p test_stage2_integration.py -v
+          "$RUNNER_TEMP/legacy-model-env/bin/python" -m unittest discover -s tests -p test_resource_coverage.py -v
       - name: Compare N3 paired screenshots and viewport metrics
         run: |
           python tests/compare_n3_ux.py --root "$RUNNER_TEMP/visual"

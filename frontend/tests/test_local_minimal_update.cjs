@@ -19,14 +19,15 @@ const three=columns([T('A',540,570),T('B',540,555),T('C',540,560)]);
 for(const c of three.values())assert.equal(c.count,3);
 const chain=columns([T('A',540,600),T('B',540,570),T('C',570,600)]);
 assert.equal(chain.get('C').count,2,'lane reuse must not become an unnecessary third column');
-for(const p of ['components/common/DailyTimeline.tsx','pages/StaffHome.tsx','pages/EvaluationPage.tsx','pages/ResourcePage.tsx','services/api.ts']){
+for(const p of ['components/common/DailyTimeline.tsx','pages/StaffHome.tsx','pages/AgentEvaluation.tsx','pages/ResourcePage.tsx','services/api.ts']){
  const compiled=ts.transpileModule(file(p),{fileName:p,reportDiagnostics:true,compilerOptions:{jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2022}});
  assert.equal(compiled.diagnostics.length,0,`${p} must parse`);
 }
 const timeline=file('components/common/DailyTimeline.tsx');
 const staff=file('pages/StaffHome.tsx');
 const resource=file('pages/ResourcePage.tsx');
-const evalPage=file('pages/EvaluationPage.tsx');
+const app=file('App.tsx');
+const agentPage=file('pages/AgentEvaluation.tsx');
 const api=file('services/api.ts');
 const css=file('pages/ResourceBoard.css');
 assert.match(staff,/api\.reportWeekly\(t.task_id/);
@@ -34,7 +35,9 @@ assert.match(staff,/t.report\?<div>/);
 assert.match(resource,/api\.previewWeek/);
 assert.match(resource,/api\.applyWeek/);
 assert.doesNotMatch(resource,/needsForecast|api\.forecast/);
-assert.match(api,/stage2Evaluation: \(\) => request/);
-assert.match(evalPage,/queryFn:api.stage2Evaluation/);
+assert.doesNotMatch(api,/stage2Evaluation|\/api\/model\/evaluation/);
+assert.match(app,/<Route path="\/evaluation" element=\{<Navigate to=\{manager\?"\/ai-tools":"\/"\} replace\/>\}/);
+assert.match(agentPage,/<h1>AI 評估<\/h1>/);
+assert.equal(fs.existsSync(path.join(root,'pages/EvaluationPage.tsx')),false);
 assert.match(css,/\.weekly-board/);
-console.log('Overlap-column behavior, TSX parsing, task ID reporting and model evaluation wiring passed');
+console.log('Overlap-column behavior, TSX parsing, task ID reporting and retired model route and current AI evaluation wiring passed');

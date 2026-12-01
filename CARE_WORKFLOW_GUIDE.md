@@ -167,3 +167,7 @@ The four care graphs are generated from backend RULES/GROUPS/next_task, with exp
 ## PR #12 exact-head verification and consistency diagnostics
 
 Graphify still builds and audits on CI; the publisher now keeps an intact committed index when the indexed source fingerprint is unchanged. The generated-only commit message no longer requests skip CI. A separate non-source verification manifest can trigger all existing PR workflows on the final tree without a bot-generated moving HEAD. No acceptance criteria are relaxed. Added publication guard regression on evidence-only commit, corrupted graph and modified source. Read-only diagnostic --include-evidence now compares live and cached findings, emits limited source records without notes/photos, and fingerprints the evidence. It never repairs production or makes medical conclusions. Resource pool counts follow the same search and skill predicates as the list; daily totals derive from backend capacity/availability and assigned tasks. Latest source CI pending.
+
+## 治理補充：非核心模型與現行照護分離（PR #13）
+
+舊健康分類、送養、在所量、個體需求／未來需求預測、Stage 2 風險與統計評估已退出正式 HTTP 執行路徑；授權舊用戶端收到 410，保留既有權限。實際動物健康登錄、四大照護流程、資源概況中的資料庫個體參數與預設資源係數、排程與異常回報業務不變。模型不是獸醫診斷，也不再用來產生正式照護資料。離線歷史研究與現行 AI 評估分開。候選 CI 待驗證。

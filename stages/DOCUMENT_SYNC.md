@@ -75,3 +75,7 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 ## PR #12 owner-authorized operational release (2026-12-01)
 
 The owner explicitly requested `程式外觀問題解決了就可以了，上傳main`. Extend the existing PR-bound operational release path only to PR #12 with the exact dated active-checkpoint marker and production-release label. All ordinary CI, fresh graph build, source-bound consistency checks, immutable tests and operational acceptance remain required; the strict research --final command and criteria are unchanged for research and all other PRs. Prior exact head 2ed10b74950faf2e78d4d787dc40d402580f404f passed 12/12 workflows and responsive 98 captures, zero overflow, small targets, axe violations and page errors. Research, actual production consistency finding and independent manual accessibility review remain open; no claim of N2/N3 VERIFIED.
+
+## Governance increment — retired model page (PR #13)
+
+The removed `frontend/src/pages/EvaluationPage.tsx` is no longer a current N3 source authority: the legacy URL is defined in `frontend/src/App.tsx`, redirects to current AI evaluation, and is verified by `tests/capture_n3_ux.py`. Its prior implementation is retained in Git history; deletion review binds the PR-base blob and identifies the replacement route. Protected training files, models, frozen data and evidence remain untouched. Candidate review receipts remain pending; this is not final acceptance.
