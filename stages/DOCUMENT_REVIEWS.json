@@ -8,15 +8,15 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "e897be8401cc42aee5c6ac5e85729b82173ddc0c32b2eb8300b7fa39c19246b5",
-      "document_blob": "f21207c5603a918be5494813fcda3a0aac5690e2",
-      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
+      "source_fingerprint": "e029acadaec042597d5176eede0cdad7105eeca36687c385b8e6a627be24dfd7",
+      "document_blob": "883047a632ff6d9ec2daf9606b29ded7d76b9324",
+      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "8631e0940cb8b2ff890637b0e35c6244e3e66c4ffac46fb9cc35e154466d60a1",
-      "document_blob": "8cb485846ed0e7fb1a6ac6b878cfac87e473c8cd",
-      "reason": "Actual npm reconciliation produced exactly two metadata flags, applied matching generated lock blob 534dce9; no dependency versions or Agent functions changed. New CI and independent review pending."
+      "source_fingerprint": "7df6477c1e44c3d90ba862359325c2a808cd24ee29a5b5864201b99676b3d124",
+      "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
+      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
     },
     "n3": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "a2c511eba1da62303bd5ffa99a3c4b16109a75670889d5b387144a2fe4ebb193",
-      "document_blob": "3918506a66192e6a9a557f17d14d72c425dad800",
-      "reason": "Scoped PR #14 retirement and safety-contract impact; no independent acceptance claim. Latest CI and document review pending."
+      "source_fingerprint": "e13998bcd898732a4990b4c55b65db98ae76ea72e92e09e645184b9092fd876a",
+      "document_blob": "4bc1d0f89df5be51095d7d2d59d932e2a74cf0c8",
+      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
     },
     "research": {
       "status": "pending",

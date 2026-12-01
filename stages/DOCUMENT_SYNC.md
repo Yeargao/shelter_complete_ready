@@ -90,3 +90,8 @@ The current dependency-aware source map explicitly includes `frontend/package-lo
 ## 2026-12-01 — PR #14 retired-asset removal
 
 Owner explicitly authorized removing only verified retired-exclusive model/training assets from the current tree. The earlier archival-only decision is superseded for these assets: models/* and stage2_training/* protection is removed, with file-specific deletion receipts and pinned historical replay. Other protected/immutable patterns and strict final gate remain unchanged. Remaining archival/compatibility candidates are not implicitly authorized as safe to delete without dependency evidence. See RETIRED_MODEL_HISTORY.md. Independent review pending.
+
+
+## 2026-12-01 — PR #14 production release scope
+
+User explicitly requested PR #14 operational merge after fixing errors (2026-12-01 10:10 Asia/Taipei). The existing production-release mechanism adds only PR #14's exact authorization marker; strict research-final criteria, all ordinary operational CI and protected-history checks remain intact. This authorization is scoped to PR #14, not future releases.

@@ -185,3 +185,8 @@ Former offline model adapters, training assets and model-exclusive tests have no
 ## 2026-12-01 — PR #14 additional retired demo assets
 
 Old standalone demo-reset and estimate-only scripts are absent from candidate tree; the old reset HTTP paths are explicitly fail-closed, not advertised in OpenAPI. Existing stored reset mode compatibility, database, business resource coefficients, reports, care and amendments remain. Current tests assert no writes for all five old reset endpoints. No historical or safety contract is silently certified.
+
+
+## 2026-12-01 — PR #14 production release scope
+
+Staff generic undo without an outstanding draft no longer suggests retired withdrawal. It directs the staff member to submit an amendment; actual stored completed report and task state remain unchanged. Pending draft cancellation and administrative edit undo are unaffected. Added authenticated HTTP regression. CI pending.

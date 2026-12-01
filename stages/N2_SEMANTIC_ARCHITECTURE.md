@@ -101,3 +101,8 @@ The first retirement CI exposed an obsolete JSX-only assertion (`t.report?<div>`
 Audit of all 57 tracked frontend source/style/config/test paths and 12 workflow files found no current references to recharts, clsx, tailwind-merge or @radix-ui/react-slot. Lucide remains in the dashboard, notifications and chat UI. Remove four root dependencies and only unreachable lock records (40); retained versions and integrity metadata unchanged. CI npm ci and npm lock-only reconciliation must validate the result; no registry/function, semantic, role or backend transaction changes. Independent N2 review remains pending.
 
 The actual npm reconciliation on 6a60af3 passed npm ci, then produced two metadata-only differences: csstype devOptional=true and object-assign dev=true. Adopt exactly that npm-generated diff without changing versions/integrities; rerun the unchanged lock reconciliation and build. No Agent behavior changes.
+
+
+## 2026-12-01 — PR #14 production release scope
+
+Fixed one generic staff undo fallback that still recommended the retired withdrawal UI; it now directs users to amendment review. Added regression for completed reports and no report/task mutation; no new function, permission or model call. N2/N3 research acceptance remains pending.

@@ -74,6 +74,23 @@ class WorkflowDialogueTests(fixture.DialogueTests):
         self.assertNotIn('/animals/new',[x['path'] for x in t['links']])
     def test_staff_withdraw_guidance(self):
         self.guidance('回報錯了如何收回回報？',self.staff,('不可自行收回','異常回報','個人工作台','管理者'))
+    def test_staff_undo_completed_report_requires_amendment(self):
+        tid=self.tids[0]
+        self.request('POST','/api/schedule/tasks/'+tid+'/report',
+                     {'result':'healthy','note':'現場觀察','expected_day':self.day},self.staff)
+        with self.main.connect() as db:
+            before=tuple(db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
+        for phrase in ('改回來','復原'):
+            with self.subTest(phrase=phrase):
+                turn=self.send(phrase,self.staff,uuid4().hex)
+                answer=turn.get('command',{}).get('message') or turn.get('answer',{}).get('answer','')
+                self.assertIn('異常回報',answer,turn)
+                self.assertIn('管理者',answer,turn)
+                self.assertNotIn('「收回回報」',answer)
+                self.assertNotIn(turn.get('command',{}).get('type'),('staff_report','animal_action'))
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()),before)
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
     def test_inverse_operation_journeys(self):
         for q,words in [
             ('如何取消指派？',('取消指派','釋放','不必')),
