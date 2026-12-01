@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `461f3a78e043833a647ab4a01b344e228a0e5ab0`
+Source SHA: `6a60af3255dd295cad2ab428f5dfa37d3b3ed3ea`
 
-Matched 48 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 46 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -16,9 +16,7 @@ Static extraction only; verify all edges against source.
 - find_slot() — `backend/main.py:L679`
 - eligible_slot() — `backend/main.py:L865`
 - slot() — `backend/weekly_schedule.py:L79`
-- @radix-ui/react-slot@^1.1.0 — `frontend/package.json:L20`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
-- @radix-ui/react-slot — `frontend/package.json:L20`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L830`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L367`
 - .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L732`
@@ -41,6 +39,8 @@ Static extraction only; verify all edges against source.
 - Server-owned staff report drafts. All writes require caller-owned transactions. — `backend/chat_drafts.py:L1`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L133`
 - Validate again and apply through the single weekly report writer. Return an… — `backend/chat_drafts.py:L187`
+- statuses() — `backend/chat_drafts.py:L181`
+- task() — `backend/chat_drafts.py:L56`
 
 ## Edges
 - chat_drafts.py → cancel_session() (contains; EXTRACTED)
@@ -53,20 +53,25 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → now() (contains; EXTRACTED)
 - chat_drafts.py → Payload (contains; EXTRACTED)
 - chat_drafts.py → prepare() (contains; EXTRACTED)
+- chat_drafts.py → statuses() (contains; EXTRACTED)
+- chat_drafts.py → task() (contains; EXTRACTED)
 - clinical_hash() → dump() (indirect_call; INFERRED)
 - confirm() → live_status() (calls; EXTRACTED)
+- confirm() → task() (calls; EXTRACTED)
 - live_status() → clinical_hash() (calls; EXTRACTED)
 - live_status() → now() (calls; EXTRACTED)
+- live_status() → task() (calls; EXTRACTED)
 - prepare() → clinical_hash() (calls; EXTRACTED)
 - prepare() → dump() (calls; EXTRACTED)
 - prepare() → live_status() (calls; EXTRACTED)
 - prepare() → load() (calls; EXTRACTED)
 - prepare() → now() (calls; EXTRACTED)
+- prepare() → task() (calls; EXTRACTED)
 - Server-owned staff report drafts. All writes require caller-owned transactions. → chat_drafts.py (rationale_for; EXTRACTED)
 - Persist a validated server-generated command, never client-submitted data. → prepare() (rationale_for; EXTRACTED)
 - Validate again and apply through the single weekly report writer. Return an… → confirm() (rationale_for; EXTRACTED)
+- statuses() → live_status() (calls; EXTRACTED)
 - eligible_slot() → find_slot() (calls; EXTRACTED)
-- @radix-ui/react-slot@^1.1.0 → @radix-ui/react-slot (declares; EXTRACTED)
 - chat_agent.py → chat_drafts.py (imports; EXTRACTED)
 - chat_agent.py → chat_page_context.py (imports_from; EXTRACTED)
 - chat_agent.py → dialogue_state.py (imports; EXTRACTED)
@@ -75,11 +80,6 @@ Static extraction only; verify all edges against source.
 - chat() → live_status() (calls; EXTRACTED)
 - chat() → load() (calls; EXTRACTED)
 - chat() → prepare() (calls; EXTRACTED)
+- chat() → task() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
 - report_draft() → load() (calls; EXTRACTED)
-- chat_amendment.py → _slot_text() (contains; EXTRACTED)
-- _parts() → _slot_text() (calls; EXTRACTED)
-- One parser for the exact preview and confirmation; no hidden slots. → parse_canonical() (rationale_for; EXTRACTED)
-- chat_drafts.py → care_workflow.py (imports; EXTRACTED)
-- chat_drafts.py → statuses() (contains; EXTRACTED)
-- chat_drafts.py → task() (contains; EXTRACTED)
