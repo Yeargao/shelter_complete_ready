@@ -14,15 +14,15 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "8daffdf35f6f661eaff9a49933e3b1a26030c54b257005b25a148b7d9b7ccdc1",
+      "source_fingerprint": "53c2b107a2cde4e4377ac6613e2eda612c4c0ef4245fcbbe6f283c0125079603",
       "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Reviewed retired smart-router execution removal, retained assistant registry and cached-client boundary, and orphaned assignment UI behavior. Formal independent research pending. PR15 mapped actual smart_tools current-health test and live agent API tests: retired smart commands fail closed, guidance no longer advertises reminders, current query and draft behavior preserved; checked source against N2 document. Independent N2 acceptance remains pending."
+      "reason": "Reviewed retired smart-router execution removal, retained assistant registry and cached-client boundary, and orphaned assignment UI behavior. Formal independent research pending. PR15 mapped actual smart_tools current-health test and live agent API tests: retired smart commands fail closed, guidance no longer advertises reminders, current query and draft behavior preserved; checked source against N2 document. Independent N2 acceptance remains pending. PR15 scoped accessibility continuation: reviewed named group semantics, narrow mobile category wrapping and added dialog/geometry/scroll assertions against source and previous remote artifact. No change to business rules, model routing or formal thresholds. Exact new candidate CI and independent acceptance pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "10dabbf98f266634d7ac83b341b59fd3e35e8d7067005c05a1e0f3dcf58700d1",
+      "source_fingerprint": "bb8d2e6a43d67090fa7cbe227ad01f53348654ede910ffb7b8b2de6dc317c890",
       "document_blob": "4ea38b6c02c1eae3ad8881f4d493cc50ce587e6e",
-      "reason": "Reviewed that the visually unused frontend helper is absent from the bundle both before and after. Dashboard capture now waits for runtime data; historical model capture condition unchanged. Independent accessibility assessment pending. PR15 continuation: inspected N3_UX.md diagnostic and fixed historical baseline contract against capture_n3_ux.py and n3-ux.yml. Node-level axe incomplete details supplement, but do not change existing counts, thresholds or pass logic. Historical run 46570517281 artifact 15451110549 proves sklearn import missing in the pinned baseline pickle loader; isolated venv now installs .comparison/backend/requirements.txt and checks dependencies, without restoring sklearn to current requirements. Existing document's diagnostic-only and settled historical evaluation assertions remain valid. New exact-source CI and independent manual accessibility/physical-device review pending."
+      "reason": "Reviewed that the visually unused frontend helper is absent from the bundle both before and after. Dashboard capture now waits for runtime data; historical model capture condition unchanged. Independent accessibility assessment pending. PR15 continuation: inspected N3_UX.md diagnostic and fixed historical baseline contract against capture_n3_ux.py and n3-ux.yml. Node-level axe incomplete details supplement, but do not change existing counts, thresholds or pass logic. Historical run 46570517281 artifact 15451110549 proves sklearn import missing in the pinned baseline pickle loader; isolated venv now installs .comparison/backend/requirements.txt and checks dependencies, without restoring sklearn to current requirements. Existing document's diagnostic-only and settled historical evaluation assertions remain valid. New exact-source CI and independent manual accessibility/physical-device review pending. PR15 scoped accessibility continuation: reviewed named group semantics, narrow mobile category wrapping and added dialog/geometry/scroll assertions against source and previous remote artifact. No change to business rules, model routing or formal thresholds. Exact new candidate CI and independent acceptance pending."
     },
     "deployment": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "c771dda0fdee0e2eb359b8e15d4d07ea53b6c22a6282f2c48f07d543c70e347f",
+      "source_fingerprint": "9ffd09316d68450f770967a208561eac8f81a65e37badd346b15965b8f7c9e8a",
       "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
-      "reason": "Reviewed the affected main.py block and report_amendment callers. Preservation of report snapshots, preview fingerprint and dependency decisions is covered by the unchanged runtime contract and 151 amendment tests. PR15 mapped test_local_minimal_update.py: existing 409, amendment guidance, unchanged completed-report row and table counts, and medical-result rejection substantiate the documented amendment boundary. Independent review pending."
+      "reason": "Reviewed the affected main.py block and report_amendment callers. Preservation of report snapshots, preview fingerprint and dependency decisions is covered by the unchanged runtime contract and 151 amendment tests. PR15 mapped test_local_minimal_update.py: existing 409, amendment guidance, unchanged completed-report row and table counts, and medical-result rejection substantiate the documented amendment boundary. Independent review pending. PR15 scoped accessibility continuation: reviewed named group semantics, narrow mobile category wrapping and added dialog/geometry/scroll assertions against source and previous remote artifact. No change to business rules, model routing or formal thresholds. Exact new candidate CI and independent acceptance pending."
     }
   },
   "coverage": {},

@@ -16,6 +16,8 @@
 
 - Continuation: removed dormant business handlers behind the existing retired smart HTTP boundary and the historical assignment presentation helper. The same public 401/403/410 behavior is exercised with database dump equality. Retired operations are absent from OpenAPI. Explicit dashboard data readiness added to N3 capture. Full PR verification still requires authenticated GitHub API access and the applicable PR-bound release policy.
 
+- PR15 continuation: all 12 ordinary workflows passed at f99321b579ae253d72d7e80b3ed70a5177595a9c; generated Graphify successor fe14dca32973d294af3bbc8b72301660c5fd710d. This new candidate adds scoped ARIA groups, narrow mobile task-label wrapping and browser assertions for dialog relations, task-label geometry and scrollable table actionability. Exact candidate CI and fresh graph publication pending. Independent N2/N3 and protected/coverage review remain pending. Six external/retention paths retained; no paid calls or production writes.
+
 ---
 
 # Active Checkpoint (2026-12-01 retired feature removal)

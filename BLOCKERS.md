@@ -1,3 +1,8 @@
+## PR15 continuation (2026-12-01)
+
+- GitHub connector resolved earlier PR creation/API blocker; draft PR #15 exists and all twelve ordinary checks passed at f99321b. Earlier Cloud egress observations below are historical. Current candidate needs exact-source CI. Original fonts successfully loaded in remote N3 artifact 15451210978. Independent physical-device/AT review and full manual accessibility acceptance still outstanding.
+- Render workspace selection requires explicit owner confirmation. External scheduler/client compatibility, operator use of three mutation tools, CSV retention and unique backup inventory remain unverified; six paths retained. N2 independent dataset and complete metrics, strict document review, impact coverage/protected-change review and PR-specific production release authorization remain open. No production writes or paid calls.
+
 
 
 ## Current-function necessity audit

@@ -1,3 +1,8 @@
+## PR15 continuation (2026-12-01)
+
+- Historical-only sklearn dependency restored to isolated baseline environment; ordinary CI 12/12 passed on f99321b, then generated Graphify successor fe14dca published. Authority map covers five previously unmapped current source paths. Source-bound receipts stay pending rather than claiming independent review.
+- New candidate: four named ARIA group fixes, narrow mobile resource category/count wrapping, added dialog/geometry/scroll interaction assertions. Review of 606 axe incomplete observations from real-font remote capture recorded in TEST_EVIDENCE.md. Exact candidate CI pending; no unrelated UI redesign, production writes or paid model calls.
+
 
 
 ## 現行功能必要性稽核
