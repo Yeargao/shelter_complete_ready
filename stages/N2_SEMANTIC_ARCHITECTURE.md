@@ -93,3 +93,5 @@ Removed unused legacy frontend request wrappers, reversal-preview sessionStorage
 ## Historical model retirement boundary (PR #13)
 
 The old Stage 2 structured statistical answer and model metrics endpoints are retired (410 for authorized callers; existing RBAC remains). They are not Hybrid Agent functions. The active local rules, Gemini schema, Function Registry, report drafts, care guidance, AI evaluation and frozen research contracts are unchanged. Prior model tests remain offline; new cold-start and retired endpoint regressions pending.
+
+The first retirement CI exposed an obsolete JSX-only assertion (`t.report?<div>`). The present completed-report branch has a dedicated class and two explicit controls. Keep the completed-task condition and strengthen the static check to require both view-report and amendment handlers plus the actual amendment API call. No business implementation or test threshold changed; retest pending.

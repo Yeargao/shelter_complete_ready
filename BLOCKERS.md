@@ -1,4 +1,9 @@
 
+## 2026-12-01 — retirement CI follow-up
+
+- 461f3a78 backend regression passed. Frontend build passed but newly re-enabled static legacy regression failed on obsolete exact naked div assertion; candidate test now checks completed-report branch plus both current actions and actual amendment API. Retest required.
+- Remaining npm candidate packages require validated lockfile regeneration, configuration and runtime dependency review; none removed based on absence of lexical references alone. N3 historical replay, latest-source CI and strict research acceptance pending.
+
 ## 2026-12-01 — third governance increment
 
 - Prior operational source 2f3c302 now 12/12 workflow success (N3 46487688456 and research 46487688644 included). Generated-only f749848 still action_required for all 12 PR runs; no job in sampled run 46487901435. No approval capability confirmed. New source CI pending.

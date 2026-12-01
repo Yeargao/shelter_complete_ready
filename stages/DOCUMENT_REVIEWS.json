@@ -14,9 +14,9 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "177cc568becc1d48c84ac49c5eb4d0137e61defb6e5ae5af1c02bab1dbb32d48",
-      "document_blob": "e013387d670241f5cf6d5fa19bffd99f142f8ca7",
-      "reason": "Scoped source review: remove obsolete model UI and request/types, redirect to current AI evaluation; no change to Hybrid Agent registry or frozen contracts. New source CI and independent review pending."
+      "source_fingerprint": "1f2fcf061b9c7cb185ec12dc23037bff1b9f927265f96690826b476b24848ed4",
+      "document_blob": "f27222d3db1102d46d7135ee79ff8568ef938e4d",
+      "reason": "Scoped review: replace obsolete naked div assertion with stronger completed-report branch and two actual handler/API checks; production code unchanged. Independent review and new CI pending."
     },
     "n3": {
       "status": "pending",
