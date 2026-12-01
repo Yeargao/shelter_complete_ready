@@ -180,3 +180,8 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 ## 2026-12-01 — PR #14 retired-asset removal
 
 Former offline model adapters, training assets and model-exclusive tests have now been removed from the active candidate tree; historical reproduction is source-pinned at 3fb151977 (see stages/RETIRED_MODEL_HISTORY.md). The current operational requirements, core care rules, task/stock/schedule functionality, historical data, and authorization remain. Retired endpoint 410 rejection contracts remain subject to existing security tests; new cold-start assertion checks absence of retired files. Exact-head CI and independent review pending.
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+Old standalone demo-reset and estimate-only scripts are absent from candidate tree; the old reset HTTP paths are explicitly fail-closed, not advertised in OpenAPI. Existing stored reset mode compatibility, database, business resource coefficients, reports, care and amendments remain. Current tests assert no writes for all five old reset endpoints. No historical or safety contract is silently certified.

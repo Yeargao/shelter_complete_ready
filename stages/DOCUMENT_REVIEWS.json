@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "6333b57fc05a9ce93dc7dfd11fcae5344233f7705acbbed6be19e7bba81cabc2",
-      "document_blob": "797b1610bd7e8ea874dfa77299105e915fa63742",
-      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
+      "source_fingerprint": "a2c511eba1da62303bd5ffa99a3c4b16109a75670889d5b387144a2fe4ebb193",
+      "document_blob": "3918506a66192e6a9a557f17d14d72c425dad800",
+      "reason": "Scoped PR #14 retirement and safety-contract impact; no independent acceptance claim. Latest CI and document review pending."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "37e1e24ba21a98bfa52587c5fec1363f5770b8570396fb38be4e3d58f49ffcf8",
+      "source_fingerprint": "422e939b14915706941db9551b8ef04f7d17d7eae4f0d4289d357b993eaa1c40",
       "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
-      "reason": "Scoped source review: old model HTTP routes fail closed, amendment logic and history unchanged. New source CI pending."
+      "reason": "Scoped PR #14 retirement and safety-contract impact; no independent acceptance claim. Latest CI and document review pending."
     }
   },
   "coverage": {},
@@ -128,11 +128,6 @@
       "blob": "ea1fb25c0038c56e75095ef0a9dd6e4be4ac1a7e",
       "state": "DEPRECATED",
       "reason": "Source explicitly retired no-op compatibility command. No active workflow consumer found; external scheduler not verified, so retain rather than delete."
-    },
-    "backend/enrich_animal_needs.py": {
-      "blob": "22b67db903b692574e3bc09d529a31664ae885bc",
-      "state": "ARCHIVED",
-      "reason": "Historical demo resource enrichment script references 162-animal fixture and can write a DB if explicitly applied; not operational runtime. Preserve offline history and do not execute on live DB."
     }
   },
   "deletions": {
@@ -350,6 +345,36 @@
       "old_blob": "c15d699c5a1c24d7d5d83746d077ab783dc47e68",
       "replacement": "stages/RETIRED_MODEL_HISTORY.md",
       "reason": "Owner 2026-12-01 explicitly authorizes removal of retired-only historical ML assets from active tree; pinned 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea preserves exact blob. Previous README/runtime and Graphify show offline Stage2, not operational HTTP. Historical reproduction separated from current regression; candidate CI pending."
+    },
+    "backend/animal_needs_preview.csv": {
+      "old_blob": "3d6a8648eb7717223097cb3117cf5d79d69c231c",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Generated rule-based demo estimate; sole producer is enrich_animal_needs.py, no operational consumer in scoped source review. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "backend/enrich_animal_needs.py": {
+      "old_blob": "22b67db903b692574e3bc09d529a31664ae885bc",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Archived 162-animal offline rule-estimate writer; current database resource coefficients remain in the live application. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "backend/tools/demo_animals_baseline_manifest.json": {
+      "old_blob": "8b575653c078b54396d46574f869c7a92aacefc5",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Demo reset fingerprint manifest referenced by retired reset_demo_animals_80_82.py; historical original blob remains accessible. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "backend/tools/reset_demo_animals_80_82.py": {
+      "old_blob": "2a65e240ab3c9cc0d05a9ebc7a3966e8aa222044",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Standalone demo reset scopes A/B/C retired; no static cross-module caller or current workflow invocation in scoped review. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "backend/tools/reset_showcase_tasks.py": {
+      "old_blob": "f4fc0dc9f7d6046da1a44240b855bf907f907ed4",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "Standalone destructive global demo task reset; Graphify direct caller is dedicated historical test. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "tests/test_task_demo_reset.py": {
+      "old_blob": "ed5e1ee40338343572df92627159e9119d2d2820",
+      "replacement": "stages/RETIRED_MODEL_HISTORY.md",
+      "reason": "One historical test solely exercises the removed reset CLI on a disposable copy. Preserve pinned replay, replace live safety coverage with no-write 401/403/410 assertions. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
     }
   }
 }

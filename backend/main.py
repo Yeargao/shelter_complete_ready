@@ -916,12 +916,12 @@ def staff_assignments(request:Request):
 
 
 # Retired destructive showcase endpoints: preserve explicit failure for cached clients.
-# The standalone reset utility remains available for disposable research copies only.
-@app.get('/api/demo/snapshot')
-@app.post('/api/demo/reset')
-@app.post('/api/demo/reset/A')
-@app.post('/api/demo/reset/a')
-@app.post('/api/tasks/reset-pending')
+# The retired standalone utility is reproducible only from the pinned historical tree.
+@app.get('/api/demo/snapshot',include_in_schema=False)
+@app.post('/api/demo/reset',include_in_schema=False)
+@app.post('/api/demo/reset/A',include_in_schema=False)
+@app.post('/api/demo/reset/a',include_in_schema=False)
+@app.post('/api/tasks/reset-pending',include_in_schema=False)
 def retired_demo_reset():
  raise HTTPException(410,'展示任務重置已停用；已完成任務須依異常回報審核流程更正')
 

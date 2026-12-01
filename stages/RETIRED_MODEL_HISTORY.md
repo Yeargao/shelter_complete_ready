@@ -72,3 +72,19 @@ All rows DELETE / HISTORICAL_REFERENCE; direct dependencies are the retired Ligh
 - External cached API/CLI callers cannot be fully identified from GitHub static search. Minimal compatibility boundaries remain pending separate evidence; no old prediction implementation remains in this candidate.
 - `backend/enrich_animal_needs.py`, `animal_needs_preview.csv`, `smart_monitor.py`, demo reset helpers and old withdrawal internals need separate dependency/safety review; not deleted here. `austin_intakes...csv`, `daily_history.csv`, seed/backup SQLite and current research are not authorized for blind deletion.
 - Local DNS blocks clone and local Graphify/CI; code search returned false negatives, so direct source/Graphify and CI are required. No final research or production acceptance claim.
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+Additional DELETE inventory (historical SHA unchanged: `3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea`). Graphify module pages identify only the reset-specific test as a caller of reset_showcase_tasks and no static callers of enrich or reset_demo_animals; original scripts, selected runtime/tests, all 13 workflows and relevant tooling were directly inspected. Current CI adds a tracked-code reference scan and no-write HTTP checks. Exact-head tests pending.
+
+| Path | Bytes | Original blob | Reason |
+|---|---:|---|---|
+| `backend/animal_needs_preview.csv` | 12937 | `3d6a8648eb7717223097cb3117cf5d79d69c231c` | Generated rule-based demo estimate; sole producer is enrich_animal_needs.py, no operational consumer in scoped source review. |
+| `backend/enrich_animal_needs.py` | 3970 | `22b67db903b692574e3bc09d529a31664ae885bc` | Archived 162-animal offline rule-estimate writer; current database resource coefficients remain in the live application. |
+| `backend/tools/demo_animals_baseline_manifest.json` | 22202 | `8b575653c078b54396d46574f869c7a92aacefc5` | Demo reset fingerprint manifest referenced by retired reset_demo_animals_80_82.py; historical original blob remains accessible. |
+| `backend/tools/reset_demo_animals_80_82.py` | 16021 | `2a65e240ab3c9cc0d05a9ebc7a3966e8aa222044` | Standalone demo reset scopes A/B/C retired; no static cross-module caller or current workflow invocation in scoped review. |
+| `backend/tools/reset_showcase_tasks.py` | 5681 | `f4fc0dc9f7d6046da1a44240b855bf907f907ed4` | Standalone destructive global demo task reset; Graphify direct caller is dedicated historical test. |
+| `tests/test_task_demo_reset.py` | 2402 | `ed5e1ee40338343572df92627159e9119d2d2820` | One historical test solely exercises the removed reset CLI on a disposable copy. Preserve pinned replay, replace live safety coverage with no-write 401/403/410 assertions. |
+
+Historical reset test: `python -m unittest discover -s tests -p test_task_demo_reset.py -v` in an isolated worktree at the pinned SHA; this test creates a temporary SQLite copy. Never run the old CLI against live data. Current replacement checks all five retired reset endpoints reject unauthenticated/unauthorized/manager execution without DB writes, and excludes these paths from OpenAPI. The existing `demo_ui_state` compatibility data path and original DB/backup/fixture are retained. Austin intake CSV also retained because import_austin_162.py references it. `smart_monitor.py` remains BLOCKED because the external scheduled command has not been verified; old withdrawal internals remain BLOCKED pending shared dependency audit. Historical reset replay not executed in this turn.

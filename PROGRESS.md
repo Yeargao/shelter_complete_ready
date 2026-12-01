@@ -1,5 +1,10 @@
 
 
+## 2026-12-01 — PR #14 additional retired demo assets
+
+Additional 6 files / 63213 gross bytes removed. Exact-source 21ba656c: document consistency, Graphify build, care, amendment, hybrid, semantic, natural-language, Chat agent, isolated browser and Vercel read-only gate passed; historical N3 and research workflows still running at observation. Generated publish skipped on PR event. New source adds explicit reset rejection/no-write and source-reference tests. Do not reuse prior source CI as latest acceptance.
+
+
 ## 2026-12-01 — PR #14 retired-asset removal
 
 Source 4d889260 removes 42 retired ML-exclusive tracked blobs (12,264,746 bytes gross), with fixed-history replay at 3fb151977. Candidate tree has 465 tracked blobs / 8,873,395 bytes before regenerated index. Draft PR #14 open. First document and Graphify checks failed; exact-source extraction fresh (178 files), publication blocked. New scoped review records explicitly pending, not final acceptance.

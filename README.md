@@ -41,3 +41,8 @@
 ## 現行本機開發指令
 
 在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`；不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+Old offline rule-estimate and global demo-reset implementations, preview CSV, reset-only manifest and dedicated reset test have been removed from the current candidate. The five old reset endpoints are hidden from OpenAPI and retain only explicit fail-closed responses for cached clients. Historical replay is pinned in stages/RETIRED_MODEL_HISTORY.md; current data, migration and safety tests remain.

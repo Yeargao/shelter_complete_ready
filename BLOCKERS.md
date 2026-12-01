@@ -1,5 +1,10 @@
 
 
+## 2026-12-01 — PR #14 additional retired demo assets
+
+- Exact-head CI and generated Graphify publication remain pending for second cleanup batch. Prior source 21ba656c passed document consistency and Graphify build; PR event publish skipped. External scheduler/provider verification unavailable. Smart monitor no-op and shared withdrawal/recovery internals remain blocked pending direct external/use-path evidence.
+
+
 ## 2026-12-01 — PR #14 retired-asset removal
 
 - PR #14 exact-head CI and regenerated Graphify publication pending; first source document and Graphify checks failed on three stale review receipts; document check also detected active PR mismatch. No acceptance waiver.

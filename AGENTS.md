@@ -58,3 +58,8 @@ Use the **Active policy** in [stages/DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.
 ## Repository governance and cleanup
 
 Use the existing Graphify-first retrieval and document synchronization authority map, not a parallel graph or duplicate knowledge base. Distinguish runtime, build, dynamic/indirect dependencies, research assets and historical evidence before removing anything. UNKNOWN or missing search results are not evidence of disuse. Preserve protected files, frozen tests, migrations and research artifacts; require dependency evidence and regression tests for any proposed runtime removal. For this governance task, only the development branch and pre-merge validation are authorized; do not merge main, initiate production deployments, modify production data or skip CI. Keep historical release permissions scoped to their original PR.
+
+
+## 2026-12-01 — PR #14 additional retired demo assets
+
+User-authorized retired-exclusive asset removal supersedes prior archival-only retention for verified retired assets. Preserve history through pinned commits, never rewrite it. Retain shared current data, immutable research, migrations, backups and active safety tests. See stages/RETIRED_MODEL_HISTORY.md and file-specific lifecycle/deletion records. External compatibility uncertainty remains BLOCKED. No merge/deploy authorization for PR #14.
