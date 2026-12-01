@@ -14,9 +14,9 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "cebb76f69814f209fcacfdaa2e3a14c82f2cb0d1e2b3fd9db5aa5443ffbbe65e",
+      "source_fingerprint": "c9acc1409a750df9927dbc425dfa73cecb8263edcfab76560a5cc12ebca95bed",
       "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Reviewed the removed unregistered schedule_answer branch and obsolete smart-state exports against the still-mounted query path and exact baseline/candidate registry fingerprints. Independent research acceptance remains pending."
+      "reason": "Compared the unchanged semantic registry and mounted query path. Removed unreachable old smart command branches behind the established rejection, corrected fallback guidance, retained cached command handling, and verified direct command and Hybrid API tests. Independent research acceptance remains pending."
     },
     "n3": {
       "status": "pending",

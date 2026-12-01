@@ -1,5 +1,11 @@
 
 
+## Current-function necessity audit
+
+- Draft PR creation from Cloud returned `Post "https://api.github.com/graphql": Forbidden`. Normal Git push worked and public workflow metadata was readable. Creating the draft and verifying all exact-head PR checks and logs require an authenticated GitHub control path with API egress.
+- `smart_monitor.py` is a retired no-op with an unverified external scheduler command. The mounted legacy smart endpoints still expose historical OpenAPI declarations while the outer middleware rejects execution. Confirm external clients and scheduler configuration before changing either compatibility contract. Shared historical replay code, official data and potentially unique backups require separate dependency and retention evidence.
+- Formal document/research gate remains open for N2/N3 verification, independent reviews, Graphify impact coverage and protected changes. Original fonts are blocked by Cloud egress. Local paired rendering uses the same system fallback and axe release for both revisions.
+
 ## 2026-12-01 — PR #14 operational release boundary
 
 - Current source Graphify and staff undo regression passed; exact release head CI still required. User authorized operational merge; independent N2/N3 research acceptance not authorized as passed.
