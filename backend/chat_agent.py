@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
+import hashlib
 import json
 import re
 import time
@@ -282,6 +283,35 @@ class AgentInput(BaseModel):
 class ActionInput(BaseModel):
     session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
     decision:str=Field(pattern=r'^(confirm|cancel)$')
+
+class AdminActionInput(ActionInput):
+    expected_preview:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
+
+class AdminPreviewInput(BaseModel):
+    session_id:str=Field(pattern=r'^[a-f0-9-]{32,36}$')
+
+def admin_action_session(db,uid,sid,authorization):
+    session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
+    if not session or session['auth_context']!=reversal.authorization_context(authorization) or not session['expires_at'] or datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ):
+        raise HTTPException(409,'登入或對話已變動，請重新建立草案')
+    return session
+
+def admin_action_preview_state(db,uid,sid,action_id,session,current):
+    row=db.execute('SELECT * FROM ai_action_history WHERE action_id=? AND user_id=? AND session_id=?',(action_id,uid,sid)).fetchone()
+    if not row:raise HTTPException(404,'草案不存在或無權限')
+    before=snapshot(db,row['animal_id'])
+    original=None
+    if row['undo_of']:
+        original=db.execute('SELECT * FROM ai_action_history WHERE action_id=? AND user_id=? AND session_id=?',(row['undo_of'],uid,sid)).fetchone()
+    version=hashlib.sha256(dump({'action':dict(row),'before':before,'original':dict(original) if original else None,
+        'session_version':session['session_version'],'auth_context':session['auth_context'],'day':current.isoformat()}).encode()).hexdigest()
+    return row,before,version
+
+def admin_action_projection(value):
+    # Return business-visible fields, not generated row IDs, audit metadata or auth material.
+    return {**{key:value[key] for key in FIELDS},
+        'deworming':[{'intake_date':r['intake_date'],'completed_date':r['completed_date']} for r in value['deworming']],
+        'vaccinations':[{'vaccine_type':r['vaccine_type'],'administered_date':r['administered_date'],'next_due_date':r['next_due_date']} for r in value['vaccinations']]}
 
 @contextmanager
 def read_only_connection(connect):
@@ -1279,23 +1309,50 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1,
                 'candidate_plan':ci.operation_plan(parts),'plan_status':'handled_by_existing_routes'}
 
+    @router.post('/actions/{action_id}/preview')
+    def preview_admin_action(action_id:str,body:AdminPreviewInput,request:Request):
+        uid=request.state.user_id
+        if uid!=1:raise HTTPException(403,'此操作需要管理者權限')
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            session=admin_action_session(db,uid,body.session_id,request.headers.get('Authorization',''))
+            current=today()
+            row,before,version=admin_action_preview_state(db,uid,body.session_id,action_id,session,current)
+            if row['status']!='pending':raise HTTPException(409,'草案已處理或不存在')
+            # The existing writer is SQL-only. Never commit its simulated mutations.
+            db.execute('SAVEPOINT admin_action_preview')
+            try:
+                apply_action(db,uid,body.session_id,action_id,legacy.month_after,current)
+                after=snapshot(db,row['animal_id'])
+                result={'status':'preview','preview_version':version,'animal_id':row['animal_id'],'kind':row['kind'],
+                        'before':admin_action_projection(before),'after':admin_action_projection(after),
+                        'would_record_event':before['event_id']!=after['event_id']}
+            finally:
+                db.execute('ROLLBACK TO admin_action_preview')
+                db.execute('RELEASE admin_action_preview')
+            return result
+
     @router.post('/actions/{action_id}')
     @chat_telemetry.decision_endpoint('correct_animal_record','action_id')
-    def action(action_id:str,body:ActionInput,request:Request):
+    def action(action_id:str,body:AdminActionInput,request:Request):
         uid=request.state.user_id
         if uid!=1:raise HTTPException(403,'此操作需要管理者權限')
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE');migrate(db)
-            session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,body.session_id)).fetchone()
-            if not session or session['auth_context']!=reversal.authorization_context(request.headers.get('Authorization','')) or not session['expires_at'] or datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ):
-                raise HTTPException(409,'登入或對話已變動，請重新建立草案')
+            session=admin_action_session(db,uid,body.session_id,request.headers.get('Authorization',''))
             if body.decision=='cancel':
                 n=db.execute("UPDATE ai_action_history SET status='cancelled' WHERE action_id=? AND user_id=? AND session_id=? AND status='pending'",(action_id,uid,body.session_id)).rowcount
                 if not n:raise HTTPException(409,'草案已處理或不存在')
                 phase=dst.draft_decision(session['dialogue_state'],'cancelled')
                 db.execute('UPDATE ai_chat_sessions SET dialogue_state=?,session_version=session_version+1 WHERE user_id=? AND session_id=?',(phase,uid,body.session_id))
                 return {'message':'已取消','status':'cancelled'}
-            outcome=apply_action(db,uid,body.session_id,action_id,legacy.month_after,today())
+            current=today()
+            if body.expected_preview is not None:
+                row,_,version=admin_action_preview_state(db,uid,body.session_id,action_id,session,current)
+                # Existing applied-action replay is idempotent, even after its old preview expires.
+                if row['status']!='applied' and body.expected_preview!=version:
+                    raise HTTPException(409,'預覽已失效，請重新核對')
+            outcome=apply_action(db,uid,body.session_id,action_id,legacy.month_after,current)
             phase=session['dialogue_state']
             if phase==dst.Phase.CONFIRMING:
                 status=outcome.get('status')

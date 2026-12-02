@@ -27,6 +27,44 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_admin_correction_preview_scope_rollback_version_and_replay(self):
+        import chat_agent
+        cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+        url='/api/agent/actions/'+cmd['action_id']
+        body={'session_id':self.session}
+        def state():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_events','deworming_events','vaccination_records',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        before=state()
+        self.request('POST',url+'/preview',body,self.staff,403)
+        self.request('POST',url+'/preview',{'session_id':uuid4().hex},self.manager,409)
+        preview=self.request('POST',url+'/preview',body,self.manager)
+        self.assertEqual(state(),before)
+        self.assertEqual(self.request('POST',url+'/preview',body,self.manager),preview)
+        self.assertEqual(preview['before']['health_status'],'unknown')
+        self.assertEqual(preview['after']['health_status'],'healthy')
+        self.assertEqual(preview['after']['deworming'][-1]['completed_date'],self.day)
+        self.assertTrue(preview['would_record_event'])
+        self.request('POST',url,{**body,'decision':'confirm','expected_preview':'0'*64},self.manager,409)
+        self.assertEqual(state(),before)
+        with self.main.connect() as db:
+            db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1 WHERE user_id=1 AND session_id=?',(self.session,))
+        stale=state()
+        self.request('POST',url,{**body,'decision':'confirm','expected_preview':preview['preview_version']},self.manager,409)
+        self.assertEqual(state(),stale)
+        new=self.request('POST',url+'/preview',body,self.manager)
+        self.assertNotEqual(new['preview_version'],preview['preview_version'])
+        confirm={**body,'decision':'confirm','expected_preview':new['preview_version']}
+        self.assertEqual(self.request('POST',url,confirm,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(chat_agent.admin_action_projection(chat_agent.snapshot(db,self.ids[0])),new['after'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
+        self.assertTrue(self.request('POST',url,confirm,self.manager)['duplicate'])
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
+
     def test_amendment_notification_scope_and_independent_read(self):
         self.action(self.make('受傷'))
         url,body=self.amendment_preview()
