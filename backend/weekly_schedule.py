@@ -491,10 +491,12 @@ def mount(legacy):
         best = seed.copy()
         status_name = 'FEASIBLE'
         proved_optimal = True
-        # Keep task coverage and clinical priorities; then balance every day before
-        # optimizing individual balance and the 15-minute rest target.
-        primary = [-sum(assigned_quarters), -sum(urgent), -sum(high), sum(late),
+        # An urgent task must not be displaced merely to maximize ordinary hours.
+        # Preserve the remaining objective order and all existing hard constraints.
+        primary = [-sum(urgent), -sum(assigned_quarters), -sum(high), sum(late),
                    worst_daily_half, sum(daily_half_deviations)]
+        first_primary_index = next((i for i, term in enumerate(primary)
+                                    if not isinstance(term, int)), None)
         # Lexicographic objective: every incumbent already considers daily AM/PM balance.
         # Each component ranges over at most bound quarters (or task count).
         radix = max(2, bound + 1, len(tasks) + 1)
@@ -528,7 +530,8 @@ def mount(legacy):
             status_name = 'OPTIMAL' if proved_optimal else 'FEASIBLE'
             candidate = {tid: (sid,day,solver.value(start)) for tid,options in choices.items()
                          for use,sid,day,start,_,_ in options if solver.boolean_value(use)}
-            # The first objective is coverage; never replace the seed with a worse one.
+            # Preserve the best incumbent for the first actual objective, including
+            # the split-objective path when the mixed-radix expression is too large.
             if objective is objectives[0]:
                 lengths = {t['task_id']: t['quarters'] for t in tasks}
                 def primary_score(plan):
@@ -545,13 +548,15 @@ def mount(legacy):
                             by_day[day] += task['quarters'] * (1 if start < 46 else -1)
                     differences = [abs(by_day[day]) for day in working_days]
                     selected = [task for task in tasks if task['task_id'] in plan]
-                    return (-sum(lengths[t] for t in plan),
-                            -sum(t['priority'] == 0 for t in selected),
+                    return (-sum(t['priority'] == 0 for t in selected),
+                            -sum(lengths[t] for t in plan),
                             -sum(t['priority'] == 1 for t in selected),
                             sum(bool(t['due'] and plan[t['task_id']][1] > t['due']) for t in selected),
                             max(differences, default=0), sum(differences))
-                if (primary_score(candidate) > primary_score(best) if combined else
-                        sum(lengths[t] for t in candidate) < sum(lengths[t] for t in best)):
+                candidate_score, best_score = primary_score(candidate), primary_score(best)
+                if (candidate_score > best_score if combined else
+                        first_primary_index is not None and
+                        candidate_score[first_primary_index] > best_score[first_primary_index]):
                     status_name = 'FEASIBLE'
                     break
             best = candidate
