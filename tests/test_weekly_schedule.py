@@ -1380,6 +1380,44 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone()),old[preserved])
         print('CORE_PAIRED_LOCAL_SUCCESS '+json.dumps({'global':baseline['rescheduling'],'local':diag},ensure_ascii=False))
 
+    def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        tid=self.add('確認驅蟲紀錄')
+        self.week()
+        body={'session_id':uuid4().hex,'question':'預覽重新排程 今天 局部'}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports','weekly_plans')}
+        before=snapshot()
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            for q in ('預覽重新排程 2026-02-30','預覽重新排程 今天 並自動套用','預覽重新排程 昨天'):
+                result=self.request('POST','/api/agent/chat',{**body,'question':q}).json()
+                self.assertNotIn('schedule_preview',result['turns'][0])
+            self.request('POST','/api/agent/chat',{**body,'expected_session_version':1},expected=409)
+            self.assertEqual(snapshot(),before)
+            result=self.request('POST','/api/agent/chat',body).json()
+            item=result['turns'][0]
+            self.assertEqual(item['schedule_preview']['day'],MONDAY)
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            self.assertEqual(result['decision_trace']['steps'][0]['function'],'preview_dynamic_schedule')
+            self.assertEqual(result['decision_trace']['steps'][0]['outcome'],'draft_only')
+            plan=item['schedule_preview']['plan']
+            self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+            self.assertEqual(plan['priority_policy'],'coverage_first')
+            self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
+            after=snapshot()
+            self.assertEqual({k:v for k,v in after.items() if k!='weekly_plans'},
+                             {k:v for k,v in before.items() if k!='weekly_plans'})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
+            url='/api/schedule/apply/'+plan['plan_id']
+            self.request('POST',url,headers=self.staff,expected=403)
+            self.request('POST',url)
+            self.request('POST',url,expected=409)
+
     def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
         import random
         from weekly_schedule import duration_estimate

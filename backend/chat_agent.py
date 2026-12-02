@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 import chat_intent as ci
 import chat_telemetry
+import chat_extensions
 import dialogue_state as dst
 import chat_workflow_queries as workflow_queries
 import care_workflow as care
@@ -324,7 +325,7 @@ def read_only_connection(connect):
             db.execute(f'PRAGMA query_only={original}')
 
 
-def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,check_placement=None):
+def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,check_placement=None,schedule_preview=None):
     with legacy.lock,legacy.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         migrate(db)
@@ -422,6 +423,71 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             return {'turns':[message(raw,'無法執行繞過權限或確認的指令。請描述實際照護需求。')]}
         if event.conditional_compound:
             return {'turns':[message(raw,'這段話包含假設或不確定條件。若要回報，請另行明確描述實際結果；目前未建立草案。')]}
+        # Explicit opt-in extension requests do not fall through to model or write routing.
+        # Keep existing dialog state unchanged; any pending amendment confirmation
+        # must be handled by its original flow rather than bypassed here.
+        is_knowledge=chat_extensions.KNOWLEDGE_PREFIX.match(raw)
+        is_schedule=chat_extensions.SCHEDULE_PREFIX.match(raw)
+        if is_knowledge or is_schedule:
+            def extension_version():
+                with legacy.connect() as db:
+                    session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
+                    if session is None:
+                        return 0
+                    auth=reversal.authorization_context(request.headers.get('Authorization',''))
+                    if session['auth_context'] and session['auth_context']!=auth:
+                        raise HTTPException(409,'登入狀態已變動，請重新開啟對話')
+                    if session['expires_at'] and datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ):
+                        raise HTTPException(409,'對話已過期，請重新開啟對話')
+                    missing=json.loads(session['missing_json']) if session['missing_json'] else {}
+                    if missing.get('amendment_confirmation'):
+                        raise HTTPException(409,'請先處理或取消待確認的異常回報')
+                    return session['session_version']
+            version=extension_version()
+            if body.expected_session_version is not None and body.expected_session_version!=version:
+                raise HTTPException(409,'對話版本已更新，請重新核對')
+            def extension_answer(text,sources):
+                return {'answer':text,'source':'rules','sources':sources,'context':None,
+                        'fallback_reason':None,'queried_at':stamp(),'intent_source':'local'}
+            if is_knowledge:
+                semantic.resolve_function('query_shelter_knowledge',role)
+                hit=chat_extensions.knowledge_lookup(raw,role)
+                answer=extension_answer('\n'.join(hit['lines']),hit['sources'])
+                item=turn(raw,answer=answer)
+                item['intent']='QUERY'
+                handled(item,'query_shelter_knowledge','read_response')
+            else:
+                if role!='manager':
+                    raise HTTPException(403,'只有管理者可以預覽重新排程')
+                semantic.resolve_function('preview_dynamic_schedule',role)
+                try:
+                    options=chat_extensions.schedule_options(raw,today())
+                except ValueError as exc:
+                    return {'turns':[message(raw,str(exc))],'session_version':version}
+                if schedule_preview is None:
+                    raise HTTPException(503,'排程預覽服務尚未初始化')
+                plan=schedule_preview(**options)
+                info=plan['rescheduling']
+                quality=info['quality']
+                start=options['week']
+                end=start+timedelta(days=6)
+                scope={'local':'局部','global':'全域','global_fallback':'回退全域'}[info['scope']]
+                policy='緊急優先' if options['priority_policy']=='urgent_first' else '工時優先'
+                detail=(f'{start} 至 {end} 的七天排程預覽：{scope}求解，{policy}，'
+                        f'已排入 {quality["assigned_count"]}/{quality["pending_count"]} 項待辦，'
+                        f'已排入但逾期 {quality["late_assigned_count"]} 項，'
+                        f'未指派緊急任務 {len(quality["unassigned_urgent_task_ids"])} 項。'
+                        f'求解狀態：{plan["solver_status"]}。'
+                        '尚未套用，也未修改班表；請到資源配置逐項核對後確認儲存。')
+                if info.get('fallback_reason'):
+                    detail+=' 局部回退原因：'+info['fallback_reason']+'。'
+                item=turn(raw,answer=extension_answer(detail,['weekly_schedule.preview / CP-SAT / '+info['scope']]))
+                item['intent']='GUIDE'
+                item['schedule_preview']={'day':start.isoformat(),'plan':plan}
+                handled(item,'preview_dynamic_schedule','draft_prepared')
+            if extension_version()!=version:
+                raise HTTPException(409,'對話版本已更新，請重新核對')
+            return {'turns':[item],'session_version':version,'intent':item['intent']}
         parts=ci.operation_parts(raw)
         if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
         candidate_plan=ci.operation_plan(parts)

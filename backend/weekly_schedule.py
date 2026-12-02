@@ -1691,6 +1691,6 @@ def mount(legacy):
     command=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/command')
     check=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/check')
     legacy.app.include_router(mount_agent(legacy,read_chat,command,check,
-        check_placement=check_placement,
+        check_placement=check_placement,schedule_preview=preview,
         apply_staff_report=lambda db,tid,payload,request:report_in_transaction(db,tid,ReportInput(**payload),request)))
     return router

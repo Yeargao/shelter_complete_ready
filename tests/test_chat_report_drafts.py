@@ -27,6 +27,34 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_knowledge_current_rules_and_role_scope_no_business_writes(self):
+        import care_workflow as care
+        import chat_workflows as guidance
+        def send(question,headers):
+            return self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session},headers)
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snapshot()
+        for group in care.GROUPS:
+            result=send('知識庫：'+group,self.staff)
+            item=result['turns'][0]
+            self.assertEqual(item['answer']['answer'],'\n'.join(care.workflow_lines(group)))
+            self.assertIn('backend/care_workflow.py::workflow_lines / '+group,item['answer']['sources'])
+            self.assertEqual(result['decision_trace']['steps'][0]['function'],'query_shelter_knowledge')
+            self.assertNotIn('command',item)
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+        item=send('知識庫：傷病治療',self.staff)['turns'][0]
+        self.assertEqual(item['answer']['answer'],'\n'.join(guidance.care_task_steps('優先確認健康狀況')))
+        for q in ('知識庫：排程','知識庫：重新入所'):
+            self.assertEqual(send(q,self.staff)['turns'][0]['answer']['sources'],[])
+        self.assertEqual(send('知識庫：排程',self.manager)['turns'][0]['answer']['answer'],guidance.ASSIGN_STEPS)
+        for q in ('知識庫：不存在的規則','知識庫：幫我修改健康狀態','知識庫：開藥'):
+            item=send(q,self.staff)['turns'][0]
+            self.assertEqual(item['answer']['sources'],[])
+            self.assertNotIn('command',item)
+        self.assertEqual(snapshot(),before)
+
     def test_admin_correction_preview_scope_rollback_version_and_replay(self):
         import chat_agent
         cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
@@ -829,7 +857,7 @@ class DraftTests(fixture.DialogueTests):
             'report_care_task','query_shelter','guide_care_workflow','explain_hypothetical',
             'guide_report_amendment','submit_report_amendment','query_report_amendment','correct_animal_record',
             'cancel_draft','list_correction_requests','query_amendment_capability',
-            'verify_legacy_recovery',
+            'verify_legacy_recovery','preview_dynamic_schedule','query_shelter_knowledge',
         })
         for name in ('list_correction_requests','query_amendment_capability','verify_legacy_recovery'):
             spec=semantic.resolve_function(name,'manager','QUERY')
@@ -843,6 +871,13 @@ class DraftTests(fixture.DialogueTests):
             self.assertFalse(semantic.resolve_function(name,'caregiver','QUERY').writes)
         with self.assertRaises(ValueError):
             semantic.resolve_function('verify_legacy_recovery','caregiver')
+        self.assertTrue(semantic.resolve_function('preview_dynamic_schedule','manager','GUIDE').confirmation)
+        self.assertFalse(semantic.resolve_function('query_shelter_knowledge','caregiver','QUERY').writes)
+        for name in ('preview_dynamic_schedule','query_shelter_knowledge'):
+            with self.assertRaises(ValueError):
+                semantic.resolve_function(name,'manager',model_schema='QueryTimeSelection')
+        with self.assertRaises(ValueError):
+            semantic.resolve_function('preview_dynamic_schedule','caregiver')
         self.assertTrue(semantic.resolve_function('report_care_task','caregiver','REPORT','SemanticSelection').confirmation)
         self.assertFalse(semantic.resolve_function('cancel_draft','caregiver').writes)
         self.assertTrue(semantic.resolve_function('cancel_draft','manager').session_mutation)

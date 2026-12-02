@@ -90,6 +90,17 @@ FUNCTIONS = {
         ('manager role', 'current record snapshot', 'session CAS', 'explicit confirmation'),
         (('animal', 'server-resolved entity'), ('changes', 'validated field map'), ('dates', 'literal dates')),
         ('tests/test_agent_live_api.py', 'tests/test_chat_report_drafts.py'), session_mutation=True),
+    'preview_dynamic_schedule': FunctionSpec(
+        'preview_dynamic_schedule','GUIDE',('manager',),('week','strategy','priority_policy'),(),True,True,
+        'weekly_schedule.preview/apply','Prepare a seven-day schedule proposal; never apply in chat',
+        ('authenticated manager','bounded explicit date and policy','existing plan revision'),
+        (('week','literal date'),('strategy','enum'),('priority_policy','enum')),
+        ('tests/test_weekly_schedule.py',)),
+    'query_shelter_knowledge': FunctionSpec(
+        'query_shelter_knowledge','QUERY',_BOTH,('topic',),(),False,False,
+        'chat_extensions.knowledge_lookup','Read current rule-derived workflow guidance',
+        ('authenticated role','allowlisted current source'),(('topic','bounded explicit topic'),),
+        ('tests/test_chat_report_drafts.py',)),
     'cancel_draft': FunctionSpec(
         'cancel_draft', 'CANCEL_DRAFT', _BOTH, ('session',), (), False, False,
         'chat_drafts.cancel_session/chat_agent.chat',
