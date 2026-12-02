@@ -1347,10 +1347,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 db.execute('UPDATE ai_chat_sessions SET dialogue_state=?,session_version=session_version+1 WHERE user_id=? AND session_id=?',(phase,uid,body.session_id))
                 return {'message':'已取消','status':'cancelled'}
             current=today()
-            if body.expected_preview is not None:
+            expected_preview=getattr(body,'expected_preview',None)
+            if expected_preview is not None:
                 row,_,version=admin_action_preview_state(db,uid,body.session_id,action_id,session,current)
                 # Existing applied-action replay is idempotent, even after its old preview expires.
-                if row['status']!='applied' and body.expected_preview!=version:
+                if row['status']!='applied' and expected_preview!=version:
                     raise HTTPException(409,'預覽已失效，請重新核對')
             outcome=apply_action(db,uid,body.session_id,action_id,legacy.month_after,current)
             phase=session['dialogue_state']

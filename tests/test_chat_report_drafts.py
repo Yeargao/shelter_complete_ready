@@ -37,6 +37,9 @@ class DraftTests(fixture.DialogueTests):
                 return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
                         for table in ('animals','weekly_events','deworming_events','vaccination_records',
                                       'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        # Settle the pre-existing dirty queue before testing rollback; the normal
+        # request middleware may refresh unrelated outstanding review findings.
+        self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
         before=state()
         self.request('POST',url+'/preview',body,self.staff,403)
         self.request('POST',url+'/preview',{'session_id':uuid4().hex},self.manager,409)
