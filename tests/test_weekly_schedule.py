@@ -1098,6 +1098,81 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(redirect.status_code,307)
         self.assertEqual(redirect.headers['location'],PREVIEW)
 
+    def test_urgent_short_task_precedes_maximum_ordinary_hours(self):
+        """Four-hour capacity: an urgent hour must not lose to two ordinary two-hour jobs."""
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,
+                intake_date) VALUES (2,'Second','dog','healthy','yes','yes','yes','2026-11-01')""")
+        for day in self.week()['days'][1:]:
+            self.shift(staff=2,day=day)
+        self.request('PUT',f'/api/schedule/shifts/2/{MONDAY}',{
+            'attending':True,'shift_start':'07:00','shift_end':'11:00',
+            'break_start':None,'break_end':None,'available_hours':4,'scheduled_hours':0,
+        })
+        a = self.add('疫苗施打',priority=3)
+        b = self.add('疫苗施打',priority=3,animal=2)
+        urgent = self.add('優先確認健康狀況',priority=0)
+        with self.main.connect() as db:
+            db.executemany("UPDATE weekly_tasks SET quarters=? WHERE task_id=?",
+                           [(8,a),(8,b),(4,urgent)])
+            db.execute("UPDATE staff SET weekly_hours=4 WHERE id=2")
+        plan = self.request('POST',PREVIEW).json()
+        placements = {c['task_id']:c['after'] for c in plan['changes']}
+        self.assertEqual(placements[urgent][:2],[2,MONDAY],plan)
+        self.assertEqual(sum(placements[t][0]==2 for t in (a,b)),1,plan)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            assigned = list(db.execute(
+                "SELECT task_id,start,quarters FROM weekly_tasks WHERE task_id IN (?,?,?) AND staff_id=2",
+                (a,b,urgent)))
+        self.assertEqual(len(assigned),2)
+        self.assertEqual(sum(row['quarters'] for row in assigned),12)
+        by_start = sorted(assigned,key=lambda row:row['start'])
+        self.assertLessEqual(by_start[0]['start']+by_start[0]['quarters'],by_start[1]['start'])
+        self.assertGreaterEqual(by_start[0]['start'],28)
+        self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
+
+    def test_schedule_preview_and_concurrent_apply_are_atomic(self):
+        """Real HTTP requests, isolated SQLite, same revision; only one apply may commit."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        self.add('確認驅蟲紀錄')
+        self.week()
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_instances','weekly_report_instance_dependencies',
+                                      'vaccination_records','deworming_events','weekly_applied')}
+        before = snapshot()
+        plan = self.request('POST',PREVIEW).json()
+        self.assertEqual(snapshot(),before)
+        self.assertTrue(plan['plan_id'])
+        self.assertTrue(plan['changes'])
+        barrier = Barrier(2,timeout=15)
+        def submit():
+            barrier.wait()
+            return self.client.post('/api/schedule/apply/'+plan['plan_id'],
+                                    headers=self.manager).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = [pool.submit(submit) for _ in range(2)]
+            self.assertEqual(sorted([first.result(),second.result()]),[200,409])
+        after = snapshot()
+        for table in ('animals','weekly_reports','weekly_report_instances',
+                      'weekly_report_instance_dependencies','vaccination_records','deworming_events'):
+            self.assertEqual(after[table],before[table],table)
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM weekly_plans WHERE plan_id=?',
+                                         (plan['plan_id'],)).fetchone())
+            for change in plan['changes']:
+                row = db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',
+                                 (change['task_id'],)).fetchone()
+                self.assertEqual(list(row),change['after'])
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+        self.assertEqual(snapshot(),after)
+
     def test_single_plan_commits_assignments_for_all_seven_days(self):
         with self.main.connect() as db:
             db.execute("UPDATE staff SET weekly_hours=0 WHERE id=1")
