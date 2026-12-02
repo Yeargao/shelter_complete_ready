@@ -325,7 +325,7 @@ def read_only_connection(connect):
             db.execute(f'PRAGMA query_only={original}')
 
 
-def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,check_placement=None,schedule_preview=None):
+def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,check_placement=None,schedule_preview=None,cancel_schedule_session=None):
     with legacy.lock,legacy.connect() as db:
         db.execute('BEGIN IMMEDIATE')
         migrate(db)
@@ -467,7 +467,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     return {'turns':[message(raw,str(exc))],'session_version':version}
                 if schedule_preview is None:
                     raise HTTPException(503,'排程預覽服務尚未初始化')
-                plan=schedule_preview(**options)
+                plan=schedule_preview(**options,chat_origin={'session_id':sid,'session_version':version,
+                    'auth_context':reversal.authorization_context(request.headers.get('Authorization',''))})
                 info=plan['rescheduling']
                 quality=info['quality']
                 start=options['week']
@@ -1375,6 +1376,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             result[0]['intent']=top_intent
         return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1,
                 'candidate_plan':ci.operation_plan(parts),'plan_status':'handled_by_existing_routes'}
+
+    @router.post('/schedule-previews/cancel')
+    def cancel_schedule_previews(body:AdminPreviewInput,request:Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'僅管理者可取消排程預覽')
+        if cancel_schedule_session is None:
+            raise HTTPException(503,'排程預覽服務尚未初始化')
+        return cancel_schedule_session(body.session_id,request.headers.get('Authorization',''))
 
     @router.post('/actions/{action_id}/preview')
     def preview_admin_action(action_id:str,body:AdminPreviewInput,request:Request):

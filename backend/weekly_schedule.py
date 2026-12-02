@@ -1059,6 +1059,10 @@ def mount(legacy):
     def preview(week: date, rolling: bool = False,
                 priority_policy: Literal['coverage_first','urgent_first'] = 'coverage_first',
                 strategy: Literal['global','local'] = 'global', solver_budget_seconds: float | None = None):
+        return build_preview(week,rolling,priority_policy,strategy,solver_budget_seconds)
+
+    def build_preview(week,rolling=False,priority_policy='coverage_first',strategy='global',
+                      solver_budget_seconds=None,*,chat_origin=None):
         if solver_budget_seconds is not None and (not math.isfinite(solver_budget_seconds) or not 0.1<=solver_budget_seconds<=120):
             raise HTTPException(422,'求解預算須介於 0.1 至 120 秒')
         days = week_days(week, rolling)
@@ -1076,7 +1080,14 @@ def mount(legacy):
             # Only apply may persist carry-forward and population changes.
             db.execute('SAVEPOINT preview_population')
             try:
+                if chat_origin is not None:
+                    # The normal resource view may persist exactly this population.
+                    # Accept only the captured full revision, never a weaker subset.
+                    populate(db,days)
+                    read_revision=revision(db)
                 populate(db, days, reschedule_overdue=True)
+                if chat_origin is not None:
+                    solve_revision=revision(db)
                 workers, shifts = shifts_for(db, days)
                 tasks = tasks_for(db, days)
             finally:
@@ -1102,29 +1113,88 @@ def mount(legacy):
             if change['task_id'] in lunch_ids:
                 change['unlock_lunch'] = True
         plan_id = uuid4().hex
+        proposal={'changes':changes,'status':status,'days':days,'priority_policy':priority_policy,
+                  'strategy':strategy,'rescheduling':diagnostics}
+        if chat_origin is not None:
+            proposal['chat_origin']={**chat_origin,'expires_at':(datetime.now(TAIPEI)+timedelta(minutes=15)).isoformat(),
+                                     'read_revision':read_revision,'solve_revision':solve_revision}
         with legacy.connect() as db:
             db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
-                       (plan_id, days[0], version, json.dumps({'changes': changes, 'status': status, 'days': days,
-                                                               'priority_policy': priority_policy,'strategy': strategy,
-                                                               'rescheduling': diagnostics})))
-        return {'plan_id': plan_id if status in ('OPTIMAL', 'FEASIBLE') else None,
-                'changes': changes, 'solver_status': status, 'priority_policy': priority_policy,
+                       (plan_id,days[0],version,json.dumps(proposal)))
+        result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
+                'changes':changes,'solver_status':status,'priority_policy':priority_policy,
                 'rescheduling':diagnostics}
+        if chat_origin is not None:
+            result['origin']='chat'
+        return result
+
+    def authorized_chat_origin(origin,request):
+        return (isinstance(origin,dict) and request.state.user_id==1 and
+                origin.get('auth_context')==reversal.authorization_context(request.headers.get('Authorization','')))
+
+    def validate_chat_origin(db,origin,request):
+        if not authorized_chat_origin(origin,request):
+            raise HTTPException(403,'排程預覽不屬於目前登入')
+        if datetime.fromisoformat(origin['expires_at'])<=datetime.now(TAIPEI):
+            raise HTTPException(409,'聊天排程預覽已過期，請重新預覽')
+        session=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',
+                           (origin['session_id'],)).fetchone()
+        version=session['session_version'] if session else 0
+        if version!=origin['session_version'] or (session and session['auth_context'] and
+                                                   session['auth_context']!=origin['auth_context']):
+            raise HTTPException(409,'聊天對話已變動，請重新預覽')
+
+    @router.post('/cancel-preview/{plan_id}')
+    def cancel_chat_preview(plan_id:str,request:Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'僅管理者可取消排程預覽')
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            row=db.execute('SELECT body FROM weekly_plans WHERE plan_id=?',(plan_id,)).fetchone()
+            if row:
+                origin=json.loads(row['body']).get('chat_origin')
+                if not authorized_chat_origin(origin,request):
+                    raise HTTPException(403,'排程預覽不屬於目前登入')
+                db.execute('DELETE FROM weekly_plans WHERE plan_id=?',(plan_id,))
+        return {'ok':True}
+
+    def cancel_chat_session(sid,authorization):
+        auth=reversal.authorization_context(authorization)
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            count=db.execute("""DELETE FROM weekly_plans
+                WHERE json_extract(CASE WHEN json_valid(body) THEN body ELSE '{}' END,'$.chat_origin.session_id')=?
+                AND json_extract(CASE WHEN json_valid(body) THEN body ELSE '{}' END,'$.chat_origin.auth_context')=?""",
+                (sid,auth)).rowcount
+        return {'ok':True,'cancelled_count':count}
 
 
     @router.post('/apply/{plan_id}')
-    def apply(plan_id: str):
+    def apply(plan_id: str,request:Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'僅管理者可套用排程')
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
             plan = db.execute('SELECT * FROM weekly_plans WHERE plan_id=?', (plan_id,)).fetchone()
-            if not plan or revision(db) != plan['revision']:
+            if not plan:
                 raise HTTPException(409, '排程資料已變更，請重新預覽')
             proposal = json.loads(plan['body'])
             if not isinstance(proposal, dict) or proposal.get('status') not in ('OPTIMAL', 'FEASIBLE'):
                 raise HTTPException(409, '此預覽沒有可套用的可行解')
+            origin=proposal.get('chat_origin')
+            allowed={plan['revision']}
+            if origin is not None:
+                validate_chat_origin(db,origin,request)
+                allowed.add(origin['read_revision'])
+            if revision(db) not in allowed:
+                raise HTTPException(409,'排程資料已變更，請重新預覽')
             if proposal.get('days'):
+                if origin is not None:
+                    populate(db,proposal['days'])
                 populate(db, proposal['days'], reschedule_overdue=True)
+            if origin is not None and revision(db)!=origin['solve_revision']:
+                raise HTTPException(409,'預覽的任務集合已變更，請重新預覽')
             seen = set()
             for change in proposal['changes']:
                 task = db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(change['task_id'],)).fetchone()
@@ -1155,7 +1225,9 @@ def mount(legacy):
                         raise HTTPException(409,blockers[0]['reason'])
             event, _ = event_state(db, plan['week'])
             db.execute('INSERT OR REPLACE INTO weekly_applied VALUES (?,?,?,?,?)',
-                       (plan['week'], event, proposal['status'], plan['body'], datetime.now(TAIPEI).isoformat()))
+                       (plan['week'], event, proposal['status'],
+                        json.dumps({k:v for k,v in proposal.items() if k!='chat_origin'}) if origin is not None else plan['body'],
+                        datetime.now(TAIPEI).isoformat()))
             db.execute('DELETE FROM weekly_plans WHERE plan_id=?', (plan_id,))
         return {'ok': True}
 
@@ -1691,6 +1763,6 @@ def mount(legacy):
     command=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/command')
     check=next(r.endpoint for r in smart_router.routes if r.path=='/api/smart/check')
     legacy.app.include_router(mount_agent(legacy,read_chat,command,check,
-        check_placement=check_placement,schedule_preview=preview,
+        check_placement=check_placement,schedule_preview=build_preview,cancel_schedule_session=cancel_chat_session,
         apply_staff_report=lambda db,tid,payload,request:report_in_transaction(db,tid,ReportInput(**payload),request)))
     return router

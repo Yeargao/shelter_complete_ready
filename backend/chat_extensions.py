@@ -11,8 +11,8 @@ import care_workflow as care
 import chat_workflows as guidance
 
 SCHEDULE_PREFIX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程|幫我\s*從(?:今天|明天|[0-9]{4}-[0-9]{2}-[0-9]{2})開始重新排程)')
-SCHEDULE_SYNTAX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程)\s*(今天|明天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*(緊急優先|工時優先)?[。！!]?$',re.ASCII)
-START_SYNTAX=re.compile(r'^(?:請\s*)?幫我\s*從(今天|明天|\d{4}-\d{2}-\d{2})開始重新排程\s*(局部|全域)?\s*(緊急優先|工時優先)?[。！!]?$',re.ASCII)
+SCHEDULE_SYNTAX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程)\s*(今天|明天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
+START_SYNTAX=re.compile(r'^(?:請\s*)?幫我\s*從(今天|明天|\d{4}-\d{2}-\d{2})開始重新排程\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
 KNOWLEDGE_PREFIX=re.compile(r'^(?:收容所)?知識庫(?:\s*[:：]\s*|\s+|$)')
 
 
@@ -31,7 +31,7 @@ def schedule_options(question,current):
     if not 0<=(day-current).days<=30:
         raise ValueError('請指定今天至未來30日內的起始日；每次預覽七天。')
     return {'week':day,'rolling':True,'strategy':'global' if scope=='全域' else 'local',
-            'priority_policy':'urgent_first' if priority=='緊急優先' else 'coverage_first',
+            'priority_policy':'urgent_first' if priority and '緊急' in priority else 'coverage_first',
             'solver_budget_seconds':6.0}
 
 

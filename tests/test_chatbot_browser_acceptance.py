@@ -173,6 +173,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(section.get_by_role('button',name='確認儲存')).to_be_visible(timeout=30000)
         section.get_by_role('button',name='取消',exact=True).click()
         expect(section).to_have_count(0)
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',plan['schedule_preview']['plan']['plan_id']),[])
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.assertEqual(self.reports(),0)
 

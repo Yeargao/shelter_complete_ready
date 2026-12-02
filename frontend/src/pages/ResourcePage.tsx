@@ -59,6 +59,7 @@ export default function ResourcePage() {
  const refresh=async()=>{await qc.invalidateQueries({queryKey:['animals']});await qc.invalidateQueries({queryKey:['care-corrections']});await qc.invalidateQueries({queryKey:['care-facts']});await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos']});};
  const preview=useMutation({mutationFn:()=>api.previewWeek(day),onSuccess:setPlan});
  const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();}});
+ const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(_,id)=>setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)))});
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
@@ -243,7 +244,7 @@ export default function ResourcePage() {
     {preview.isPending&&<p role="status">正在計算七天排程…</p>}
     {historical&&<p>歷史週只供查閱</p>}
     {notice&&<p role="status">{notice}</p>}
-    {[preview.error,apply.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
+    {[preview.error,apply.error,cancelPreview.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
     {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><div className="ux-stats" aria-label="全員資源概況"><span>出勤 <b>{dayShifts.filter(s=>s?.attending).length}/{workers.length}</b></span><span>可用工時 <b>{sumShift('daily_capacity_hours')?.toFixed(2)??'—'}h</b></span><span>已排工時 <b>{assignedHours.toFixed(2)}h</b></span><span>可再排工時 <b>{sumShift('assignable_hours')?.toFixed(2)??'—'}h</b></span></div><ul className="ux-workload">
      {workers.map(w=>{
       const daily=tasksByShift.get(w.id+':'+day)??[];
@@ -260,8 +261,8 @@ export default function ResourcePage() {
      <div className="ux-comparison"><span>變更任務中未指派數</span><strong>{planRows.filter(c=>c.before[0]===null).length} → {planRows.filter(c=>c.after[0]===null).length}</strong></div>
      <ul>{plan.changes.map(c=><li key={c.task_id}>{c.animal_name} · {displayTaskLabel(c.label)}　{placement(c.before)} → {placement(c.after)} {c.adjustment_reason}</li>)}</ul>
      {!plan.changes.length&&<p>沒有排程變動</p>}
-     <button disabled={apply.isPending||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(plan.plan_id)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
-     <button className="secondary" onClick={()=>setPlan(undefined)}>取消</button>
+     <button disabled={apply.isPending||cancelPreview.isPending||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(plan.plan_id)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
+     <button className="secondary" disabled={apply.isPending||cancelPreview.isPending} onClick={()=>{if(plan.origin==='chat'&&plan.plan_id&&!savedPlans[plan.plan_id])cancelPreview.mutate(plan.plan_id);else setPlan(undefined);}}>取消</button>
     </section>}
     {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
      <div className="weekly-detail-heading"><h3>{selected.animal_name} · {displayTaskLabel(selected.label)}</h3>

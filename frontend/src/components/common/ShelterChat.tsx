@@ -134,7 +134,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  async function clearConversation(){
   if(clearingLock.current||active.current||confirming.current.size)return;
   clearingLock.current=true;setClearing(true);setError('');
-  try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});setTurns([]);setSourceOpen({});setInput('');setSessionId(newId());setAskClear(false);bottom();composer.current?.focus({preventScroll:true});}
+  try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});else{await agentRequest('/schedule-previews/cancel',{session_id:sessionId});const ids=new Set(turns.map(t=>t.schedule_preview?.plan.plan_id).filter(Boolean));setResourcePlans(p=>Object.fromEntries(Object.entries(p).filter(([,plan])=>!ids.has(plan.plan_id))));}setTurns([]);setSourceOpen({});setInput('');setSessionId(newId());setAskClear(false);bottom();composer.current?.focus({preventScroll:true});}
   catch(e){setError(e instanceof Error?e.message:String(e));}
   finally{clearingLock.current=false;setClearing(false);}
  }
@@ -187,7 +187,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
      <span id="chat-input-hint" className="chat-input-hint">{input.length}/500</span>
      {away&&<button type="button" className="secondary" onClick={bottom}>返回最新訊息</button>}
      {pending&&<button type="button" className="secondary" onClick={()=>{stop();setError('已停止等待，問題已保留。請先確認草案狀態，再決定是否重新送出。');}}>停止等待</button>}
-     {!askClear?<button type="button" className="secondary" disabled={busy||(!turns.length&&!input.trim())} onClick={()=>setAskClear(true)}>清除對話</button>:<div className="chat-clear-confirm" role="group" aria-label="確認清除對話"><p>清除本次對話及輸入內容。已確認的業務紀錄不會復原。{manager?'未確認的管理者草案不會在此執行。':'未送出的照護草案將取消。'}</p><button type="button" disabled={busy} onClick={()=>void clearConversation()}>{clearing?'清除中…':'確認清除'}</button><button type="button" className="secondary" disabled={clearing} onClick={()=>setAskClear(false)}>保留對話</button></div>}
+     {!askClear?<button type="button" className="secondary" disabled={busy||(!turns.length&&!input.trim())} onClick={()=>setAskClear(true)}>清除對話</button>:<div className="chat-clear-confirm" role="group" aria-label="確認清除對話"><p>清除本次對話及輸入內容。已確認的業務紀錄不會復原。{manager?'未確認的管理者草案不會在此執行；本對話的未套用聊天排程預覽會取消。':'未送出的照護草案將取消。'}</p><button type="button" disabled={busy} onClick={()=>void clearConversation()}>{clearing?'清除中…':'確認清除'}</button><button type="button" className="secondary" disabled={clearing} onClick={()=>setAskClear(false)}>保留對話</button></div>}
     </footer>
    </div>
   </dialog>

@@ -1411,6 +1411,7 @@ class WeeklyTests(unittest.TestCase):
             plan=item['schedule_preview']['plan']
             self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
             self.assertEqual(plan['priority_policy'],'coverage_first')
+            self.assertEqual(plan['origin'],'chat')
             self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
             after=snapshot()
             self.assertEqual({k:v for k,v in after.items() if k!='weekly_plans'},
@@ -1418,8 +1419,50 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
             url='/api/schedule/apply/'+plan['plan_id']
             self.request('POST',url,headers=self.staff,expected=403)
+            with self.main.connect() as db:
+                origin=json.loads(db.execute('SELECT body FROM weekly_plans WHERE plan_id=?',(plan['plan_id'],)).fetchone()[0])['chat_origin']
+                self.assertNotEqual(origin['auth_context'],self.manager['Authorization'])
             self.request('POST',url)
             self.request('POST',url,expected=409)
+            with self.main.connect() as db:
+                self.assertNotIn('chat_origin',json.loads(db.execute('SELECT body FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone()[0]))
+
+    def test_chat_schedule_preview_cancellation_and_session_version(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        session=uuid4().hex
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports')}
+        def preview():
+            return self.request('POST','/api/agent/chat',{'session_id':session,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            before=snapshot()
+            pid=preview()
+            self.request('POST','/api/schedule/cancel-preview/'+pid,headers=self.staff,expected=403)
+            self.request('POST','/api/schedule/cancel-preview/'+pid)
+            self.request('POST','/api/schedule/cancel-preview/'+pid)
+            self.request('POST','/api/schedule/apply/'+pid,expected=409)
+            pid=preview()
+            other=preview()
+            ordinary=self.request('POST',PREVIEW).json()['plan_id']
+            self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':uuid4().hex})
+            self.assertEqual(self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':session}).json()['cancelled_count'],2)
+            for old in (pid,other):
+                self.request('POST','/api/schedule/apply/'+old,expected=409)
+            with self.main.connect() as db:
+                self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_plans WHERE plan_id=?',(ordinary,)).fetchone())
+            pid=preview()
+            with self.main.connect() as db:
+                db.execute('INSERT INTO ai_chat_sessions(user_id,session_id,session_version) VALUES (1,?,1)',(session,))
+            self.request('POST','/api/schedule/apply/'+pid,expected=409)
+            self.assertEqual(snapshot(),before)
 
     def test_natural_language_schedule_literal_parser_boundaries(self):
         from chat_extensions import schedule_options
@@ -1429,6 +1472,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual((p['week'],p['strategy'],p['priority_policy']),
                          (now+timedelta(days=1),'global','urgent_first'))
         self.assertEqual(schedule_options('依照已登錄的班表變動重新排程 今天',now)['strategy'],'local')
+        self.assertEqual(schedule_options('幫我從明天開始重新排程，緊急任務優先',now)['priority_policy'],'urgent_first')
         self.assertIsNone(schedule_options('員工請假後如何調整排程？',now))
         for q in ('預覽重新排程 2026-11-22','預覽重新排程 2026-12-24',
                   '預覽重新排程 明天 自動確認','預覽重新排程 今天 全域 局部',
