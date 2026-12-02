@@ -15,6 +15,48 @@ spec.loader.exec_module(module)
 
 
 class DiagnosticTest(unittest.TestCase):
+    def test_incremental_rule_ids_against_independent_state_model(self):
+        import random
+        import consistency_audit as audit
+        rng=random.Random(20261203)
+        with sqlite3.connect(':memory:') as db:
+            db.row_factory=sqlite3.Row
+            db.executescript("""
+                CREATE TABLE animals(id INTEGER PRIMARY KEY,name TEXT,is_active INTEGER,intake_date TEXT,health_status TEXT,vaccinated TEXT,dewormed TEXT);
+                CREATE TABLE vaccination_records(animal_id INTEGER,administered_date TEXT);
+                CREATE TABLE deworming_events(animal_id INTEGER,intake_date TEXT,completed_date TEXT);
+                CREATE TABLE weekly_issues(animal_id INTEGER,resolved_at TEXT);
+                """)
+            model={i:('unknown',False,True) for i in range(1,7)}
+            db.executemany("INSERT INTO animals VALUES (?,'synthetic',1,'2026-01-01','healthy','unknown','unknown')",[(i,) for i in model])
+            current=date(2026,2,1)
+            audit.refresh(db,current)
+            db.commit()
+            for step in range(120):
+                aid=rng.choice(list(model))
+                status,record,active=rng.choice(('yes','no','unknown')),rng.choice((True,False)),rng.choice((True,False))
+                model[aid]=(status,record,active)
+                with db:
+                    db.execute('UPDATE animals SET vaccinated=?,is_active=? WHERE id=?',(status,int(active),aid))
+                    db.execute('DELETE FROM vaccination_records WHERE animal_id=?',(aid,))
+                    if record:
+                        db.execute("INSERT INTO vaccination_records VALUES (?,'2026-01-15')",(aid,))
+                    audit.refresh(db,current)
+                expected={(i,'CARE.VACCINE.DATE_MISSING' if s=='yes' else 'CARE.VACCINE.STATUS_CONFLICT')
+                          for i,(s,r,on) in model.items() if on and ((s=='yes' and not r) or (s=='no' and r))}
+                actual={(f['animal_id'],f['rule_id']) for f in audit.result(db)}
+                self.assertEqual(actual,expected,(step,aid,model))
+                self.assertTrue(all(f['severity']=='review' for f in audit.result(db)))
+            before=list(db.iterdump())
+            try:
+                with db:
+                    db.execute("UPDATE animals SET vaccinated='yes',is_active=1 WHERE id=1")
+                    audit.refresh(db,current)
+                    raise RuntimeError('injected')
+            except RuntimeError:
+                pass
+            self.assertEqual(list(db.iterdump()),before)
+
     def test_reports_real_inconsistency_without_writing(self):
         with tempfile.TemporaryDirectory() as directory:
             path=Path(directory)/"test.sqlite3"
