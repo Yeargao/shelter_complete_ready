@@ -1024,7 +1024,7 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(trace['session_version'],response['session_version'])
         self.assertEqual(len(trace['steps']),len(response['turns']))
         step = trace['steps'][-1]
-        self.assertEqual(step['function'],'report_care_task')
+        self.assertEqual(step['function'],'report_care_task',response)
         self.assertEqual(step['function_stage'],'draft_prepared')
         self.assertEqual(step['outcome'],'draft_only')
         self.assertTrue(step['confirmation_required'])
@@ -1043,6 +1043,26 @@ class DraftTests(fixture.DialogueTests):
         self.assertNotEqual(refused['decision_trace']['steps'][-1]['outcome'],'draft_only')
         self.assertEqual(refused['decision_trace']['steps'][-1]['transaction_result'],'unknown')
         self.no_report()
+
+    def test_dependent_compound_does_not_prepare_or_commit(self):
+        for q in ('回報 '+self.tids[0]+' 結果：健康；根據上一步結果更新紀錄',
+                  '回報 '+self.tids[0]+' 結果：健康；如果可能再回報'):
+            response=self.request('POST','/api/agent/chat',{'question':q,'session_id':uuid4().hex},self.staff)
+            self.assertFalse(any(t.get('command',{}).get('draft_id') for t in response['turns']))
+            self.no_report()
+
+    def test_confirmation_receipt_correlates_without_raw_identifier(self):
+        response=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' 結果：健康','session_id':self.session},self.staff)
+        cmd=response['turns'][-1]['command']
+        reference=response['decision_trace']['steps'][-1]['receipt_ref']
+        self.assertEqual(len(reference),64)
+        denied=self.action(cmd,headers=self.other,expected=403)
+        self.assertNotIn('receipt_ref',denied['decision_trace'])
+        applied=self.action(cmd)
+        self.assertEqual(applied['decision_trace']['receipt_ref'],reference)
+        self.assertEqual(applied['decision_trace']['transaction_result'],'committed')
+        replay=self.action(cmd)
+        self.assertEqual(replay['decision_trace']['outcome'],'idempotent_replay')
 
     def test_semantic_usage_distinguishes_local_mock_and_fallback(self):
         import os

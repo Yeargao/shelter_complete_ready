@@ -2,6 +2,9 @@
 from contextvars import ContextVar
 from functools import wraps
 from time import perf_counter
+import hashlib
+import re
+from inspect import signature
 
 _current = ContextVar('chat_semantic_usage', default=None)
 
@@ -23,6 +26,36 @@ _STAGES = {'read_response', 'guidance', 'suggested', 'draft_prepared',
            'submitted', 'cancelled_or_noop'}
 _INTENT_SOURCES = {'local', 'local_multi', 'gemini_function', 'gemini', 'rules'}
 _COMMAND_TYPES = {'clarify', 'staff_report', 'animal_action', 'link'}
+
+
+def receipt_ref(value):
+    # Only high-entropy server-issued draft identifiers, never user text.
+    return hashlib.sha256(value.encode()).hexdigest() if isinstance(value,str) and re.fullmatch(r'[a-f0-9]{32}',value) else None
+
+
+def decision_endpoint(function_name, id_parameter):
+    """Receipt for the actual returned transaction result, after handler exit."""
+    def decorate(handler):
+        @wraps(handler)
+        def call(*args, **kwargs):
+            from fastapi import HTTPException
+            from fastapi.responses import JSONResponse
+            from uuid import uuid4
+            trace={'trace_id':uuid4().hex,'function':function_name,'transaction_result':'unknown'}
+            try:
+                result=handler(*args,**kwargs)
+            except HTTPException as exc:
+                # No correlation reference for rejected/unauthorized requests.
+                trace.update(outcome='rejected',http_status=exc.status_code)
+                return JSONResponse(status_code=exc.status_code,content={'detail':exc.detail,'decision_trace':trace},headers=exc.headers)
+            identifier=signature(handler).bind(*args,**kwargs).arguments.get(id_parameter)
+            status=result.get('status')
+            outcome=('idempotent_replay' if result.get('duplicate') else 'applied') if status=='applied' else 'cancelled' if status=='cancelled' else 'unknown'
+            trace.update(outcome=outcome,receipt_ref=receipt_ref(identifier),
+                         transaction_result='committed' if outcome=='applied' else 'no_new_business_write' if outcome in ('idempotent_replay','cancelled') else 'unknown')
+            return {**result,'decision_trace':trace}
+        return call
+    return decorate
 
 
 def decision_trace(result):
@@ -79,6 +112,7 @@ def decision_trace(result):
             'command_type': command_type if command_type in _COMMAND_TYPES else None,
             'confirmation_required': spec.confirmation if spec and stage != 'unknown' else None,
             'outcome': outcome,
+            'receipt_ref':receipt_ref(command.get('draft_id') or command.get('action_id')) if stage=='draft_prepared' else None,
             # Actual transaction/rule identifiers are not supplied by every branch.
             # Unknown must not be treated as a successful validation or commit.
             'transaction_result': 'unknown',

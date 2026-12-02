@@ -250,13 +250,21 @@ def decode_context(secret, authorization, token):
         return None
 
 
+def operation_parts(text):
+    return [s.strip() for s in re.split(r'[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',normalize(text)) if s.strip()]
+
+
 def non_assertive_compound(text):
-    """Do not split a conditional/uncertain preamble into write-capable clauses."""
-    q=normalize(text)
-    if not re.search(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q):
-        return False
-    first=re.split(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q,maxsplit=1)[0]
-    return bool(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',first))
+    """Conservatively reject uncertainty in any compound clause."""
+    parts=operation_parts(text)
+    return len(parts)>1 and any(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',p) for p in parts)
+
+
+def operation_plan(parts):
+    """Bounded candidate plan; classification is not authorization."""
+    return [{'step':n, 'intent':operation_intent(p),
+             'depends_on':[n-1] if n>1 and re.search(r'上一步|前一步|確認成功後|完成後|依照前項|根據前項',p) else []}
+            for n,p in enumerate(parts,1)]
 
 
 AGENT_READ=ContextVar('agent_read',default=False)

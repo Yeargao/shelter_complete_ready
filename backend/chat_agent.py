@@ -330,7 +330,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             return {'turns':[message(raw,'無法執行繞過權限或確認的指令。請描述實際照護需求。')]}
         if event.conditional_compound:
             return {'turns':[message(raw,'這段話包含假設或不確定條件。若要回報，請另行明確描述實際結果；目前未建立草案。')]}
-        parts=[s.strip() for s in re.split(r'[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',raw) if s.strip()]
+        parts=ci.operation_parts(raw)
+        candidate_plan=ci.operation_plan(parts)
+        if any(p['depends_on'] for p in candidate_plan):
+            return {'turns':[message(raw,'此指令依賴前一步的實際結果，請先完成並確認前一步，再提出後續操作。尚未建立草案。')],
+                    'candidate_plan':candidate_plan,'plan_status':'dependency_requires_separate_confirmation'}
         if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
         # Multi-field assignments separated by semicolons remain one atomic edit.
         if len(parts)>1:
@@ -851,13 +855,15 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         own=[dict(r) for r in db.execute("""SELECT t.task_id,t.animal_id,t.label,t.day,t.state,t.staff_id,a.name
                             FROM weekly_tasks t JOIN animals a ON a.id=t.animal_id
                             WHERE t.staff_id=? AND t.day=? AND t.state IN ('pending','in_progress') AND a.is_active=1""",(account[0],today().isoformat()))]
-                        ids=re.findall(r'#\s*(\d{1,18})(?!\d)',q)
-                        exact=[r for r in own if re.search(r'(?<![A-Za-z0-9_:-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:-])',q)]
-                        named=ci.match_named_entities(q,own)
+                        # Result and free-text notes are not entity selectors.
+                        subject_text=re.split(r'(?:結果|備註|說明)\s*[:：]',q,maxsplit=1)[0]
+                        ids=re.findall(r'#\s*(\d{1,18})(?!\d)',subject_text)
+                        exact=[r for r in own if re.search(r'(?<![A-Za-z0-9_:-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:-])',subject_text)]
+                        named=ci.match_named_entities(subject_text,own)
                         if exact:
                             # Match the actual subject, including animals not assigned
                             # to this employee, but never disclose their names.
-                            subject=re.split(r'結果\\s*[:：]|備註\\s*[:：]|說明\\s*[:：]',q,maxsplit=1)[0]
+                            subject=subject_text
                             for item in exact:
                                 subject=subject.replace(item['task_id'],'')
                             try:
@@ -866,7 +872,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 stated=-1
                             if stated is not None and any(r['animal_id']!=stated for r in exact):
                                 result.append(message(q,'任務與指定動物不一致，請重新確認'));continue
-                        candidates=exact if exact else [r for r in own if r['label'] in q and (str(r['animal_id']) in ids if ids else r in named)]
+                        candidates=exact if exact else [r for r in own if r['label'] in subject_text and (str(r['animal_id']) in ids if ids else r in named)]
                         # Allow a contextual pronoun only when it resolves to an assigned animal.
                         if not candidates and not exact and not ids and not named and active and re.search(r'牠|它|這隻|該動物|幫他|幫她',q) and not re.search(r'[A-Za-z]{2,}',q):
                             candidates=[r for r in own if r['animal_id']==active and r['label'] in q]
@@ -886,10 +892,12 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                       'ordinal':number, 'question':'回報 '+task['task_id']}
                                      for number,task in enumerate(options,1)]
                         result.append(turn(original,command={'type':'clarify','message':'找到多項本人任務，請選擇任務後再確認結果。'},
-                                           suggestions=suggestions))
+                                           clarification={'code':'TASK_AMBIGUOUS','slot':'task','source':'authorized_candidates','candidate_count':len(candidates)},suggestions=suggestions))
                         continue
                     if len(candidates)!=1:
-                        result.append(message(q,'請指定今天自己的動物名稱和完整任務名稱，或任務 ID'));continue
+                        item=message(q,'請指定今天自己的動物名稱和完整任務名稱，或任務 ID')
+                        item['clarification']={'code':'TASK_UNRESOLVED','slot':'task','source':'authorized_candidates','candidate_count':0}
+                        result.append(item);continue
                     t=candidates[0]
                     if re.search(r'照片|圖片|驅蟲日期',q):
                         result.append(turn(q,command={'type':'link','path':'/','message':'請到個人工作台回報日期或上傳照片'}));continue
@@ -1203,9 +1211,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         if len(result)==1 and (cancel_requested or admin_cancel or
                 (top_intent=='REPORT' and new_report_context)):
             result[0]['intent']=top_intent
-        return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1}
+        return {'turns':result,'intent':top_intent,'dialogue_state':phase,'session_version':state['session_version']+1,
+                'candidate_plan':ci.operation_plan(parts),'plan_status':'handled_by_existing_routes'}
 
     @router.post('/actions/{action_id}')
+    @chat_telemetry.decision_endpoint('correct_animal_record','action_id')
     def action(action_id:str,body:ActionInput,request:Request):
         uid=request.state.user_id
         if uid!=1:raise HTTPException(403,'此操作需要管理者權限')
@@ -1231,6 +1241,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
 
 
     @router.post('/report-drafts/{draft_id}')
+    @chat_telemetry.decision_endpoint('report_care_task','draft_id')
     def report_draft(draft_id:str,body:ActionInput,request:Request):
         uid=request.state.user_id
         if uid==1:raise HTTPException(403,'管理者不可代替員工回報')
