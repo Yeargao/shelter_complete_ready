@@ -1139,6 +1139,47 @@ class WeeklyTests(unittest.TestCase):
         self.assertGreaterEqual(by_start[0]['start'],28)
         self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
 
+    def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=False)
+        first=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(first['rescheduling']['scope'],'global_fallback',first)
+        self.assertEqual(first['rescheduling']['fallback_reason'],'missing_applied_baseline')
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        self.shift()
+        plan=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
+        self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+        if plan['rescheduling']['scope']=='local':
+            self.assertEqual(plan['solver_status'],'FEASIBLE')
+        self.shift(attending=True)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+
+    def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
+        import random
+        from weekly_schedule import duration_estimate
+        rng=random.Random(20261203)
+        training=[2+rng.choice([0,0,0,1,2]) for _ in range(100)]
+        evaluation=[2+rng.choice([0,0,0,1,2]) for _ in range(100)]
+        estimate=duration_estimate(2,training)
+        self.assertGreaterEqual(estimate['quarters'],2)
+        self.assertEqual(estimate['sample_count'],100)
+        self.assertEqual(duration_estimate(2,[1,None,0])['quarters'],2)
+        self.assertEqual(duration_estimate(2,[1,None,0])['missing_or_invalid'],2)
+        self.assertLessEqual(sum(x>estimate['quarters'] for x in evaluation),sum(x>2 for x in evaluation))
+        # Actual existing solver, isolated synthetic duration input; no production
+        # duration data or default buffer policy is changed.
+        task=self.add('確認驅蟲紀錄')
+        for duration in (2,estimate['quarters']):
+            with self.main.connect() as db:
+                db.execute('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',(duration,task))
+            preview=self.request('POST',PREVIEW).json()
+            self.assertIn(preview['solver_status'],('OPTIMAL','FEASIBLE'))
+            self.request('POST','/api/schedule/apply/'+preview['plan_id'])
+            with self.main.connect() as db:
+                row=db.execute('SELECT quarters FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()
+                self.assertEqual(row['quarters'],duration)
+
     def test_placement_preflight_is_scoped_versioned_and_atomic(self):
         tid=self.add('確認驅蟲紀錄')
         other=self.add('確認疫苗紀錄')

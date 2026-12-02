@@ -22,6 +22,24 @@ from weekly_schema import migrate_schema
 from consistency_audit import rule_finding
 from task_instance_graph import assignment_conflicts
 
+def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
+    """Offline conservative estimate, in quarter-hours, not measured labor.
+
+    Reject invalid sample values instead of turning missing data into zero.
+    Never reduce a nominal duration; rest buffers remain separate.
+    """
+    if not isinstance(nominal,int) or isinstance(nominal,bool) or nominal<1:
+        raise ValueError('invalid nominal duration')
+    if not 0<quantile<=1 or minimum_samples<1:
+        raise ValueError('invalid estimation policy')
+    clean=sorted(x for x in samples if isinstance(x,int) and not isinstance(x,bool) and x>0)
+    enough=len(clean)>=minimum_samples
+    estimate=max(nominal,clean[math.ceil(quantile*len(clean))-1]) if enough else nominal
+    return {'quarters':estimate,'nominal':nominal,'sample_count':len(clean),
+            'missing_or_invalid':len(samples)-len(clean),'quantile':quantile,
+            'source':'sample_quantile' if enough else 'nominal_fallback'}
+
+
 def mount(legacy):
     router = APIRouter(prefix='/api/schedule')
     TAIPEI = ZoneInfo('Asia/Taipei')
@@ -284,7 +302,7 @@ def mount(legacy):
             task['is_active'] or task['state'] == 'done' or day < today().isoformat())
 
 
-    def solve(tasks, workers, shifts, days, priority_policy='coverage_first'):
+    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None):
         from ortools.sat.python import cp_model
         model = cp_model.CpModel()
         intervals, daily = defaultdict(list), defaultdict(list)
@@ -515,6 +533,8 @@ def mount(legacy):
         objectives = [item for item in objectives if not isinstance(item,int)] or [model.new_constant(0)]
         deadline = time.monotonic() + max(0.01, float(os.environ.get(
             'SHELTER_SOLVER_TOTAL_SECONDS', str(phase_seconds * (len(objectives) + (5 if combined else 0))))))
+        if time_limit is not None:
+            deadline=min(deadline,time.monotonic()+max(0.01,time_limit))
         for objective in objectives:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -784,9 +804,70 @@ def mount(legacy):
         return {'ok': True}
 
 
+    def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids):
+        """Use existing CP-SAT with unaffected valid placements as boundaries.
+
+        An incomplete event scope or insufficient primary quality falls back to
+        the original global solver. Local optimality is never global optimality.
+        """
+        started=time.monotonic()
+        affected=set()
+        movable=[t for t in tasks if t['state']=='pending' and t['is_active'] and not fixed_task(t)]
+        animal_ids={e['animal_id'] for e in events or [] if e['animal_id'] is not None}
+        staff_ids={e['staff_id'] for e in events or [] if e['staff_id'] is not None}
+        reason=None
+        if events is None:
+            reason='missing_applied_baseline'
+        elif any(e['animal_id'] is None and e['staff_id'] is None for e in events):
+            reason='unknown_event_scope'
+        for task in movable:
+            sid,day,start=placement(task)
+            shift=shifts.get((sid,day))
+            valid=(shift is not None and start is not None and day>=task['earliest'] and
+                   eligible(task,shift,day) and any(lo<=start and start+task['quarters']<=hi for lo,hi in windows(shift)))
+            if not valid or task['animal_id'] in animal_ids or sid in staff_ids or task['task_id'] in lunch_ids:
+                affected.add(task['task_id'])
+        # Include proven interval conflicts of affected assignments, not all
+        # reachable clinical tasks or all tasks sharing an employee.
+        for task in movable:
+            if task['task_id'] not in affected:
+                continue
+            sid,day,start=placement(task)
+            if sid is None or day is None or start is None:
+                continue
+            for other in movable:
+                if other['staff_id']==sid and other['day']==day and other['start'] is not None and start<other['start']+other['quarters'] and other['start']<start+task['quarters']:
+                    affected.add(other['task_id'])
+        if not reason and not affected:
+            reason='no_event_or_unassigned_work'
+        if not reason and len(affected)>=len(movable):
+            reason='all_movable_tasks_affected'
+        if not reason:
+            frozen=[dict(t,locked=1) if t in movable and t['task_id'] not in affected else t for t in tasks]
+            try:
+                changes,status=solve(frozen,workers,shifts,days,policy,time_limit=3.0)
+                after={c['task_id']:c['after'] for c in changes}
+                # Sufficient (not necessary) quality certificate: every eligible
+                # active pending task is placed and on time. Otherwise global.
+                pending=[t for t in tasks if t['state']=='pending' and t['is_active'] and not fixed_task(t)]
+                if all((a:=after.get(t['task_id'],placement(t)))[0] is not None and
+                       (not t['due'] or a[1]<=t['due']) for t in pending):
+                    return changes,'FEASIBLE',{'scope':'local','affected_count':len(affected),'movable_count':len(movable),
+                        'fallback_reason':None,'local_solver_status':status,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+                reason='primary_quality_not_certified'
+            except HTTPException as exc:
+                if exc.status_code!=409:
+                    raise
+                reason='local_infeasible'
+        changes,status=solve(tasks,workers,shifts,days,policy)
+        return changes,status,{'scope':'global_fallback','affected_count':len(affected),'movable_count':len(movable),
+            'fallback_reason':reason,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+
+
     @router.post('/preview')
     def preview(week: date, rolling: bool = False,
-                priority_policy: Literal['coverage_first','urgent_first'] = 'coverage_first'):
+                priority_policy: Literal['coverage_first','urgent_first'] = 'coverage_first',
+                strategy: Literal['global','local'] = 'global'):
         days = week_days(week, rolling)
         if days[-1] < today().isoformat():
             raise HTTPException(409, '歷史週只供查閱')
@@ -794,6 +875,11 @@ def mount(legacy):
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
             version = revision(db)
+            events=None
+            if strategy=='local':
+                applied=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(days[0],)).fetchone()
+                if applied:
+                    events=rows(db,'SELECT animal_id,staff_id,event FROM weekly_events WHERE id>? ORDER BY id',(applied['event_id'],))
             # Only apply may persist carry-forward and population changes.
             db.execute('SAVEPOINT preview_population')
             try:
@@ -810,7 +896,12 @@ def mount(legacy):
                      and t['day'] and t['day'] >= today().isoformat() and t['start'] is not None
                      and t['start'] < lunch_end and t['start'] + t['quarters'] > lunch_start}
         solver_tasks = [dict(t, locked=0) if t['task_id'] in lunch_ids else t for t in tasks]
-        changes, status = solve(solver_tasks, workers, shifts, days, priority_policy)
+        if strategy=='local':
+            changes,status,diagnostics=local_solve(solver_tasks,workers,shifts,days,priority_policy,events,lunch_ids)
+        else:
+            started=time.monotonic()
+            changes,status=solve(solver_tasks,workers,shifts,days,priority_policy)
+            diagnostics={'scope':'global','fallback_reason':None,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
         for change in changes:
             if change['task_id'] in lunch_ids:
                 change['unlock_lunch'] = True
@@ -818,9 +909,11 @@ def mount(legacy):
         with legacy.connect() as db:
             db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
                        (plan_id, days[0], version, json.dumps({'changes': changes, 'status': status, 'days': days,
-                                                               'priority_policy': priority_policy})))
+                                                               'priority_policy': priority_policy,'strategy': strategy,
+                                                               'rescheduling': diagnostics})))
         return {'plan_id': plan_id if status in ('OPTIMAL', 'FEASIBLE') else None,
-                'changes': changes, 'solver_status': status, 'priority_policy': priority_policy}
+                'changes': changes, 'solver_status': status, 'priority_policy': priority_policy,
+                'rescheduling':diagnostics}
 
 
     @router.post('/apply/{plan_id}')
