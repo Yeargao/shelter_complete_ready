@@ -63,6 +63,29 @@ class V3Tests(unittest.TestCase):
         history.record_dependency(self.db,'b','c','c',False)
         return a,b
 
+    def test_typed_report_edges_use_exact_instances_and_do_not_invent_precedence(self):
+        from task_instance_graph import current_edges
+        with self.db:
+            a,b=self.sources()
+            before=list(self.db.iterdump())
+            edges=[dict(e) for e in current_edges(self.db,1)]
+            self.assertEqual({(e['parent_id'],e['child_id'],e['edge_type']) for e in edges},
+                             {('a','c','causal'),('b','c','existence_support')})
+            by_parent={e['parent_id']:e for e in edges}
+            for tid,rid,kind in [('a',a,'created'),('b',b,'supports_existing')]:
+                edge=by_parent[tid]
+                self.assertEqual(edge['report_id'],rid)
+                self.assertEqual(edge['edge_kind'],kind)
+                self.assertEqual(edge['parent_instance_id'],task_journal.current(self.db,tid))
+                self.assertEqual(edge['child_instance_id'],task_journal.current(self.db,'c'))
+                self.assertEqual(edge['root_instance_id'],task_journal.current(self.db,'c'))
+                self.assertEqual(edge['stay_id'],stay_scope.current(self.db,1))
+                self.assertEqual(edge['provenance'],'verified_submission')
+            self.assertEqual(list(self.db.iterdump()),before)
+            self.assertEqual(current_edges(self.db,2),[])
+            self.db.execute("UPDATE animals SET intake_date='2026-11-30' WHERE id=1")
+            self.assertEqual(current_edges(self.db,1),[])
+
     def test_default_or_keeps_other_source(self):
         with self.db:
             a,b=self.sources()
