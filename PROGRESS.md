@@ -1,5 +1,14 @@
 
 
+## 2026-12-03 — PR #16 continuation, measured audit, graph and solver
+
+- aae89148 / 3be77581: preserve full graph node metadata when a sparse conflict node shares identity; isolated HTTP graph regression verifies both directions, manager scope and no DB mutation. Care run 46964003441 succeeded.
+- ec345d27: four fixed seeds, independent health-v2 review oracle, 720 comparisons, 12 rule IDs, eight entities, insert/delete/update/date changes. Run 46964174239 succeeded; all 720 matched.
+- c92abd89: exact six primary and six soft components per CP-SAT phase, named objective, integer incumbent, floating bound and precision-limited scalar gap, no scalar gap on mixed-radix objective. Distinguish accepted solver incumbent from greedy seed and local model scope from whole schedule. Care run 46964471475 succeeded, both actual local and fallback cases exercised. No change to optimization order/default or production policy.
+- Source c92abd89fd34f8d4e45f52498b284ab8c5728103: verified care regression 46964471475 (255 tests across eight suites), chat agent 46964471614, amendment 46964471692, natural-language baseline 46964471426 and Vercel read-only gate 46964471353 succeeded. Other operational runs still in progress/queued at observation. Document 46964471689 and Graphify 46964471608 failed; no receipt fabricated or gate changed. Ten requirements remain PARTIAL, zero fully accepted. No production release, paid calls, or independent blind evaluation.
+- Retrieval: actual sources and tests verified; old committed Graphify source bde1b382 remains stale relative to changed source. Remote fresh build at b66b96a indexed 174 files and verified fingerprint; review gate prevented publication. No full retrieval-workload, token or local solver measurement available. No protected historical evidence changed. See TEST_EVIDENCE.md.
+
+
 ## PR #16 continuation — strict local-success fixture
 
 Observe actual local branch, not just permissive fallback assertions. Follow transitive resource conflicts to closure, never infer clinical cancellation. Test one affected and one preserved task with same global and local inputs, apply local plan, verify unchanged outside placement. Latest exact-source CI pending.

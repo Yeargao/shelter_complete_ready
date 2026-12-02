@@ -1,5 +1,11 @@
 
 
+## 2026-12-03 — PR #16 measured continuation
+
+- S-A independent incremental/full oracle verified all 12 existing health-review IDs, not all cross-service transaction invariants. G-A collision regression verified, but no independently annotated cross-domain graph set. O-A exact vectors verified; default urgent policy remains unapproved, need larger paired experiments. O-B one true local pair and one all-affected fallback observed; no generalized speed claim. O-D duration data still unavailable; S-B/S-C require remaining administrative preview/fault/generated transition coverage; H-A/H-C/H-D require broader typed planning, trace fidelity, independent slot and clarification evaluation.
+- Exact-source c92abd89 document and Graphify workflows failed; previous b66b96a fresh graph audit required actual semantic/care/sync/amendment review. No forged review receipts, no gate bypass. Independent blind labels, real-model budget/authority, clinical policy and PR16 production-release authorization absent. PR remains draft, no main change or deployment.
+
+
 ## 2026-12-03 — PR #16 continuation
 
 - All ten new requirements remain PARTIAL; current operational regression successes are not whole-scope research acceptance. Need full cross-service invariant map and generated transition coverage/shrinking, direct report/admin preflight coverage, annotated graph gold labels and upstream/downstream cross-domain query, dependent execution and slot provenance, trace completeness/redaction/latency, independent family-split paired clarification evaluation, solver vector/bounds/multi-scale results, measured local acceptance/quality and uncertainty experiments.
