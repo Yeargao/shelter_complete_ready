@@ -970,14 +970,18 @@ def mount(legacy):
                 affected.add(task['task_id'])
         # Include proven interval conflicts of affected assignments, not all
         # reachable clinical tasks or all tasks sharing an employee.
-        for task in movable:
-            if task['task_id'] not in affected:
-                continue
+        by_id={task['task_id']:task for task in movable}
+        frontier=list(sorted(affected))
+        for task_id in frontier:
+            task=by_id[task_id]
             sid,day,start=placement(task)
             if sid is None or day is None or start is None:
                 continue
-            for conflict in assignment_conflicts(task['task_id'],sid,day,start,task['quarters'],movable):
-                affected.add(conflict['to_task_id'])
+            for conflict in assignment_conflicts(task_id,sid,day,start,task['quarters'],movable):
+                other=conflict['to_task_id']
+                if other not in affected:
+                    affected.add(other)
+                    frontier.append(other)
         if not reason and not affected:
             reason='no_event_or_unassigned_work'
         if not reason and len(affected)>=len(movable):
@@ -1004,6 +1008,7 @@ def mount(legacy):
             except HTTPException as exc:
                 if exc.status_code!=409:
                     raise
+                detail['status']='INFEASIBLE'
                 reason='local_infeasible'
         detail={'scope':'global'}
         attempts.append(detail)

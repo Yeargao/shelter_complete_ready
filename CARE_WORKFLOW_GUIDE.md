@@ -205,3 +205,6 @@ Staff-owned SQL-only `POST /api/schedule/tasks/{task_id}/report-preview` runs th
 ## PR #16 — observable scheduler evidence
 
 Weekly preview adds per-phase CP-SAT status, exact integer incumbent objective, double-precision bound, acceptance, solver duration and explicit encoding; no optimality claim for a rejected seed replacement or partial phase sequence. Final active pending coverage and prior-placement movement have explicit denominators. `solver_budget_seconds` is optional for paired experiments, shared with local fallback; this is a solver-phase budget and not a hard wall-clock timeout for model construction. Local affected overlaps reuse the typed conflict projection. Actual paired metrics are printed by isolated HTTP tests; larger independent benchmark remains required.
+
+
+Local scheduling now follows transitive observed interval conflicts to a fixed point, not a single order-dependent pass. An isolated two-animal fixture requires actual local success, exact primary coverage parity with the global comparison, and unchanged unrelated placement; no solver mocks. A local infeasible attempt is explicitly marked before fallback. This does not certify larger workloads or speedup.

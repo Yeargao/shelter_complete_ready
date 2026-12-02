@@ -1290,6 +1290,41 @@ class WeeklyTests(unittest.TestCase):
         print('CORE_PAIRED_LOCAL '+json.dumps({'global':baseline['rescheduling'],'local':local['rescheduling']},ensure_ascii=False))
         self.request('POST',PREVIEW+'&solver_budget_seconds=0',expected=422)
 
+    def test_local_success_freezes_unaffected_animal_placement(self):
+        # Two active animals; future vaccine due dates exclude generated work
+        # from the test week. No mocked solver or placement validator.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                VALUES (2,'Second local fixture','dog','healthy','yes','yes','yes','2026-11-01')""")
+            db.executemany("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (?,'general','2026-11-01','2027-11-01')""",[(1,),(2,)])
+        affected=self.add('確認驅蟲紀錄',priority=3,animal=1)
+        preserved=self.add('確認驅蟲紀錄',priority=3,animal=2)
+        first=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        with self.main.connect() as db:
+            old={r['task_id']:tuple(r)[1:] for r in db.execute(
+                'SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE task_id IN (?,?)',(affected,preserved))}
+        self.assertEqual(len(old),2)
+        self.assertTrue(all(a[0] is not None and a[1]==MONDAY for a in old.values()),old)
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=1),affected)
+        baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        diag=local['rescheduling']
+        self.assertEqual(diag['scope'],'local',diag)
+        self.assertEqual(diag['affected_count'],1)
+        self.assertEqual(diag['movable_count'],2)
+        self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertTrue(all(c['task_id']!=preserved for c in local['changes']),local)
+        q=diag['quality']
+        self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(2,2,0))
+        self.assertEqual(q['observable_primary_vector'],baseline['rescheduling']['quality']['observable_primary_vector'])
+        self.request('POST','/api/schedule/apply/'+local['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone()),old[preserved])
+        print('CORE_PAIRED_LOCAL_SUCCESS '+json.dumps({'global':baseline['rescheduling'],'local':diag},ensure_ascii=False))
+
     def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
         import random
         from weekly_schedule import duration_estimate

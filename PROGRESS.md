@@ -1,5 +1,10 @@
 
 
+## PR #16 continuation — strict local-success fixture
+
+Observe actual local branch, not just permissive fallback assertions. Follow transitive resource conflicts to closure, never infer clinical cancellation. Test one affected and one preserved task with same global and local inputs, apply local plan, verify unchanged outside placement. Latest exact-source CI pending.
+
+
 ## PR #16 continuation — bounded authorized read plan
 
 Add two-step typed read grammar and service-output verification, no write authority or model selection for this narrow case, preserve other dependency rejections. Explicit decision status and role/failed-first-step/old-session HTTP tests. Full dependent write plan and independent family split still missing; newest tests pending. Prior report/graph candidate care and agent CI passed; scheduler measurement candidate care CI passed. No release authorization.
