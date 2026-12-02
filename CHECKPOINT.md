@@ -1,3 +1,21 @@
+# Active Checkpoint (2026-12-03 four core architecture improvements)
+
+- Active branch: improve/core-architecture-20261203
+- Active PR: 16
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: e204bed72d4729ed1b3a18a987824302b275f6ec
+- Production release authorization: NONE for PR-16. PR-14 authorization is historical.
+- Status: Draft PR for the ten user-specified improvements. Baseline exact main push has 12/12 successful workflows. O-A candidate puts priority-0 coverage before total assigned quarters, leaves high/late/balance/rest order and existing hard constraints intact; existing daily allocator explicitly prioritizes urgent work. Added urgent-short-task and preview/concurrent apply HTTP tests; actual new test and exact-head CI results pending. Test-only SHA 3c03d0fb8a742cab2824406b935383b510899569; O-A source 49c07e0431ea0a07e60f5167207a52b143692368. No PASS claim. O-A before/after real solver comparison still pending. S-B/S-C additions are partial tests only, not acceptance.
+- Graphify-first: metadata source bde1b382aa460c8754d93e41d299446dfb3c0277 (174 sources; compare to base showed only graphify-out and five Markdown files). Read transaction-safety, workflow-graph, function-registry, dialogue-state, semantic-parser, research-experiments topic leads; verified weekly_schedule.py, main.py, test_weekly_schedule.py, task_instance_graph.py, dependency_policy.py, consistency_audit.py, chat_semantic.py, chat_telemetry.py, shelter_chat.py and authority documents. Source changes require fresh Graphify build. Full retrieval workload/elapsed/token measurements unavailable (null). Local GitHub DNS failed, gh CLI and local OR-Tools unavailable; remote connector used.
+- Preserve current operations, historical data, frozen evaluations and all previous tests. No production DB, paid Gemini, force push, CI skip, new release or protected changes. Parallel PR #15 not modified. See requirements matrix and blockers.
+- Next: verify candidate runs, fix actual regressions, implement remaining requirements and collect independent evidence; do not mark research accepted or merge without gates.
+
+---
+
 # Active Checkpoint (2026-12-01 retired feature removal)
 
 - Active branch: improve/retired-feature-removal-20261201
