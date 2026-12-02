@@ -1,5 +1,13 @@
 
 
+## 2026-12-03 — PR #16 continuation
+
+All ten new items have candidate implementation or evidence; 10 PARTIAL / 0 accepted, not final acceptance. Source fd45feed41a984e0c07f8948fb9f3cf30b9fdc14; prior tested c32915a6b6668cb9ae91e37e4d46feb6d99a3f4e care run 46957055983 and chat run 46957055929 succeeded (55 weekly, 99 recovery, 97 draft tests); hybrid, amendment, natural-language, semantic, isolated-browser and Vercel read-only workflows also succeeded. Graphify/document failed stale review receipts; new graph/shift preview tests and exact-head CI pending. No production release, paid calls, formal review or full independent evaluation.
+
+Implemented stable hard/review/soft finding schema and existing dirty cache version, 120-step seeded independent model; real weekly priority counterexample with opt-in urgent-first (coverage-first remains default because original regression conflicts), exact integer objectives; placement/stay/shift previews with scoped revision checks and original writers; typed graph read projection with unknown provenance; bounded compound candidates, conservative dependency rejection, explicit subject/notes isolation, structured clarification and correlated confirmation receipts; opt-in local solve with conservative fallback; synthetic quantile reservation experiment. New graph/shift source not yet verified. No independent clinical priority approval or real duration dataset. See matrix for all gaps.
+
+
+
 ## 2026-12-03 — Draft PR #16 four core architecture improvements
 
 Baseline main e204bed72d4729ed1b3a18a987824302b275f6ec: GitHub push workflows 12/12 successful; this is NOT candidate acceptance. Graphify index topics and actual sources inspected; local clone DNS failure, gh and OR-Tools unavailable. Candidate source f5e69fd9d5042130c753c774f302865470ca8e0a: O-A weekly urgent-first lexicographic ordering and seed comparison; G-A typed causal/support edges with report/stay/task-instance provenance; H-C request-local trace from actual handler results with unknown where missing; S-B/S-C preview/concurrent apply test additions. Four new regression tests written, not verified passed. At observation browser workflow 46952442115 was in progress; no current exact-source all-green claim. No paid calls or production access. Ten-item matrix updated; 5 PARTIAL, 5 NOT STARTED, 0 accepted. No merge, deployment, or research acceptance. Parallel PR #15 left intact.

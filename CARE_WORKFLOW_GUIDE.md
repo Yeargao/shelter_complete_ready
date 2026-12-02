@@ -190,3 +190,8 @@ Old standalone demo-reset and estimate-only scripts are absent from candidate tr
 ## 2026-12-01 — PR #14 production release scope
 
 Staff generic undo without an outstanding draft no longer suggests retired withdrawal. It directs the staff member to submit an amendment; actual stored completed report and task state remain unchanged. Pending draft cancellation and administrative edit undo are unaffected. Added authenticated HTTP regression. CI pending.
+
+
+## 2026-12-03 — PR #16 continuation
+
+Candidate API only, existing UI and default workflows retained. For a manager, POST /api/schedule/tasks/{task_id}/placement-preview, /api/schedule/shifts/{staff_id}/{day}/impact-preview, /api/animals/{id}/exit-preview and /api/animals/{id}/readmit-preview return structured impacts and preview_version. The matching existing PATCH/PUT/POST accepts optional expected_preview for stale rejection inside the existing write transaction; original callers remain compatible. Stay simulation reuses original writers under a rollback-only SAVEPOINT. No photo/outbox side effects added. Manager GET /api/schedule/animals/{animal_id}/dependency-graph reads existing observed task/report/stay/version/clinical-origin/schedule evidence; unknown origins omitted/countable, resource conflict not cancellation causation. Filter edge_type. Weekly preview supports opt-in priority_policy=urgent_first and strategy=local; default coverage_first/global unchanged. Local FEASIBLE not global optimal; fallback if quality not certified. Duration quantile helper synthetic offline only. Review findings have stable rule IDs without converting historical warnings to transaction blockers. Incomplete scope and exact CI see matrix.

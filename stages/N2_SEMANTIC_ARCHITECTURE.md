@@ -106,3 +106,8 @@ The actual npm reconciliation on 6a60af3 passed npm ci, then produced two metada
 ## 2026-12-01 — PR #14 production release scope
 
 Fixed one generic staff undo fallback that still recommended the retired withdrawal UI; it now directs users to amendment review. Added regression for completed reports and no report/task mutation; no new function, permission or model call. N2/N3 research acceptance remains pending.
+
+
+## 2026-12-03 — PR #16 continuation
+
+Bounded compound candidates (max six) report classified intent/dependency, not actual permission. Conditional uncertainty and unsupported dependent steps fail closed; existing registered service/DST/confirmation routes still own execution. Subject-only report resolution excludes note/result text; task ambiguity/unresolved clarification includes explicit reason metadata. Decision trace remains request-local with unknown fields rather than invented evidence. Confirmation response includes opaque hashed server draft/action receipt reference, transaction status; rejected original HTTPException is re-raised with X-Decision-Trace metadata and no reference. No real Gemini call or new write tool. Independent paired clarification, typed dependency execution, trace coverage and N2 final review pending.

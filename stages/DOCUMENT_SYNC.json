@@ -25,7 +25,9 @@
         "backend/care_dialogue.py",
         "backend/report_notes.py",
         "tests/test_care_workflow_dialogue.py",
-        "frontend/package-lock.json"
+        "frontend/package-lock.json",
+        "backend/chat_telemetry.py",
+        "backend/chat_page_context.py"
       ],
       "authorities": [
         "backend/chat_semantic.py",
@@ -444,6 +446,33 @@
     {
       "path": "/api/agent/care-guide",
       "method": "get"
+    },
+    {
+      "path": "/api/schedule/animals/{animal_id}/dependency-graph",
+      "method": "get"
+    },
+    {
+      "path": "/api/schedule/tasks/{task_id}/placement-preview",
+      "method": "post"
+    },
+    {
+      "path": "/api/schedule/shifts/{staff_id}/{day}/impact-preview",
+      "method": "post",
+      "required_body": [
+        "attending",
+        "shift_start",
+        "shift_end",
+        "scheduled_hours",
+        "available_hours"
+      ]
+    },
+    {
+      "path": "/api/animals/{id}/exit-preview",
+      "method": "post"
+    },
+    {
+      "path": "/api/animals/{id}/readmit-preview",
+      "method": "post"
     }
   ]
 }

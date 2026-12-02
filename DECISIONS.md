@@ -59,3 +59,8 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 
 
 - N3 residual target decision (2026-11-30): verified all 12 exact-source workflows succeeded and downloaded N3 metrics. Fix only quota link and resource pool skill checkbox, which account for 21 small-target observations across seven widths. Preserve fixed baseline, all existing tests, workflow logic, task palette and schedule geometry; add explicit per-width candidate-only checks. No unrelated dependency upgrades, main merge, real Gemini or deployment.
+
+
+## 2026-12-03 — PR #16 continuation
+
+Weekly objective conflict: existing regression requires maximizing assigned quarters before urgent coverage. Preserve coverage_first as default, introduce explicitly opt-in urgent_first and prove the counterexample in same fixture rather than modifying original test or inventing clinical policy. No live production priority switch. Local solver opt-in with strict primary quality certificate and global fallback; synthetic duration estimates not treated as measured labor. Manager previews additive/optional for compatibility, direct routes continue original validators. Independent owner clinical policy and all-ten acceptance outstanding.

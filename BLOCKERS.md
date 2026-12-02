@@ -1,5 +1,13 @@
 
 
+## 2026-12-03 — PR #16 continuation
+
+- All ten new requirements remain PARTIAL; current operational regression successes are not whole-scope research acceptance. Need full cross-service invariant map and generated transition coverage/shrinking, direct report/admin preflight coverage, annotated graph gold labels and upstream/downstream cross-domain query, dependent execution and slot provenance, trace completeness/redaction/latency, independent family-split paired clarification evaluation, solver vector/bounds/multi-scale results, measured local acceptance/quality and uncertainty experiments.
+- Original weekly coverage-first regression conflicts with urgent-first policy. Preserve existing default; expose explicit opt-in; clinical policy decision not invented. Actual clinical time samples unavailable: synthetic evidence only, no production reservation changes.
+- Local GitHub clone DNS/gh/OR-Tools unavailable; remote connector + Actions used. Document/Graphify failures on c32915a6 are stale receipt synchronization, not waived. Independent blind data, live model authority, and PR16 release authorization absent. No main merge or provider release.
+
+
+
 ## 2026-12-03 — Draft PR #16 core architecture candidate
 
 - Ten-item implementation is incomplete (matrix: S-B/S-C/G-A/H-C/O-A partial; S-A/H-A/H-D/O-B/O-D not started). No new requirement accepted. Remaining cross-service invariant/preflight work, model-based/fault coverage, cross-domain dependency coverage, typed planner, clarification policy, local solver and uncertainty assessment remain open.

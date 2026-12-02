@@ -101,19 +101,19 @@ E2E 逐項真實結果以 [第二輪 log](https://github.com/Yeargao/shelter_com
 
 ## 2026-12-03 — 四大核心架構增量（Draft PR #16）
 
-來源：使用者提供《Shelter AI：四大核心架構改善執行規格》；基準 main `e204bed72d4729ed1b3a18a987824302b275f6ec`，12/12 push workflows success。以下是本次新增範圍的候選與缺口，不取代既有研究驗收矩陣。
+原始十項執行規格與基準 main e204bed72d4729ed1b3a18a987824302b275f6ec；既有歷史矩陣不變。以下均為 PARTIAL，沒有整條 VERIFIED。
 
-| ID | 既有服務及重用方式 | 本次變更／尚缺實作 | 驗證及接受狀態 |
-|---|---|---|---|
-| S-A | consistency_audit、stay_scope、care_workflow、weekly_schedule | 尚缺統一 rule ID、嚴重度、跨服務驗證及 dirty-scope 對照 | NOT STARTED（新需求）；既有保護保留 |
-| S-B | report_amendment 影響預覽、weekly_schedule revision apply | 新增排程預覽業務 snapshot／並行套用測試；其他高風險操作共用預覽尚缺 | PARTIAL，test_weekly_schedule，未取得新測試結果 |
-| S-C | 既有隔離 SQLite、CAS、recovery 回歸 | 新增雙 HTTP 套用 barrier、重複拒絕與業務資料核對；完整狀態模型、縮減反例及故障注入待做 | PARTIAL，未取得新測試結果 |
-| G-A | task_instance_graph、dependency_policy、task_journal、stay_scope | current_edges 追加報告、入所、實例 ID 與 causal/existence_support 類型；尚缺跨領域資源衝突、授權查詢與完整標註 | PARTIAL，test_recovery_v3 新測試，未取得結果 |
-| H-A | chat_agent、chat_semantic、dialogue_state、chat_drafts | 既有有限拆句不等於有依賴的型別計畫；待建立具版本及授權的有限步驟驗證／執行 | NOT STARTED（新需求） |
-| H-C | chat_telemetry、既有 handler provenance | 回傳 request-local decision_trace，保留 unknown，不複製 prompts、實體 ID、敏感參數；交易確認端點／失敗事件／稽核關聯待補 | PARTIAL，test_chat_report_drafts 新測試，未取得結果 |
-| H-D | dialogue_state、chat_drafts、chat_semantic | 尚缺信任層級契約、分步澄清、獨立凍結語意家族與配對評估 | NOT STARTED（新需求） |
-| O-A | weekly_schedule.solve、main.allocate | priority-0 coverage 置於 assigned quarters 前，更新 seed score 比較，保留其他目標順序及硬限制；日排程高階優先層級為既有政策依據 | PARTIAL，四小時反例 HTTP 測試未取得結果；尚缺改善前後實際 solver objective、限時／整數與資源不足評估 |
-| O-B | weekly_schedule 預覽、G-A 既有實例圖 | 尚缺受影響集合、局部 CP-SAT、外部指派凍結與全域 fallback | NOT STARTED（新需求） |
-| O-D | weekly_schedule 時長與照護歷史 | 尚缺可靠實際工時來源、保守估計、情境評估及固定種子 | NOT STARTED（新需求） |
+| ID | 已完成候選／證據 | 尚缺整條驗收 |
+|---|---|---|
+| S-A | consistency_audit.rule_finding、health-v2、placement_diagnostics 共用規則 ID，120-step 固定種子獨立模型；前版 care CI 成功 | 完整跨實體規則盤點、各入口/嚴重度/dirty-scope 對照 |
+| S-B | 原更正預覽與排程 revision，新增指派、入離所、班表版本預覽；前兩者通過 c32915a6 | 班表最新測試、直接回報與行政更正的完整影響契約、全部篡改/並行/故障 diff |
+| S-C | 雙 HTTP barrier、snapshot、120-step state reference、既有 recovery/care rollback regression 通過中間 SHA | 全流程生成、可縮減反例、規則覆蓋與完整指標 |
+| G-A | exact report/stay/instance edges，causal/support、assignment/conflict、管理者唯讀 projection，版本與來源，沿用 AND/OR | 最新 HTTP 測試，完整跨域上下游、獨立 gold labels 與 Precision/Recall、未知率 |
+| H-A | 有界候選拆步、依賴標記、未支援依賴 fail-closed、原 Registry/DST/草案；chat CI 成功 | 型別化前步結果實際傳遞、完整計畫/失敗/跨步執行語意及配對評估 |
+| H-C | 原遙測 + request-local trace、SHA256 receipt reference、確認/拒絕/重複、保留原 HTTPException；chat CI 成功 | 完整規則/依賴/交易事件關聯、角色抽樣、覆蓋與額外成本 |
+| H-D | 具來源的 task 澄清、明確 subject/備註隔離、原 DST/授權；chat CI 成功 | 完整 slot 信任層級與獨立家族切分凍結、paired metrics |
+| O-A | 真 CP-SAT 4 小時反例，coverage_first 16 quarters/無緊急 vs urgent_first 12 quarters/1 緊急；舊預設保留、整數 objective 修正，care CI 成功 | 核准政策、完整 objective vector/bounds、各規模與超時/不可行評估 |
+| O-B | opt-in local CP-SAT，事件 affected set、固定邊界、3 秒局部上限、品質不足全域 fallback，revision 測試成功 | 可確定重現的局部成功、擴張/跨窗/品質及全域配對效能 |
+| O-D | 固定種子 synthetic 100+100、quantile/minimum/fallback、隔離 solver reservation 測試成功 | 真實來源與可信工時缺失；多情境 paired simulation、實際覆蓋/逾期/衝突/利用率等指標 |
 
-截至 source `f5e69fd9d5042130c753c774f302865470ca8e0a`，三個 runtime 檔及三個既有測試檔修改；四個新增測試尚無成功執行證據。所有十項新需求仍未達完整驗收，無新獨立研究指標。未改 UI、schema、原始資料及歷史門檻；未授權新 PR production release。候選 API 追加欄位及週排程優先順序需完成回歸再發布。另見 CHECKPOINT、BLOCKERS、PROGRESS。
+Source fd45feed41a984e0c07f8948fb9f3cf30b9fdc14; exact-head CI and index pending. Intermediate c32915a6 logs in TEST_EVIDENCE. No new frozen corpus edits, paid calls, production release, schema rewrites or UI layout changes.

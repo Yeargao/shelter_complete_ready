@@ -95,3 +95,8 @@ Owner explicitly authorized removing only verified retired-exclusive model/train
 ## 2026-12-01 — PR #14 production release scope
 
 User explicitly requested PR #14 operational merge after fixing errors (2026-12-01 10:10 Asia/Taipei). The existing production-release mechanism adds only PR #14's exact authorization marker; strict research-final criteria, all ordinary operational CI and protected-history checks remain intact. This authorization is scoped to PR #14, not future releases.
+
+
+## 2026-12-03 — PR #16 continuation
+
+Bind semantic group to actual chat_telemetry and chat_page_context authorities; register additive manager preview/read API contracts. Draft scoped receipts remain pending and do not establish formal independent review. Exact source/document hashes must reflect the new tree. Historical frozen corpora and full release gates unchanged.

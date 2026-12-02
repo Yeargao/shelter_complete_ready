@@ -88,3 +88,8 @@ Legacy demo-wide reset and reset-pending HTTP routes now fail closed with 410 fo
 ## Governance: historical prediction separation (PR #13)
 
 Old prediction/model-evaluation HTTP routes are retired with explicit 410 after existing authentication and authorization; no model import, business-data writes or changes to amendment service, report history, clinical facts or derived-task logic. Core schedule/resource and current AI guide remain operational. New regression snapshots the isolated SQLite database before/after authorized and unauthorized retired requests. Candidate CI pending.
+
+
+## 2026-12-03 — PR #16 continuation
+
+No amendment authority or clinical correction policy changed. New manager placement/shift/stay previews use existing transaction and version protections; read-only previews do not trigger derived-cache refresh. Chat confirmation correlation is opaque metadata; original rejection codes, draft/role boundaries, adjudication and clinical facts remain. Intermediate amendment 46957055989 and agent 46957055929 successful; new source exact CI pending.
