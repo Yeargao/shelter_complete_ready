@@ -1014,6 +1014,36 @@ class DraftTests(fixture.DialogueTests):
                         self.assertEqual(len({label for label,_ in model.call_args.args[2]}), 1)
                     self.no_report()
 
+    def test_decision_trace_is_evidence_limited_and_does_not_claim_a_draft_committed(self):
+        import json
+        response = self.request('POST','/api/agent/chat',{
+            'question':'回報 '+self.tids[0]+' 結果：健康 備註：private-trace-test',
+            'session_id':self.session,
+        },self.staff)
+        trace = response['decision_trace']
+        self.assertEqual(trace['session_version'],response['session_version'])
+        self.assertEqual(len(trace['steps']),len(response['turns']))
+        step = trace['steps'][-1]
+        self.assertEqual(step['function'],'report_care_task')
+        self.assertEqual(step['function_stage'],'draft_prepared')
+        self.assertEqual(step['outcome'],'draft_only')
+        self.assertTrue(step['confirmation_required'])
+        self.assertEqual(step['transaction_result'],'unknown')
+        self.assertIsNone(step['rule_ids'])
+        self.assertNotIn(self.tids[0],json.dumps(trace))
+        self.assertNotIn(self.names[0],json.dumps(trace))
+        self.assertNotIn('private-trace-test',json.dumps(trace))
+        self.assertNotIn(response['turns'][-1]['command']['draft_id'],json.dumps(trace))
+        self.no_report()
+        refused = self.request('POST','/api/agent/chat',{
+            'question':'回報 '+self.tids[0]+' 結果：健康',
+            'session_id':uuid4().hex,
+        },self.other)
+        self.assertNotEqual(refused['decision_trace']['trace_id'],trace['trace_id'])
+        self.assertNotEqual(refused['decision_trace']['steps'][-1]['outcome'],'draft_only')
+        self.assertEqual(refused['decision_trace']['steps'][-1]['transaction_result'],'unknown')
+        self.no_report()
+
     def test_semantic_usage_distinguishes_local_mock_and_fallback(self):
         import os
         import llm_service
