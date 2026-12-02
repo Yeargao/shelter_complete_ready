@@ -1251,6 +1251,43 @@ class WeeklyTests(unittest.TestCase):
         self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']})
         self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']},expected=409)
 
+    def test_graph_resource_overlap_preserves_full_nodes_and_scope(self):
+        # Deliberate inconsistent imported placement in disposable SQLite:
+        # the normal placement API must not be used to create a conflict.
+        first=self.add('確認驅蟲紀錄')
+        second=self.add('健康狀態待確認')
+        self.place(first,1,locked=False)
+        with self.main.connect() as db:
+            db.execute("""UPDATE weekly_tasks SET staff_id=1,day=?,start=(
+                SELECT start FROM weekly_tasks WHERE task_id=?)
+                WHERE task_id=?""",(MONDAY,first,second))
+            before=list(db.iterdump())
+        url='/api/schedule/animals/1/dependency-graph'
+        self.request('GET',url,headers=self.staff,expected=403)
+        graph=self.request('GET',url).json()
+        nodes={n.get('task_id'):n for n in graph['nodes'] if n['type']=='task_instance'}
+        for task in (first,second):
+            self.assertEqual(nodes[task]['state'],'pending')
+            self.assertTrue(nodes[task]['label'])
+            self.assertEqual(nodes[task]['stay_id'],graph['stay_id'])
+        expected={(nodes[first]['id'],nodes[second]['id']),
+                  (nodes[second]['id'],nodes[first]['id'])}
+        actual={(e['from'],e['to']) for e in graph['edges']
+                if e['edge_type']=='resource_conflict'}
+        self.assertEqual(actual,expected)
+        self.assertFalse(any(e['edge_type'] in ('causal','precedence')
+                             for e in graph['edges']
+                             if (e['from'],e['to']) in expected))
+        from urllib.parse import urlencode
+        walk=self.request('GET',url+'?'+urlencode({
+            'node_id':nodes[first]['id'],'edge_type':'resource_conflict',
+            'direction':'downstream','depth':1})).json()
+        self.assertEqual({(e['from'],e['to']) for e in walk['edges']},
+                         {(nodes[first]['id'],nodes[second]['id'])})
+        self.assertFalse(walk['traversal']['is_cancellation_plan'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+
     def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)
