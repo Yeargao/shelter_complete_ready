@@ -963,6 +963,36 @@ class WeeklyTests(unittest.TestCase):
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'cancelled')
                 self.assertIsNotNone(db.execute("SELECT 1 FROM weekly_task_operation_history WHERE task_id=? AND operation='animal_exit'",(task,)).fetchone())
 
+    def test_stay_previews_match_apply_and_reject_stale_scope(self):
+        task=self.add('確認驅蟲紀錄')
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        before=snapshot()
+        body={'exit_date':MONDAY,'exit_reason':'adoption'}
+        preview=self.request('POST','/api/animals/1/exit-preview',body).json()
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(preview['after']['is_active'],0)
+        self.assertEqual(next(x for x in preview['task_changes'] if x['task_id']==task)['after']['state'],'cancelled')
+        self.request('POST','/api/animals/1/exit-preview',body,self.staff,expected=403)
+        self.place(task,1)
+        self.request('POST','/api/animals/1/exit',{**body,'expected_preview':preview['preview_version']},expected=409)
+        preview=self.request('POST','/api/animals/1/exit-preview',body).json()
+        self.request('POST','/api/animals/1/exit',{**body,'expected_preview':preview['preview_version']})
+        self.request('POST','/api/animals/1/exit',{**body,'expected_preview':preview['preview_version']},expected=409)
+        readmit={'intake_date':MONDAY}
+        before=snapshot()
+        plan=self.request('POST','/api/animals/1/readmit-preview',readmit).json()
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(plan['history_rows_added'],1)
+        created=[x for x in plan['task_changes'] if x['before'] is None]
+        self.assertEqual(len(created),1)
+        self.request('POST','/api/animals/1/readmit',{**readmit,'expected_preview':plan['preview_version']})
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT is_active FROM animals WHERE id=1').fetchone()[0],1)
+            actual=dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(created[0]['task_id'],)).fetchone())
+            self.assertEqual(actual,created[0]['after'])
+
     def test_manual_placement_rejects_date_before_task_earliest(self):
         task = self.request('POST','/api/schedule/tasks',{'label':'健康問題追蹤','animal_id':1,
             'earliest':TUESDAY,'due':TUESDAY,'priority':3}).json()['task_id']
