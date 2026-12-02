@@ -1,5 +1,10 @@
 
 
+## PR #16 continuation — report preflight and graph traversal
+
+Previous source 9d46880de644c19871b1489e0a42629c1e917867: 9 workflow successes, document and graph failures, N3 in progress at observation. Added original-writer, SQL-only report preview and version check plus scoped directional graph navigation and independent HTTP assertions. Existing direct report/photo and authorization policy retained; no change to prior review receipts after connector safety rejection. Latest CI pending; all ten requirements still PARTIAL.
+
+
 ## 2026-12-03 — PR #16 continuation
 
 All ten new items have candidate implementation or evidence; 10 PARTIAL / 0 accepted, not final acceptance. Source fd45feed41a984e0c07f8948fb9f3cf30b9fdc14; prior tested c32915a6b6668cb9ae91e37e4d46feb6d99a3f4e care run 46957055983 and chat run 46957055929 succeeded (55 weekly, 99 recovery, 97 draft tests); hybrid, amendment, natural-language, semantic, isolated-browser and Vercel read-only workflows also succeeded. Graphify/document failed stale review receipts; new graph/shift preview tests and exact-head CI pending. No production release, paid calls, formal review or full independent evaluation.

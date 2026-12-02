@@ -169,3 +169,34 @@ def current_projection(db, animal_id):
                 unknown['support']+=1
     return {'stay_id':scope,'nodes':list(nodes.values()),'edges':edges,'support_groups':groups,
             'unknown':unknown,'scope_status':'current_observed_projection'}
+
+
+
+def scoped_walk(projection, node_id, direction, edge_type=None, depth=1):
+    """Read only traversal of already authorized nodes; never an impact verdict."""
+    if node_id not in {n['id'] for n in projection['nodes']}:
+        raise ValueError('unknown graph node')
+    if direction not in ('upstream','downstream') or not 1<=depth<=8:
+        raise ValueError('invalid traversal')
+    index=defaultdict(list)
+    start,end=('to','from') if direction=='upstream' else ('from','to')
+    for i,e in enumerate(projection['edges']):
+        if edge_type is None or e['edge_type']==edge_type:
+            index[e[start]].append((i,e))
+    seen={node_id}
+    queue=deque([(node_id,0)])
+    selected=set()
+    while queue:
+        nid,distance=queue.popleft()
+        if distance>=depth:
+            continue
+        for i,e in index[nid]:
+            selected.add(i)
+            other=e[end]
+            if other not in seen:
+                seen.add(other)
+                queue.append((other,distance+1))
+    return {**projection,'nodes':[n for n in projection['nodes'] if n['id'] in seen],
+            'edges':[e for i,e in enumerate(projection['edges']) if i in selected],
+            'traversal':{'node_id':node_id,'direction':direction,'depth':depth,
+                         'edge_type':edge_type,'scope':'projected_edges_only','is_cancellation_plan':False}}

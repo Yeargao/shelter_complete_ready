@@ -20,7 +20,7 @@ import care_workflow as care
 import report_reversal as reversal
 from weekly_schema import migrate_schema
 from consistency_audit import rule_finding
-from task_instance_graph import assignment_conflicts, current_projection
+from task_instance_graph import assignment_conflicts, current_projection, scoped_walk
 
 def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
     """Offline conservative estimate, in quarter-hours, not measured labor.
@@ -760,7 +760,9 @@ def mount(legacy):
                     'tasks': result}
 
     @router.get('/animals/{animal_id}/dependency-graph')
-    def dependency_graph(animal_id: int, request: Request, edge_type: str | None = None):
+    def dependency_graph(animal_id: int, request: Request, edge_type: str | None = None,
+                         node_id: str | None = None, direction: Literal['upstream','downstream'] = 'downstream',
+                         depth: int = 1):
         if request.state.user_id != 1:
             raise HTTPException(403,'此操作僅管理者可執行')
         with legacy.connect() as db:
@@ -769,6 +771,13 @@ def mount(legacy):
             if not db.execute('SELECT 1 FROM animals WHERE id=?',(animal_id,)).fetchone():
                 raise HTTPException(404,'找不到動物')
             result=current_projection(db,animal_id)
+            if not 1<=depth<=8:
+                raise HTTPException(422,'查詢深度須為 1 至 8')
+            if node_id is not None:
+                try:
+                    return scoped_walk(result,node_id,direction,edge_type,depth)
+                except ValueError as exc:
+                    raise HTTPException(404,'找不到可查詢的圖節點') from exc
             if edge_type is not None:
                 result['edges']=[e for e in result['edges'] if e['edge_type']==edge_type]
             return result
@@ -1226,7 +1235,63 @@ def mount(legacy):
         administered_date: date | None = None
         photos: list[str] = Field(default_factory=list, max_length=4)
         expected_day: date | None = None
+        expected_preview: str | None = Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
+
+    def report_preview_version(db, task, body, uid):
+        aid=task['animal_id']
+        # Include the report/stay incarnations and source evidence, not just
+        # mutable task ID. No raw note or evidence is returned to clients.
+        evidence={}
+        for table in ('weekly_task_instances','weekly_report_instances','weekly_recovery_stays','weekly_care_facts','weekly_clinical_versions'):
+            evidence[table]=rows(db,f'SELECT * FROM {table} WHERE animal_id=? ORDER BY rowid',(aid,))
+        payload=[revision(db),uid,task['task_id'],evidence,
+                 body.model_dump(mode='json',exclude={'expected_preview'})]
+        return hashlib.sha256(json.dumps(payload,sort_keys=True,default=str,separators=(',',':')).encode()).hexdigest()
+
+    def report_preview_snapshot(db, aid):
+        # Deliberately exclude other employees' placements, notes and photos.
+        return {'fields':dict(db.execute('SELECT health_status,vaccinated,dewormed,sterilized FROM animals WHERE id=?',(aid,)).fetchone()),
+                'tasks':rows(db,'SELECT task_id,label,state,earliest,due FROM weekly_tasks WHERE animal_id=? ORDER BY task_id',(aid,)),
+                'clinical_counts':{table:db.execute(f'SELECT COUNT(*) FROM {table} WHERE animal_id=?',(aid,)).fetchone()[0]
+                    for table in ('vaccination_records','deworming_events')},
+                'report_count':db.execute('SELECT COUNT(*) FROM weekly_report_instances WHERE animal_id=?',(aid,)).fetchone()[0]}
+
+    @router.post('/tasks/{task_id}/report-preview')
+    def report_preview(task_id: str,body: ReportInput,request: Request):
+        # Photos have an external storage side effect and are intentionally
+        # excluded from this SQL-only simulation.
+        if body.photos:
+            raise HTTPException(422,'含照片回報請使用原工作台確認流程')
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            staff_id=staff_identity(db,request)
+            task=db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(task_id,)).fetchone()
+            if not task:
+                raise HTTPException(404,'找不到任務')
+            if staff_id is None or task['staff_id']!=staff_id:
+                raise HTTPException(403,'只能回報自己的任務')
+            version=report_preview_version(db,task,body,request.state.user_id)
+            before=report_preview_snapshot(db,task['animal_id'])
+            db.execute('SAVEPOINT report_preview')
+            try:
+                # Same business writer, no migration, no photos, no commit.
+                report_in_transaction(db,task_id,body.model_copy(update={'expected_preview':None}),request)
+                after=report_preview_snapshot(db,task['animal_id'])
+            finally:
+                db.execute('ROLLBACK TO report_preview')
+                db.execute('RELEASE report_preview')
+            old={r['task_id']:r for r in before['tasks']}
+            new={r['task_id']:r for r in after['tasks']}
+            created=[{k:v for k,v in r.items() if k!='task_id'} for tid,r in new.items() if tid not in old]
+            changed=[{'label':r['label'],'before':old[tid]['state'],'after':r['state']}
+                     for tid,r in new.items() if tid in old and r['state']!=old[tid]['state']]
+            return {'operation':'report','task_id':task_id,'preview_version':version,
+                    'confirmation_required':True,'before_fields':before['fields'],'after_fields':after['fields'],
+                    'new_tasks':created,'state_changes':changed,
+                    'clinical_count_delta':{k:after['clinical_counts'][k]-v for k,v in before['clinical_counts'].items()},
+                    'report_count_delta':after['report_count']-before['report_count'],
+                    'external_side_effects':False,'generated_ids_provisional':True}
 
     @router.post('/tasks/{task_id}/report')
     def report(task_id: str, body: ReportInput, request: Request):
@@ -1243,6 +1308,11 @@ def mount(legacy):
             raise HTTPException(404, '找不到任務')
         if staff_id is None or staff_id != task['staff_id']:
             raise HTTPException(403, '只能回報自己的任務')
+        if body.expected_preview:
+            if body.photos:
+                raise HTTPException(422,'照片不屬於此預覽範圍')
+            if body.expected_preview!=report_preview_version(db,task,body,request.state.user_id):
+                raise HTTPException(409,'回報影響預覽已失效，請重新預覽')
         prior=db.execute('SELECT result,note FROM weekly_reports WHERE task_id=?',(task_id,)).fetchone()
         if prior:
             if prior['result']!=body.result or prior['note']!=body.note:

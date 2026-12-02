@@ -1169,6 +1169,38 @@ class WeeklyTests(unittest.TestCase):
         self.assertGreaterEqual(by_start[0]['start'],28)
         self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
 
+    def test_report_preview_uses_original_transaction_without_side_effects(self):
+        task=self.add('健康狀態待確認')
+        self.place(task,1)
+        path='/api/schedule/tasks/'+task+'/report'
+        body={'result':'sick','note':'observed'}
+        def snap():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snap()
+        self.request('POST',path+'-preview',body,self.other,expected=403)
+        self.request('POST',path+'-preview',body,self.manager,expected=403)
+        self.request('POST',path+'-preview',{**body,'photos':['not-an-image']},self.staff,expected=422)
+        self.request('POST',path+'-preview',{'result':'invalid'},self.staff,expected=422)
+        preview=self.request('POST',path+'-preview',body,self.staff).json()
+        self.assertEqual(snap(),before)
+        self.assertEqual(preview['after_fields']['health_status'],'sick')
+        self.assertEqual(preview['report_count_delta'],1)
+        self.assertEqual(preview['state_changes'],[{'label':'健康狀態待確認','before':'pending','after':'done'}])
+        self.request('POST',path,{**body,'result':'healthy','expected_preview':preview['preview_version']},self.staff,expected=409)
+        self.assertEqual(snap(),before)
+        self.request('POST',path,{**body,'expected_preview':preview['preview_version']},self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],preview['after_fields']['health_status'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],1)
+            for planned in preview['new_tasks']:
+                self.assertTrue(db.execute('SELECT 1 FROM weekly_tasks WHERE animal_id=1 AND label=? AND state=? AND earliest=? AND due=?',
+                    (planned['label'],planned['state'],planned['earliest'],planned['due'])).fetchone())
+        self.request('POST',path,{**body,'expected_preview':preview['preview_version']},self.staff,expected=409)
+        self.request('POST',path,body,self.staff) # existing direct replay remains idempotent
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],1)
+
     def test_dependency_projection_and_shift_preview_are_read_only(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)
@@ -1184,6 +1216,17 @@ class WeeklyTests(unittest.TestCase):
         graph=self.request('GET',url).json()
         self.assertTrue(graph['stay_id'])
         self.assertTrue(any(e['edge_type']=='assignment' for e in graph['edges']),graph)
+        # Independent gold edge for this exact task assignment.
+        from urllib.parse import urlencode
+        tid=next(n['id'] for n in graph['nodes'] if n.get('task_id')==task)
+        shift_node='shift:1:'+MONDAY
+        direct=self.request('GET',url+'?'+urlencode({'node_id':tid,'edge_type':'assignment'})).json()
+        self.assertEqual({(e['from'],e['to'],e['edge_type']) for e in direct['edges']},{(tid,shift_node,'assignment')})
+        upstream=self.request('GET',url+'?'+urlencode({'node_id':shift_node,'direction':'upstream','edge_type':'assignment'})).json()
+        self.assertEqual({e['from'] for e in upstream['edges']},{tid})
+        self.assertFalse(upstream['traversal']['is_cancellation_plan'])
+        self.request('GET',url+'?node_id=unknown',expected=404)
+        self.request('GET',url+'?depth=9',expected=422)
         self.assertTrue(all(e['edge_type']=='assignment' for e in self.request('GET',url+'?edge_type=assignment').json()['edges']))
         self.request('POST',shift+'/impact-preview',body,self.staff,expected=403)
         preview=self.request('POST',shift+'/impact-preview',body).json()

@@ -74,7 +74,7 @@ async def auth_guard(request:Request,call_next):
  if uid!=1 and (path=='/api/tasks' or path.startswith('/api/staff/assignments')):
   return JSONResponse(status_code=403,content={'detail':'請在個人工作台查看與回報任務'})
  task_action=path.removeprefix('/api/schedule/tasks/').split('/') if path.startswith('/api/schedule/tasks/') else []
- own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','summary','withdraw-report','photo-analysis','corrections','amendments'}
+ own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','report-preview','summary','withdraw-report','photo-analysis','corrections','amendments'}
  recovery_action=path.split('/')
  own_recovery_action=request.method=='POST' and len(recovery_action)==6 and recovery_action[:3]==['','api','schedule'] and bool(recovery_action[4]) and ((recovery_action[3]=='corrections' and recovery_action[5]=='decision') or (recovery_action[3] in ('reversal-notifications','amendment-notifications') and recovery_action[5]=='read'))
  draft_action=request.method=='POST' and (path=='/api/agent/report-drafts' or (path.startswith('/api/agent/report-drafts/') and len(path.split('/'))==5))
