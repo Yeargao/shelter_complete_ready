@@ -305,6 +305,7 @@ def mount(legacy):
     def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None):
         phase_started=time.monotonic()
         phases=[]
+        accepted_solver_incumbent=None
         if diagnostics is not None:
             diagnostics['phases']=phases
         from ortools.sat.python import cp_model
@@ -522,6 +523,11 @@ def mount(legacy):
                    worst_daily_half, sum(daily_half_deviations)]
         if priority_policy == 'urgent_first':
             primary[0], primary[1] = primary[1], primary[0]
+        primary_names=['negative_assigned_quarters','negative_urgent_count','negative_high_count',
+                       'late_count','worst_daily_half_deviation','total_daily_half_deviation']
+        if priority_policy == 'urgent_first':
+            primary_names[0],primary_names[1]=primary_names[1],primary_names[0]
+        primary_terms=list(primary)
         first_primary_index = next((i for i, term in enumerate(primary)
                                     if not isinstance(term, int)), None)
         # Lexicographic objective: every incumbent already considers daily AM/PM balance.
@@ -532,9 +538,14 @@ def mount(legacy):
         combined = radix**5 * max(1, option_count) * max(1, bound) < 2**60
         if combined:
             primary = [sum(term * radix**(5-i) for i, term in enumerate(primary))]
-        objectives = primary + [worst_half, sum(half_deviations),
-                                sum(rest_penalties), sum(gap_deviations), balance, -sum(retained)]
-        objectives = [item for item in objectives if not isinstance(item,int)] or [model.new_constant(0)]
+        soft_names=['worst_person_half_deviation','total_person_half_deviation',
+                    'rest_penalty','gap_deviation','daily_load_balance','negative_retained']
+        soft_terms=[worst_half, sum(half_deviations), sum(rest_penalties),
+                    sum(gap_deviations), balance, -sum(retained)]
+        objective_names=(['mixed_radix_primary'] if combined else primary_names)+soft_names
+        named_objectives=[(name,term) for name,term in zip(objective_names,primary+soft_terms)
+                          if not isinstance(term,int)] or [('constant',model.new_constant(0))]
+        objectives=[term for _,term in named_objectives]
         deadline = time.monotonic() + max(0.01, float(os.environ.get(
             'SHELTER_SOLVER_TOTAL_SECONDS', str(phase_seconds * (len(objectives) + (5 if combined else 0))))))
         if time_limit is not None:
@@ -548,13 +559,30 @@ def mount(legacy):
             model.minimize(objective)
             phase_start=time.monotonic()
             status = solver.solve(model)
-            phase={'index':phase_index,'status':solver.status_name(status),
+            phase={'index':phase_index,'objective_name':named_objectives[phase_index-1][0],
+                   'status':solver.status_name(status),
                    'elapsed_ms':round((time.monotonic()-phase_start)*1000,2),
-                   'objective_value':None,'best_bound':None,'accepted':False}
+                   'objective_value':None,'best_bound':None,'accepted':False,
+                   'primary_vector':None,'soft_vector':None,'scalar_gap':None}
             if status in (cp_model.OPTIMAL,cp_model.FEASIBLE):
                 phase['objective_value']=solver.value(objective)
                 # OR-Tools bound is a double, not an exact large-integer certificate.
                 phase['best_bound']=solver.best_objective_bound
+                if diagnostics is not None:
+                    def values(terms):
+                        return [term if isinstance(term,int) else solver.value(term) for term in terms]
+                    phase['primary_vector']=values(primary_terms)
+                    phase['soft_vector']=values(soft_terms)
+                    value,bound_value=phase['objective_value'],phase['best_bound']
+                    # Float precision limits and lexicographic encoding make
+                    # a relative mixed-radix gap misleading. Only report a
+                    # scalar gap for a representable single objective.
+                    if (phase['objective_name']!='mixed_radix_primary'
+                            and math.isfinite(bound_value)
+                            and max(abs(value),abs(bound_value))<=2**53):
+                        gap=max(0.0,value-bound_value)
+                        phase['scalar_gap']={'absolute':gap,'relative':gap/max(1,abs(value)),
+                                             'precision':'floating_bound'}
             phases.append(phase)
             if status == cp_model.INFEASIBLE:
                 raise HTTPException(409, '無法同時滿足固定任務、班表、休息及工時上限')
@@ -600,6 +628,10 @@ def mount(legacy):
                     break
             best = candidate
             phase['accepted']=True
+            if diagnostics is not None:
+                accepted_solver_incumbent={'phase_index':phase_index,
+                                           'primary_vector':phase['primary_vector'],
+                                           'soft_vector':phase['soft_vector']}
             model.add(objective == solver.value(objective))
             model.clear_hints()
             for options in choices.values():
@@ -634,6 +666,10 @@ def mount(legacy):
             diagnostics.update({'elapsed_ms':round((time.monotonic()-phase_started)*1000,2),
                                 'primary_encoding':'mixed_radix' if combined else 'sequential',
                                 'radix':radix if combined else None,
+                                'primary_components':primary_names,'soft_components':soft_names,
+                                'objective_scope':'solver_model_not_all_pending_metrics',
+                                'accepted_solver_incumbent':accepted_solver_incumbent,
+                                'incumbent_source':'solver' if accepted_solver_incumbent is not None else 'greedy_seed',
                                 'status':status_name,'planned_phase_count':len(objectives),
                                 'all_phases_proved':status_name=='OPTIMAL' and len(phases)==len(objectives) and all(p['accepted'] and p['status']=='OPTIMAL' for p in phases)})
         return changes, status_name

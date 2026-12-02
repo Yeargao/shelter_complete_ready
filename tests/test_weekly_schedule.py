@@ -1168,6 +1168,24 @@ class WeeklyTests(unittest.TestCase):
         attempt=plan['rescheduling']['solver_attempts'][0]
         self.assertEqual(attempt['status'],plan['solver_status'])
         self.assertTrue(all(isinstance(p['objective_value'],int) for p in attempt['phases'] if p['accepted']))
+        for candidate in (baseline,plan):
+            diagnostic=candidate['rescheduling']['solver_attempts'][0]
+            self.assertEqual(len(diagnostic['primary_components']),6)
+            self.assertEqual(len(diagnostic['soft_components']),6)
+            accepted=[p for p in diagnostic['phases'] if p['accepted']]
+            self.assertTrue(accepted,diagnostic)
+            incumbent=diagnostic['accepted_solver_incumbent']
+            self.assertEqual(incumbent['phase_index'],accepted[-1]['index'])
+            for field in ('primary_vector','soft_vector'):
+                self.assertEqual(incumbent[field],accepted[-1][field])
+                self.assertEqual(len(incumbent[field]),6)
+                self.assertTrue(all(isinstance(value,int) for value in incumbent[field]))
+            for phase in diagnostic['phases']:
+                if phase['objective_name']=='mixed_radix_primary':
+                    self.assertIsNone(phase['scalar_gap'])
+                    if phase['primary_vector'] is not None:
+                        self.assertEqual(phase['objective_value'],sum(
+                            v*diagnostic['radix']**(5-i) for i,v in enumerate(phase['primary_vector'])))
         print('CORE_PAIRED_PRIORITY '+json.dumps({'baseline':baseline['rescheduling'],'urgent_first':plan['rescheduling']},ensure_ascii=False))
         self.request('POST','/api/schedule/apply/'+plan['plan_id'])
         with self.main.connect() as db:
