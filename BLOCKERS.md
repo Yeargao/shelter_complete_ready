@@ -1,5 +1,12 @@
 
 
+## 2026-12-03 — Draft PR #16 core architecture candidate
+
+- Ten-item implementation is incomplete (matrix: S-B/S-C/G-A/H-C/O-A partial; S-A/H-A/H-D/O-B/O-D not started). No new requirement accepted. Remaining cross-service invariant/preflight work, model-based/fault coverage, cross-domain dependency coverage, typed planner, clarification policy, local solver and uncertainty assessment remain open.
+- Four new tests have no verified execution result; baseline main 12/12 is historical for this candidate. Need current exact-head Actions results, refreshed Graphify and scope-specific document review receipts. Local clone failed DNS, gh and OR-Tools unavailable. New review receipts cannot be fabricated. Independent ground truth, paired baselines and research metrics not measured; real model remains outside current budget authorization.
+- PR #16 remains Draft; no PR-specific production-release authorization, and prior PR #14 authority does not transfer. PR #15 independent and untouched. No production DB, external notification, deployment, force push or CI bypass initiated by this work.
+
+
 ## 2026-12-01 — PR #14 operational release boundary
 
 - Current source Graphify and staff undo regression passed; exact release head CI still required. User authorized operational merge; independent N2/N3 research acceptance not authorized as passed.
