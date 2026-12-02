@@ -118,6 +118,8 @@ def decision_trace(result):
             # Unknown must not be treated as a successful validation or commit.
             'transaction_result': 'unknown',
             'rule_ids': None,
+            'plan_step_status':turn.get('plan_step_status') if turn.get('plan_step_status') in
+                ('verified_read','read_not_verified','blocked_dependency') else None,
         })
     return {'schema_version': 1, 'trace_id': trace_id,
             'session_version': result.get('session_version'), 'steps': steps}

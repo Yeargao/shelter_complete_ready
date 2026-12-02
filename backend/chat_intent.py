@@ -267,7 +267,27 @@ def operation_plan(parts):
             for n,p in enumerate(parts,1)]
 
 
+def typed_read_plan(parts):
+    """Narrow deterministic grammar; no user-provided function or output IDs.
+
+    Only explicit two-step animal reads are supported. The second input must
+    be supplied by a fresh, authorized result of the first actual service call.
+    """
+    if len(parts)!=2:
+        return None
+    first=re.fullmatch(r'查詢\s*(?:動物\s*)?#\s*([0-9]{1,18})\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',parts[0])
+    second=re.fullmatch(r'(?:再)?(?:根據|依照)上一步(?:的?結果)?\s*查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',parts[1])
+    if not first or not second:
+        return None
+    fields={'資料':'animal_health','健康狀況':'animal_health','疫苗紀錄':'vaccination',
+            '驅蟲紀錄':'deworming','照護回報':'care_reports'}
+    return {'animal_id':int(first[1]),'steps':[
+        {'step':1,'field':first[2],'query_intent':fields[first[2]],'depends_on':[]},
+        {'step':2,'field':second[1],'query_intent':fields[second[1]],'depends_on':[1]}]}
+
+
 AGENT_READ=ContextVar('agent_read',default=False)
+TYPED_PLAN_READ=ContextVar('typed_plan_read',default=False)
 def agent_mode():
     mode=os.environ.get('CHATBOT_AGENT_MODE','hybrid').lower()
     return mode if mode in ('rule_based','llm_first','hybrid') else 'rule_based'

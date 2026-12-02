@@ -1051,6 +1051,29 @@ class DraftTests(fixture.DialogueTests):
             self.assertFalse(any(t.get('command',{}).get('draft_id') for t in response['turns']))
             self.no_report()
 
+    def test_bounded_typed_read_dependencies_require_authorized_actual_output(self):
+        question=f'查詢動物 #{self.ids[0]} 資料；根據上一步查詢牠的疫苗紀錄'
+        payload={'question':question,'session_id':self.session,'expected_session_version':0}
+        import json
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'llm_first'}):
+            answer=self.request('POST','/api/agent/chat',payload,self.staff)
+        self.assertEqual(answer['plan_status'],'completed_read_plan',answer)
+        self.assertEqual(answer['session_version'],0)
+        self.assertEqual(answer['semantic_usage']['model_calls'],0)
+        self.assertEqual([x['plan_step_status'] for x in answer['turns']],['verified_read','verified_read'])
+        self.assertEqual(answer['candidate_plan'][1]['input_type'],'authorized_animal')
+        self.assertEqual(answer['candidate_plan'][1]['depends_on'],[1])
+        self.assertEqual(answer['turns'][1]['answer']['intent'],'vaccination')
+        self.assertIn(self.names[0],answer['turns'][1]['answer']['answer'])
+        self.assertNotIn(self.names[0],json.dumps(answer['decision_trace']))
+        denied=self.request('POST','/api/agent/chat',payload,self.other)
+        self.assertEqual(denied['plan_status'],'blocked_dependency',denied)
+        self.assertEqual([x['plan_step_status'] for x in denied['turns']],['read_not_verified','blocked_dependency'])
+        self.assertNotIn(self.names[0],json.dumps(denied))
+        self.assertIsNone(denied['decision_trace']['steps'][1]['function'])
+        self.request('POST','/api/agent/chat',{**payload,'expected_session_version':99},self.staff,expected=409)
+        self.no_report()
+
     def test_confirmation_receipt_correlates_without_raw_identifier(self):
         response=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' 結果：健康','session_id':self.session},self.staff)
         cmd=response['turns'][-1]['command']

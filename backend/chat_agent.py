@@ -305,6 +305,68 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             intent=kwargs.get('answer',{}).get('operation_intent',intent)
         return {'question':question,'intent':intent,**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
+
+    def run_typed_read_plan(plan,parts,body,request,role):
+        # All calls are existing role-scoped read services. No draft, context
+        # mutation or deferred write can be produced by this bounded grammar.
+        uid=request.state.user_id
+        semantic.resolve_function('query_shelter',role)
+        def session_version():
+            with legacy.connect() as db:
+                row=db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
+                               (uid,body.session_id)).fetchone()
+                return row[0] if row else 0
+        version=session_version()
+        if body.expected_session_version is not None and body.expected_session_version!=version:
+            raise HTTPException(409,'對話版本已更新，請重新核對')
+        candidate=[{'step':step['step'],'intent':'QUERY','function':'query_shelter',
+                    'depends_on':step['depends_on'],'query_intent':step['query_intent'],
+                    'input_type':'authorized_animal' if step['depends_on'] else 'explicit_animal_id',
+                    'output_type':'authorized_animal'} for step in plan['steps']]
+        result=[]
+        aid=plan['animal_id']
+        bound=None
+        status='completed_read_plan'
+        auth=request.headers.get('Authorization','')
+        for index,step in enumerate(plan['steps']):
+            if step['depends_on'] and bound is None:
+                item=message(parts[index],'前一步未取得已授權的資料，未執行後續查詢。')
+                item['plan_step_status']='blocked_dependency'
+                result.append(item)
+                status='blocked_dependency'
+                break
+            selected=bound if step['depends_on'] else aid
+            query=f"動物 #{selected} {step['field']}"
+            read_token=ci.AGENT_READ.set(True)
+            plan_token=ci.TYPED_PLAN_READ.set(True)
+            try:
+                answer=read_chat(Question(question=query,context=None),request)
+            finally:
+                ci.TYPED_PLAN_READ.reset(plan_token)
+                ci.AGENT_READ.reset(read_token)
+            decoded=ci.decode_context(legacy.AUTH_SECRET,auth,answer.get('context'))
+            authorized=bool(answer.get('source')=='db' and answer.get('sources')
+                            and answer.get('intent')==step['query_intent'] and decoded
+                            and decoded.get('intent')==step['query_intent']
+                            and decoded.get('animal_id')==selected)
+            if not authorized:
+                # Do not forward an unexpected result or reuse a stale context.
+                bound=None
+                item=message(parts[index],'未取得可核對且已授權的查詢結果，請確認對象。')
+                item['plan_step_status']='read_not_verified'
+                result.append(item)
+                status='read_not_verified'
+                continue
+            bound=decoded['animal_id']
+            item=turn(parts[index],answer=answer)
+            semantic.record_function(item,'query_shelter',role,'read_response')
+            item['plan_step_status']='verified_read'
+            result.append(item)
+        if session_version()!=version:
+            raise HTTPException(409,'對話版本已更新，請重新核對')
+        return {'turns':result,'intent':'QUERY','session_version':version,
+                'candidate_plan':candidate,'plan_status':status}
+
     @router.get('/care-guide')
     def care_guide(request: Request):
         role='manager' if request.state.user_id==1 else 'caregiver'
@@ -334,6 +396,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
         candidate_plan=ci.operation_plan(parts)
         if any(p['depends_on'] for p in candidate_plan):
+            typed=ci.typed_read_plan(parts)
+            if typed is not None:
+                return run_typed_read_plan(typed,parts,body,request,role)
             return {'turns':[message(raw,'此指令依賴前一步的實際結果，請先完成並確認前一步，再提出後續操作。尚未建立草案。')],
                     'candidate_plan':candidate_plan,'plan_status':'dependency_requires_separate_confirmation'}
         # Multi-field assignments separated by semicolons remain one atomic edit.

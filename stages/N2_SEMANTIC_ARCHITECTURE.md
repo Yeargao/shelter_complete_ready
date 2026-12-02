@@ -111,3 +111,8 @@ Fixed one generic staff undo fallback that still recommended the retired withdra
 ## 2026-12-03 — PR #16 continuation
 
 Bounded compound candidates (max six) report classified intent/dependency, not actual permission. Conditional uncertainty and unsupported dependent steps fail closed; existing registered service/DST/confirmation routes still own execution. Subject-only report resolution excludes note/result text; task ambiguity/unresolved clarification includes explicit reason metadata. Decision trace remains request-local with unknown fields rather than invented evidence. Confirmation response includes opaque hashed server draft/action receipt reference, transaction status; rejected original HTTPException is re-raised with X-Decision-Trace metadata and no reference. No real Gemini call or new write tool. Independent paired clarification, typed dependency execution, trace coverage and N2 final review pending.
+
+
+## PR #16 — bounded typed read dependencies
+
+Two explicit steps (`查詢動物 #ID 資料；根據上一步查詢牠的疫苗紀錄`) use the registered read function twice. The first step's actual fresh signed context and factual source must match the requested intent and server-resolved animal ID; only then may the second step consume the authorized animal output. Both calls reapply existing role restrictions. The exact grammar uses local routing even in llm_first mode; no new model function, write authority, draft or persisted plan. Unverified output stops dependent reads, and expected/current session version is checked. All other unsupported dependent compound operations retain the conservative rejection. Read-only plan does not mutate session context; this is not a general DAG executor. Tests pending on latest commit.

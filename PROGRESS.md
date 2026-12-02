@@ -1,5 +1,10 @@
 
 
+## PR #16 continuation — bounded authorized read plan
+
+Add two-step typed read grammar and service-output verification, no write authority or model selection for this narrow case, preserve other dependency rejections. Explicit decision status and role/failed-first-step/old-session HTTP tests. Full dependent write plan and independent family split still missing; newest tests pending. Prior report/graph candidate care and agent CI passed; scheduler measurement candidate care CI passed. No release authorization.
+
+
 ## PR #16 continuation — scheduler measurement contract
 
 Add observable active-pending coverage/movement, actual CP-SAT per-phase diagnostics and an optional paired solver budget. Local overlap uses shared typed conflict edge helper; local/fallback attempts individually measured. Add same-fixture paired local/global and explicit priority evidence tests. No policy/default/UI change. Latest candidate evidence pending; full O-A/O-B/O-D experiments still outstanding.
