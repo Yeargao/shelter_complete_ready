@@ -7,6 +7,7 @@ import stay_scope
 
 
 def current_edges(db, animal_id, *, include_schedule=False):
+    """Internal evidence projection; callers must enforce their role scope.\n\n    Report creation is causal; supporting an existing task is not. Neither\n    edge type asserts a scheduling precedence or replaces dependency_policy.\n    """
     scope=stay_scope.current(db,animal_id)
     if not scope: return []
     schedule=',c.earliest AS earliest' if include_schedule else ''
@@ -14,7 +15,14 @@ def current_edges(db, animal_id, *, include_schedule=False):
         SELECT i.task_id AS parent_id,d.child_task_id AS child_id,
                p.label AS parent_label,p.staff_id AS parent_staff,
                c.label AS child_label,c.staff_id AS child_staff,c.state AS child_state,
-               p.state AS parent_state,i.reported_at AS reported_at{schedule}
+               p.state AS parent_state,i.reported_at AS reported_at,
+               i.report_id AS report_id,rs.stay_id AS stay_id,
+               pi.instance_id AS parent_instance_id,ci.instance_id AS child_instance_id,
+               di.root_instance_id AS root_instance_id,d.root_task_id AS root_task_id,
+               d.edge_kind AS edge_kind,i.provenance AS provenance,
+               CASE d.edge_kind WHEN 'created' THEN 'causal'
+                    WHEN 'supports_existing' THEN 'existence_support'
+                    ELSE 'unknown' END AS edge_type{schedule}
         FROM weekly_report_instance_dependencies d
         JOIN weekly_report_instances i ON i.report_id=d.report_id
         JOIN weekly_recovery_report_stays rs ON rs.report_id=i.report_id
