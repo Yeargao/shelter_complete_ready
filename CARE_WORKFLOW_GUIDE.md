@@ -200,3 +200,8 @@ Candidate API only, existing UI and default workflows retained. For a manager, P
 ## PR #16 — scoped report preview and graph navigation
 
 Staff-owned SQL-only `POST /api/schedule/tasks/{task_id}/report-preview` runs the original report writer under a rollback-only SAVEPOINT and exposes field/state/clinical count changes without notes, photos, or other workers' placements. Preview-bound apply accepts `expected_preview`; direct existing report replay stays compatible. Photo-bearing reports must use existing confirmation path; no external storage call in preview. Manager graph endpoint accepts `node_id`, `direction`, `depth` (1–8), and `edge_type` on the already scoped projection; it never authorizes cancellation. Exact-head tests pending.
+
+
+## PR #16 — observable scheduler evidence
+
+Weekly preview adds per-phase CP-SAT status, exact integer incumbent objective, double-precision bound, acceptance, solver duration and explicit encoding; no optimality claim for a rejected seed replacement or partial phase sequence. Final active pending coverage and prior-placement movement have explicit denominators. `solver_budget_seconds` is optional for paired experiments, shared with local fallback; this is a solver-phase budget and not a hard wall-clock timeout for model construction. Local affected overlaps reuse the typed conflict projection. Actual paired metrics are printed by isolated HTTP tests; larger independent benchmark remains required.

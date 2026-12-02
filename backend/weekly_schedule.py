@@ -302,7 +302,11 @@ def mount(legacy):
             task['is_active'] or task['state'] == 'done' or day < today().isoformat())
 
 
-    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None):
+    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None):
+        phase_started=time.monotonic()
+        phases=[]
+        if diagnostics is not None:
+            diagnostics['phases']=phases
         from ortools.sat.python import cp_model
         model = cp_model.CpModel()
         intervals, daily = defaultdict(list), defaultdict(list)
@@ -535,14 +539,23 @@ def mount(legacy):
             'SHELTER_SOLVER_TOTAL_SECONDS', str(phase_seconds * (len(objectives) + (5 if combined else 0))))))
         if time_limit is not None:
             deadline=min(deadline,time.monotonic()+max(0.01,time_limit))
-        for objective in objectives:
+        for phase_index, objective in enumerate(objectives,1):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
                 status_name = 'FEASIBLE'
                 break
             solver.parameters.max_time_in_seconds = min(phase_seconds * (6 if combined and objective is objectives[0] else 1), remaining)
             model.minimize(objective)
+            phase_start=time.monotonic()
             status = solver.solve(model)
+            phase={'index':phase_index,'status':solver.status_name(status),
+                   'elapsed_ms':round((time.monotonic()-phase_start)*1000,2),
+                   'objective_value':None,'best_bound':None,'accepted':False}
+            if status in (cp_model.OPTIMAL,cp_model.FEASIBLE):
+                phase['objective_value']=solver.value(objective)
+                # OR-Tools bound is a double, not an exact large-integer certificate.
+                phase['best_bound']=solver.best_objective_bound
+            phases.append(phase)
             if status == cp_model.INFEASIBLE:
                 raise HTTPException(409, '無法同時滿足固定任務、班表、休息及工時上限')
             if status == cp_model.MODEL_INVALID:
@@ -586,6 +599,7 @@ def mount(legacy):
                     status_name = 'FEASIBLE'
                     break
             best = candidate
+            phase['accepted']=True
             model.add(objective == solver.value(objective))
             model.clear_hints()
             for options in choices.values():
@@ -616,7 +630,66 @@ def mount(legacy):
                 changes.append({'task_id': tid, 'animal_name': task['animal_name'], 'label': task['label'],
                                 'before': placement(task), 'after': after, 'reason': reason,
                                 'adjustment_reason': adjustment})
+        if diagnostics is not None:
+            diagnostics.update({'elapsed_ms':round((time.monotonic()-phase_started)*1000,2),
+                                'primary_encoding':'mixed_radix' if combined else 'sequential',
+                                'radix':radix if combined else None,
+                                'status':status_name,'planned_phase_count':len(objectives),
+                                'all_phases_proved':status_name=='OPTIMAL' and len(phases)==len(objectives) and all(p['accepted'] and p['status']=='OPTIMAL' for p in phases)})
         return changes, status_name
+
+
+    def schedule_quality(tasks, changes, days, workers, shifts, priority_policy):
+        """Observable final schedule metrics; not a certificate of global optimality.
+
+        Denominator: active pending work in the selected window, including valid
+        fixed pending work. Historical/completed/cancelled tasks are excluded
+        from coverage. Placement movement excludes initially unassigned tasks.
+        """
+        after={c['task_id']:tuple(c['after']) for c in changes}
+        pending=[t for t in tasks if t['is_active'] and t['state']=='pending'
+                 and (not t['day'] or t['day']>=today().isoformat())]
+        groups={str(priority):{'total':0,'assigned':0,'unassigned':0,'late':0} for priority in range(5)}
+        assigned_quarters=late=assigned=previous=changed=staff_changed=date_changed=start_changed=0
+        offsets=[]
+        unassigned_urgent=[]
+        for task in pending:
+            before=placement(task)
+            final=after.get(task['task_id'],before)
+            group=groups[str(task['priority'])]
+            group['total']+=1
+            if final[0] is not None and final[1] is not None and final[2] is not None:
+                group['assigned']+=1
+                assigned+=1
+                assigned_quarters+=task['quarters']
+                is_late=bool(task['due'] and final[1]>task['due'])
+                group['late']+=int(is_late)
+                late+=int(is_late)
+            else:
+                group['unassigned']+=1
+                if task['priority']==0:
+                    unassigned_urgent.append(task['task_id'])
+            if all(x is not None for x in before):
+                previous+=1
+                changed+=int(before!=final)
+                staff_changed+=int(before[0]!=final[0])
+                date_changed+=int(before[1]!=final[1])
+                start_changed+=int(before[2]!=final[2])
+                if all(x is not None for x in final):
+                    offsets.append(abs((date.fromisoformat(final[1])-date.fromisoformat(before[1])).days*96+final[2]-before[2]))
+        # Actual all-pending coverage vector, not the model's movable-only vector.
+        coverage=[-assigned_quarters,-groups['0']['assigned'],-groups['1']['assigned'],late]
+        if priority_policy=='urgent_first':
+            coverage[0],coverage[1]=coverage[1],coverage[0]
+        return {'scope':'active_pending_selected_window','priority_policy':priority_policy,
+                'priority_counts':groups,'assigned_quarters':assigned_quarters,
+                'assigned_count':assigned,'pending_count':len(pending),'late_assigned_count':late,
+                'unassigned_urgent_task_ids':unassigned_urgent,
+                'observable_primary_vector':coverage,'original_placement_count':previous,
+                'changed_placement_count':changed,'change_rate':changed/previous if previous else None,
+                'staff_changed_count':staff_changed,'date_changed_count':date_changed,'start_changed_count':start_changed,
+                'mean_absolute_start_offset_quarters':sum(offsets)/len(offsets) if offsets else None,
+                'offset_denominator':len(offsets)}
 
 
     def revision(db):
@@ -871,13 +944,14 @@ def mount(legacy):
         return {'ok': True}
 
 
-    def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids):
+    def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids, time_limit=None):
         """Use existing CP-SAT with unaffected valid placements as boundaries.
 
         An incomplete event scope or insufficient primary quality falls back to
         the original global solver. Local optimality is never global optimality.
         """
         started=time.monotonic()
+        attempts=[]
         affected=set()
         movable=[t for t in tasks if t['state']=='pending' and t['is_active'] and not fixed_task(t)]
         animal_ids={e['animal_id'] for e in events or [] if e['animal_id'] is not None}
@@ -902,9 +976,8 @@ def mount(legacy):
             sid,day,start=placement(task)
             if sid is None or day is None or start is None:
                 continue
-            for other in movable:
-                if other['staff_id']==sid and other['day']==day and other['start'] is not None and start<other['start']+other['quarters'] and other['start']<start+task['quarters']:
-                    affected.add(other['task_id'])
+            for conflict in assignment_conflicts(task['task_id'],sid,day,start,task['quarters'],movable):
+                affected.add(conflict['to_task_id'])
         if not reason and not affected:
             reason='no_event_or_unassigned_work'
         if not reason and len(affected)>=len(movable):
@@ -912,7 +985,12 @@ def mount(legacy):
         if not reason:
             frozen=[dict(t,locked=1) if t in movable and t['task_id'] not in affected else t for t in tasks]
             try:
-                changes,status=solve(frozen,workers,shifts,days,policy,time_limit=3.0)
+                detail={'scope':'local'}
+                attempts.append(detail)
+                # Reserve most of an explicitly shared paired solver budget for
+                # global fallback. This bounds solver phases, not HTTP/model-build latency.
+                local_limit=min(3.0,time_limit/3) if time_limit is not None else 3.0
+                changes,status=solve(frozen,workers,shifts,days,policy,time_limit=local_limit,diagnostics=detail)
                 after={c['task_id']:c['after'] for c in changes}
                 # Sufficient (not necessary) quality certificate: every eligible
                 # active pending task is placed and on time. Otherwise global.
@@ -920,21 +998,28 @@ def mount(legacy):
                 if all((a:=after.get(t['task_id'],placement(t)))[0] is not None and
                        (not t['due'] or a[1]<=t['due']) for t in pending):
                     return changes,'FEASIBLE',{'scope':'local','affected_count':len(affected),'movable_count':len(movable),
-                        'fallback_reason':None,'local_solver_status':status,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+                        'fallback_reason':None,'local_solver_status':status,'elapsed_ms':round((time.monotonic()-started)*1000,2),
+                        'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}
                 reason='primary_quality_not_certified'
             except HTTPException as exc:
                 if exc.status_code!=409:
                     raise
                 reason='local_infeasible'
-        changes,status=solve(tasks,workers,shifts,days,policy)
+        detail={'scope':'global'}
+        attempts.append(detail)
+        remaining=max(0.01,time_limit-(time.monotonic()-started)) if time_limit is not None else None
+        changes,status=solve(tasks,workers,shifts,days,policy,time_limit=remaining,diagnostics=detail)
         return changes,status,{'scope':'global_fallback','affected_count':len(affected),'movable_count':len(movable),
-            'fallback_reason':reason,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+            'fallback_reason':reason,'elapsed_ms':round((time.monotonic()-started)*1000,2),
+            'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}
 
 
     @router.post('/preview')
     def preview(week: date, rolling: bool = False,
                 priority_policy: Literal['coverage_first','urgent_first'] = 'coverage_first',
-                strategy: Literal['global','local'] = 'global'):
+                strategy: Literal['global','local'] = 'global', solver_budget_seconds: float | None = None):
+        if solver_budget_seconds is not None and (not math.isfinite(solver_budget_seconds) or not 0.1<=solver_budget_seconds<=120):
+            raise HTTPException(422,'求解預算須介於 0.1 至 120 秒')
         days = week_days(week, rolling)
         if days[-1] < today().isoformat():
             raise HTTPException(409, '歷史週只供查閱')
@@ -964,11 +1049,14 @@ def mount(legacy):
                      and t['start'] < lunch_end and t['start'] + t['quarters'] > lunch_start}
         solver_tasks = [dict(t, locked=0) if t['task_id'] in lunch_ids else t for t in tasks]
         if strategy=='local':
-            changes,status,diagnostics=local_solve(solver_tasks,workers,shifts,days,priority_policy,events,lunch_ids)
+            changes,status,diagnostics=local_solve(solver_tasks,workers,shifts,days,priority_policy,events,lunch_ids,solver_budget_seconds)
         else:
             started=time.monotonic()
-            changes,status=solve(solver_tasks,workers,shifts,days,priority_policy)
-            diagnostics={'scope':'global','fallback_reason':None,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+            detail={'scope':'global'}
+            changes,status=solve(solver_tasks,workers,shifts,days,priority_policy,time_limit=solver_budget_seconds,diagnostics=detail)
+            diagnostics={'scope':'global','fallback_reason':None,'elapsed_ms':round((time.monotonic()-started)*1000,2),
+                         'solver_attempts':[detail],'requested_solver_budget_seconds':solver_budget_seconds}
+        diagnostics['quality']=schedule_quality(solver_tasks,changes,days,workers,shifts,priority_policy)
         for change in changes:
             if change['task_id'] in lunch_ids:
                 change['unlock_lunch'] = True

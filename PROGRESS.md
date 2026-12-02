@@ -1,5 +1,10 @@
 
 
+## PR #16 continuation — scheduler measurement contract
+
+Add observable active-pending coverage/movement, actual CP-SAT per-phase diagnostics and an optional paired solver budget. Local overlap uses shared typed conflict edge helper; local/fallback attempts individually measured. Add same-fixture paired local/global and explicit priority evidence tests. No policy/default/UI change. Latest candidate evidence pending; full O-A/O-B/O-D experiments still outstanding.
+
+
 ## PR #16 continuation — report preflight and graph traversal
 
 Previous source 9d46880de644c19871b1489e0a42629c1e917867: 9 workflow successes, document and graph failures, N3 in progress at observation. Added original-writer, SQL-only report preview and version check plus scoped directional graph navigation and independent HTTP assertions. Existing direct report/photo and authorization policy retained; no change to prior review receipts after connector safety rejection. Latest CI pending; all ten requirements still PARTIAL.

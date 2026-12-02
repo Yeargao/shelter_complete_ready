@@ -1152,11 +1152,23 @@ class WeeklyTests(unittest.TestCase):
         original = {c['task_id']:c['after'] for c in baseline['changes']}
         self.assertIsNone(original[urgent][0],baseline)
         self.assertEqual(sum(original[x][0]==2 for x in (a,b)),2,baseline)
+        baseline_quality=baseline['rescheduling']['quality']
+        self.assertIn(urgent,baseline_quality['unassigned_urgent_task_ids'])
+        self.assertEqual(baseline_quality['priority_counts']['0']['assigned'],0)
+        self.assertGreaterEqual(baseline_quality['assigned_quarters'],16)
         plan = self.request('POST',PREVIEW+'&priority_policy=urgent_first').json()
         self.assertEqual(plan['priority_policy'],'urgent_first')
         placements = {c['task_id']:c['after'] for c in plan['changes']}
         self.assertEqual(placements[urgent][:2],[2,MONDAY],plan)
         self.assertEqual(sum(placements[t][0]==2 for t in (a,b)),1,plan)
+        quality=plan['rescheduling']['quality']
+        self.assertEqual(quality['priority_counts']['0']['assigned'],1)
+        self.assertNotIn(urgent,quality['unassigned_urgent_task_ids'])
+        self.assertEqual(quality['observable_primary_vector'][0],-1)
+        attempt=plan['rescheduling']['solver_attempts'][0]
+        self.assertEqual(attempt['status'],plan['solver_status'])
+        self.assertTrue(all(isinstance(p['objective_value'],int) for p in attempt['phases'] if p['accepted']))
+        print('CORE_PAIRED_PRIORITY '+json.dumps({'baseline':baseline['rescheduling'],'urgent_first':plan['rescheduling']},ensure_ascii=False))
         self.request('POST','/api/schedule/apply/'+plan['plan_id'])
         with self.main.connect() as db:
             assigned = list(db.execute(
@@ -1254,6 +1266,29 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(plan['solver_status'],'FEASIBLE')
         self.shift(attending=True)
         self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+
+    def test_local_and_global_share_fixture_and_report_actual_quality(self):
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=False)
+        first=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        self.shift(attending=False)
+        baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        for p in (baseline,local):
+            self.assertEqual(p['rescheduling']['requested_solver_budget_seconds'],6)
+            q=p['rescheduling']['quality']
+            self.assertEqual(sum(x['total'] for x in q['priority_counts'].values()),q['pending_count'])
+            self.assertEqual(sum(x['assigned'] for x in q['priority_counts'].values()),q['assigned_count'])
+            self.assertLessEqual(q['changed_placement_count'],q['original_placement_count'])
+            self.assertGreaterEqual(p['rescheduling']['elapsed_ms'],0)
+            self.assertTrue(p['rescheduling']['solver_attempts'])
+        self.assertEqual(baseline['rescheduling']['quality']['pending_count'],local['rescheduling']['quality']['pending_count'])
+        if local['rescheduling']['scope']=='local':
+            self.assertEqual(local['rescheduling']['quality']['late_assigned_count'],0)
+            self.assertEqual(local['rescheduling']['quality']['pending_count'],local['rescheduling']['quality']['assigned_count'])
+        print('CORE_PAIRED_LOCAL '+json.dumps({'global':baseline['rescheduling'],'local':local['rescheduling']},ensure_ascii=False))
+        self.request('POST',PREVIEW+'&solver_budget_seconds=0',expected=422)
 
     def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
         import random
