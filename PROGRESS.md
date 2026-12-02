@@ -1,5 +1,12 @@
 
 
+## 2026-12-03 — administrative correction preview continuation
+
+- c39d92ad: new manager-only POST /api/agent/actions/{action_id}/preview executes existing SQL-only writer in a SAVEPOINT and rolls back; normalized before/after business projection, event indicator and preview version bound to draft, session/auth, snapshot, original undo record and date. Optional expected_preview on confirmation retains old clients. No new external effect, migration, write authority or UI change.
+- c39d92ad chat job 143766472517 failed: direct legacy ActionInput compatibility and existing audit middleware refreshing outstanding dirty queue. 476ebb0d corrected compatibility via optional attribute and settled existing diagnostic queue before snapshot; maintained all assertions. Exact-source backend job 143768461393 passed 11 regression and 99 draft tests, including new preview test, plus historical evaluation job succeeded. Real Gemini skipped. All 10 remain PARTIAL.
+- Source 476ebb0d1881cc22d72ae802c0d94986672f6a94: care and chat agent regressions succeeded; administrative correction SQL-only rollback preview and optional version check passed after compatibility/audit-baseline correction. N3 responsive UX: in_progress (46966405317); Amendment operational acceptance: success (46966405316); Chatbot research validation: in_progress (46966405289); Chatbot natural-language development baseline: success (46966405254); Reversible care workflow regression: success (46966405302); Graphify code index: failure (46966405242); Hybrid workflow scenario acceptance: success (46966405311); Vercel deployment gate: success (46966405295); Document consistency: failure (46966405368); Chatbot isolated browser acceptance: success (46966405274); Chat agent regression: success (46966405252); Chatbot semantic router pilot: success (46966405262). Ten requirements remain PARTIAL / 0 fully accepted; no paid calls, formal blind evaluation, or production release.
+
+
 ## 2026-12-03 — PR #16 continuation, measured audit, graph and solver
 
 - aae89148 / 3be77581: preserve full graph node metadata when a sparse conflict node shares identity; isolated HTTP graph regression verifies both directions, manager scope and no DB mutation. Care run 46964003441 succeeded.

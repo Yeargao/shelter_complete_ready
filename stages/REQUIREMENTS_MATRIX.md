@@ -105,15 +105,15 @@ E2E 逐項真實結果以 [第二輪 log](https://github.com/Yeargao/shelter_com
 
 | ID | 已完成候選／證據 | 尚缺整條驗收 |
 |---|---|---|
-| S-A | consistency_audit.rule_finding、health-v2、placement_diagnostics 共用規則 ID，120-step 固定種子獨立模型；前版 care CI 成功 | 完整跨實體規則盤點、各入口/嚴重度/dirty-scope 對照 |
-| S-B | 原更正預覽與排程 revision，新增指派、入離所、班表版本預覽；前兩者通過 c32915a6 | 班表最新測試、直接回報與行政更正的完整影響契約、全部篡改/並行/故障 diff |
+| S-A | 120-step 原模型及 4 seeds/720 次獨立健康 review oracle 全一致、12 個 ID、1245 次增量實體檢查；c92abd89 care 通過 | 全跨服務交易規則、各入口/嚴重度/dirty-scope 對照 |
+| S-B | 更正、排程、指派、入離所、班表、直接回報與管理者行政更正候選 preview；476ebb0d 新行政更正 HTTP 回歸通過 | 所有操作的完整影響契約、跨操作篡改/並行/故障 diff |
 | S-C | 雙 HTTP barrier、snapshot、120-step state reference、既有 recovery/care rollback regression 通過中間 SHA | 全流程生成、可縮減反例、規則覆蓋與完整指標 |
-| G-A | exact report/stay/instance edges，causal/support、assignment/conflict、管理者唯讀 projection，版本與來源，沿用 AND/OR | 最新 HTTP 測試，完整跨域上下游、獨立 gold labels 與 Precision/Recall、未知率 |
-| H-A | 有界候選拆步、依賴標記、未支援依賴 fail-closed、原 Registry/DST/草案；chat CI 成功 | 型別化前步結果實際傳遞、完整計畫/失敗/跨步執行語意及配對評估 |
+| G-A | 原 typed projection、版本/來源、雙方向角色隔離；3be77581 修正重疊節點 metadata 並通過 HTTP regression | 完整跨域上下游、獨立 gold labels 與 Precision/Recall、未知率 |
+| H-A | bounded 兩步 typed read plan，授權服務結果傳遞，未知依賴 fail-closed；既有 Registry/DST/草案，chat CI 成功 | 完整計畫/失敗/跨步寫入語意及配對評估 |
 | H-C | 原遙測 + request-local trace、SHA256 receipt reference、確認/拒絕/重複、保留原 HTTPException；chat CI 成功 | 完整規則/依賴/交易事件關聯、角色抽樣、覆蓋與額外成本 |
 | H-D | 具來源的 task 澄清、明確 subject/備註隔離、原 DST/授權；chat CI 成功 | 完整 slot 信任層級與獨立家族切分凍結、paired metrics |
-| O-A | 真 CP-SAT 4 小時反例，coverage_first 16 quarters/無緊急 vs urgent_first 12 quarters/1 緊急；舊預設保留、整數 objective 修正，care CI 成功 | 核准政策、完整 objective vector/bounds、各規模與超時/不可行評估 |
-| O-B | opt-in local CP-SAT，事件 affected set、固定邊界、3 秒局部上限、品質不足全域 fallback，revision 測試成功 | 可確定重現的局部成功、擴張/跨窗/品質及全域配對效能 |
+| O-A | 原 CP-SAT priority 反例，舊預設保留；c92abd89 六 primary + 六 soft vector、phase incumbent/bound/gap；配對案例兩策略 OPTIMAL，care CI 通過 | 核准政策、各規模與超時/不可行評估 |
+| O-B | 局部 affected closure、固定邊界、fallback、revision；c92abd89 真 local 56.82 ms vs global 140.03 ms，另一例 fallback 106.95 ms vs 105.70 ms，同案例品質 | 多尺度、多分布配對與擴張/跨窗/品質驗證 |
 | O-D | 固定種子 synthetic 100+100、quantile/minimum/fallback、隔離 solver reservation 測試成功 | 真實來源與可信工時缺失；多情境 paired simulation、實際覆蓋/逾期/衝突/利用率等指標 |
 
-Source fd45feed41a984e0c07f8948fb9f3cf30b9fdc14; exact-head CI and index pending. Intermediate c32915a6 logs in TEST_EVIDENCE. No new frozen corpus edits, paid calls, production release, schema rewrites or UI layout changes.
+Source 476ebb0d1881cc22d72ae802c0d94986672f6a94; exact-source care and chat regression passed, other gates see TEST_EVIDENCE. Index publication blocked by real review receipt requirements. No new frozen corpus edits, paid calls, production release, schema rewrites or UI layout changes.

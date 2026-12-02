@@ -1,5 +1,10 @@
 
 
+## 2026-12-03 — remaining PR #16 acceptance
+
+- Administrative correction preview regression passed on 476ebb0d; still need full cross-operation preflight and fault/concurrency coverage. No change to existing authority or legacy medical semantics. Broader typed dependent writes, trace fidelity, complete slot provenance, independent gold/held-out families and measured real duration/large paired experiments remain incomplete. Document/Graphify remain failed; actual reviewer action needed, no fabricated receipt or waiver. No PR16 release authorization.
+
+
 ## 2026-12-03 — PR #16 measured continuation
 
 - S-A independent incremental/full oracle verified all 12 existing health-review IDs, not all cross-service transaction invariants. G-A collision regression verified, but no independently annotated cross-domain graph set. O-A exact vectors verified; default urgent policy remains unapproved, need larger paired experiments. O-B one true local pair and one all-affected fallback observed; no generalized speed claim. O-D duration data still unavailable; S-B/S-C require remaining administrative preview/fault/generated transition coverage; H-A/H-C/H-D require broader typed planning, trace fidelity, independent slot and clarification evaluation.
