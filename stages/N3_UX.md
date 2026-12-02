@@ -96,3 +96,8 @@ Remove only the obsolete rule-based resource-estimate details from the manager d
 ## 2026-12-01 — PR #14 retired-asset removal
 
 The candidate no longer contains retired model files or their dedicated tests. N3 preserves the existing pinned historical baseline and model-loaded screenshot assertion; historical-only dependencies are installed for that baseline, not candidate runtime. Offline model-specific tests run only in the separate manual workflow pinned to 3fb151977; they are not current feature acceptance. Current 98-pair thresholds and candidate UI assertions are unchanged. Exact-head CI and independent review pending.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+Existing ShelterChat suggestions expose opt-in schedule/knowledge prompts. Chat plan handoff uses the existing selected-day/resource-plan storage; manager must confirm via unchanged resource controls. Canceling a chat plan invokes the scoped server endpoint; clearing manager chat cancels its own plans, without deleting ordinary previews. Knowledge displays existing source UI. No redesign or lowered viewport threshold. Isolated browser test passed on eeddb3c8 and 3ee423c5, including mobile knowledge and manager preview handoff/cancel. Newest source evidence in TEST_EVIDENCE.md; independent review pending.

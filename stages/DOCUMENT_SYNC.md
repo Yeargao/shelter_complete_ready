@@ -100,3 +100,8 @@ User explicitly requested PR #14 operational merge after fixing errors (2026-12-
 ## 2026-12-03 — PR #16 continuation
 
 Bind semantic group to actual chat_telemetry and chat_page_context authorities; register additive manager preview/read API contracts. Draft scoped receipts remain pending and do not establish formal independent review. Exact source/document hashes must reflect the new tree. Historical frozen corpora and full release gates unchanged.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+Map the new runtime extension module backend/chat_extensions.py to existing impacted source groups; no new document exception or acceptance rule. Actual review receipts still bind exact source fingerprints and document blobs. Do not refresh merely to obtain a green gate. See source/evidence and matrix for incomplete acceptance.

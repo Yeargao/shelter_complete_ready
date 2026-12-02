@@ -46,3 +46,8 @@
 ## 2026-12-01 — PR #14 additional retired demo assets
 
 Old offline rule-estimate and global demo-reset implementations, preview CSV, reset-only manifest and dedicated reset test have been removed from the current candidate. The five old reset endpoints are hidden from OpenAPI and retain only explicit fail-closed responses for cached clients. Historical replay is pinned in stages/RETIRED_MODEL_HISTORY.md; current data, migration and safety tests remain.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+Draft PR #16 only; not yet deployed. Managers can ask 「預覽重新排程 今天 局部」 or 「幫我從明天開始重新排程，緊急任務優先」, then review and explicitly save in 資源配置. Staff/manager can ask 「知識庫：健康照護」 or 「知識庫：傷病治療尚未康復的下一步」; role-restricted operations and unknown topics are handled without inventing answers. See [N2](stages/N2_SEMANTIC_ARCHITECTURE.md), [care guide](CARE_WORKFLOW_GUIDE.md), [matrix](stages/REQUIREMENTS_MATRIX.md) and [tests](TEST_EVIDENCE.md).

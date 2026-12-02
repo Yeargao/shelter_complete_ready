@@ -1,5 +1,11 @@
 
 
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+- O-E bounded literal parser and live solver preview/apply/cancel implemented; independent natural-language event families, broad multi-constraint semantics, measured multi-scale local/global quality and policy approval remain open. Current explicit default is coverage-first/local with global fallback; no automatic shift or placement edits. H-E retrieves runtime authority only; no approved external SOP/document corpus or independent question/answer relevance and citation gold set; not a general RAG or clinical advisor. Both remain PARTIAL at full-scope acceptance.
+- Original ten remain PARTIAL: full invariant/preflight/fault coverage, cross-domain gold graph, typed multi-step writes, independent clarification/trace coverage, paired optimization/actual duration source remain incomplete. Five critical document groups (semantic, care, sync, n3, amendment) required actual review on 3ee423c5. No fabricated receipt or waiver. Current Graphify build evidence does not equal published fresh index. Draft, no PR16 production authorization or paid model run.
+
+
 ## 2026-12-03 — remaining PR #16 acceptance
 
 - Administrative correction preview regression passed on 476ebb0d; still need full cross-operation preflight and fault/concurrency coverage. No change to existing authority or legacy medical semantics. Broader typed dependent writes, trace fidelity, complete slot provenance, independent gold/held-out families and measured real duration/large paired experiments remain incomplete. Document/Graphify remain failed; actual reviewer action needed, no fabricated receipt or waiver. No PR16 release authorization.

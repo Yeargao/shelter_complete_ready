@@ -208,3 +208,8 @@ Weekly preview adds per-phase CP-SAT status, exact integer incumbent objective, 
 
 
 Local scheduling now follows transitive observed interval conflicts to a fixed point, not a single order-dependent pass. An isolated two-animal fixture requires actual local success, exact primary coverage parity with the global comparison, and unchanged unrelated placement; no solver mocks. A local infeasible attempt is explicitly marked before fallback. This does not certify larger workloads or speedup.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+Manager chat preview calls existing CP-SAT and typed constraint authority, not a second scheduler. The result displays pending coverage, placed overdue tasks, unassigned urgent tasks, status and local fallback reason. User must open ResourcePage and explicitly confirm; no implicit attendance update. Chat plans store auth fingerprint/session/version/15-minute expiry and base, deterministic ordinary-population, solve revisions. Apply transaction accepts only matching exact pre-state or expected resource population, then rechecks solve revision and existing placement blockers. Cancel endpoints only remove scoped chat plan metadata; session clear invalidates in-flight publication. Ordinary resource plans remain unchanged. Knowledge responses use current care_workflow and chat_workflows guides, preserve conditional semantics and role boundaries, and abstain on unknown topics. No diagnosis, dosing or patient-specific facts. Exact tests recorded in TEST_EVIDENCE.md; broader acceptance pending.

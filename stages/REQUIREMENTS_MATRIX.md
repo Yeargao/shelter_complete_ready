@@ -117,3 +117,15 @@ E2E 逐項真實結果以 [第二輪 log](https://github.com/Yeargao/shelter_com
 | O-D | 固定種子 synthetic 100+100、quantile/minimum/fallback、隔離 solver reservation 測試成功 | 真實來源與可信工時缺失；多情境 paired simulation、實際覆蓋/逾期/衝突/利用率等指標 |
 
 Source 476ebb0d1881cc22d72ae802c0d94986672f6a94; exact-source care and chat regression passed, other gates see TEST_EVIDENCE. Index publication blocked by real review receipt requirements. No new frozen corpus edits, paid calls, production release, schema rewrites or UI layout changes.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+User added two requirements; existing ten remain unchanged. All 12 are PARTIAL, zero full-scope VERIFIED. New rows are provisional acceptance scope, not final research results.
+
+| ID | Current candidate / evidence | Remaining acceptance |
+|---|---|---|
+| O-E | Local grammar with explicit date/scope/priority; registered preview; existing CP-SAT and resource-page confirmation; auth/session/expiry/revision binding, server cancellation, clear/publication race and exact-population tests; 39c5a154 care 65 passed, 3ee423c5 browser 33 passed | Independent language/event families, wider multi-constraint semantics, paired quality/latency across workloads, all exact-head gates, policy/review |
+| H-E | Current rule/guidance sources only; role scope, conditional answers, unknown rejection, actual passage/source SHA256 receipt; eeddb3c8 and 3ee423c5 current chat/browser successful | Approved additional knowledge sources if required, independent relevance/citation/abstention/role gold evaluation, all exact-head gates and actual review |
+
+Source 39c5a154a0dbbb6e24711d55bc75292c28274c89: care workflow regression succeeded (65 weekly HTTP/real-solver tests, 260 tests across nine suites); current source CI: N3 responsive UX: in_progress (46971031820); Document consistency: failure (46971031735); Amendment operational acceptance: success (46971031966); Reversible care workflow regression: success (46971032444); Chatbot semantic router pilot: success (46971031806); Chatbot research validation: in_progress (46971032486); Chat agent regression: success (46971032442); Graphify code index: failure (46971032410); Vercel deployment gate: success (46971032382); Hybrid workflow scenario acceptance: success (46971032034); Chatbot isolated browser acceptance: success (46971031898); Chatbot natural-language development baseline: success (46971032451). Previous eeddb3c8 all 12 workflows ended 10 success / 2 failed (document and Graphify); 3ee423c5 care, chat and browser passed. New O-E and H-E operational candidates implemented, all twelve full-scope items PARTIAL; no formal acceptance, paid calls or production release.
