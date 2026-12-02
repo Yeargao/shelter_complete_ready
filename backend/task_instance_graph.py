@@ -55,3 +55,25 @@ def reachable(db, task):
                 if nxt not in seen:
                     seen.add(nxt);queue.append(nxt)
     return list(walk(incoming,'parent_id')),list(walk(outgoing,'child_id'))
+
+
+def assignment_conflicts(task_id, staff_id, day, start, quarters, assignments):
+    """Timed resource-conflict edges, not care causation or cancellation edges.
+
+    The caller supplies the existing authorized schedule rows.
+    """
+    if staff_id is None or day is None or start is None:
+        return []
+    end = start + quarters
+    return [
+        {'edge_type':'resource_conflict','from_task_id':task_id,
+         'to_task_id':other['task_id'],'staff_id':staff_id,'day':day,
+         'proposed_interval':[start,end],
+         'existing_interval':[other['start'],other['start']+other['quarters']],
+         'source':'weekly_tasks','validity':'observed_overlap'}
+        for other in assignments
+        if other['task_id'] != task_id and other['staff_id'] == staff_id
+        and other['day'] == day and other['state'] != 'cancelled'
+        and other['start'] is not None
+        and start < other['start'] + other['quarters'] and other['start'] < end
+    ]

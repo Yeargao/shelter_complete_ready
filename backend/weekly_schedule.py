@@ -19,6 +19,8 @@ import llm_service
 import care_workflow as care
 import report_reversal as reversal
 from weekly_schema import migrate_schema
+from consistency_audit import rule_finding
+from task_instance_graph import assignment_conflicts
 
 def mount(legacy):
     router = APIRouter(prefix='/api/schedule')
@@ -834,10 +836,18 @@ def mount(legacy):
                 raise HTTPException(409, '此預覽沒有可套用的可行解')
             if proposal.get('days'):
                 populate(db, proposal['days'], reschedule_overdue=True)
+            seen = set()
             for change in proposal['changes']:
-                if not db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?',(change['task_id'],)).fetchone():
+                task = db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(change['task_id'],)).fetchone()
+                if (not task or task['task_id'] in seen or task['state'] != 'pending'
+                    or list(placement(task)) != change['before']
+                    or (task['day'] and task['day'] < today().isoformat())
+                    or (task['locked'] and not change.get('unlock_lunch'))):
                     raise HTTPException(409, '預覽任務已變更，請重新預覽')
+                seen.add(task['task_id'])
                 sid, day, start = change['after']
+                if (sid is None) != (day is None) or (sid is None) != (start is None):
+                    raise HTTPException(409,'預覽指派不完整，請重新預覽')
                 if sid is not None and start is not None:
                     length = db.execute('SELECT quarters FROM weekly_tasks WHERE task_id=?',(change['task_id'],)).fetchone()[0]
                     lunch_start,lunch_end = legacy.SHELTER_LUNCH
@@ -845,6 +855,15 @@ def mount(legacy):
                         raise HTTPException(409,'預覽包含與午休重疊的任務，請重新預覽')
                 db.execute('UPDATE weekly_tasks SET staff_id=?,day=?,start=?,reason=?,locked=CASE WHEN ? THEN 0 ELSE locked END WHERE task_id=?',
                            (sid, day, start, change['reason'], bool(change.get('unlock_lunch')), change['task_id']))
+            # Recheck final state after all simultaneous moves, inside the
+            # transaction, so transient overlaps do not reject legal swaps.
+            for change in proposal['changes']:
+                sid,day,start=change['after']
+                if sid is not None:
+                    task=placement_task(db,change['task_id'])
+                    _,_,blockers=placement_diagnostics(db,task,MoveInput(staff_id=sid,day=day,start_time=clock(start)))
+                    if blockers:
+                        raise HTTPException(409,blockers[0]['reason'])
             event, _ = event_state(db, plan['week'])
             db.execute('INSERT OR REPLACE INTO weekly_applied VALUES (?,?,?,?,?)',
                        (plan['week'], event, proposal['status'], plan['body'], datetime.now(TAIPEI).isoformat()))
@@ -857,6 +876,7 @@ def mount(legacy):
         day: date | None = None
         start_time: str | None = None
         locked: bool = True
+        expected_preview: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
 
 
     def placement_task(db, task_id):
@@ -883,33 +903,59 @@ def mount(legacy):
         days = week_days(body.day)
         day, start = body.day.isoformat(), slot(body.start_time)
         blockers=[]
+        def block(rule_id, status, reason, expected, actual):
+            blockers.append({'http_status':status, **rule_finding(
+                rule_id,'hard','task',task_id,expected,actual,reason)})
         if day < task['earliest']:
-            blockers.append((422, '不可早於任務最早可安排日期'))
+            block('SCHEDULE.EARLIEST',422,'不可早於任務最早可安排日期',task['earliest'],day)
         _, shifts = shifts_for(db, days)
         key = body.staff_id, day
         shift = shifts.get(key)
         length = task['quarters']
         if shift and any(start<hi and start+length>lo for lo,hi in legacy.shift_break_windows(shift)):
-            blockers.append((422, '與休息時間重疊'))
+            block('SCHEDULE.BREAK',422,'與休息時間重疊','outside break',[start,start+length])
         if not shift or not eligible(task, shift, day) or not any(
             lo <= start and start + length <= hi for lo, hi in windows(shift)
         ):
-            blockers.append((422, '技能、出勤或班表時段不符'))
+            block('SCHEDULE.ELIGIBILITY',422,'技能、出勤或班表時段不符','eligible work window','not eligible')
         assignments = [t for t in tasks_for(db, days) if t['staff_id'] == body.staff_id and
                        t['task_id'] != task_id and t['day'] in days and t['state'] != 'cancelled']
-        for other in assignments:
-            if other['day'] == day and other['start'] is not None and start < other['start'] + other['quarters'] and other['start'] < start + length:
-                blockers.append((409, '該時間與既有任務重疊'))
-                break
-        if shift and length + sum(t['quarters'] for t in assignments if t['day'] == day) > daily_limit(shift):
-            blockers.append((409, '超出每日可用工時'))
+        conflicts = assignment_conflicts(task_id,body.staff_id,day,start,length,assignments)
+        if conflicts:
+            block('SCHEDULE.OVERLAP',409,'該時間與既有任務重疊','no overlap',conflicts)
+        used = length + sum(t['quarters'] for t in assignments if t['day'] == day)
+        if shift and used > daily_limit(shift):
+            block('SCHEDULE.DAILY_CAPACITY',409,'超出每日可用工時',daily_limit(shift),used)
         return day, start, blockers
 
 
     def check_placement(db, task_id, staff_id, day, start_time):
         task=placement_task(db,task_id)
         _, _, blockers=placement_diagnostics(db,task,MoveInput(staff_id=staff_id,day=day,start_time=start_time))
-        return [detail for _, detail in blockers]
+        return [item['reason'] for item in blockers]
+
+    def placement_version(db, task_id, body, uid):
+        payload = [revision(db), task_id, uid,
+                   body.model_dump(mode='json',exclude={'expected_preview'})]
+        return hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+    @router.post('/tasks/{task_id}/placement-preview')
+    def placement_preview(task_id: str, body: MoveInput, request: Request):
+        # Snapshot read only; no migration/population or business writes.
+        if request.state.user_id != 1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            task=placement_task(db,task_id)
+            day,start,blockers=placement_diagnostics(db,task,body)
+            version=placement_version(db,task_id,body,request.state.user_id)
+            return {'operation':'unassign' if body.staff_id is None else 'assign',
+                    'target':task_id,'before':placement(task),
+                    'after':[body.staff_id,day,start],
+                    'blockers':blockers,'confirmation_required':True,
+                    'preview_version':version,'application_available':not blockers,
+                    'preserved':['reports','clinical_records','task_identity']}
 
     @router.patch('/tasks/{task_id}/placement')
     def move(task_id: str, body: MoveInput, request: Request):
@@ -917,10 +963,11 @@ def mount(legacy):
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
             task=placement_task(db,task_id)
+            if body.expected_preview and body.expected_preview != placement_version(db,task_id,body,request.state.user_id):
+                raise HTTPException(409,'指派預覽已變更，請重新預覽')
             day,start,blockers=placement_diagnostics(db,task,body)
             if blockers:
-                status,detail=blockers[0]
-                raise HTTPException(status,detail)
+                raise HTTPException(blockers[0]['http_status'],blockers[0]['reason'])
             if body.staff_id is None:
                 if task['staff_id'] is not None:
                     audit_task(db, task, request.state.user_id, 'unassign')

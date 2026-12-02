@@ -1139,6 +1139,38 @@ class WeeklyTests(unittest.TestCase):
         self.assertGreaterEqual(by_start[0]['start'],28)
         self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
 
+    def test_placement_preflight_is_scoped_versioned_and_atomic(self):
+        tid=self.add('確認驅蟲紀錄')
+        other=self.add('確認疫苗紀錄')
+        endpoint='/api/schedule/tasks/'+tid+'/placement'
+        body={'staff_id':1,'day':MONDAY,'start_time':'09:00','locked':True}
+        def snap():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_task_operation_history','weekly_task_lifecycle_events')}
+        before=snap()
+        self.request('POST',endpoint+'-preview',body,self.staff,expected=403)
+        p=self.request('POST',endpoint+'-preview',body).json()
+        self.assertTrue(p['application_available'],p)
+        self.assertEqual(snap(),before)
+        self.request('PATCH',endpoint,{**body,'start_time':'09:15','expected_preview':p['preview_version']},expected=409)
+        self.assertEqual(snap(),before)
+        self.place(other,1)
+        self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']},expected=409)
+        blocked=self.request('POST',endpoint+'-preview',body).json()
+        self.assertFalse(blocked['application_available'])
+        overlap=next(x for x in blocked['blockers'] if x['rule_id']=='SCHEDULE.OVERLAP')
+        self.assertEqual(overlap['severity'],'hard')
+        self.assertEqual(overlap['actual'][0]['edge_type'],'resource_conflict')
+        self.assertEqual(overlap['actual'][0]['to_task_id'],other)
+        self.request('PATCH',endpoint,{**body,'expected_preview':blocked['preview_version']},expected=409)
+        self.request('PATCH','/api/schedule/tasks/'+other+'/placement',{'staff_id':None})
+        p=self.request('POST',endpoint+'-preview',body).json()
+        self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']})
+        self.assertEqual(next(x for x in self.week()['tasks'] if x['task_id']==tid)['staff_id'],1)
+        self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']},expected=409)
+
     def test_schedule_preview_and_concurrent_apply_are_atomic(self):
         """Real HTTP requests, isolated SQLite, same revision; only one apply may commit."""
         from concurrent.futures import ThreadPoolExecutor
