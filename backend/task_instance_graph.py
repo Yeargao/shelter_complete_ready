@@ -90,7 +90,10 @@ def current_projection(db, animal_id):
     unknown={'task_scope':0,'report_scope':0,'clinical_origin':0,'support':0}
     def node(kind,key,source,**meta):
         nid=f'{kind}:{key}'
-        nodes[nid]={'id':nid,'type':kind,'source':source,**meta}
+        # A conflict may encounter a task before or after its full projection.
+        # Preserve previously observed metadata instead of replacing the node
+        # with a narrower cross-resource reference.
+        nodes[nid]={**nodes.get(nid,{}),'id':nid,'type':kind,'source':source,**meta}
         return nid
     def edge(kind,src,dst,source,**meta):
         edges.append({'edge_type':kind,'from':src,'to':dst,'source':source,**meta})
