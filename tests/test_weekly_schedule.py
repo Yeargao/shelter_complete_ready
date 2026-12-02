@@ -1460,9 +1460,63 @@ class WeeklyTests(unittest.TestCase):
                 self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_plans WHERE plan_id=?',(ordinary,)).fetchone())
             pid=preview()
             with self.main.connect() as db:
-                db.execute('INSERT INTO ai_chat_sessions(user_id,session_id,session_version) VALUES (1,?,1)',(session,))
+                db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1 WHERE user_id=1 AND session_id=?',(session,))
             self.request('POST','/api/schedule/apply/'+pid,expected=409)
             self.assertEqual(snapshot(),before)
+
+    def test_chat_schedule_clear_during_solve_prevents_late_publication(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        import weekly_schedule
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        session=uuid4().hex
+        reached,release=Event(),Event()
+        def delayed_plan_id():
+            reached.set()
+            if not release.wait(20):
+                raise RuntimeError('test barrier timed out')
+            return uuid4()
+        def preview():
+            with TestClient(self.main.app) as client:
+                return client.post('/api/agent/chat',json={'session_id':session,'question':'預覽重新排程 今天'},headers=self.manager)
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)), patch.object(weekly_schedule,'uuid4',side_effect=delayed_plan_id):
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                pending=executor.submit(preview)
+                try:
+                    self.assertTrue(reached.wait(20),'solver never reached publication')
+                    self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':session})
+                finally:
+                    release.set()
+                self.assertEqual(pending.result(timeout=20).status_code,409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_plans').fetchone()[0],0)
+
+    def test_chat_schedule_accepts_exact_resource_population_only(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+            db.execute("INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date) VALUES (2,'New','dog','healthy','no','no','no','2026-11-01')")
+        def preview():
+            return self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            pid=preview()
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_tasks WHERE animal_id=2').fetchone()[0],0)
+            self.assertTrue(any(t['animal_id']==2 for t in self.week()['tasks']))
+            self.request('POST','/api/schedule/apply/'+pid)
+            stale=preview()
+            with self.main.connect() as db:
+                db.execute("UPDATE animals SET name='Changed' WHERE id=2")
+            self.request('POST','/api/schedule/apply/'+stale,expected=409)
 
     def test_natural_language_schedule_literal_parser_boundaries(self):
         from chat_extensions import schedule_options

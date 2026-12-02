@@ -1118,7 +1118,10 @@ def mount(legacy):
         if chat_origin is not None:
             proposal['chat_origin']={**chat_origin,'expires_at':(datetime.now(TAIPEI)+timedelta(minutes=15)).isoformat(),
                                      'read_revision':read_revision,'solve_revision':solve_revision}
-        with legacy.connect() as db:
+        with legacy.lock, legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            if chat_origin is not None:
+                validate_chat_session_version(db,chat_origin)
             db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
                        (plan_id,days[0],version,json.dumps(proposal)))
         result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
@@ -1137,6 +1140,9 @@ def mount(legacy):
             raise HTTPException(403,'排程預覽不屬於目前登入')
         if datetime.fromisoformat(origin['expires_at'])<=datetime.now(TAIPEI):
             raise HTTPException(409,'聊天排程預覽已過期，請重新預覽')
+        validate_chat_session_version(db,origin)
+
+    def validate_chat_session_version(db,origin):
         session=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',
                            (origin['session_id'],)).fetchone()
         version=session['session_version'] if session else 0
@@ -1162,6 +1168,13 @@ def mount(legacy):
         auth=reversal.authorization_context(authorization)
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
+            # A clear that races an in-flight solve must invalidate its later publication.
+            # Keep unrelated login sessions and normal resource-page plans untouched.
+            session=db.execute('SELECT auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(sid,)).fetchone()
+            if session is None:
+                db.execute('INSERT INTO ai_chat_sessions(user_id,session_id,session_version,auth_context) VALUES (1,?,1,?)',(sid,auth))
+            elif not session['auth_context'] or session['auth_context']==auth:
+                db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1,auth_context=? WHERE user_id=1 AND session_id=?',(auth,sid))
             count=db.execute("""DELETE FROM weekly_plans
                 WHERE json_extract(CASE WHEN json_valid(body) THEN body ELSE '{}' END,'$.chat_origin.session_id')=?
                 AND json_extract(CASE WHEN json_valid(body) THEN body ELSE '{}' END,'$.chat_origin.auth_context')=?""",
