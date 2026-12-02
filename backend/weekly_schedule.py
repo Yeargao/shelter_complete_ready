@@ -8,6 +8,7 @@ import math
 import os
 import time
 from uuid import uuid4
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Request
@@ -281,7 +282,7 @@ def mount(legacy):
             task['is_active'] or task['state'] == 'done' or day < today().isoformat())
 
 
-    def solve(tasks, workers, shifts, days):
+    def solve(tasks, workers, shifts, days, priority_policy='coverage_first'):
         from ortools.sat.python import cp_model
         model = cp_model.CpModel()
         intervals, daily = defaultdict(list), defaultdict(list)
@@ -491,10 +492,12 @@ def mount(legacy):
         best = seed.copy()
         status_name = 'FEASIBLE'
         proved_optimal = True
-        # An urgent task must not be displaced merely to maximize ordinary hours.
-        # Preserve the remaining objective order and all existing hard constraints.
-        primary = [-sum(urgent), -sum(assigned_quarters), -sum(high), sum(late),
+        # The existing weekly coverage policy has an explicit regression contract.
+        # Urgent-first is opt-in until the conflicting business policy is resolved.
+        primary = [-sum(assigned_quarters), -sum(urgent), -sum(high), sum(late),
                    worst_daily_half, sum(daily_half_deviations)]
+        if priority_policy == 'urgent_first':
+            primary[0], primary[1] = primary[1], primary[0]
         first_primary_index = next((i for i, term in enumerate(primary)
                                     if not isinstance(term, int)), None)
         # Lexicographic objective: every incumbent already considers daily AM/PM balance.
@@ -548,11 +551,12 @@ def mount(legacy):
                             by_day[day] += task['quarters'] * (1 if start < 46 else -1)
                     differences = [abs(by_day[day]) for day in working_days]
                     selected = [task for task in tasks if task['task_id'] in plan]
-                    return (-sum(t['priority'] == 0 for t in selected),
-                            -sum(lengths[t] for t in plan),
-                            -sum(t['priority'] == 1 for t in selected),
-                            sum(bool(t['due'] and plan[t['task_id']][1] > t['due']) for t in selected),
-                            max(differences, default=0), sum(differences))
+                    score = (-sum(lengths[t] for t in plan),
+                             -sum(t['priority'] == 0 for t in selected),
+                             -sum(t['priority'] == 1 for t in selected),
+                             sum(bool(t['due'] and plan[t['task_id']][1] > t['due']) for t in selected),
+                             max(differences, default=0), sum(differences))
+                    return (score[1], score[0], *score[2:]) if priority_policy == 'urgent_first' else score
                 candidate_score, best_score = primary_score(candidate), primary_score(best)
                 if (candidate_score > best_score if combined else
                         first_primary_index is not None and
@@ -560,7 +564,7 @@ def mount(legacy):
                     status_name = 'FEASIBLE'
                     break
             best = candidate
-            model.add(objective == round(solver.objective_value))
+            model.add(objective == solver.value(objective))
             model.clear_hints()
             for options in choices.values():
                 for use,_,_,start,_,_ in options:
@@ -779,7 +783,8 @@ def mount(legacy):
 
 
     @router.post('/preview')
-    def preview(week: date, rolling: bool = False):
+    def preview(week: date, rolling: bool = False,
+                priority_policy: Literal['coverage_first','urgent_first'] = 'coverage_first'):
         days = week_days(week, rolling)
         if days[-1] < today().isoformat():
             raise HTTPException(409, '歷史週只供查閱')
@@ -803,16 +808,17 @@ def mount(legacy):
                      and t['day'] and t['day'] >= today().isoformat() and t['start'] is not None
                      and t['start'] < lunch_end and t['start'] + t['quarters'] > lunch_start}
         solver_tasks = [dict(t, locked=0) if t['task_id'] in lunch_ids else t for t in tasks]
-        changes, status = solve(solver_tasks, workers, shifts, days)
+        changes, status = solve(solver_tasks, workers, shifts, days, priority_policy)
         for change in changes:
             if change['task_id'] in lunch_ids:
                 change['unlock_lunch'] = True
         plan_id = uuid4().hex
         with legacy.connect() as db:
             db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
-                       (plan_id, days[0], version, json.dumps({'changes': changes, 'status': status, 'days': days})))
+                       (plan_id, days[0], version, json.dumps({'changes': changes, 'status': status, 'days': days,
+                                                               'priority_policy': priority_policy})))
         return {'plan_id': plan_id if status in ('OPTIMAL', 'FEASIBLE') else None,
-                'changes': changes, 'solver_status': status}
+                'changes': changes, 'solver_status': status, 'priority_policy': priority_policy}
 
 
     @router.post('/apply/{plan_id}')

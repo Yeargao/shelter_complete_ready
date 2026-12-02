@@ -1117,7 +1117,13 @@ class WeeklyTests(unittest.TestCase):
             db.executemany("UPDATE weekly_tasks SET quarters=? WHERE task_id=?",
                            [(8,a),(8,b),(4,urgent)])
             db.execute("UPDATE staff SET weekly_hours=4 WHERE id=2")
-        plan = self.request('POST',PREVIEW).json()
+        baseline = self.request('POST',PREVIEW).json()
+        self.assertEqual(baseline['priority_policy'],'coverage_first')
+        original = {c['task_id']:c['after'] for c in baseline['changes']}
+        self.assertIsNone(original[urgent][0],baseline)
+        self.assertEqual(sum(original[x][0]==2 for x in (a,b)),2,baseline)
+        plan = self.request('POST',PREVIEW+'&priority_policy=urgent_first').json()
+        self.assertEqual(plan['priority_policy'],'urgent_first')
         placements = {c['task_id']:c['after'] for c in plan['changes']}
         self.assertEqual(placements[urgent][:2],[2,MONDAY],plan)
         self.assertEqual(sum(placements[t][0]==2 for t in (a,b)),1,plan)
