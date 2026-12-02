@@ -152,6 +152,30 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.reports(), 1)
         return applied
 
+    def test_extension_knowledge_sources_and_schedule_handoff(self):
+        employee=self.page('02',mobile=True)
+        knowledge,card=self.send(employee,'知識庫：傷病治療尚未康復的下一步')
+        expect(card).to_contain_text('健康問題追蹤')
+        expect(card).to_contain_text('不代表已完成')
+        card.get_by_text('資料來源',exact=True).click()
+        expect(card.get_by_text('backend/care_workflow.py::describe_next / 優先確認健康狀況 / not_recovered',exact=True)).to_be_visible()
+        self.assertEqual(knowledge['knowledge_receipt']['status'],'found')
+        self.assertEqual(self.reports(),0)
+        manager=self.page('01')
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        plan,card=self.send(manager,'預覽重新排程 今天 局部')
+        self.assertIn('尚未套用',plan['answer']['answer'])
+        self.assertTrue(plan['schedule_preview']['plan']['plan_id'])
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）').click()
+        expect(manager).to_have_url(re.compile(r'/resources$'))
+        section=manager.locator('.weekly-plan')
+        expect(section.get_by_role('button',name='確認儲存')).to_be_visible(timeout=30000)
+        section.get_by_role('button',name='取消',exact=True).click()
+        expect(section).to_have_count(0)
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        self.assertEqual(self.reports(),0)
+
     def test_e2e_01_manager_login_and_authorization(self):
         manager = self.page('01')
         self.api(manager, 'GET', '/api/schedule/overview')

@@ -46,6 +46,21 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(result['semantic_usage']['model_calls'],0)
         item=send('知識庫：傷病治療',self.staff)['turns'][0]
         self.assertEqual(item['answer']['answer'],'\n'.join(guidance.care_task_steps('優先確認健康狀況')))
+        result=send('知識庫：傷病治療尚未康復的下一步',self.staff)
+        item=result['turns'][0]
+        self.assertIn('健康問題追蹤',item['answer']['answer'])
+        self.assertIn('不代表已完成',item['answer']['answer'])
+        receipt=item['knowledge_receipt']
+        self.assertEqual(receipt['status'],'found')
+        self.assertRegex(receipt['content_sha256'],r'^[a-f0-9]{64}$')
+        self.assertEqual(receipt,send('知識庫：傷病治療尚未康復的下一步',self.staff)['turns'][0]['knowledge_receipt'])
+        self.assertEqual(result['decision_trace']['steps'][0]['transaction_result'],'no_business_write')
+        self.assertEqual(result['decision_trace']['steps'][0]['extension_status'],'found')
+        self.assertEqual(send('知識庫：回報錯了怎麼辦',self.staff)['turns'][0]['answer']['answer'],
+                         '\n'.join(guidance.AMENDMENT_GUIDE[:2]))
+        self.assertEqual(send('知識庫：員工請假怎麼辦',self.staff)['turns'][0]['answer']['answer'],guidance.STAFF_LEAVE_GUIDE)
+        self.assertEqual(send('知識庫：員工請假怎麼辦',self.manager)['turns'][0]['answer']['answer'],guidance.LEAVE_GUIDE)
+        self.assertEqual(send('知識庫：動物突然受傷怎麼辦',self.staff)['turns'][0]['answer']['answer'],guidance.EMERGENCY_GUIDE)
         for q in ('知識庫：排程','知識庫：重新入所'):
             self.assertEqual(send(q,self.staff)['turns'][0]['answer']['sources'],[])
         self.assertEqual(send('知識庫：排程',self.manager)['turns'][0]['answer']['answer'],guidance.ASSIGN_STEPS)

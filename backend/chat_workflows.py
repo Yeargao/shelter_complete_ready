@@ -27,6 +27,11 @@ ASSIGN_STEPS='資源配置 → 待指派任務池 → 選擇一般或衍生任�
 STAFF_STEPS='登入照護人員帳號 → 照護人員工作台（個人工作台）→ 個人日曆選擇指派日期 → 找到對應動物及任務。確認工作已實際完成才回報。'
 READMIT_STEPS='動物列表 → ＋ 新增動物 → 以舊離所編號重新入所 → 選擇原動物編號（離所動物編號）→ 填寫重新入所日期 → 按「以原編號重新入所 #動物編號」。保留原有編號及入離所歷史、恢復在養、取消舊未完成驅蟲任務，並產生本次基礎驅蟲；不用重新建檔或先確認驅蟲紀錄。'
 
+EMERGENCY_GUIDE="若現場發現動物生病、受傷或明顯異常，先通知主管及獸醫；有急迫危險時立即依收容所緊急流程處理，不必等系統派工。不要自行診斷或給藥。"
+AMENDMENT_GUIDE=["已完成任務不可自行收回或直接誤報更正，須管理者審核異常回報。","員工：在個人工作台選已完成任務，按異常回報並填寫希望更正的結果、原因及證據。","管理者：在資源配置開啟異常回報審核，核對前後差異及衍生任務。跨日回報、實際醫療及後續照護均須保留可信紀錄。"]
+LEAVE_GUIDE="到資源配置，先選擇日曆日期，再展開「每日班表與員工設定」，選擇員工、修改出勤或班表，按「儲存班表」；檢查受影響的未完成任務，再預覽最佳化派工，核對技能、工時及時間，最後確認儲存。已完成任務保留；已鎖定任務請人工核對。"
+STAFF_LEAVE_GUIDE="員工不能自行更動派工或班表。若不能出勤，請立即告知管理者；在個人工作台查看調整後的任務，不要自行回報未執行的工作。"
+
 def care_task_steps(label):
     """Explain the actual workbench, not the chatbot draft, using the shared transition table."""
     public=care.display_label(label)
@@ -138,7 +143,7 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
             aid=None;tasks=[]
             if PRONOUN.search(q):
                 lines.append('目前尚未指定動物。可提供動物名稱或 #編號，我就能核對相關任務。')
-        lines.append('若現場發現動物生病、受傷或明顯異常，先通知主管及獸醫；有急迫危險時立即依收容所緊急流程處理，不必等系統派工。不要自行診斷或給藥。')
+        lines.append(EMERGENCY_GUIDE)
         if manager:
             lines.extend(['1. 在動物詳細資料核對健康登錄及最近照護回報；只有確認實際狀況後才修改登錄。',
                           '2. 到資源配置檢查「傷病治療」（原優先確認健康狀況）或「健康問題追蹤」任務。若尚未建立，可建立任務草案；若已有，避免重複建立。',
@@ -170,9 +175,7 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
     inverse=reverse_topic(q)
     if inverse=='withdraw':
         page=[link('/resources','資源配置')] if manager else [link('/','個人工作台')]
-        lines=['已完成任務不可自行收回或直接誤報更正，須管理者審核異常回報。',
-               '員工：在個人工作台選已完成任務，按異常回報並填寫希望更正的結果、原因及證據。',
-               '管理者：在資源配置開啟異常回報審核，核對前後差異及衍生任務。跨日回報、實際醫療及後續照護均須保留可信紀錄。']
+        lines=list(AMENDMENT_GUIDE)
         a=select_target(); sources=[]
         if a:
             sql="""SELECT r.*,t.label FROM weekly_reports r JOIN weekly_tasks t ON t.task_id=r.task_id
@@ -322,8 +325,8 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
             return reply('請至資源配置，找出該筆已完成任務的待處理異常，確認實際問題已處理，再於任務詳細資料按「標記已解決」。結案不是自動將動物判定為健康；健康登錄仍須核對。',[link('/resources','資源配置')])
         if re.search(r'請假|缺席|不能上班|不來上班|班表|排班|出勤|最佳化|重排|派工|指派|分配',q):
             if not manager:
-                return reply('員工不能自行更動派工或班表。若不能出勤，請立即告知管理者；在個人工作台查看調整後的任務，不要自行回報未執行的工作。',[link('/','個人工作台')])
-            return reply('到資源配置，先選擇日曆日期，再展開「每日班表與員工設定」，選擇員工、修改出勤或班表，按「儲存班表」；檢查受影響的未完成任務，再預覽最佳化派工，核對技能、工時及時間，最後確認儲存。已完成任務保留；已鎖定任務請人工核對。',[link('/resources','資源配置')],[prompt('查詢待指派任務','這週有哪些任務尚未安排？'),prompt('查詢可用工時','今天哪些員工有剩餘工時？')])
+                return reply(STAFF_LEAVE_GUIDE,[link('/','個人工作台')])
+            return reply(LEAVE_GUIDE,[link('/resources','資源配置')],[prompt('查詢待指派任務','這週有哪些任務尚未安排？'),prompt('查詢可用工時','今天哪些員工有剩餘工時？')])
         if re.search(r'離所|送養|重新入所|入所|新增動物|建檔',q):
             if not manager:return role_denied()
             if '重新入所' in q:return reply(READMIT_STEPS,[link('/animals/new','重新入所')])

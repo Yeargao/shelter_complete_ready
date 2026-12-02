@@ -103,6 +103,18 @@ def decision_trace(result):
             outcome = 'clarification_or_rejection'
         elif source == 'rules':
             outcome = 'rules_response'
+        transaction_result='unknown'
+        extension_status=None
+        if spec and spec.name=='query_shelter_knowledge' and stage=='read_response':
+            receipt=turn.get('knowledge_receipt') or {}
+            if receipt.get('status') in ('found','not_found','denied'):
+                extension_status=receipt['status']
+                transaction_result='no_business_write'
+        elif spec and spec.name=='preview_dynamic_schedule' and stage=='draft_prepared':
+            scope=(turn.get('schedule_preview') or {}).get('plan',{}).get('rescheduling',{}).get('scope')
+            if scope in ('local','global','global_fallback'):
+                extension_status=scope
+                transaction_result='plan_metadata_only'
         steps.append({
             'step_id': f'{trace_id}:{index}',
             'intent': intent if intent in OPERATION_INTENTS else 'unknown',
@@ -116,7 +128,8 @@ def decision_trace(result):
             'receipt_ref':receipt_ref(command.get('draft_id') or command.get('action_id')) if stage=='draft_prepared' else None,
             # Actual transaction/rule identifiers are not supplied by every branch.
             # Unknown must not be treated as a successful validation or commit.
-            'transaction_result': 'unknown',
+            'transaction_result': transaction_result,
+            'extension_status':extension_status,
             'rule_ids': None,
             'plan_step_status':turn.get('plan_step_status') if turn.get('plan_step_status') in
                 ('verified_read','read_not_verified','blocked_dependency') else None,

@@ -429,6 +429,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         is_knowledge=chat_extensions.KNOWLEDGE_PREFIX.match(raw)
         is_schedule=chat_extensions.SCHEDULE_PREFIX.match(raw)
         if is_knowledge or is_schedule:
+            if is_schedule and role!='manager':
+                raise HTTPException(403,'只有管理者可以預覽重新排程')
             def extension_version():
                 with legacy.connect() as db:
                     session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
@@ -455,10 +457,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 answer=extension_answer('\n'.join(hit['lines']),hit['sources'])
                 item=turn(raw,answer=answer)
                 item['intent']='QUERY'
+                item['knowledge_receipt']=chat_extensions.knowledge_receipt(hit)
                 handled(item,'query_shelter_knowledge','read_response')
             else:
-                if role!='manager':
-                    raise HTTPException(403,'只有管理者可以預覽重新排程')
                 semantic.resolve_function('preview_dynamic_schedule',role)
                 try:
                     options=chat_extensions.schedule_options(raw,today())

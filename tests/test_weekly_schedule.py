@@ -1386,6 +1386,8 @@ class WeeklyTests(unittest.TestCase):
         import chat_agent
         tid=self.add('確認驅蟲紀錄')
         self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
         body={'session_id':uuid4().hex,'question':'預覽重新排程 今天 局部'}
         def snapshot():
             with self.main.connect() as db:
@@ -1405,6 +1407,7 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(result['semantic_usage']['model_calls'],0)
             self.assertEqual(result['decision_trace']['steps'][0]['function'],'preview_dynamic_schedule')
             self.assertEqual(result['decision_trace']['steps'][0]['outcome'],'draft_only')
+            self.assertEqual(result['decision_trace']['steps'][0]['transaction_result'],'plan_metadata_only')
             plan=item['schedule_preview']['plan']
             self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
             self.assertEqual(plan['priority_policy'],'coverage_first')
@@ -1417,6 +1420,21 @@ class WeeklyTests(unittest.TestCase):
             self.request('POST',url,headers=self.staff,expected=403)
             self.request('POST',url)
             self.request('POST',url,expected=409)
+
+    def test_natural_language_schedule_literal_parser_boundaries(self):
+        from chat_extensions import schedule_options
+        from datetime import date,timedelta
+        now=date(2026,11,23)
+        p=schedule_options('請幫我從明天開始重新排程 全域 緊急優先',now)
+        self.assertEqual((p['week'],p['strategy'],p['priority_policy']),
+                         (now+timedelta(days=1),'global','urgent_first'))
+        self.assertEqual(schedule_options('依照已登錄的班表變動重新排程 今天',now)['strategy'],'local')
+        self.assertIsNone(schedule_options('員工請假後如何調整排程？',now))
+        for q in ('預覽重新排程 2026-11-22','預覽重新排程 2026-12-24',
+                  '預覽重新排程 明天 自動確認','預覽重新排程 今天 全域 局部',
+                  '預覽重新排程 2026-02-30','預覽重新排程 今天；回報完成'):
+            with self.subTest(q=q),self.assertRaises(ValueError):
+                schedule_options(q,now)
 
     def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
         import random
