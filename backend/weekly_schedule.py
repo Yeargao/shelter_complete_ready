@@ -20,7 +20,7 @@ import care_workflow as care
 import report_reversal as reversal
 from weekly_schema import migrate_schema
 from consistency_audit import rule_finding
-from task_instance_graph import assignment_conflicts
+from task_instance_graph import assignment_conflicts, current_projection
 
 def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
     """Offline conservative estimate, in quarter-hours, not measured labor.
@@ -759,6 +759,21 @@ def mount(legacy):
                            for (key, day), shift in shifts.items() if key in workers],
                     'tasks': result}
 
+    @router.get('/animals/{animal_id}/dependency-graph')
+    def dependency_graph(animal_id: int, request: Request, edge_type: str | None = None):
+        if request.state.user_id != 1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            if not db.execute('SELECT 1 FROM animals WHERE id=?',(animal_id,)).fetchone():
+                raise HTTPException(404,'找不到動物')
+            result=current_projection(db,animal_id)
+            if edge_type is not None:
+                result['edges']=[e for e in result['edges'] if e['edge_type']==edge_type]
+            return result
+
+
     @router.post('/tasks/{task_id}/summary')
     def task_summary(task_id: str, request: Request):
         from care_summary import summary
@@ -778,10 +793,10 @@ def mount(legacy):
         break_end: str | None = None
         scheduled_hours: float = Field(ge=0, le=24)
         available_hours: float = Field(ge=0, le=24)
+        expected_preview: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
 
 
-    @router.put('/shifts/{staff_id}/{day}')
-    def save_shift(staff_id: int, day: date, body: ShiftInput):
+    def validate_shift_input(day, body):
         if day < today():
             raise HTTPException(409, '歷史班表只供查閱')
         start, end = slot(body.shift_start), slot(body.shift_end)
@@ -789,11 +804,54 @@ def mount(legacy):
             body.break_start and not start <= slot(body.break_start) < slot(body.break_end) <= end
         ):
             raise HTTPException(422, '班表或休息時間無效')
+
+    def shift_version(db,staff_id,day,body):
+        return hashlib.sha256(json.dumps([revision(db),staff_id,day.isoformat(),
+            body.model_dump(mode='json',exclude={'expected_preview'})],sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+    @router.post('/shifts/{staff_id}/{day}/impact-preview')
+    def shift_preview(staff_id: int,day: date,body: ShiftInput,request: Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        validate_shift_input(day,body)
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            days=[day.isoformat()]
+            _,shifts=shifts_for(db,days)
+            old=shifts.get((staff_id,days[0]))
+            if not old:
+                raise HTTPException(404,'找不到員工')
+            new={**old,**body.model_dump(exclude={'expected_preview'})}
+            tasks=[t for t in tasks_for(db,days) if t['staff_id']==staff_id and t['day']==days[0] and t['state']!='cancelled']
+            affected=[]
+            used=sum(t['quarters'] for t in tasks)
+            for task in tasks:
+                reasons=[]
+                start=task['start']
+                if not new['attending']: reasons.append('SCHEDULE.ATTENDANCE')
+                if not eligible(task,new,days[0]) or start is None or not any(lo<=start and start+task['quarters']<=hi for lo,hi in windows(new)):
+                    reasons.append('SCHEDULE.ELIGIBILITY')
+                if used>daily_limit(new): reasons.append('SCHEDULE.DAILY_CAPACITY')
+                if reasons:
+                    affected.append({'task_id':task['task_id'],'state':task['state'],'fixed':fixed_task(task),'rule_ids':reasons})
+            return {'operation':'change_shift','staff_id':staff_id,'day':days[0],
+                    'preview_version':shift_version(db,staff_id,day,body),
+                    'before_capacity_quarters':daily_limit(old),'after_capacity_quarters':daily_limit(new),
+                    'assigned_quarters':used,'affected_tasks':affected,'confirmation_required':True,
+                    'preserved':['assignments','completed_reports','clinical_records'],
+                    'requires_rescheduling_review':bool(affected)}
+
+    @router.put('/shifts/{staff_id}/{day}')
+    def save_shift(staff_id: int, day: date, body: ShiftInput):
+        validate_shift_input(day,body)
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
             if not db.execute('SELECT 1 FROM staff WHERE id=? AND profile_id=1', (staff_id,)).fetchone():
                 raise HTTPException(404, '找不到員工')
+            if body.expected_preview and body.expected_preview!=shift_version(db,staff_id,day,body):
+                raise HTTPException(409,'班表影響預覽已失效')
             db.execute("""INSERT INTO staff_daily_shifts VALUES (?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(staff_id,day) DO UPDATE SET attending=excluded.attending,
                 shift_start=excluded.shift_start,shift_end=excluded.shift_end,break_start=excluded.break_start,

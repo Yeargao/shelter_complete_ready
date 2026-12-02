@@ -77,3 +77,95 @@ def assignment_conflicts(task_id, staff_id, day, start, quarters, assignments):
         and other['start'] is not None
         and start < other['start'] + other['quarters'] and other['start'] < end
     ]
+
+
+
+def current_projection(db, animal_id):
+    """Manager-scoped read model. Unknown legacy scope never becomes a causal edge."""
+    import dependency_policy
+    import clinical_record_correction as clinical
+    scope=stay_scope.current(db,animal_id)
+    nodes={}
+    edges=[]
+    unknown={'task_scope':0,'report_scope':0,'clinical_origin':0,'support':0}
+    def node(kind,key,source,**meta):
+        nid=f'{kind}:{key}'
+        nodes[nid]={'id':nid,'type':kind,'source':source,**meta}
+        return nid
+    def edge(kind,src,dst,source,**meta):
+        edges.append({'edge_type':kind,'from':src,'to':dst,'source':source,**meta})
+    aid=node('animal',animal_id,'animals')
+    if not scope:
+        return {'stay_id':None,'nodes':list(nodes.values()),'edges':[],'unknown':unknown,'scope_status':'no_current_stay'}
+    sid=node('stay',scope,'weekly_recovery_stays')
+    edge('scope',aid,sid,'weekly_recovery_stays')
+    tasks={}
+    for row in db.execute("""SELECT t.task_id,t.label,t.state,t.staff_id,t.day,t.start,t.quarters,
+        i.instance_id,i.stay_id,i.provenance
+        FROM weekly_tasks t LEFT JOIN weekly_task_instances i ON i.task_id=t.task_id AND i.ended_at IS NULL
+        WHERE t.animal_id=? ORDER BY t.task_id""",(animal_id,)):
+        if row['stay_id']!=scope or not row['instance_id']:
+            unknown['task_scope']+=1
+            continue
+        task=dict(row)
+        tid=node('task_instance',row['instance_id'],'weekly_task_instances',task_id=row['task_id'],
+                 label=row['label'],state=row['state'],stay_id=scope)
+        tasks[row['task_id']]=(tid,task)
+        edge('scope',sid,tid,'weekly_task_instances')
+        if row['state']!='cancelled' and row['staff_id'] is not None and row['day'] and row['start'] is not None:
+            staff=node('staff',row['staff_id'],'staff')
+            shift=node('shift',f"{row['staff_id']}:{row['day']}",'staff/staff_daily_shifts',day=row['day'])
+            edge('assignment',tid,shift,'weekly_tasks',start=row['start'],quarters=row['quarters'])
+            if not any(e['from']==shift and e['to']==staff for e in edges):
+                edge('data_projection',shift,staff,'staff/staff_daily_shifts')
+            for conflict in assignment_conflicts(row['task_id'],row['staff_id'],row['day'],row['start'],row['quarters'],
+                    db.execute("SELECT task_id,animal_id,staff_id,day,start,quarters,state FROM weekly_tasks WHERE staff_id=? AND day=?",(row['staff_id'],row['day']))):
+                other=db.execute("SELECT instance_id,animal_id,stay_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL",(conflict['to_task_id'],)).fetchone()
+                if other and other['stay_id']==stay_scope.current(db,other['animal_id']) and other['stay_id']:
+                    other_node=node('task_instance',other['instance_id'],'weekly_task_instances',task_id=conflict['to_task_id'],stay_id=other['stay_id'])
+                    edge('resource_conflict',tid,other_node,'weekly_tasks',staff_id=row['staff_id'],day=row['day'],
+                         proposed_interval=conflict['proposed_interval'],existing_interval=conflict['existing_interval'])
+    reports={}
+    for r in db.execute("""SELECT r.report_id,r.task_id,r.status,r.provenance,s.stay_id,i.instance_id
+        FROM weekly_report_instances r LEFT JOIN weekly_recovery_report_stays s ON s.report_id=r.report_id
+        LEFT JOIN weekly_report_task_instances i ON i.report_id=r.report_id
+        WHERE r.animal_id=? AND r.status='active' ORDER BY r.report_id""",(animal_id,)):
+        task=tasks.get(r['task_id'])
+        if not task or task[1]['instance_id']!=r['instance_id'] or r['stay_id']!=scope or r['provenance']!='verified_submission':
+            unknown['report_scope']+=1
+            continue
+        rid=node('report',r['report_id'],'weekly_report_instances',stay_id=scope)
+        reports[r['report_id']]=rid
+        edge('data_projection',task[0],rid,'weekly_report_task_instances')
+        v=db.execute("SELECT version_id FROM weekly_report_amendment_versions WHERE report_id=? ORDER BY sequence DESC LIMIT 1",(r['report_id'],)).fetchone()
+        if v:
+            vid=node('report_version',v[0],'weekly_report_amendment_versions')
+            edge('data_projection',rid,vid,'weekly_report_amendment_versions')
+        fact=db.execute("SELECT fact_id FROM weekly_care_facts WHERE report_id=?",(r['report_id'],)).fetchone()
+        if fact:
+            try:
+                records=clinical.records(db,fact[0],True)
+            except ValueError:
+                unknown['clinical_origin']+=1
+                continue
+            for rec in records:
+                if not rec['matches']:
+                    unknown['clinical_origin']+=1
+                    continue
+                record=node('clinical_record',clinical.dump([rec['table'],rec['key']]),rec['table'],verified=rec['verified'])
+                edge('data_projection',rid,record,'weekly_clinical_record_origins',fact_id=fact[0])
+    groups={}
+    for e in current_edges(db,animal_id):
+        child=tasks.get(e['child_id'])
+        if e['report_id'] not in reports or not child or child[1]['instance_id']!=e['child_instance_id']:
+            unknown['support']+=1
+            continue
+        edge(e['edge_type'],reports[e['report_id']],child[0],'weekly_report_instance_dependencies',
+             root_instance_id=e['root_instance_id'],stay_id=scope)
+        root=e['root_task_id']
+        if root not in groups:
+            groups[root]=dependency_policy.evaluate(db,e['report_id'],root,excluded=[])
+            if not groups[root]['known']:
+                unknown['support']+=1
+    return {'stay_id':scope,'nodes':list(nodes.values()),'edges':edges,'support_groups':groups,
+            'unknown':unknown,'scope_status':'current_observed_projection'}

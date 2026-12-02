@@ -1169,6 +1169,33 @@ class WeeklyTests(unittest.TestCase):
         self.assertGreaterEqual(by_start[0]['start'],28)
         self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
 
+    def test_dependency_projection_and_shift_preview_are_read_only(self):
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=False)
+        url='/api/schedule/animals/1/dependency-graph'
+        shift='/api/schedule/shifts/1/'+MONDAY
+        body={'attending':False,'shift_start':'09:00','shift_end':'11:00','break_start':'09:30',
+              'break_end':'10:00','available_hours':1.25,'scheduled_hours':0}
+        def snap():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snap()
+        self.request('GET',url,headers=self.staff,expected=403)
+        graph=self.request('GET',url).json()
+        self.assertTrue(graph['stay_id'])
+        self.assertTrue(any(e['edge_type']=='assignment' for e in graph['edges']),graph)
+        self.assertTrue(all(e['edge_type']=='assignment' for e in self.request('GET',url+'?edge_type=assignment').json()['edges']))
+        self.request('POST',shift+'/impact-preview',body,self.staff,expected=403)
+        preview=self.request('POST',shift+'/impact-preview',body).json()
+        self.assertTrue(any(x['task_id']==task for x in preview['affected_tasks']),preview)
+        self.assertEqual(preview['after_capacity_quarters'],0)
+        self.assertEqual(snap(),before)
+        self.place(task,1,locked=True)
+        self.request('PUT',shift,{**body,'expected_preview':preview['preview_version']},expected=409)
+        fresh=self.request('POST',shift+'/impact-preview',body).json()
+        self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']})
+        self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']},expected=409)
+
     def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)
