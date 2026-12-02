@@ -331,11 +331,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         if event.conditional_compound:
             return {'turns':[message(raw,'這段話包含假設或不確定條件。若要回報，請另行明確描述實際結果；目前未建立草案。')]}
         parts=ci.operation_parts(raw)
+        if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
         candidate_plan=ci.operation_plan(parts)
         if any(p['depends_on'] for p in candidate_plan):
             return {'turns':[message(raw,'此指令依賴前一步的實際結果，請先完成並確認前一步，再提出後續操作。尚未建立草案。')],
                     'candidate_plan':candidate_plan,'plan_status':'dependency_requires_separate_confirmation'}
-        if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
         # Multi-field assignments separated by semicolons remain one atomic edit.
         if len(parts)>1:
             try:

@@ -1056,8 +1056,13 @@ class DraftTests(fixture.DialogueTests):
         cmd=response['turns'][-1]['command']
         reference=response['decision_trace']['steps'][-1]['receipt_ref']
         self.assertEqual(len(reference),64)
-        denied=self.action(cmd,headers=self.other,expected=403)
-        self.assertNotIn('receipt_ref',denied['decision_trace'])
+        import json
+        denied=self.client.post('/api/agent/report-drafts/'+cmd['draft_id'],
+            json={'session_id':self.session,'decision':'confirm'},headers=self.other)
+        self.assertEqual(denied.status_code,404)
+        rejection=json.loads(denied.headers['X-Decision-Trace'])
+        self.assertNotIn('receipt_ref',rejection)
+        self.assertEqual(rejection['outcome'],'rejected')
         applied=self.action(cmd)
         self.assertEqual(applied['decision_trace']['receipt_ref'],reference)
         self.assertEqual(applied['decision_trace']['transaction_result'],'committed')

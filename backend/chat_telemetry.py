@@ -3,6 +3,7 @@ from contextvars import ContextVar
 from functools import wraps
 from time import perf_counter
 import hashlib
+import json
 import re
 from inspect import signature
 
@@ -39,7 +40,6 @@ def decision_endpoint(function_name, id_parameter):
         @wraps(handler)
         def call(*args, **kwargs):
             from fastapi import HTTPException
-            from fastapi.responses import JSONResponse
             from uuid import uuid4
             trace={'trace_id':uuid4().hex,'function':function_name,'transaction_result':'unknown'}
             try:
@@ -47,7 +47,8 @@ def decision_endpoint(function_name, id_parameter):
             except HTTPException as exc:
                 # No correlation reference for rejected/unauthorized requests.
                 trace.update(outcome='rejected',http_status=exc.status_code)
-                return JSONResponse(status_code=exc.status_code,content={'detail':exc.detail,'decision_trace':trace},headers=exc.headers)
+                exc.headers={**(exc.headers or {}),'X-Decision-Trace':json.dumps(trace,separators=(',',':'))}
+                raise
             identifier=signature(handler).bind(*args,**kwargs).arguments.get(id_parameter)
             status=result.get('status')
             outcome=('idempotent_replay' if result.get('duplicate') else 'applied') if status=='applied' else 'cancelled' if status=='cancelled' else 'unknown'
@@ -61,8 +62,8 @@ def decision_endpoint(function_name, id_parameter):
 def decision_trace(result):
     """Summarize observable handler results, not hidden model reasoning.
 
-    This is a request-local receipt. Confirmation endpoints and failed HTTP
-    transactions are deliberately not certified by this response trace.
+    This is a request-local candidate/handler receipt. Confirmation receipts
+    are separate and correlated only by a non-authorizing opaque reference.
     """
     from uuid import uuid4
     from chat_semantic import FUNCTIONS
