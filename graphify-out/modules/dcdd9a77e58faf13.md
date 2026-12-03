@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -11,44 +11,48 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 ## Entry points and symbols
 - chat_agent.py — `backend/chat_agent.py:L1`
 - Local-first agent: explicit drafts, role-scoped reads and transactional… — `backend/chat_agent.py:L1`
-- migrate() — `backend/chat_agent.py:L111`
-- action() — `backend/chat_agent.py:L1209`
-- _migrate() — `backend/chat_agent.py:L122`
-- report_draft() — `backend/chat_agent.py:L1234`
-- cancel_reports() — `backend/chat_agent.py:L1268`
-- evaluation() — `backend/chat_agent.py:L1282`
-- statuses() — `backend/chat_agent.py:L1287`
-- snapshot() — `backend/chat_agent.py:L143`
-- resolve() — `backend/chat_agent.py:L152`
-- describe_edit() — `backend/chat_agent.py:L173`
-- draft() — `backend/chat_agent.py:L182`
-- restore_medical() — `backend/chat_agent.py:L211`
-- apply_action() — `backend/chat_agent.py:L230`
-- AgentInput — `backend/chat_agent.py:L277`
-- ActionInput — `backend/chat_agent.py:L282`
-- read_only_connection() — `backend/chat_agent.py:L287`
-- mount() — `backend/chat_agent.py:L297`
-- turn() — `backend/chat_agent.py:L302`
-- message() — `backend/chat_agent.py:L307`
-- care_guide() — `backend/chat_agent.py:L309`
-- chat() — `backend/chat_agent.py:L318`
-- handled() — `backend/chat_agent.py:L321`
-- today() — `backend/chat_agent.py:L38`
-- stamp() — `backend/chat_agent.py:L40`
-- dump() — `backend/chat_agent.py:L42`
-- normalize_date() — `backend/chat_agent.py:L45`
-- parse_edit() — `backend/chat_agent.py:L67`
-- Only explicit assertions become drafts, never questions or invented dates. — `backend/chat_agent.py:L68`
-- put() — `backend/chat_agent.py:L75`
+- migrate() — `backend/chat_agent.py:L125`
+- _migrate() — `backend/chat_agent.py:L136`
+- cancel_schedule_previews() — `backend/chat_agent.py:L1522`
+- preview_admin_action() — `backend/chat_agent.py:L1530`
+- action() — `backend/chat_agent.py:L1554`
+- snapshot() — `backend/chat_agent.py:L157`
+- report_draft() — `backend/chat_agent.py:L1585`
+- cancel_reports() — `backend/chat_agent.py:L1619`
+- evaluation() — `backend/chat_agent.py:L1633`
+- statuses() — `backend/chat_agent.py:L1638`
+- resolve() — `backend/chat_agent.py:L166`
+- describe_edit() — `backend/chat_agent.py:L187`
+- draft() — `backend/chat_agent.py:L196`
+- restore_medical() — `backend/chat_agent.py:L225`
+- apply_action() — `backend/chat_agent.py:L244`
+- AgentInput — `backend/chat_agent.py:L295`
+- ActionInput — `backend/chat_agent.py:L300`
+- AdminActionInput — `backend/chat_agent.py:L304`
+- AdminPreviewInput — `backend/chat_agent.py:L307`
+- admin_action_session() — `backend/chat_agent.py:L310`
+- admin_action_preview_state() — `backend/chat_agent.py:L316`
+- admin_action_projection() — `backend/chat_agent.py:L327`
+- read_only_connection() — `backend/chat_agent.py:L334`
+- mount() — `backend/chat_agent.py:L344`
+- turn() — `backend/chat_agent.py:L349`
+- message() — `backend/chat_agent.py:L354`
+- checked_session_version() — `backend/chat_agent.py:L356`
+- run_typed_read_plan() — `backend/chat_agent.py:L370`
+- session_version() — `backend/chat_agent.py:L382`
+- explicit_report_task_ids() — `backend/chat_agent.py:L40`
+- Recognize actual generated ID families, not arbitrary text or dates. Keep IDs… — `backend/chat_agent.py:L41`
+- care_guide() — `backend/chat_agent.py:L499`
+- chat() — `backend/chat_agent.py:L508`
 
 ## Cross-module dependency leads
 - in: `backend/agent_evaluation.py` (calls)
 - in: `backend/agent_evaluation.py` (imports)
-- in: `backend/main.py` (references)
 - in: `backend/test_chat_agent.py` (calls)
 - in: `backend/test_chat_agent.py` (imports)
 - in: `backend/weekly_schedule.py` (calls)
 - in: `backend/weekly_schedule.py` (imports)
+- in: `tests/test_chat_report_drafts.py` (calls)
 - out: `backend/agent_evaluation.py` (calls)
 - out: `backend/agent_evaluation.py` (imports)
 - out: `backend/care_dialogue.py` (calls)
@@ -57,6 +61,8 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - out: `backend/care_workflow.py` (imports)
 - out: `backend/chat_drafts.py` (calls)
 - out: `backend/chat_drafts.py` (imports)
+- out: `backend/chat_extensions.py` (calls)
+- out: `backend/chat_extensions.py` (imports)
 - out: `backend/chat_intent.py` (calls)
 - out: `backend/chat_intent.py` (imports)
 - out: `backend/chat_page_context.py` (calls)
@@ -72,8 +78,42 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - out: `backend/chat_workflows.py` (calls)
 - out: `backend/chat_workflows.py` (imports)
 - out: `backend/chat_workflows.py` (imports_from)
-- out: `backend/dialogue_state.py` (calls)
-- out: `backend/dialogue_state.py` (imports)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 32 of 36 candidate locations. Verify runtime resolution.
+- in: `backend/agent_evaluation.py` — import at `backend/agent_evaluation.py:L10`
+- in: `backend/test_chat_agent.py` — import at `backend/test_chat_agent.py:L6`
+- in: `backend/weekly_schedule.py` — import at `backend/weekly_schedule.py:L1932`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L300`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L446`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L834`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3084`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3138`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3206`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3274`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3352`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3387`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3433`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3479`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3529`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3582`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3622`
+- out: `backend/agent_evaluation.py` — import at `backend/chat_agent.py:L1635`
+- out: `backend/care_dialogue.py` — import at `backend/chat_agent.py:L19`
+- out: `backend/care_workflow.py` — import at `backend/chat_agent.py:L18`
+- out: `backend/chat_amendment.py` — import at `backend/chat_agent.py:L664`
+- out: `backend/chat_amendment.py` — import at `backend/chat_agent.py:L677`
+- out: `backend/chat_drafts.py` — import at `backend/chat_agent.py:L21`
+- out: `backend/chat_extensions.py` — import at `backend/chat_agent.py:L15`
+- out: `backend/chat_intent.py` — import at `backend/chat_agent.py:L13`
+- out: `backend/chat_page_context.py` — import at `backend/chat_agent.py:L10`
+- out: `backend/chat_semantic.py` — import at `backend/chat_agent.py:L20`
+- out: `backend/chat_telemetry.py` — import at `backend/chat_agent.py:L14`
+- out: `backend/chat_workflow_queries.py` — import at `backend/chat_agent.py:L17`
+- out: `backend/chat_workflows.py` — import at `backend/chat_agent.py:L22`
+- out: `backend/dialogue_state.py` — import at `backend/chat_agent.py:L16`
+- out: `backend/report_amendment.py` — import at `backend/chat_agent.py:L676`
 
 ## Test leads (verify actual coverage)
 - `backend/test_chat_agent.py`
+- `tests/test_chat_report_drafts.py`

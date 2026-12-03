@@ -1,8 +1,8 @@
 # browser-acceptance
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
-Matched 74 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 75 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -15,26 +15,26 @@ Static extraction only; verify all edges against source.
 - managerQuestions — `frontend/src/components/common/ShelterChat.tsx:L13`
 - newId() — `frontend/src/components/common/ShelterChat.tsx:L28`
 - origins — `frontend/src/components/common/ShelterChat.tsx:L23`
-- bottom() — `frontend/src/components/common/ShelterChat.tsx:L58`
-- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L132`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L105`
-- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L61`
-- restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L59`
-- send() — `frontend/src/components/common/ShelterChat.tsx:L83`
-- stop() — `frontend/src/components/common/ShelterChat.tsx:L63`
-- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L70`
+- bottom() — `frontend/src/components/common/ShelterChat.tsx:L60`
+- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L134`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L107`
+- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L63`
+- restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L61`
+- send() — `frontend/src/components/common/ShelterChat.tsx:L85`
+- stop() — `frontend/src/components/common/ShelterChat.tsx:L65`
+- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L72`
 - staffQuestions — `frontend/src/components/common/ShelterChat.tsx:L18`
 - StaffReport — `frontend/src/components/common/ShelterChat.tsx:L26`
 - Turn — `frontend/src/components/common/ShelterChat.tsx:L27`
 - ChatbotBrowserAcceptance — `tests/test_chatbot_browser_acceptance.py:L26`
-- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L408`
+- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L433`
 - .api() — `tests/test_chatbot_browser_acceptance.py:L126`
 - .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L141`
 - .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L94`
 - .make_draft() — `tests/test_chatbot_browser_acceptance.py:L133`
-- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L436`
+- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L461`
 - .page() — `tests/test_chatbot_browser_acceptance.py:L109`
-- .place_from_pool() — `tests/test_chatbot_browser_acceptance.py:L214`
+- .place_from_pool() — `tests/test_chatbot_browser_acceptance.py:L239`
 - .query_db() — `tests/test_chatbot_browser_acceptance.py:L122`
 - .setUp() — `tests/test_chatbot_browser_acceptance.py:L27`
 - decide() — `tests/test_chatbot_browser_acceptance.py:L79`

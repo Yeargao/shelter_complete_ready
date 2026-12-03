@@ -1,6 +1,6 @@
 # tests/run_amendment_workflows.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
 ## Purpose
 Regression or research test code.
@@ -27,6 +27,16 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - out: `tests/run_mock_chatbot_experiment.py` (imports)
 - out: `tests/test_agent_live_api.py` (imports)
 - out: `tests/test_amendment_acceptance.py` (imports_from)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 7 of 7 candidate locations. Verify runtime resolution.
+- in: `backend/agent_evaluation.py` — import at `backend/agent_evaluation.py:L279`
+- out: `backend/care_workflow.py` — import at `tests/run_amendment_workflows.py:L37`
+- out: `tests/hybrid_corpus.py` — import at `tests/run_amendment_workflows.py:L23`
+- out: `tests/run_hybrid_scenarios.py` — import at `tests/run_amendment_workflows.py:L22`
+- out: `tests/run_mock_chatbot_experiment.py` — import at `tests/run_amendment_workflows.py:L143`
+- out: `tests/test_agent_live_api.py` — import at `tests/run_amendment_workflows.py:L25`
+- out: `tests/test_amendment_acceptance.py` — import at `tests/run_amendment_workflows.py:L24`
 
 ## Test leads (verify actual coverage)
 - `tests/hybrid_corpus.py`

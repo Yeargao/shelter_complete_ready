@@ -1,6 +1,6 @@
 # function-registry
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
 Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -21,26 +21,26 @@ Static extraction only; verify all edges against source.
 - Execute validated chat query plans against the existing read-only schedule… — `backend/chat_queries.py:L1`
 - All identifiers are resolved locally and rechecked by the caller; scope again… — `backend/chat_queries.py:L50`
 - staff_metrics() — `backend/chat_queries.py:L25`
-- IndexedTimeRole — `backend/chat_semantic.py:L249`
-- literal_time() — `backend/chat_semantic.py:L265`
-- local_comparison() — `backend/chat_semantic.py:L167`
-- model_query_time() — `backend/chat_semantic.py:L365`
-- model_selection() — `backend/chat_semantic.py:L216`
-- QueryTimeSelection — `backend/chat_semantic.py:L254`
+- IndexedTimeRole — `backend/chat_semantic.py:L260`
+- literal_time() — `backend/chat_semantic.py:L276`
+- local_comparison() — `backend/chat_semantic.py:L178`
+- model_query_time() — `backend/chat_semantic.py:L376`
+- model_selection() — `backend/chat_semantic.py:L227`
+- QueryTimeSelection — `backend/chat_semantic.py:L265`
 - Bounded semantic fallback for care observations, before generic date routing.… — `backend/chat_semantic.py:L1`
-- Attach provenance only at a service branch that actually ran. — `backend/chat_semantic.py:L114`
-- Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L122`
-- High-precision two-assertion family; do not infer recovery from improvement. — `backend/chat_semantic.py:L168`
-- record_function() — `backend/chat_semantic.py:L113`
-- resolve_function() — `backend/chat_semantic.py:L102`
-- resume_outcome_text() — `backend/chat_semantic.py:L121`
-- safe_text() — `backend/chat_semantic.py:L206`
-- SemanticSelection — `backend/chat_semantic.py:L140`
-- time_candidates() — `backend/chat_semantic.py:L286`
-- TimeRole — `backend/chat_semantic.py:L135`
-- validate_query_time() — `backend/chat_semantic.py:L307`
-- validate_selection() — `backend/chat_semantic.py:L150`
-- care_task_steps() — `backend/chat_workflows.py:L30`
+- Attach provenance only at a service branch that actually ran. — `backend/chat_semantic.py:L125`
+- Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
+- High-precision two-assertion family; do not infer recovery from improvement. — `backend/chat_semantic.py:L179`
+- record_function() — `backend/chat_semantic.py:L124`
+- resolve_function() — `backend/chat_semantic.py:L113`
+- resume_outcome_text() — `backend/chat_semantic.py:L132`
+- safe_text() — `backend/chat_semantic.py:L217`
+- SemanticSelection — `backend/chat_semantic.py:L151`
+- time_candidates() — `backend/chat_semantic.py:L297`
+- TimeRole — `backend/chat_semantic.py:L146`
+- validate_query_time() — `backend/chat_semantic.py:L318`
+- validate_selection() — `backend/chat_semantic.py:L161`
+- care_task_steps() — `backend/chat_workflows.py:L35`
 
 ## Edges
 - chat_queries.py → day_range() (contains; EXTRACTED)

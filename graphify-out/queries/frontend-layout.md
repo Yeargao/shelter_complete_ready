@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
-Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 90 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,11 +10,11 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L21`
 - timelineLayout.ts — `frontend/src/components/common/timelineLayout.ts:L1`
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
-- Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L31`
+- Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L626`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L655`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L651`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L680`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`

@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -31,6 +31,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/chat_agent.py](modules/dcdd9a77e58faf13.md) — Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
 - [backend/chat_amendment.py](modules/075c815951d495f2.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_drafts.py](modules/667c49d014fa1cb3.md) — Server-owned report draft preparation and confirmation.
+- [backend/chat_extensions.py](modules/4a74efe468a8f854.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_intent.py](modules/fc981e3f1872104b.md) — Local query intent, date grammar, operation events and signed read context.
 - [backend/chat_page_context.py](modules/e52d3e35b6159610.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_queries.py](modules/5c55105c320a8c96.md) — Execute validated read-only scheduling and workload queries.
@@ -67,6 +68,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/tools/audit_injury_task_duplicates.py](modules/b2892a90abb03e5b.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/import_austin_162.py](modules/b79ece9a2711159b.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/inspect_consistency_findings.py](modules/c41f96c575fed8d6.md) — Backend source; inspect actual entry points before editing.
+- [backend/tools/inspect_duration_evidence.py](modules/b9227d55e7eaf1f9.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/limit_demo_animals.py](modules/69cf1d7345370660.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/set_demo_roster_82.py](modules/a682faa3cfac26d9.md) — Backend source; inspect actual entry points before editing.
 - [backend/weekly_schedule.py](modules/a419766fdcae84e7.md) — Weekly task and scheduling services.

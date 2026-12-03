@@ -1,6 +1,6 @@
 # backend/clinical_void.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -27,6 +27,14 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/clinical_record_correction.py` (imports)
 - out: `backend/report_history.py` (calls)
 - out: `backend/report_history.py` (imports)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 5 of 5 candidate locations. Verify runtime resolution.
+- in: `backend/care_recovery.py` — import at `backend/care_recovery.py:L20`
+- in: `tests/test_recovery_v5.py` — import at `tests/test_recovery_v5.py:L10`
+- in: `tests/test_recovery_v6.py` — import at `tests/test_recovery_v6.py:L5`
+- out: `backend/clinical_record_correction.py` — import at `backend/clinical_void.py:L6`
+- out: `backend/report_history.py` — import at `backend/clinical_void.py:L7`
 
 ## Test leads (verify actual coverage)
 - `tests/test_recovery_v5.py`

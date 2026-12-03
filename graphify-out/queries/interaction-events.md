@@ -1,51 +1,50 @@
 # interaction-events
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
-Matched 35 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 43 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
-- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L591`
-- handled() — `backend/chat_agent.py:L321`
+- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1323`
+- handled() — `backend/chat_agent.py:L511`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
-- confirm() — `backend/chat_drafts.py:L186`
-- Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L133`
+- confirm() — `backend/chat_drafts.py:L204`
+- Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
+- Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
+- Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
 - submit_amendment() — `backend/recovery_routes.py:L59`
-- submit_correction() — `backend/recovery_routes.py:L140`
+- submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L105`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L107`
 - HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
-- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L699`
-- .test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound() — `tests/test_chat_report_drafts.py:L636`
-- .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L665`
-- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L409`
-- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L397`
-- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L352`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L706`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L712`
-- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L933`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L423`
-- .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L193`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L626`
-- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L243`
-- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L641`
-- .submit() — `tests/test_recovery_routes.py:L62`
-- .test_http_submit_and_owner_filter() — `tests/test_recovery_routes.py:L66`
-- .test_confirmed_performed_keeps_fact_protected() — `tests/test_recovery_v3.py:L143`
-- .submit() — `tests/test_recovery_v5.py:L136`
-- .test_submit_rolls_back() — `tests/test_report_history.py:L91`
-- submit() — `tests/test_report_history.py:L29`
+- submit() — `tests/test_chat_report_drafts.py:L479`
+- .test_admin_rule_receipts_share_preview_and_confirmation_validators() — `tests/test_chat_report_drafts.py:L363`
+- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1431`
+- .test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound() — `tests/test_chat_report_drafts.py:L1368`
+- .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L1397`
+- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L1094`
+- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L1082`
+- .test_confirmation_receipt_correlates_without_raw_identifier() — `tests/test_chat_report_drafts.py:L2172`
+- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1037`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1438`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1444`
+- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1672`
+- .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2190`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L448`
+- .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L218`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L651`
+- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L268`
+- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L666`
 
 ## Edges
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
-- .test_http_submit_and_owner_filter() → .submit() (calls; EXTRACTED)
-- .test_submit_rolls_back() → submit() (calls; EXTRACTED)
+- submit() → .confirm() (indirect_call; INFERRED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
@@ -59,10 +58,12 @@ Static extraction only; verify all edges against source.
 - confirm() → json (calls; EXTRACTED)
 - Persist a validated server-generated command, never client-submitted data. → prepare() (rationale_for; EXTRACTED)
 - Validate again and apply through the single weekly report writer. Return an… → confirm() (rationale_for; EXTRACTED)
+- Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
+- Summarize observable handler results, not hidden model reasoning. This is a… → decision_trace() (rationale_for; EXTRACTED)
 - mount_recovery_routes() → submit_amendment() (contains; EXTRACTED)
 - mount_recovery_routes() → submit_correction() (contains; EXTRACTED)
+- submit_amendment() → new_local_photo_writes() (calls; EXTRACTED)
 - report_amendment.py → submit() (contains; EXTRACTED)
-- submit() → save() (calls; EXTRACTED)
 - submit() → validate() (calls; EXTRACTED)
 - submit() → stamp() (calls; EXTRACTED)
 - submit() → options() (calls; EXTRACTED)
@@ -82,7 +83,6 @@ Static extraction only; verify all edges against source.
 - .test_manager_different_animals_keep_drafts() → .confirm() (calls; EXTRACTED)
 - .test_manager_mixed_query_and_update() → .confirm() (calls; EXTRACTED)
 - RecoveryTests → .submit() (method; EXTRACTED)
-- RecoveryTests → .test_confirmation_with_medical_record_protected() (method; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L105, L108, L121 (3 matches)
@@ -92,12 +92,12 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L79, L86, L104, L105 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L140, L146, L149, L150 (14 matches)
+- frontend/src/components/common/ShelterChat.tsx — L142, L148, L151, L152 (15 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L48 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L189, L193, L199, L201 (51 matches)
+- frontend/src/pages/ResourcePage.tsx — L190, L194, L200, L202 (51 matches)
 - frontend/src/pages/StaffHome.tsx — L104, L110, L112, L113 (30 matches)

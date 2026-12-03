@@ -1,6 +1,6 @@
 # tests/test_local_minimal_update.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
 
 ## Purpose
 Regression or research test code.
