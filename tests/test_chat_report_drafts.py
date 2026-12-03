@@ -102,6 +102,57 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_KNOWLEDGE_DEV cases=12 found=8 denied=2 not_found=2 matched=12 model_calls=0')
 
+    def test_knowledge_receipts_preserve_pending_admin_preview_and_role_scope(self):
+        import hashlib
+        import json
+        cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+        url='/api/agent/actions/'+cmd['action_id']
+        body={'session_id':self.session}
+        self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+        preview=self.request('POST',url+'/preview',body,self.manager)
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snapshot()
+        def lookup(topic,headers,expected_version=None,expected=200):
+            payload={**body,'question':'知識庫：'+topic}
+            if expected_version is not None:
+                payload['expected_session_version']=expected_version
+            return self.request('POST','/api/agent/chat',payload,headers,expected)
+        manager=lookup('異常回報',self.manager)
+        version=manager['session_version']
+        staff=lookup('異常回報',self.staff)
+        hashes=[]
+        for result in (manager,staff):
+            item=result['turns'][0]
+            answer=item['answer']
+            receipt=item['knowledge_receipt']
+            self.assertEqual(receipt['status'],'found')
+            self.assertEqual(answer['sources'],['backend/chat_workflows.py::AMENDMENT_GUIDE'])
+            # This policy returns one passage even when it contains newlines.
+            data={'sources':answer['sources'],'lines':[answer['answer']]}
+            encoded=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+            self.assertEqual(receipt['content_sha256'],hashlib.sha256(encoded).hexdigest())
+            self.assertEqual(result['decision_trace']['steps'][0]['transaction_result'],'no_business_write')
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            self.assertNotIn('command',item)
+            hashes.append(receipt['content_sha256'])
+        self.assertNotEqual(hashes[0],hashes[1])
+        self.assertNotIn('核對前後差異及衍生任務',staff['turns'][0]['answer']['answer'])
+        denied=lookup('派工',self.staff)['turns'][0]
+        self.assertEqual(denied['knowledge_receipt'],{'status':'denied','source_count':0,'content_sha256':None})
+        unknown=lookup('未知的個別動物醫療資料',self.manager,version)['turns'][0]
+        self.assertEqual(unknown['knowledge_receipt'],{'status':'not_found','source_count':0,'content_sha256':None})
+        lookup('異常回報',self.manager,version+1,expected=409)
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(self.request('POST',url+'/preview',body,self.manager)['preview_version'],
+                         preview['preview_version'])
+        confirm={**body,'decision':'confirm','expected_preview':preview['preview_version']}
+        self.assertEqual(self.request('POST',url,confirm,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',
+                                        (cmd['action_id'],)).fetchone()[0],1)
+
     def test_unknown_knowledge_role_and_ambiguous_schedule_never_prepare_an_action(self):
         import chat_extensions
         for role in ('guest',None,''):

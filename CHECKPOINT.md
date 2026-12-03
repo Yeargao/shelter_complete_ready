@@ -1,3 +1,32 @@
+# Active Checkpoint (2026-12-03 dependency-driven continuation)
+
+- Active branch: improve/core-architecture-20261203; Draft PR #16; base main e204bed72d4729ed1b3a18a987824302b275f6ec.
+- Active phase N3; N2/N3 IN_PROGRESS; NF NOT_STARTED; N3 early-start authorization USER_2026-11-29. No production release authorization for PR #16.
+- Latest inspected source: e423304d8439f5f0d19528b4f46e14c5b0a7b43c. All 12 PR workflows completed: 10 success, Document consistency (47040240553) and Graphify (47040240947) failure. T01 and T14 full acceptance BLOCKED; all twelve core requirements PARTIAL.
+- Current user instruction supersedes sequential development restrictions: continue independently verifiable tasks while genuine dependencies remain blocked. No acceptance gate, research standard, protected evidence, review receipt or release permission changed.
+- Graphify-first: remote comparison bde1b382aa460c8754d93e41d299446dfb3c0277 to inspected source confirms allowlisted source changes; committed index stale. Read graphify-out/INDEX.md and queries/function-registry.md; verified backend/chat_extensions.py, backend/chat_agent.py (session checks and extension routing), backend/chat_workflows.py and tests/test_chat_report_drafts.py, tests/test_agent_live_api.py. Exact cumulative delivered lines, token count and elapsed time not instrumented (null); index is navigation only.
+- New T13 development regression: role-specific amendment guidance hashes independently computed from returned content, denied/unknown receipts, stale session rejection, no DB change and preserved pending admin preview, one correction only on actual confirmation. Candidate test not yet executed; check exact new HEAD chat regression CI. No runtime or UI changes.
+- Work queue below separates runnable development from external acceptance gates. Parent PASS requires all original acceptance conditions, not a candidate test pass.
+
+| Task | Runnable child / state | Acceptance dependencies / next evidence |
+|---|---|---|
+| T01 | locator missing leads diagnosis READY; document review BLOCKED | actual authorized source-bound review, ordinary/strict checks, fresh normal publication |
+| T02 | cross-service stable rule IDs and independent oracle READY | existing validators and dirty scopes; rule coverage and exact comparisons |
+| T03 | additional preview/apply and fault tests READY | actual writer contract; no partial effects |
+| T04 | independent model, sequence reduction and fault injection READY | actual transaction boundaries; isolated DB and concurrency results |
+| T05 | provenance and cross-stay graph tests READY | external independent gold labels BLOCKED |
+| T06 | bounded DAG stale/race development tests READY | independent semantic families BLOCKED |
+| T07 | trace versus database/HTTP outcome tests READY | actual service receipts, masking and failure coverage |
+| T08 | clarification trust and ambiguity development tests READY | frozen independent family assessment BLOCKED |
+| T09 | solver edge cases READY | formal priority policy approval BLOCKED |
+| T10 | multi-event local/global replay READY | actual event and constraint contract; paired solver evidence |
+| T11 | synthetic workload replay READY | trustworthy real duration samples and policy approval BLOCKED |
+| T12 | cross-login/expiry/cancel race development READY | independent semantic assessment BLOCKED |
+| T13 | role-specific knowledge/preview isolation regression WAITING_CI | authorized SOP corpus and independent labels BLOCKED |
+| T14 | integration evidence preparation READY; final acceptance BLOCKED | T01–T13 full PASS, strict gate, frozen evaluation, actual provider release only with separate authorization |
+
+## Historical checkpoint (superseded development order; preserve evidence)
+
 # Active Checkpoint (2026-12-03 sequential acceptance recovery)
 
 - Active branch: improve/core-architecture-20261203
