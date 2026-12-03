@@ -2,27 +2,27 @@
   "documents": {
     "retrieval": {
       "status": "pending",
-      "source_fingerprint": "ca11a567439e4bb00aaddfd8f7127cbcb5d08b0d323baaa738346db338df3ed2",
-      "document_blob": "df45b0c163182c67466a01a42ecdba9cdda375ef",
-      "reason": "Actual static paired run 31/32 before/after, 4 related hits each, no regressions. Add deterministic source inventory and aggregate diagnostic metrics, no query or gate changes. Real AI evaluation not measured; independent review pending."
+      "source_fingerprint": "b56b14c4645b19f07cb418cef0712b51ecef21470b0d18b170078c7e3a687e4f",
+      "document_blob": "8b8b9516b98afe328a0c88a0036e104cb86387a1",
+      "reason": "Fresh Graphify build verified 176 indexed files, 3093 nodes and 7350 edges. Static retrieval achieved 32/32 symbol hits and 7/10 related-file hits. Independent retrieval evaluation remains pending."
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "e029acadaec042597d5176eede0cdad7105eeca36687c385b8e6a627be24dfd7",
-      "document_blob": "883047a632ff6d9ec2daf9606b29ded7d76b9324",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "source_fingerprint": "1c1cd957b70fdb36edd9cc094df660295e19200d4209e806f3169b781bd78ed4",
+      "document_blob": "364eb7a86a0f3b536bf6e1a47e72e45c725b4272",
+      "reason": "Duplicate active checkpoint field corrected. Audit reports no unmapped changed sources, invalid references or unreviewed deletions. Formal coverage and protected change reviews remain pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "7df6477c1e44c3d90ba862359325c2a808cd24ee29a5b5864201b99676b3d124",
-      "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "source_fingerprint": "c2c05058f73be87c538ff0748ba878fd6f653312d2ff11986292bc72f2c58b91",
+      "document_blob": "75c41a408b46791e78d8d5dfb29d1cf52c24f801",
+      "reason": "Chat agent regression passed 123 tests. Formal semantic evaluation and independent research acceptance remain pending."
     },
-    "n3": {
+   "n3": {
       "status": "pending",
-      "source_fingerprint": "b6b07cbfae4cef02c087a65af829255b7337de19ef5cdd76ab7981ef216e4a12",
-      "document_blob": "4ea38b6c02c1eae3ad8881f4d493cc50ce587e6e",
-      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
+      "source_fingerprint": "3e7c7c20b18c35132e4ed30715fd3f67d5991a2e44a64af16714ee5a8ceff2e0",
+      "document_blob": "628b597a9da3b3e34ab7f50eeca4b59a4c545565",
+      "reason": "Responsive regression passed 98 paired captures with zero observed candidate overflow, small-target diagnostics, axe violations and page errors. All 613 candidate incomplete observations were located. Manual accessibility acceptance remains pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,9 +32,9 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "e13998bcd898732a4990b4c55b65db98ae76ea72e92e09e645184b9092fd876a",
-      "document_blob": "4bc1d0f89df5be51095d7d2d59d932e2a74cf0c8",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "source_fingerprint": "04035baaf8c7a78169432e2035c125a8d06a9914deaf98f4ccc6d480612e408a",
+      "document_blob": "11e4ec680ca3e16b223c62c4df960c18fd1ad0d0",
+      "reason": "Reversible care workflow regression passed. Full cross-service invariant coverage and independent acceptance remain pending."
     },
     "research": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "422e939b14915706941db9551b8ef04f7d17d7eae4f0d4289d357b993eaa1c40",
-      "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
-      "reason": "Scoped PR #14 retirement and safety-contract impact; no independent acceptance claim. Latest CI and document review pending."
+      "source_fingerprint": "68480162c7ea2cd7786c087cc3e8a16fe2c30504b3615469e15c75542ae1848b",
+      "document_blob": "484e6fbbc7ef9725c88a363e576e752f599f0a82",
+      "reason": "Amendment operational acceptance workflow passed. Independent formal review and full integrated research acceptance remain pending."
     }
   },
   "coverage": {},
