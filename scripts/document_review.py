@@ -181,8 +181,8 @@ def init_owner_shadow_ledger(db, *, policy_digest, signer_pin):
             previous TEXT, signer_pin TEXT NOT NULL, epoch INTEGER NOT NULL)""")
         db.execute("""CREATE TABLE owner_challenge (
             nonce TEXT PRIMARY KEY, message BLOB NOT NULL, epoch INTEGER NOT NULL,
-            prior TEXT NOT NULL, status TEXT NOT NULL
-            CHECK(status IN ('pending','consumed','revoked')))""")
+            prior TEXT NOT NULL, scope_snapshot TEXT,
+            status TEXT NOT NULL CHECK(status IN ('pending','consumed','revoked')))""")
         db.execute("""CREATE TABLE owner_history (
             seq INTEGER PRIMARY KEY, event TEXT NOT NULL, nonce TEXT,
             occurred_at INTEGER, message BLOB, signature BLOB)""")
@@ -243,6 +243,14 @@ def _owner_transaction(db, operation):
         raise
 
 
+def _owner_scope_snapshot(db, group, epoch):
+    row = db.execute(
+        "SELECT seq,status FROM owner_scope_review WHERE scope_group=? AND epoch=? ORDER BY seq DESC LIMIT 1",
+        (group, epoch),
+    ).fetchone()
+    return f"{row[0]}:{row[1]}" if row else "0:none"
+
+
 def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
     """Store a trusted runner's exact challenge, not an approval."""
     def operation():
@@ -253,8 +261,9 @@ def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
         nonce, message = payload["nonce"], owner_bootstrap_message(payload)
         if db.execute("SELECT 1 FROM owner_challenge WHERE nonce=?", (nonce,)).fetchone():
             return ["OWNER_NONCE_REPLAY"]
-        db.execute("INSERT INTO owner_challenge VALUES (?,?,?,?,'pending')",
-                   (nonce, message, state[3], state[0]))
+        snapshot = _owner_scope_snapshot(db, payload["group"], state[3]) if scope else None
+        db.execute("INSERT INTO owner_challenge VALUES (?,?,?,?,?,'pending')",
+                   (nonce, message, state[3], state[0], snapshot))
         db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message)
                       VALUES ('issued',?,?,?)""", (nonce, now, message))
         return []
@@ -290,7 +299,7 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
             return errors
         nonce = payload["nonce"]
         row = db.execute(
-            "SELECT message,epoch,prior,status FROM owner_challenge WHERE nonce=?",
+            "SELECT message,epoch,prior,status,scope_snapshot FROM owner_challenge WHERE nonce=?",
             (nonce,),
         ).fetchone()
         if row is None:
@@ -300,6 +309,8 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
         if row[3] != "pending":
             return ["OWNER_CHALLENGE_REVOKED"]
         if row[1] != state[3] or row[2] != state[0]:
+            return ["OWNER_CHALLENGE_STALE"]
+        if scope and row[4] != _owner_scope_snapshot(db, payload["group"], state[3]):
             return ["OWNER_CHALLENGE_STALE"]
         if not _owner_target_allowed(payload, state):
             return ["OWNER_TRANSITION_INVALID"]
@@ -344,23 +355,25 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
 
 def owner_scope_receipt_status(db, *, group, policy_version, policy_digest,
                                scope_digest, evidence_digest, signer_pin):
-    """Read current scope review only; not a reusable release authorization."""
+    """One SQLite snapshot; the result is not a reusable release authorization."""
     try:
-        state = _owner_state(db, signer_pin)
-        if policy_digest != state[0]:
-            return "OWNER_SCOPE_POLICY_STALE"
-        # Latest accepted receipt in this epoch wins even if revoked or stale.
-        # Never fall back to a superseded historical approval.
         row = db.execute(
-            """SELECT policy_version,policy_digest,scope_digest,evidence_digest,status
-               FROM owner_scope_review WHERE scope_group=? AND epoch=?
-               ORDER BY seq DESC LIMIT 1""", (group, state[3]),
+            """SELECT s.active,s.signer_pin,r.policy_version,r.policy_digest,
+                      r.scope_digest,r.evidence_digest,r.status
+               FROM owner_state s LEFT JOIN owner_scope_review r
+                 ON r.seq=(SELECT MAX(x.seq) FROM owner_scope_review x
+                           WHERE x.scope_group=? AND x.epoch=s.epoch)
+               WHERE s.id=1""", (group,),
         ).fetchone()
-        if row is None:
+        if row is None or not _hex_digest(signer_pin) or row[1] != signer_pin:
+            return "OWNER_LEDGER_UNAVAILABLE"
+        if policy_digest != row[0]:
+            return "OWNER_SCOPE_POLICY_STALE"
+        if row[6] is None:
             return "OWNER_SCOPE_REVIEW_REQUIRED"
-        if row[4] != "active":
+        if row[6] != "active":
             return "OWNER_SCOPE_REVOKED"
-        if tuple(row[:4]) != (policy_version, policy_digest, scope_digest, evidence_digest):
+        if tuple(row[2:6]) != (policy_version, policy_digest, scope_digest, evidence_digest):
             return "OWNER_SCOPE_STALE"
         return "OWNER_SCOPE_REVIEW_RECORDED"
     except (sqlite3.Error, ValueError):

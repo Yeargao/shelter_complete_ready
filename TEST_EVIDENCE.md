@@ -741,3 +741,8 @@ Candidate 3dcbfb86dce8b403e03c8078cc6b50b2a11ae1f2 document run 47166008158/job 
 ### P17-DG scoped review shadow increment
 
 Exact 150ecf5ceb2634d3ce3d8147972e6433ab593a8d Document 47166827654/job 144469099125: 44/44 lifecycle tests in 0.279s; ordinary audit still fails seven critical groups, no unmapped sources. Graphify 47166827768/job 144469101219: build, freshness/hash and 32-case comparison passed; ordinary audit failed, publish skipped; artifacts 15756835858 registry and 15754384391 graph. Implement separate signed owner-document-review namespace, atomic ledger ingestion, per-scope content/evidence/policy binding and historical revocation, distinct from policy migration and research. Add four real signature/transaction fixtures; candidate exact CI pending. No live receipts, no policy activation, no main/deploy. External trust and operational gate integration remain open.
+
+
+### P17-DG integration of scope plan and same-group challenge CAS
+
+Exact 72e93a05d3ded666bec4d938318212e60cb135ac Document 47167450739/job 144471335836: 48/48 lifecycle tests in 0.373s; ordinary audit still fails seven review groups, artifact 15756657888. Add integrated operational shadow plan to actual registry/summary, keeping original audit unchanged; add same-group review snapshot CAS and atomic read, three new fixtures. No real trust enrollment, receipt, gate relaxation, merge or deployment. New exact CI pending. External protected verifier, policy migration and signed scope evidence remain required.

@@ -643,3 +643,62 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertEqual(self.consume(db, rollback, self.sign_payload(rollback, "back")), [])
         self.assertEqual(self.scope_status(db, scope), "OWNER_SCOPE_REVIEW_REQUIRED")
 
+    def test_scope_pending_challenges_invalidated_by_new_review_and_revocation(self):
+        _, db = self.ledger()
+        old = self.scope_payload(nonce="1" * 64)
+        newer = self.scope_payload(nonce="2" * 64, scope_digest="3" * 64)
+        self.assertEqual(self.issue(db, old), [])
+        self.assertEqual(self.issue(db, newer), [])
+        self.assertEqual(self.consume(db, newer, self.scope_sign(newer, "newer")), [])
+        self.assertEqual(self.consume(db, old, self.scope_sign(old, "older")),
+                         ["OWNER_CHALLENGE_STALE"])
+        pending = self.scope_payload(nonce="4" * 64)
+        self.assertEqual(self.issue(db, pending), [])
+        self.assertEqual(review.revoke_owner_scope_receipt(
+            db, newer["nonce"], signer_pin=self.pin, now=150), [])
+        self.assertEqual(self.consume(db, pending, self.scope_sign(pending, "pending")),
+                         ["OWNER_CHALLENGE_STALE"])
+        self.assertEqual(self.scope_status(db, newer), "OWNER_SCOPE_REVOKED")
+
+
+class OwnerOperationalPlanTest(unittest.TestCase):
+    """Reuse existing synthetic graph fixtures; only exercise new decision routes."""
+    setUp = GovernanceTest.setUp
+    audit = GovernanceTest.audit
+
+    def routes(self, report):
+        return {r["group"]: r["route"] for r in report["operational_shadow"]["requirements"]}
+
+    def test_owner_shadow_low_risk_versus_safety_and_unknown(self):
+        self.after[STYLE] = self.before[STYLE].replace("12px", "13px")
+        self.groups[1]["tests"] = ["ui.ts"]
+        r = self.audit()
+        self.assertEqual(self.routes(r), {
+            "care": "REUSE_SCOPE_REVIEW_CANDIDATE",
+            "ui": "AUTO_VALIDATE_DECORATIVE_CANDIDATE"})
+        self.assertTrue(r["legacy_errors"])
+        self.assertFalse(r["operational_shadow"]["operational_authorized"])
+        self.assertTrue(all(not x["review_accepted"] and x["evidence_digest"] is None
+                            for x in r["operational_shadow"]["requirements"]))
+        self.assertEqual(set(self.routes(self.audit(fresh=False)).values()), {"BLOCKED_GRAPH_INDEX"})
+        self.after["frontend/consumer.js"] = "dynamic()"
+        self.assertEqual(set(self.routes(self.audit()).values()), {"BLOCKED_IMPACT_REVIEW"})
+        self.after = dict(self.before, **{"safe.py": "def eligible():\n    return False\n"})
+        self.assertEqual(set(self.routes(self.audit()).values()), {"OWNER_SCOPE_REVIEW_REQUIRED"})
+
+    def test_owner_shadow_never_suppresses_hard_errors_or_protected_reviews(self):
+        self.after[STYLE] = self.before[STYLE].replace("12px", "13px")
+        self.groups[1]["tests"] = ["ui.ts"]
+        old, new = tree(self.before), tree(self.after)
+        legacy = sync.evaluate("head", "base", self.policy, self.receipts, new, old, old)
+        shadow = self.audit()
+        for extra in [{"protected_review": [{"path": "safe.py", "reviewed": False}]},
+                      {"graph_impact": {"truncated": True}},
+                      {"errors": legacy["errors"] + ["immutable path changed: old.md"]}]:
+            plan = dg.operational_review_plan(dict(legacy, **extra), shadow)
+            self.assertEqual({x["route"] for x in plan["requirements"]},
+                             {"BLOCKED_REQUIRED_EVIDENCE"})
+            self.assertFalse(plan["release_authorized"])
+        self.after["CODEOWNERS"] = "new owners"
+        self.assertTrue(self.audit()["operational_shadow"]["policy_migration_required"])
+

@@ -326,9 +326,10 @@ def report_for(report, policy, rows, previous, read, *, graph_verified):
                 "authorized_reviewer_required": bool(reasons or state != "UNAFFECTED"),
             }
         )
-    return {
+    result = {
         "mode": "shadow",
         "policy_version": VERSION,
+        "policy_digest": fingerprint([VERSION, controls]),
         "base": base,
         "head": head,
         "source_symbols": source_symbols,
@@ -343,6 +344,66 @@ def report_for(report, policy, rows, previous, read, *, graph_verified):
         "required_actions": ACTIONS,
         "review_provenance": "UNVERIFIED",
         "release_authorized": False,
+    }
+    result["operational_shadow"] = operational_review_plan(report, result)
+    return result
+
+
+def operational_review_plan(legacy, shadow):
+    """Explain proposed operational review routes; never authorize or alter legacy."""
+    by_id = {g["id"]: g for g in legacy["groups"]}
+    review_errors = {"critical document requires review: " + gid for gid in by_id}
+    nonreview_errors = sorted(set(legacy["errors"]) - review_errors)
+    migration = bool(shadow["governance_changes"])
+    impact = legacy.get("graph_impact", {})
+    coverage = bool(
+        legacy.get("unmapped_changed_source") or impact.get("truncated")
+        or impact.get("missing_module_pages") or impact.get("possible_impacts")
+    ) and not legacy.get("coverage_reviewed")
+    protected = sorted(item["path"] for item in legacy.get("protected_review", [])
+                       if not item.get("reviewed"))
+    requirements = []
+    for item in sorted(shadow["groups"], key=lambda row: row["group"]):
+        gid = item["group"]
+        group = by_id[gid]
+        reasons = set(item["reason_codes"])
+        tests = sorted(set(group.get("tests", [])))
+        if not shadow["graph_verified"]:
+            route = "BLOCKED_GRAPH_INDEX"
+        elif shadow["unresolved_sources"] or item["impact"] == "UNKNOWN" or "IMPACT_UNKNOWN" in reasons:
+            route = "BLOCKED_IMPACT_REVIEW"
+        elif migration:
+            route = "OWNER_POLICY_MIGRATION_REQUIRED"
+        elif nonreview_errors or coverage or protected:
+            route = "BLOCKED_REQUIRED_EVIDENCE"
+        elif item["impact"] == "UNAFFECTED" and (
+            not reasons or shadow["decorative_proof"]
+        ):
+            route = "REUSE_SCOPE_REVIEW_CANDIDATE"
+        elif (
+            shadow["decorative_proof"] and item["impact"] == "IMPACTED"
+            and item["class"] not in ("safety", "governance") and tests
+        ):
+            route = "AUTO_VALIDATE_DECORATIVE_CANDIDATE"
+        else:
+            route = "OWNER_SCOPE_REVIEW_REQUIRED"
+        requirements.append({
+            "group": gid, "route": route, "scope_digest": item["scope_digest"],
+            "source_fingerprint": group["source_fingerprint"],
+            "document_blob": group["document_blob"],
+            "required_tests": tests, "legacy_state": group["state"],
+            "reason_codes": sorted(reasons), "evidence_digest": None,
+            "review_accepted": False,
+        })
+    return {
+        "mode": "shadow-only", "policy_digest": shadow["policy_digest"],
+        "policy_migration_required": migration,
+        "nonreview_errors": nonreview_errors,
+        "coverage_review_required": coverage,
+        "protected_review_required": protected,
+        "requirements": requirements,
+        "independent_research_unchanged": True,
+        "operational_authorized": False, "release_authorized": False,
     }
 
 

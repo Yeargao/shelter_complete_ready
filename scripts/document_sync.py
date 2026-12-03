@@ -444,6 +444,13 @@ def render_summary(report):
     lines.extend("- " + error for error in report["errors"])
     for group in report.get("governance", {}).get("groups", []):
         lines.append("- " + group["group"] + " " + group["impact"] + " " + ", ".join(group["reason_codes"]))
+    plan = report.get("governance", {}).get("operational_shadow")
+    if plan:
+        lines.extend(["", "## Owner operational shadow — not authorization",
+                      "- Policy migration required: " + str(plan["policy_migration_required"]),
+                      "- Non-review errors: " + str(len(plan["nonreview_errors"])),
+                      "- Coverage review required: " + str(plan["coverage_review_required"])])
+        lines.extend("- " + item["group"] + ": " + item["route"] for item in plan["requirements"])
     return "\n".join(lines) + "\n"
 
 
