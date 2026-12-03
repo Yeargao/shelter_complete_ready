@@ -65,6 +65,8 @@
       "document": "CARE_WORKFLOW_GUIDE.md",
       "sources": [
         "backend/care_workflow*.py",
+        "backend/care_photos.py",
+        "backend/tools/inspect_duration_evidence.py",
         "backend/report_reversal.py",
         "backend/chat_drafts.py",
         "backend/chat_workflows.py",
@@ -103,7 +105,9 @@
       ],
       "authorities": [
         "backend/care_workflow.py",
-        "backend/report_reversal.py"
+        "backend/report_reversal.py",
+        "backend/care_photos.py",
+        "backend/tools/inspect_duration_evidence.py"
       ],
       "tests": [
         "tests/test_care_workflow_dialogue.py",
@@ -296,6 +300,7 @@
       "sources": [
         "backend/report_amendment.py",
         "backend/recovery_routes.py",
+        "backend/care_photos.py",
         "backend/chat_amendment.py",
         "frontend/src/pages/StaffHome.tsx",
         "frontend/src/pages/ResourcePage.tsx",
@@ -306,15 +311,18 @@
         "backend/main.py",
         "frontend/src/components/common/AmendmentCard.tsx",
         "frontend/src/components/common/NotificationCenter.tsx",
-        "tests/test_chat_report_drafts.py"
+        "tests/test_chat_report_drafts.py",
+        "tests/test_weekly_schedule.py"
       ],
       "authorities": [
         "backend/report_amendment.py",
-        "backend/recovery_routes.py"
+        "backend/recovery_routes.py",
+        "backend/care_photos.py"
       ],
       "tests": [
         "tests/test_amendment_acceptance.py",
-        "tests/run_amendment_workflows.py"
+        "tests/run_amendment_workflows.py",
+        "tests/test_weekly_schedule.py"
       ],
       "critical": true
     }

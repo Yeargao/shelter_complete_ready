@@ -186,3 +186,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T04: accept only actual linearizable HTTP outcome pairs and a literal DB state oracle. Preserve all prior assertions; no requirement on race winner frequency.
+
+
+- Content review: add direct previously unmapped photo/duration sources to existing managed authority groups; no change to any existing source pattern, immutable/protected/historical rules or approval mechanism. Distinguish metadata writes in amendment preview from no effective care write. Keep historical statements explicitly historical; exact CI not independent certification. No receipt write or scope waiver.
