@@ -110,3 +110,8 @@ Map the new runtime extension module backend/chat_extensions.py to existing impa
 ## 2026-12-03 — PR #16 T01 scoped source review follow-up
 
 Reviewed `scripts/document_sync.py` evaluate/final_errors and the current Graphify workflow, including its audit dependency and branch-only publisher. A matching pending receipt permits development but remains STALE; final acceptance still rejects every pending managed group. The pull_request Graphify job does not publish to the improvement branch; the push or workflow_dispatch job on that branch may publish only after the existing fresh audit succeeds. Receipt-only changes are excluded by the Graphify push path filter, so after a legitimate maintenance review use `gh workflow run graphify-index.yml --ref improve/core-architecture-20261203` if no branch run was triggered. No change to code, hashes, status, protection, or acceptance criteria. Actual maintenance receipt review is still outstanding; the present scoped content corrections are not independent certification.
+
+
+## 2026-12-03 — complete diagnostics on failed ordinary audit
+
+The fresh Graphify job collects ordinary `--check` and strict `--final` registry/summary results even when `--check` returns nonzero; the ordinary failure still fails the job. The strict diagnostic retains its existing exit policy (exit 1 is a diagnostic, other nonzero exit fails). PR comparison of the same 32 fixed locator cases runs only after fresh graph validation succeeds, independently of the ordinary audit outcome. The PR base comes from the PR event, not a moving branch tip. Publisher requirements, document receipt requirements, final research acceptance and protected evidence are unchanged. A failed review still blocks publication and acceptance.
