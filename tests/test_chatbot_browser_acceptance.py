@@ -156,6 +156,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         # Exercise the actual open preview/summary, not merely the initial page.
         original=page.viewport_size
         widths=(320,360,390,768,1024,1280,1440)
+        passed=[]
         try:
             control.focus()
             for width in widths:
@@ -167,7 +168,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                       const r=el.getBoundingClientRect(), controls=[...el.querySelectorAll('a,button,input,select,summary')].filter(x=>x.getClientRects().length);
                       return {viewport:innerWidth,left:r.left,right:r.right,scroll:el.scrollWidth,client:el.clientWidth,
                         document:document.documentElement.scrollWidth,
-                        outside:controls.map(x=>x.getBoundingClientRect()).filter(b=>b.left<r.left-1||b.right>r.right+1).length};
+                        outside:controls.map(x=>x.getBoundingClientRect()).filter(b=>b.left<r.left-1||b.right>r.right+1).length,
+                        chatOverflow:el.closest('.chat-stream')?el.closest('.chat-stream').scrollWidth-el.closest('.chat-stream').clientWidth:0};
                     }""")
                     self.assertLessEqual(geometry['viewport'],width+1,geometry)
                     self.assertGreaterEqual(geometry['left'],-1,geometry)
@@ -175,7 +177,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                     self.assertLessEqual(geometry['scroll'],geometry['client']+1,geometry)
                     self.assertLessEqual(geometry['document'],width+1,geometry)
                     self.assertEqual(geometry['outside'],0,geometry)
-            print('P17_REFLOW_DEV '+json.dumps({'region':label,'widths':widths,'horizontal_overflow':0,'focus_preserved':True},sort_keys=True))
+                    self.assertLessEqual(geometry['chatOverflow'],1,geometry)
+                    passed.append(width)
+            print('P17_REFLOW_DEV '+json.dumps({'region':label,'widths':widths,'passed_widths':passed,'all_passed':len(passed)==len(widths)},sort_keys=True))
         finally:
             page.set_viewport_size(original)
 
