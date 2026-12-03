@@ -49,6 +49,12 @@ def decision_endpoint(function_name, id_parameter, *, success_status=None):
             except HTTPException as exc:
                 # No correlation reference for rejected/unauthorized requests.
                 trace.update(outcome='rejected',http_status=exc.status_code)
+                # Only copy a closed set of rules emitted by the actual report
+                # validator. Never expose arbitrary headers or a draft reference.
+                rule=(exc.headers or {}).get('X-Rule-ID')
+                if (function_name=='report_care_task' and exc.status_code==422
+                        and rule in ('REPORT.DOSE_DATE_LABEL','REPORT.DOSE_DATE_FUTURE')):
+                    trace['rule_ids']=[rule]
                 exc.headers={**(exc.headers or {}),'X-Decision-Trace':json.dumps(trace,separators=(',',':'))}
                 raise
             except sqlite3.Error as exc:

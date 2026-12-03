@@ -1,3 +1,7 @@
+## 2026-12-03 — T07 actual confirmation rule receipt candidate
+
+- T07 candidate: report confirmation exception receipt copies only the two known stable explicit-dose rule IDs from the real 422 validator, never arbitrary headers, identifiers or inferred transaction success; unknown rule and unauthorized 404 remain masked. Two actual isolated invalid-payload confirmations, two unauthorized confirmations, one synthetic unknown header, full SQL snapshots and pending cancellation; not general trace coverage or independent research. Graphify stale bde1b382..1a69e09 ahead 89; function-registry/transaction-safety leads, actual chat_telemetry/chat_agent/chat_drafts/care_workflow and tests inspected; cumulative retrieval lines/tokens/elapsed null. Exact CI pending.
+
 ## 2026-12-03 — T05 legacy-only support diagnostic candidate
 
 - Exact 759d6637189cd253ea3fb2857862158827041a4b: 12 workflows finished, 10 success, 2 failure (Document consistency 47073861642 and Graphify 47073861611). Chat 47073861729/backend 144139876687 success: 117 draft tests in 10.927s; CORE_TYPED_ROOTS_DEV role_cases=3 verified_reads=8 blocked_dependents=2 rejected_plans=3 model_calls=0. T06 multi-root read child development PASS, parent PARTIAL. Real Gemini skipped.

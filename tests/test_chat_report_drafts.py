@@ -1868,6 +1868,64 @@ class DraftTests(fixture.DialogueTests):
         replay=self.action(cmd)
         self.assertEqual(replay['decision_trace']['outcome'],'idempotent_replay')
 
+    def test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers(self):
+        import json
+        import chat_drafts
+        from fastapi import HTTPException
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        future=(date.fromisoformat(self.day)+timedelta(days=1)).isoformat()
+        # Corrupt only the isolated draft payload to exercise the actual
+        # confirmation validator, not a simulated HTTP rejection.
+        cases=[('健康狀態待確認','健康','REPORT.DOSE_DATE_LABEL'),
+               ('確認疫苗紀錄','已施打','REPORT.DOSE_DATE_FUTURE')]
+        for label,result,rule in cases:
+            with self.subTest(rule=rule):
+                session=uuid4().hex
+                with self.main.connect() as db:
+                    db.execute('UPDATE weekly_tasks SET label=? WHERE task_id=?',(label,self.tids[0]))
+                cmd=self.send('回報 '+self.tids[0]+' 結果：'+result,self.staff,session)['command']
+                self.assertEqual(cmd['type'],'staff_report')
+                with self.main.connect() as db:
+                    raw=db.execute('SELECT payload FROM ai_report_drafts WHERE draft_id=?',(cmd['draft_id'],)).fetchone()[0]
+                    payload=json.loads(raw)
+                    payload['administered_date']=future
+                    db.execute('UPDATE ai_report_drafts SET payload=? WHERE draft_id=?',(json.dumps(payload),cmd['draft_id']))
+                before=snapshot()
+                url='/api/agent/report-drafts/'+cmd['draft_id']
+                body={'session_id':session,'decision':'confirm'}
+                denied=self.client.post(url,json=body,headers=self.other)
+                self.assertEqual(denied.status_code,404)
+                self.assertNotIn('rule_ids',json.loads(denied.headers['X-Decision-Trace']))
+                failed=self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(failed.status_code,422)
+                self.assertEqual(failed.headers['X-Rule-ID'],rule)
+                trace=json.loads(failed.headers['X-Decision-Trace'])
+                self.assertEqual(trace['rule_ids'],[rule])
+                self.assertEqual(trace['outcome'],'rejected')
+                self.assertEqual(trace['transaction_result'],'unknown')
+                self.assertNotIn('receipt_ref',trace)
+                for value in (cmd['draft_id'],self.tids[0],self.names[0],future):
+                    self.assertNotIn(value,failed.headers['X-Decision-Trace'])
+                self.assertEqual(snapshot(),before)
+                self.action(cmd,'cancel',session=session)
+        # An unrecognized header must not be treated as a verified rule.
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康狀態待確認' WHERE task_id=?",(self.tids[0],))
+        cmd=self.make()
+        before=snapshot()
+        with patch.object(chat_drafts,'validate_payload',side_effect=HTTPException(
+                422,'synthetic validation failure',headers={'X-Rule-ID':'unregistered-private-rule'})):
+            failed=self.client.post('/api/agent/report-drafts/'+cmd['draft_id'],
+                json={'session_id':self.session,'decision':'confirm'},headers=self.staff)
+        self.assertEqual(failed.status_code,422)
+        self.assertNotIn('rule_ids',json.loads(failed.headers['X-Decision-Trace']))
+        self.assertNotIn('unregistered-private-rule',failed.headers['X-Decision-Trace'])
+        self.assertEqual(snapshot(),before)
+        self.no_report()
+        print('CORE_REPORT_RULE_RECEIPT_DEV real_rule_rejections=2 unauthorized_masked=2 unknown_rule_omitted=1 business_writes=0')
+
     def test_semantic_usage_distinguishes_local_mock_and_fallback(self):
         import os
         import llm_service

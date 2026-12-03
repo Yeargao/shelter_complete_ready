@@ -138,3 +138,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T05: distinguish unresolved legacy-only support from absent dependencies, count coarse parent/root keys without reconstructing missing causal provenance. Preserve compensation and existing read-only role boundary.
+
+
+- T07: copy only allowlisted rule evidence emitted by actual report confirmation 422, keep generic rejection transaction_result unknown rather than claiming rollback.
