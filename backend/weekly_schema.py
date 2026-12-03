@@ -7,6 +7,12 @@ import report_reversal as reversal
 import chat_drafts
 
 
+def ensure_shift_event_day(db):
+    """Add source-backed daily-shift date without inventing legacy evidence."""
+    if 'shift_day' not in {row[1] for row in db.execute('PRAGMA table_info(weekly_events)')}:
+        db.execute('ALTER TABLE weekly_events ADD COLUMN shift_day TEXT')
+
+
 def migrate_schema(db):
     llm_service.migrate(db)
     db.execute("""CREATE TABLE IF NOT EXISTS staff_daily_shifts (
@@ -52,6 +58,7 @@ def migrate_schema(db):
     db.execute("""CREATE TABLE IF NOT EXISTS weekly_events (
         id INTEGER PRIMARY KEY, animal_id INTEGER, staff_id INTEGER,
         event TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+    ensure_shift_event_day(db)
     db.execute("""CREATE TRIGGER IF NOT EXISTS weekly_intake AFTER INSERT ON animals
         WHEN NEW.is_active=1 BEGIN INSERT INTO weekly_events(animal_id,event) VALUES (NEW.id,'intake'); END""")
     db.execute("""CREATE TRIGGER IF NOT EXISTS weekly_animal_update AFTER UPDATE OF is_active,health_status ON animals

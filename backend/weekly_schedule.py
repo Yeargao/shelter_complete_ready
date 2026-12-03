@@ -997,7 +997,8 @@ def mount(legacy):
                 break_end=excluded.break_end,scheduled_hours=excluded.scheduled_hours,available_hours=excluded.available_hours""",
                 (staff_id, day.isoformat(), body.attending, body.shift_start, body.shift_end,
                  body.break_start, body.break_end, body.scheduled_hours, body.available_hours))
-            db.execute("INSERT INTO weekly_events(staff_id,event) VALUES (?,?)", (staff_id,"shift" if body.attending else "leave"))
+            db.execute("INSERT INTO weekly_events(staff_id,event,shift_day) VALUES (?,?,?)",
+                       (staff_id,"shift" if body.attending else "leave",day.isoformat()))
         return {'ok': True}
 
 
@@ -1162,7 +1163,7 @@ def mount(legacy):
             if strategy=='local' or required_events:
                 applied=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(days[0],)).fetchone()
                 if applied:
-                    events=rows(db,'SELECT animal_id,staff_id,event FROM weekly_events WHERE id>? ORDER BY id',(applied['event_id'],))
+                    events=rows(db,'SELECT animal_id,staff_id,event,shift_day FROM weekly_events WHERE id>? ORDER BY id',(applied['event_id'],))
             if required_events:
                 if events is None:
                     raise HTTPException(409,'此起始日尚無已套用排程，無法核對上次套用後的事件；請先使用一般排程預覽。')
@@ -1206,6 +1207,27 @@ def mount(legacy):
         if required_event_counts is not None:
             diagnostics['required_event_counts']=required_event_counts
             diagnostics['event_evidence_scope']='after_selected_applied_event_id_not_shift_date'
+            # Date provenance is diagnostic only. Keep the original event presence
+            # assertion and conservative local/global solver scope unchanged.
+            shift_dates={}
+            for kind in ('leave','shift'):
+                if kind not in required_event_counts:
+                    continue
+                counts={'in_window':0,'outside_window':0,'unknown':0}
+                for event in events:
+                    if event['event']!=kind or event['staff_id'] is None:
+                        continue
+                    try:
+                        day=date.fromisoformat(event['shift_day'])
+                        canonical=day.isoformat()
+                        if canonical!=event['shift_day']:
+                            raise ValueError('noncanonical shift day')
+                    except (TypeError,ValueError):
+                        counts['unknown']+=1
+                    else:
+                        counts['in_window' if canonical in days else 'outside_window']+=1
+                shift_dates[kind]=counts
+            diagnostics['required_shift_date_counts']=shift_dates
         diagnostics['quality']=schedule_quality(solver_tasks,changes,days,workers,shifts,priority_policy)
         for change in changes:
             if change['task_id'] in lunch_ids:

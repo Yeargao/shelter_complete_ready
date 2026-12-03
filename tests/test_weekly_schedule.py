@@ -2806,6 +2806,74 @@ os._exit(73)
         print('CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0')
 
 
+    def test_shift_event_dates_migrate_and_preserve_authoritative_scope(self):
+        from datetime import date
+        from uuid import uuid4
+        import sqlite3
+        import chat_agent
+        from weekly_schema import ensure_shift_event_day
+
+        # Actual additive migration on a disposable legacy table. Never
+        # derive a historical shift date from created_at or current shift.
+        with sqlite3.connect(':memory:') as legacy:
+            legacy.execute("CREATE TABLE weekly_events(id INTEGER PRIMARY KEY,staff_id INTEGER,event TEXT,created_at TEXT)")
+            legacy.execute("INSERT INTO weekly_events VALUES (1,2,'leave','2026-11-23 00:00:00')")
+            for _ in range(2):
+                ensure_shift_event_day(legacy)
+            self.assertEqual(legacy.execute('SELECT * FROM weekly_events').fetchone(),
+                             (1,2,'leave','2026-11-23 00:00:00',None))
+            self.assertEqual(sum(row[1]=='shift_day' for row in legacy.execute('PRAGMA table_info(weekly_events)')),1)
+
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        base=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+base['plan_id'])
+        self.shift(staff=2,day=TUESDAY,attending=False)
+        self.shift(staff=2,day='2026-12-01',attending=False)
+        self.shift(staff=1,day=TUESDAY,attending=True)
+        with self.main.connect() as db:
+            db.execute("INSERT INTO weekly_events(staff_id,event) VALUES (2,'leave')")
+            saved=[tuple(row) for row in db.execute("""SELECT staff_id,event,shift_day FROM weekly_events
+                WHERE event IN ('leave','shift') ORDER BY id""")]
+        self.assertEqual(saved,[(2,'leave',TUESDAY),(2,'leave','2026-12-01'),
+                                (1,'shift',TUESDAY),(2,'leave',None)])
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(line for line in db.iterdump() if not any(
+                    line.startswith('INSERT INTO "'+table+'"')
+                    for table in ('weekly_plans','ai_chat_sessions')))
+        before=snapshot()
+        body={'session_id':uuid4().hex,
+              'question':'依照上次套用後已登錄的請假與班表更新重新排程 今天 全域'}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            result=self.request('POST','/api/agent/chat',body).json()
+        self.assertEqual(snapshot(),before)
+        turn=result['turns'][0]
+        info=turn['schedule_preview']['plan']['rescheduling']
+        self.assertEqual(info['required_event_counts'],{'leave':3,'shift':1})
+        self.assertEqual(info['required_shift_date_counts'],
+            {'leave':{'in_window':1,'outside_window':1,'unknown':1},
+             'shift':{'in_window':1,'outside_window':0,'unknown':0}})
+        self.assertIn('weekly_events.shift_day / daily shift writer',turn['answer']['sources'])
+        self.assertIn('範圍外 1 筆、未知 1 筆',turn['answer']['answer'])
+        self.assertEqual(result['semantic_usage']['model_calls'],0)
+        # Fault at the event insert must roll back the corresponding shift.
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_shift_event_fault BEFORE INSERT ON weekly_events
+                WHEN NEW.event='leave' BEGIN SELECT RAISE(ABORT,'isolated shift event fault'); END""")
+        before=snapshot()
+        try:
+            with self.assertRaisesRegex(sqlite3.IntegrityError,'isolated shift event fault'):
+                self.shift(staff=1,day='2026-11-25',attending=False)
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_shift_event_fault')
+        print('CORE_SHIFT_DATE_PROVENANCE_DEV legacy_unknown=1 inside=2 outside=1 missing=1 migration_repeats=2 rollback=1 model_calls=0')
+
     def test_chat_schedule_event_assertion_rejects_metadata_only_baseline_advance(self):
         from datetime import date
         from uuid import uuid4

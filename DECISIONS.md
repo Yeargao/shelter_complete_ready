@@ -150,3 +150,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T09: observe actual solver phases on paired equal-budget workload without injecting status or requiring a machine-specific status. Preserve default coverage-first; compare actual selected schedules, not hypothetical optimality. Distinguish elapsed HTTP time, elapsed solver work and requested phase budget.
+
+
+- T12: record actual daily shift date on the existing weekly event within the same writer transaction. Nullable additive migration, no backfill or new policy; aggregate source-backed date evidence is diagnostic, not a date filter or write authorization.

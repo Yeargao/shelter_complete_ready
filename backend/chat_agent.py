@@ -562,6 +562,12 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     detail+=' 已核對上次套用後登錄的事件種類：'+'、'.join(
                         f'{event_labels[k]} {v} 筆' for k,v in counts.items())+'。事件紀錄不代表特定班表日期；仍依全部現行七天約束求解，不僅限指定事件。'
                     sources.append('weekly_events / selected weekly_applied event_id')
+                    date_counts=info.get('required_shift_date_counts',{})
+                    if date_counts:
+                        detail+=' 已保存的班表日期證據（不代表事件限定）：'+'、'.join(
+                            f'{event_labels[k]} 範圍內 {v["in_window"]} 筆、範圍外 {v["outside_window"]} 筆、未知 {v["unknown"]} 筆'
+                            for k,v in date_counts.items())+'。'
+                        sources.append('weekly_events.shift_day / daily shift writer')
                 item=turn(raw,answer=extension_answer(detail,sources))
                 item['intent']='GUIDE'
                 item['schedule_preview']={'day':start.isoformat(),'plan':plan}

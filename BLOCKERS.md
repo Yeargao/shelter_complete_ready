@@ -318,3 +318,8 @@ Local compensation candidate is limited to known active transaction rollback and
 ## 2026-12-03 — T09/T04 follow-up
 
 - Exact d08dcfb3560929e16a5e1cd7071cc4c414d71096 Care 47077269613/backend 144151663833 success: 102 weekly tests in 49.745s, 300 aggregate executions; CORE_REPORT_REASSIGN_STAY_DEV rejected=5 read_only_previews=3 idempotent_replays=1 committed_reports=2 stay_transitions=1. T04 reassignment/stay child PASS, full parent PARTIAL. Exact observed 6 success/2 failure/4 in progress; Document 47077269806 actual log still six required reviews. T09 candidate pending; formal repeated representative paired workload, genuine timeout attribution and policy approval remain open. Other parent and external acceptance gates unchanged.
+
+
+## 2026-12-03 — T12/T09 continuation
+
+- Exact 422fb8ea579df5b93205cbbac1503a72b123d24c: 12 workflows terminated, 10 success/2 failure (document 47077730445, Graphify 47077730421). Care 47077730428/backend 144153250699 success, 103 weekly in 35.442s, 301 aggregate executions. CORE_REAL_SOLVER_BUDGET_PAIRS_DEV six real previews, two FEASIBLE with actual UNKNOWN rest phase at 0.1s, four OPTIMAL at 0.5/1s; 4 urgent assigned each, 24 fixture reserved quarters including fixed, no overlap; solver ms 103.11/103.10/180.83/225.71/171.44/226.40. T09 child PASS, parent PARTIAL; not representative or timeout attribution. T12 candidate pending. No historical shift date inference or date-filtered solver claim; wider date-scoped language, independently evaluated families and external reviews remain outstanding.
