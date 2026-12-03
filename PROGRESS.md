@@ -1,3 +1,7 @@
+## 2026-12-03 — Solver UNKNOWN and fixed conflict development
+
+- 92026fa all 12 completed, 10 success / 2 review-gate failures. T09 candidate: actual solve/preview/apply, existing HTTP fixture and original O-A spec checked. Two added isolated HTTP tests inject CP-SAT UNKNOWN before first solve and after a genuine solver incumbent, check no UNKNOWN values or false OPTIMAL, late soft deadline, unavailable qualified employee, preserved lock and actual confirmed apply; fixed overlap import rejects without plan or mutation. No runtime, policy, UI, schema, receipt or frozen-data change. Fault injection is not a measured timeout. CI pending. Graphify-first compare bde1b382..92026fa (69 commits, source changes), INDEX and workflow-graph/research-experiments topic leads; verified backend/weekly_schedule.py and tests/test_weekly_schedule.py. Exact cumulative read lines/tokens/elapsed unavailable (null).
+
 ## 2026-12-03 — Version-bound clarification menus
 
 - 3df79f4 care 81 weekly / 278 executions, local compensation and guards passed; chat 110 drafts passed. T08 candidate binds server-owned menu and outcome slots to task version and actual identity, rejects stale/unbound state, rechecks at draft writer. Added same-ID, reassignment ABA, legacy and actual race regressions. Exact CI pending. Existing UI, confirmation policy, frozen data and production unchanged.

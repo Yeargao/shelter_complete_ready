@@ -1691,6 +1691,109 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(list(db.iterdump()),before)
 
+
+    def test_solver_unknown_keeps_valid_seed_and_never_claims_optimal(self):
+        """Deterministic UNKNOWN injection at CP-SAT boundary, not wall-clock benchmark."""
+        from ortools.sat.python import cp_model
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        days=self.week()['days']
+        for day in days:
+            self.shift(staff=2,day=day,attending=False)
+            if day!=TUESDAY:
+                self.shift(staff=1,day=day,attending=False)
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,?,?,?,?,?,?,?,?,?,?)""",[
+                ('timeout-fixed','確認驅蟲紀錄','admin:records',3,1,MONDAY,MONDAY,1,TUESDAY,36,1),
+                ('timeout-late','確認驅蟲紀錄','admin:records',0,1,MONDAY,MONDAY,None,None,None,0),
+                ('timeout-no-skill','疫苗施打','health:veterinary',1,1,MONDAY,MONDAY,None,None,None,0)])
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        before=business()
+        with patch.object(cp_model.CpSolver,'solve',return_value=cp_model.UNKNOWN) as solve, \
+             patch.object(cp_model.CpSolver,'value',side_effect=AssertionError('UNKNOWN has no incumbent')), \
+             patch.object(cp_model.CpSolver,'boolean_value',side_effect=AssertionError('UNKNOWN has no incumbent')):
+            plan=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.assertEqual(solve.call_count,1)
+        self.assertEqual(business(),before)
+        self.assertEqual(plan['solver_status'],'FEASIBLE')
+        diag=plan['rescheduling']['solver_attempts'][0]
+        self.assertEqual(diag['incumbent_source'],'greedy_seed')
+        self.assertIsNone(diag['accepted_solver_incumbent'])
+        self.assertFalse(diag['all_phases_proved'])
+        self.assertEqual(len(diag['phases']),1)
+        phase=diag['phases'][0]
+        self.assertEqual(phase['status'],'UNKNOWN')
+        self.assertFalse(phase['accepted'])
+        for key in ('objective_value','best_bound','primary_vector','soft_vector','scalar_gap'):
+            self.assertIsNone(phase[key])
+        changes={c['task_id']:c for c in plan['changes']}
+        self.assertNotIn('timeout-fixed',changes)
+        sid,day,start=changes['timeout-late']['after']
+        self.assertEqual((sid,day),(1,TUESDAY))
+        self.assertIn(start,(37,40,41,42,43))
+        self.assertEqual(changes['timeout-no-skill']['after'],[None,None,None])
+        self.assertEqual(changes['timeout-no-skill']['reason'],'無符合技能、班表與日期的員工')
+        quality=plan['rescheduling']['quality']
+        self.assertEqual((quality['assigned_count'],quality['pending_count'],quality['late_assigned_count']),(2,3,2))
+        self.assertEqual(quality['priority_counts']['0']['assigned'],1)
+        # The genuine solver supplies the first incumbent; force only a subsequent
+        # UNKNOWN to exercise preserving an accepted solver plan.
+        actual_solve=cp_model.CpSolver.solve
+        calls=[]
+        def interrupted(solver,model,*args,**kwargs):
+            if calls:
+                calls.append('injected_unknown')
+                return cp_model.UNKNOWN
+            status=actual_solve(solver,model,*args,**kwargs)
+            calls.append('actual_solver')
+            return status
+        with patch.object(cp_model.CpSolver,'solve',new=interrupted):
+            later=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.assertEqual(calls,['actual_solver','injected_unknown'])
+        self.assertEqual(business(),before)
+        detail=later['rescheduling']['solver_attempts'][0]
+        self.assertEqual(later['solver_status'],'FEASIBLE')
+        self.assertEqual(detail['incumbent_source'],'solver')
+        self.assertEqual(detail['accepted_solver_incumbent']['phase_index'],1)
+        self.assertEqual(detail['phases'][-1]['status'],'UNKNOWN')
+        self.assertFalse(detail['phases'][-1]['accepted'])
+        self.assertFalse(detail['all_phases_proved'])
+        self.assertEqual(later['rescheduling']['quality']['observable_primary_vector'],
+                         quality['observable_primary_vector'])
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            rows={r[0]:tuple(r)[1:] for r in db.execute(
+                "SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE task_id LIKE 'timeout-%'")}
+        self.assertEqual(rows['timeout-fixed'],(1,TUESDAY,36,1))
+        self.assertEqual(rows['timeout-late'],(1,TUESDAY,start,0))
+        self.assertEqual(rows['timeout-no-skill'],(None,None,None,0))
+        print('CORE_SOLVER_UNKNOWN_DEV first_unknown=1 later_unknown=1 fixed_preserved=1 late_assigned=2 no_skill_unassigned=1')
+
+    def test_solver_rejects_conflicting_fixed_import_without_plan_or_mutation(self):
+        # Deliberately invalid import in disposable SQLite; never create this via a writer.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        self.week()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,36,1)""",
+                [(tid,MONDAY,MONDAY,MONDAY) for tid in ('fixed-conflict-a','fixed-conflict-b')])
+            before=list(db.iterdump())
+        response=self.request('POST',PREVIEW,expected=409).json()
+        self.assertIn('固定任務已不可行',response['detail'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_SOLVER_FIXED_CONFLICT_DEV rejected=1 unchanged=1')
+
     def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)
