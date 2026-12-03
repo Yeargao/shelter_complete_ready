@@ -1,3 +1,22 @@
+# Active Checkpoint (2026-12-03 — P17 GUI local rescheduling)
+
+- Active branch: p17/gui-local-rescheduling
+- Active PR: 17
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: ec7dfe5154e844772f82be68978fc4851645ad58
+- Production release authorization: NONE (PR17)
+- Status: P17 first-stage implementation candidate, draft. PR16 merged at the base above; P17 is not a research acceptance or production release. Existing frozen data, solver, transaction policies and prior research gates unchanged.
+- Source commits: cc4e296 API strategy/policy; 507881d resource GUI and preview provenance; a993908 browser regression. Exact PR CI and Graphify rebuild/publication pending; no test pass claimed.
+- Graphify-first: source bb45bd1ba478228ebf39872ccffba9be6c0f4f9a compared to base main; 202 changed paths, 199 generated paths and three documentation/manifest paths, no runtime/test source changes. Used frontend-backend-api and browser-acceptance topics, verified api.ts, ResourcePage.tsx, smartState.ts, weekly_schedule.py and actual browser fixture. Retrieval metrics not fully instrumented (null). Source edits make the committed graph stale; rebuild with existing CI, not a parallel graph.
+- Pending: complete GUI-01..15 acceptance (especially real apply, stale revision, permissions, duplicate requests, responsive widths and actual local/fallback cases); document consistency and actual maintainer review, fresh Graphify, exact-head CI; retain all existing research restrictions. Stage 2 manual scope not authorized. No paid model calls or production writes. Physical device/screen reader status for P17 unverified. Prior PR-specific authorization does not apply.
+- Remote connector provides source reads and writes; local git/Graphify/CI commands not executed in this session. Review evidence is not fabricated.
+
+---
+
 # Active Checkpoint (2026-12-03 dependency-driven continuation)
 
 - PR16 owner-authorized operational release: source bb45bd1, production scope passed 47125197909/144319554953, Graphify build/publish passed 47125107575/144319742270, generated-only 7d821f6 (199 paths), fingerprint b0f325890db348c65bf3a96f19595879575c50b826befdd7edf6b68a4ac21899. Generated head action_required; record this evidence and run final exact-head CI. Real-device and spoken screen-reader evidence explicitly not required for this operational release but unverified. Research final unchanged. Vercel team read access currently 403; deployment evidence must be verified separately. No merge yet.
