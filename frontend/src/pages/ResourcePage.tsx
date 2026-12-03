@@ -30,6 +30,7 @@ export default function ResourcePage() {
  const [strategy,setStrategy]=useState<ScheduleStrategy>('global');
  const [priorityPolicy,setPriorityPolicy]=useState<SchedulePriorityPolicy>('coverage_first');
  const previewInFlight=useRef(false);
+ const applyInFlight=useRef(false);
  const [worker,setWorker]=useState<number>();
  const [search,setSearch]=useState('');
  const [poolTab,setPoolTab]=useState<'pending'|'derived'|'done'>('pending');
@@ -71,11 +72,12 @@ export default function ResourcePage() {
   onSettled:()=>{previewInFlight.current=false;}
  });
  const startPreview=()=>{
-  if(previewInFlight.current||preview.isPending||apply.isPending||cancelPreview.isPending)return;
+  if(previewInFlight.current||applyInFlight.current||preview.isPending||apply.isPending||cancelPreview.isPending)return;
   previewInFlight.current=true;
+  apply.reset();
   preview.mutate({request:{day,strategy,priorityPolicy},previousId:plan?.plan_id,previousOrigin:plan?.origin});
  };
- const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();}});
+ const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();},onSettled:()=>{applyInFlight.current=false;}});
  const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(_,id)=>setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)))});
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
@@ -198,6 +200,7 @@ export default function ResourcePage() {
  };
  const navigating=preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending;
  const requestMismatch=!!plan&&plan.origin!=='chat'&&(!plan.gui_request||plan.gui_request.day!==day||plan.gui_request.strategy!==strategy||plan.gui_request.priorityPolicy!==priorityPolicy);
+ const failedGuiApply=!!plan&&plan.origin!=='chat'&&apply.isError&&apply.variables===plan.plan_id;
  const diagnostic=plan?.rescheduling;
  const requestedStrategy=plan?.gui_request?.strategy??(plan?.origin==='chat'?(diagnostic?.scope==='global_fallback'?'local':diagnostic?.scope):undefined);
  const requestedPolicy=plan?.gui_request?.priorityPolicy??plan?.priority_policy;
@@ -289,12 +292,13 @@ export default function ResourcePage() {
      {diagnostic?.scope==='global_fallback'&&<p role="status">本次未取得符合條件的局部方案；下方為全域備援預覽。原因：{diagnostic.fallback_reason??'未提供'}</p>}
      {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
      {requestMismatch&&<p role="status">此方案不是目前選擇的排程設定，請重新預覽後再確認儲存。</p>}
+     {failedGuiApply&&<p role="status">此方案套用未成功，請重新預覽後再確認儲存。</p>}
      <p className="muted">以下依本次變更清單計算，不代表全部任務的排程成效。</p>
      <div className="ux-stats ux-progress-panel"><span>新指派 <b>{planRows.filter(c=>c.before[0]===null&&c.after[0]!==null).length}</b></span><span>移回任務池 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]===null).length}</b></span><span>重新安排 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}</b></span></div>
      <div className="ux-comparison"><span>變更任務中未指派數</span><strong>{planRows.filter(c=>c.before[0]===null).length} → {planRows.filter(c=>c.after[0]===null).length}</strong></div>
      <ul>{plan.changes.map(c=><li key={c.task_id}>{c.animal_name} · {displayTaskLabel(c.label)}　{placement(c.before)} → {placement(c.after)} {c.adjustment_reason}</li>)}</ul>
      {!plan.changes.length&&<p>沒有排程變動</p>}
-     <button disabled={preview.isPending||apply.isPending||cancelPreview.isPending||historical||requestMismatch||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(!previewInFlight.current&&plan.plan_id&&!requestMismatch)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
+     <button disabled={preview.isPending||apply.isPending||cancelPreview.isPending||historical||requestMismatch||failedGuiApply||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(!previewInFlight.current&&!applyInFlight.current&&plan.plan_id&&!requestMismatch&&!failedGuiApply){applyInFlight.current=true;apply.mutate(plan.plan_id);}}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
      <button className="secondary" disabled={preview.isPending||apply.isPending||cancelPreview.isPending} onClick={()=>{if(plan.origin==='chat'&&plan.plan_id&&!savedPlans[plan.plan_id])cancelPreview.mutate(plan.plan_id);else setPlan(undefined);}}>取消</button>
     </section>}
     {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
