@@ -177,3 +177,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T02/T07: expose only stable IDs from existing actual admin writer 422 checks, with function-specific trace allowlist; no reason/status/authority change. T06: verify actual signed read to expiration race without changing the already implemented session contract.
+
+
+- T02/T07: distinguish auth middleware rejection (no handler trace) from authenticated wrong-session rejection (masked handler trace). Do not modify production middleware to satisfy an incorrect test assumption. Require counted completed subtests before diagnostic success markers.

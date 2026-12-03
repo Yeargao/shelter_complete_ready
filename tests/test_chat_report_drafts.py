@@ -288,6 +288,7 @@ class DraftTests(fixture.DialogueTests):
                 return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
                         for table in ('animals','weekly_events','vaccination_records','deworming_events',
                                       'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        passed_cases=0
         for rule,mutation in cases:
             with self.subTest(rule=rule,mutation=mutation):
                 session=uuid4().hex
@@ -309,7 +310,23 @@ class DraftTests(fixture.DialogueTests):
                 before=snapshot()
                 denied=self.client.post(url,json={**body,'decision':'confirm'},headers=self.staff)
                 self.assertEqual(denied.status_code,403)
-                self.assertNotIn('rule_ids',json.loads(denied.headers['X-Decision-Trace']))
+                # Middleware rejects before the transaction handler. No receipt
+                # or rule metadata may be emitted at that boundary.
+                self.assertNotIn('X-Decision-Trace',denied.headers)
+                self.assertNotIn('X-Rule-ID',denied.headers)
+                self.assertEqual(denied.json(),{'detail':'此操作僅管理者可執行'})
+                self.assertEqual(snapshot(),before)
+                # A manager with the wrong session reaches the handler but must
+                # receive only a generic rejection, without correlation.
+                wrong=self.client.post(url,json={'session_id':uuid4().hex,'decision':'confirm'},headers=self.manager)
+                self.assertEqual(wrong.status_code,409)
+                wrong_trace=json.loads(wrong.headers['X-Decision-Trace'])
+                self.assertEqual(wrong_trace['outcome'],'rejected')
+                self.assertEqual(wrong_trace['transaction_result'],'unknown')
+                self.assertNotIn('rule_ids',wrong_trace)
+                self.assertNotIn('receipt_ref',wrong_trace)
+                self.assertNotIn('X-Rule-ID',wrong.headers)
+                self.assertEqual(snapshot(),before)
                 preview=self.client.post(url+'/preview',json=body,headers=self.manager)
                 self.assertEqual(preview.status_code,422)
                 self.assertEqual(preview.headers['X-Rule-ID'],rule)
@@ -332,8 +349,10 @@ class DraftTests(fixture.DialogueTests):
                 cancelled=self.request('POST',url,{**body,'decision':'cancel'},self.manager)
                 self.assertEqual(cancelled['decision_trace']['receipt_ref'],ref)
                 self.assertEqual(cancelled['decision_trace']['transaction_result'],'no_new_business_write')
+                passed_cases+=1
+        self.assertEqual(passed_cases,len(cases))
         self.no_report()
-        print('CORE_ADMIN_RULE_RECEIPT_DEV cases=5 stable_rules=4 preview_rejected=5 confirmation_rejected=5 unauthorized_masked=5 rollback_unchanged=5 correlated_cancellations=5')
+        print(f'CORE_ADMIN_RULE_RECEIPT_DEV cases={passed_cases} stable_rules={len({rule for rule,_ in cases})} preview_rejected={passed_cases} confirmation_rejected={passed_cases} middleware_masked={passed_cases} wrong_session_masked={passed_cases} rollback_unchanged={passed_cases} correlated_cancellations={passed_cases}')
 
     def test_admin_correction_last_write_failure_is_atomic_and_retryable(self):
         import chat_agent
