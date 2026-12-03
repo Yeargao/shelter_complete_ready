@@ -28,7 +28,9 @@
         "tests/test_care_workflow_dialogue.py",
         "frontend/package-lock.json",
         "backend/chat_telemetry.py",
-        "backend/chat_page_context.py"
+        "backend/chat_page_context.py",
+        "tests/nl_development_metrics.py",
+        "tests/run_natural_language_candidate.py"
       ],
       "authorities": [
         "backend/chat_semantic.py",
@@ -166,7 +168,9 @@
         "backend/test_chat_agent.py",
         ".github/workflows/chatbot-hybrid-scenarios.yml",
         ".github/workflows/chatbot-semantic-pilot.yml",
-        ".github/workflows/chat-agent-regression.yml"
+        ".github/workflows/chat-agent-regression.yml",
+        "tests/nl_development_metrics.py",
+        "tests/run_natural_language_candidate.py"
       ],
       "authorities": [
         "tests/research_gemini_budget.py",

@@ -8,17 +8,17 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "1c1cd957b70fdb36edd9cc094df660295e19200d4209e806f3169b781bd78ed4",
-      "document_blob": "364eb7a86a0f3b536bf6e1a47e72e45c725b4272",
-      "reason": "Duplicate active checkpoint field corrected. Audit reports no unmapped changed sources, invalid references or unreviewed deletions. Formal coverage and protected change reviews remain pending."
+      "source_fingerprint": "b2ad381b4843ec7659735bf953ce0d27ded18ff279a14fb6fe2fb74f5c38c423",
+      "document_blob": "0288d216bd80c6fa2d05b237e18f86207fe9226e",
+      "reason": "Reviewed audit 47110647197 identifying two unmapped evaluator files; mapped to semantic and research dependencies. Existing audit and final rules unchanged. New exact audit, graph, formal coverage and protected review pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "c2c05058f73be87c538ff0748ba878fd6f653312d2ff11986292bc72f2c58b91",
-      "document_blob": "75c41a408b46791e78d8d5dfb29d1cf52c24f801",
-      "reason": "Chat agent regression passed 123 tests. Formal semantic evaluation and independent research acceptance remain pending."
+      "source_fingerprint": "db4f63eb4c645285903110f5afce3482b3668606082701ad7aad1121340a7d91",
+      "document_blob": "686966aa489ae2a9a8ab6a77cedc207b767056c8",
+      "reason": "Reviewed asserted-event suggestion and diagnostic delta; exact offline run 47110647175 executed 180 cases, 94 exact, 89/340 annotated values matched, 246 unobserved. Formal N2 thresholds and independent review remain pending."
     },
-   "n3": {
+    "n3": {
       "status": "pending",
       "source_fingerprint": "3e7c7c20b18c35132e4ed30715fd3f67d5991a2e44a64af16714ee5a8ceff2e0",
       "document_blob": "628b597a9da3b3e34ab7f50eeca4b59a4c545565",
@@ -38,15 +38,15 @@
     },
     "research": {
       "status": "pending",
-      "source_fingerprint": "2bb02a44466941e0ff9b7914789d3e7460e99aecf7a17fe20894af35e88032eb",
+      "source_fingerprint": "26fd1983c253818e98f6978bcc886b3c24563208d116bd67cc8f68b247a8c758",
       "document_blob": "6e5bf434d4c06a868f4841307f1f73ddbbc2b761",
-      "reason": "Reviewed original frozen contract and new separate runner, source-pinned historical replay, current operational tests and 100% gate. New separation CI not yet complete; independent research review pending."
+      "reason": "Preserve frozen research contract; explicitly map two development diagnostic dependencies. Exact offline diagnostic evidence in N2 document; formal per-turn metrics and independent dataset review remain pending."
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "68480162c7ea2cd7786c087cc3e8a16fe2c30504b3615469e15c75542ae1848b",
-      "document_blob": "484e6fbbc7ef9725c88a363e576e752f599f0a82",
-      "reason": "Amendment operational acceptance workflow passed. Independent formal review and full integrated research acceptance remain pending."
+      "source_fingerprint": "842431c32b3bd20f02c322e341f76113a8ff7b19b2264e71b7f346233a4ce16a",
+      "document_blob": "74248b9698548a8139fca10491859006150ab645",
+      "reason": "Reviewed scoped delta: suggestion only, no amendment authority change; 47110647300 amendment contract and 47110647287 chat regression succeeded. Formal independent review pending."
     }
   },
   "coverage": {},
