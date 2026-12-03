@@ -300,3 +300,8 @@ PR #16: the API confirms the two original artifacts are present and unexpired. D
 ## 2026-12-03 — T03 external side-effect boundary (source inspection)
 
 `weekly_schedule.report_in_transaction` calls `care_photos.save` before the SQL transaction commits; `care_photos.save` writes a new local/S3 object and returns its key. Existing SQL-only preview correctly excludes photos. SQL rollback alone does not remove an uploaded object if a later SQL write fails. Source-backed gap, not a measured production failure. Design/test compensating only newly created objects with exact ownership and explicit commit/rollback outcome; do not delete existing clinical photos, do not assume remote storage access or ambiguous commit outcome, and do not claim zero external side effects before isolated tests. No production storage touched. SQL-only fault tests can continue independently.
+
+
+## 2026-12-03 — Photo storage compensation scope
+
+Local compensation candidate is limited to known active transaction rollback and exclusive new files with unchanged identity; existing files, replaced files, unknown/ended transaction and remote objects are not removed. S3-compatible conditional create/version-specific compensation capability, outer commit failure, crash recovery and durable reconciliation still need proof. No provider operations, credentials or production object deletion. Do not claim cross-resource atomicity from local tests.

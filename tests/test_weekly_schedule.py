@@ -1220,6 +1220,98 @@ class WeeklyTests(unittest.TestCase):
         self.assertTrue(all(c['after'][0] is None for c in plan['changes'] if c['animal_name']=='New'))
         self.request('POST','/api/schedule/apply/'+plan['plan_id'])
 
+    def test_local_photo_compensation_on_report_and_amendment_sql_failure(self):
+        import os
+        import sqlite3
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        upload.mkdir()
+        (upload/'synthetic-existing.txt').write_bytes(b'preserve')
+        def files():
+            return {p.name:p.read_bytes() for p in upload.iterdir() if p.is_file()}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        images=[]
+        for color in ('green','blue'):
+            image=BytesIO()
+            Image.new('RGB',(4,4),color).save(image,format='PNG')
+            images.append(base64.b64encode(image.getvalue()).decode())
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        base='/api/schedule/tasks/'+task
+        report={'result':'sick','note':'synthetic report','photos':images}
+        def fault(url,body,table,condition):
+            before_files=files()
+            before_db=snapshot()
+            marker='isolated local photo fault'
+            with self.main.connect() as db:
+                db.execute(f"""CREATE TRIGGER isolated_photo_fault BEFORE INSERT ON {table}
+                    WHEN {condition} BEGIN SELECT RAISE(ABORT,'{marker}'); END""")
+            before_trigger=snapshot()
+            try:
+                with self.assertRaisesRegex(sqlite3.IntegrityError,marker):
+                    self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(snapshot(),before_trigger)
+                self.assertEqual(files(),before_files)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_photo_fault')
+            self.assertEqual(snapshot(),before_db)
+        fault(base+'/report',report,'weekly_events',"NEW.event='task_report'")
+        self.request('POST',base+'/report',report,self.staff)
+        committed=files()
+        self.assertEqual(len(committed),3)
+        with self.main.connect() as db:
+            photos=[tuple(x) for x in db.execute('SELECT photo_id,storage_key FROM task_photos WHERE task_id=?',(task,))]
+        self.assertEqual(len(photos),2)
+        for photo_id,key in photos:
+            self.assertEqual(self.request('GET',base+'/photos/'+photo_id,headers=self.staff).content,committed[key])
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        body={'report_id':options['report_id'],'proposed_result':'sick','proposed_note':'corrected',
+              'reason':'synthetic amendment','photos':images}
+        fault(base+'/amendments',body,'weekly_report_events',"NEW.event_type='AMENDMENT_REQUESTED'")
+        self.assertEqual(files(),committed)
+        result=self.request('POST',base+'/amendments',body,self.staff).json()
+        self.assertEqual(len(result['photo_ids']),2)
+        after=files()
+        self.assertEqual(len(after),5)
+        self.assertEqual({k:after[k] for k in committed},committed)
+        state=snapshot()
+        self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json(),result)
+        self.assertEqual(files(),after)
+        self.assertEqual(snapshot(),state)
+        print('CORE_LOCAL_PHOTO_DEV rollback_paths=2 new_files_removed=4 committed_files_preserved=4 duplicate_uploads=0')
+
+    def test_local_photo_compensation_does_not_delete_unknown_or_replaced_file(self):
+        import os
+        import sqlite3
+        from contextlib import closing
+        from care_photos import new_local_photo_writes
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        with closing(sqlite3.connect(':memory:')) as db:
+            db.execute('CREATE TABLE evidence (storage_key TEXT)')
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(RuntimeError,'committed outcome'):
+                with new_local_photo_writes(db) as write:
+                    key=write(b'committed fixture')
+                    db.execute('INSERT INTO evidence VALUES (?)',(key,))
+                    db.commit()
+                    raise RuntimeError('committed outcome')
+            self.assertEqual((upload/key).read_bytes(),b'committed fixture')
+            self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchone()[0],key)
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(RuntimeError,'replaced file'):
+                with new_local_photo_writes(db) as write:
+                    replaced=write(b'new operation fixture')
+                    db.execute('INSERT INTO evidence VALUES (?)',(replaced,))
+                    alternate=upload/'synthetic-replacement'
+                    alternate.write_bytes(b'other file identity')
+                    os.replace(alternate,upload/replaced)
+                    raise RuntimeError('replaced file')
+            self.assertEqual((upload/replaced).read_bytes(),b'other file identity')
+            self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchall(),[(key,)])
+            self.assertEqual((upload/key).read_bytes(),b'committed fixture')
+
     def test_quick_report_photo_permissions_summary_and_sync(self):
         self.request('GET','/api/tasks',headers=self.staff,expected=403)
         self.request('GET','/api/staff/assignments',headers=self.staff,expected=403)

@@ -57,10 +57,13 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
 
     @router.post('/tasks/{task_id}/amendments')
     def submit_amendment(task_id: str, body: AmendmentInput, request: Request):
+        from care_photos import new_local_photo_writes
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE'); migrate(db)
             sid=staff_identity(db,request)
-            try: return amendment.submit(db,task_id,request.state.user_id,sid,**body.model_dump())
+            try:
+                with new_local_photo_writes(db) as save_photo:
+                    return amendment.submit(db,task_id,request.state.user_id,sid,save_photo=save_photo,**body.model_dump())
             except PermissionError as exc: raise HTTPException(403,str(exc)) from exc
             except ValueError as exc: raise HTTPException(409,str(exc)) from exc
 

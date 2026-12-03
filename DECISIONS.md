@@ -87,3 +87,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - 2026-12-03 — T05 shared provenance: exact current instance matching verifies live task identity, animal and noncontradictory stay; preserve explicit report/edge binding semantics for previously observed NULL stay rather than fabricating a migration. Both group write and evaluation must reject any invalid active source and compare the existing task-level projection. Downstream uncertainty is not permission to cancel; scoped graph diagnostics remain read-only. Additional SQL lookups cached per graph read; no performance acceptance claim.
+
+
+- 2026-12-03 — T03 local photo compensation: explicit caller-owned active transaction rollback proof before removing only operation-created local files with matching filesystem identity. Pass callback to existing two writers; no second business writer, no global storage cleanup, no remote deletion. Conservative retention for uncertain rollback/identity and outer commit/process crash; no claim of cross-resource atomicity. Document remaining S3 ownership/version and reconciliation requirements.

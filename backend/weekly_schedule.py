@@ -1530,12 +1530,14 @@ def mount(legacy):
 
     @router.post('/tasks/{task_id}/report')
     def report(task_id: str, body: ReportInput, request: Request):
+        from care_photos import new_local_photo_writes
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
-            return report_in_transaction(db,task_id,body,request)
+            with new_local_photo_writes(db) as save_photo:
+                return report_in_transaction(db,task_id,body,request,save_photo=save_photo)
 
-    def report_in_transaction(db, task_id, body, request):
+    def report_in_transaction(db, task_id, body, request, *, save_photo=None):
         staff_id = staff_identity(db, request)
         task = db.execute("""SELECT t.*, a.intake_date, a.is_active FROM weekly_tasks t
             JOIN animals a ON a.id=t.animal_id WHERE task_id=?""", (task_id,)).fetchone()
@@ -1623,7 +1625,7 @@ def mount(legacy):
             from care_photos import save, validate
             images = [validate(encoded) for encoded in body.photos]
             for image in images:
-                key = save(image)
+                key = (save_photo or save)(image)
                 db.execute('INSERT INTO task_photos VALUES (?,?,?,?,?,?)',
                            (uuid4().hex, task_id, animal_id, staff_id, datetime.now(TAIPEI).isoformat(), key))
         if result in care.ISSUE_RESULTS:

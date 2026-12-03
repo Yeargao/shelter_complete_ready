@@ -1,3 +1,7 @@
+## 2026-12-03 — Scoped local photo compensation
+
+- e45bd61 care 79 weekly, recovery 101, nine suite executions 276, mixed invalid sources rejected and indirect corrupted root uncertain. Candidate T03 compensates only operation-owned local files after proven rollback inside two existing HTTP transaction scopes. Real disposable DB/filesystem fault/retry tests and identity/unknown guards, exact CI pending. No S3 deletion, existing data or production touched; remote/commit/crash gaps remain.
+
 ## 2026-12-03 — Shared dependency provenance and rule writes
 
 - 376962d chat 110/110, weekly 79/79 and 274 suite executions; masked database error receipts and retry/replay assertions passed. T05 candidate centralizes exact incarnation validation, refuses mixed invalid active sources in group writes/evaluation, marks corrupt indirect roots uncertain, excludes them from shared graph reads. V3 and HTTP development tests pending exact CI. Preserve legacy explicit binding semantics; no migration, frozen evaluation, gate, production or receipt change.
