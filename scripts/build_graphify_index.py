@@ -4,6 +4,7 @@ Only committed source files are copied into an isolated temporary corpus.
 Do not use this graph as evidence of runtime behavior or authorization.
 """
 import argparse
+import ast
 import hashlib
 import importlib.metadata
 import json
@@ -137,7 +138,44 @@ MODULE_GUIDANCE = (
     (".github/workflows/", "CI workflow.", "Keep branch safety, pinned provenance and permissions; never force push."),
 )
 
-def module_indexes(graph, output, revision, selected):
+def python_import_leads(root, selected):
+    """Return bounded-source navigation candidates, never graph or runtime edges.
+
+    Only absolute single-module names with exactly one allowlisted Python file
+    of that stem are considered. Local/nested imports are included; relative,
+    qualified and ambiguous names are deliberately not guessed.
+    """
+    if root is None:
+        return {}
+    modules = {}
+    for path in selected:
+        p = PurePosixPath(path)
+        if p.suffix == ".py" and p.stem != "__init__":
+            modules.setdefault(p.stem, []).append(path)
+    leads = {}
+    for path in sorted(selected):
+        if not path.endswith(".py"):
+            continue
+        try:
+            tree = ast.parse((root / path).read_text(encoding="utf-8-sig"), filename=path)
+        except (OSError, UnicodeError, SyntaxError):
+            # Missing/unparseable source is not evidence of no dependency.
+            continue
+        for node in ast.walk(tree):
+            names = ([a.name for a in node.names] if isinstance(node, ast.Import)
+                     else [node.module] if isinstance(node, ast.ImportFrom) and node.level == 0
+                     else [])
+            for name in names:
+                matches = modules.get(name, ())
+                if len(matches) != 1 or matches[0] == path:
+                    continue
+                target = matches[0]
+                leads.setdefault(path, set()).add(("out", target, path, node.lineno))
+                leads.setdefault(target, set()).add(("in", path, path, node.lineno))
+    return leads
+
+
+def module_indexes(graph, output, revision, selected, root=None):
     """Per-module navigation, with bounded symbols and adjacent dependencies."""
     nodes = graph["nodes"]
     by_id = {str(n["id"]): n for n in nodes}
@@ -157,6 +195,7 @@ def module_indexes(graph, output, revision, selected):
             relation = str(e.get("relation", e.get("type", "?")))
             neighbors.setdefault(p, set()).add(("out", q, relation))
             neighbors.setdefault(q, set()).add(("in", p, relation))
+    import_leads = python_import_leads(root, selected)
     folder = output / "modules"
     folder.mkdir()
     catalog = ["# Module catalog", "", f"Source SHA: `{revision}`", "",
@@ -184,6 +223,12 @@ def module_indexes(graph, output, revision, selected):
             lines.append(f"- {direction}: `{other}` ({relation})")
         if not neighbors.get(path):
             lines.append("- No static cross-module edge found; verify imports and callers.")
+        imports = sorted(import_leads.get(path, ()))
+        if imports:
+            lines += ["", "## Supplemental Python import locations (source leads, not graph edges)",
+                      f"Showing {min(len(imports), 32)} of {len(imports)} candidate locations. Verify runtime resolution."]
+            for direction, other, source, line in imports[:32]:
+                lines.append(f"- {direction}: `{other}` — import at `{source}:L{line}`")
         stem = PurePosixPath(path).stem.casefold().replace("test_", "")
         connected = {q for _,q,_ in neighbors.get(path, ()) if q in tests}
         matching = {p for p in tests if stem in PurePosixPath(p).stem.casefold()}
@@ -237,7 +282,7 @@ def main():
         if not graph.get("nodes") or not graph.get("links", graph.get("edges")):
             raise RuntimeError("Empty graph")
         compact_indexes(graph, output, revision, root, selected)
-        module_indexes(graph, output, revision, selected)
+        module_indexes(graph, output, revision, selected, root)
         write_json(output / "metadata.json", {
             "source_sha": revision, "source_fingerprint": fingerprint(source_manifest),
             "manifest_version": 1, "graphify_upstream_sha": UPSTREAM_SHA,

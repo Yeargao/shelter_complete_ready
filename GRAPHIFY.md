@@ -33,6 +33,8 @@ metadata 的 source_sha 是實際建圖 commit；source_fingerprint 是白名單
 
 每模組頁提供用途類別、入口／符號／行號、跨模組靜態邊、修改注意事項與測試線索；前端專題另有 CSS、JSX 事件、路由及 API 的有界 lexical source locations（不是 graph edges）；並非經人工完整認證的行為契約。缺少靜態邊或測試不表示沒有依賴或測試。優先讀路徑、行號所需片段，所有重要判斷核對原始碼。禁止無理由遍歷全 repo、將 graph.json 整體送進 AI 或省略必要驗證。
 
+模組頁另可提供 `Supplemental Python import locations`：在同一隔離白名單來源以 Python AST 找到絕對、單一模組名稱且檔名唯一的 import 語句（含函式內部 import），保留來源行號與候選雙向定位。這是額外 source lead，不是 Graphify 抽取的 edge 或已證明的 runtime import；不猜測相對、qualified 或重名模組，解析失敗亦不代表無依賴。每模組最多 32 個定位，固定 32 案 graph-only locator benchmark 不變。
+
 ## 3. 擴大查詢與讀取（本機）
 
 ```powershell

@@ -1,3 +1,7 @@
+## 2026-12-03 — Supplemental Python import navigation candidate
+
+- a9b52ad6 chat draft suite passed 107 tests; Graphify fixed graph-only benchmark 32/32 symbol, 7/10 related leads, zero regressions, actual review failures retained. Three missing leads have source-confirmed nested imports. Added bounded candidate import locations to existing module index generation, not graph edges or benchmark answers. Added synthetic independent regression for local import, role of ambiguity, syntax failure, reverse locations and unchanged graph. New code awaits exact-head CI; no release, paid model, receipt or gate change.
+
 ## 2026-12-03 — Dependency-driven development resumed
 
 - Rechecked exact e423304d8439f5f0d19528b4f46e14c5b0a7b43c and all twelve PR workflows (10 success, two gate failures); retained Draft and release restrictions. T01 no longer blocks independent development. CHECKPOINT records runnable work and genuine external dependencies. Added T13 candidate regression for role-specific content fingerprints, denied/unknown/stale reads and pending administrative preview isolation. No test execution or acceptance claimed before new exact-head CI; no runtime changes, paid calls, review receipts or deployment.

@@ -100,6 +100,32 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn(".refresh() — service.py", result)
         self.assertIn("write() — storage.py", result)
 
+    def test_module_navigation_local_import_locations_are_not_graph_edges(self):
+        selected = ["backend/entry.py", "backend/store.py", "backend/rules.py",
+                    "backend/duplicate.py", "tests/duplicate.py", "tests/broken.py"]
+        sources = {"backend/entry.py": "def run():\n    import store as data\n    from rules import check\n    import duplicate\n    import missing\n    from . import rules\n",
+                   "backend/store.py": "", "backend/rules.py": "",
+                   "backend/duplicate.py": "", "tests/duplicate.py": "",
+                   "tests/broken.py": "def invalid("}
+        for path, source in sources.items():
+            p = self.root/path
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(source, encoding="utf-8")
+        original = json.dumps(self.graph, sort_keys=True)
+        builder.module_indexes(self.graph, self.index, self.sha, selected, self.root)
+        def module(path):
+            key = hashlib.sha256(path.encode()).hexdigest()[:16]+".md"
+            return (self.index/"modules"/key).read_text(encoding="utf-8")
+        entry = module("backend/entry.py")
+        self.assertIn("Supplemental Python import locations (source leads, not graph edges)", entry)
+        self.assertIn("out: `backend/store.py` — import at `backend/entry.py:L2`", entry)
+        self.assertIn("out: `backend/rules.py` — import at `backend/entry.py:L3`", entry)
+        self.assertNotIn("duplicate.py", entry)
+        self.assertNotIn("missing", entry)
+        self.assertNotIn("entry.py:L6", entry)
+        self.assertIn("in: `backend/entry.py` — import at `backend/entry.py:L2`", module("backend/store.py"))
+        self.assertEqual(json.dumps(self.graph, sort_keys=True), original)
+
     def test_query_bounded_and_module_navigation(self):
         result = gr.query(self.index, "entry", limit=2, byte_limit=1000)
         self.assertIn("backend/a.py:L1", result)
