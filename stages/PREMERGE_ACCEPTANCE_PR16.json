@@ -4,26 +4,23 @@
   "branch": "improve/core-architecture-20261203",
   "base_sha": "e204bed72d4729ed1b3a18a987824302b275f6ec",
   "runtime_source_sha": "13325f7656ed40a6cee3c188cdce0eb684bae909",
-  "generated_graph_commit": "836468007b8500a9034b0300e6cb85e48e186ca0",
-  "source_fingerprint": "cbdcf60d019cc573c809646607d9084901a60eb945ce76af152fd7867e556a76",
-  "status": "owner_authorized_operational_release_pending_new_exact_head_ci",
+  "generated_graph_commit": "7d821f6fd5f44aa331e43d733d09b62201a6ad7d",
+  "source_fingerprint": "b0f325890db348c65bf3a96f19595879575c50b826befdd7edf6b68a4ac21899",
+  "status": "owner_authorized_operational_release_pending_final_exact_head_ci",
   "scope": "PR #16 operational release authorized without manual device/screen-reader acceptance; formal research acceptance remains separate and unverified.",
   "graphify": {
     "status": "published_verified",
-    "run_id": 47122135823,
-    "artifact_id": 15730661946,
+    "run_id": 47125107575,
+    "artifact_id": 15730474658,
+    "publish_job_id": 144319742270,
     "source_files": 178,
     "nodes": 3119,
     "edges": 7412,
-    "graph_sha256": "39b7919aa59ccaef1eabb2e38595356154faeeee8ccc5c94f24d20a6086b45aa",
-    "graph_blob": "276cdd34bd0042d12aae1ee2129d8a9feddae48e",
-    "generated_tree": "905f4d6d71d0033d63bfd326a60e0cac2c39bc47",
+    "graph_sha256": "3a605672fc9837a8c376075da33deb3df92bf29afee2a309858e8788fa116ec8",
+    "graph_blob": "915e8308bc2ed7ce04d207e3c6edb3984efe103b",
+    "generated_tree": "ed4149ee28cd3744fe385d71aef98326ac56fdc6",
     "changed_paths": 199,
-    "non_generated_changed_paths": 0,
-    "symbol_hits": 32,
-    "symbol_total": 32,
-    "related_hits": 7,
-    "related_total": 10
+    "non_generated_changed_paths": 0
   },
   "browser": {
     "run_id": 47122135688,
@@ -129,7 +126,8 @@
     "Bot-generated head had 12 action_required PR checks; this non-source evidence commit requests fresh normal CI without changing source graph fingerprint.",
     "Current source N3 workflow status is recorded as observed; no pass inferred from previous source or ongoing run.",
     "Physical device and screen reader are external evidence, not interchangeable with Chromium CDP or responsive captures. PR16 production-only scope is not yet enabled.",
-    "Owner superseded previous physical-device/screen-reader release condition. Prior graph and CI evidence retained, new authorization workflow must be tested and indexed before merge."
+    "Owner superseded previous physical-device/screen-reader release condition. Prior graph and CI evidence retained, new authorization workflow must be tested and indexed before merge.",
+    "Updated Graphify source includes the scoped release workflow. Publisher completed success and emitted generated-only 7d821f6. Non-draft production-scope job passed on bb45bd1; strict research steps correctly remained separate. Bot head checks require action; trigger exact-head CI with this non-source evidence commit."
   ],
   "owner_authorization": {
     "date": "2026-12-03",
@@ -200,5 +198,115 @@
         "conclusion": "success"
       }
     ]
+  },
+  "authorization_source_sha": "bb45bd1ba478228ebf39872ccffba9be6c0f4f9a",
+  "previous_graphify": {
+    "status": "published_verified",
+    "run_id": 47122135823,
+    "artifact_id": 15730661946,
+    "source_files": 178,
+    "nodes": 3119,
+    "edges": 7412,
+    "graph_sha256": "39b7919aa59ccaef1eabb2e38595356154faeeee8ccc5c94f24d20a6086b45aa",
+    "graph_blob": "276cdd34bd0042d12aae1ee2129d8a9feddae48e",
+    "generated_tree": "905f4d6d71d0033d63bfd326a60e0cac2c39bc47",
+    "changed_paths": 199,
+    "non_generated_changed_paths": 0,
+    "symbol_hits": 32,
+    "symbol_total": 32,
+    "related_hits": 7,
+    "related_total": 10
+  },
+  "authorization_ci_at_observation": [
+    {
+      "name": "Document consistency",
+      "run_id": 47125197909,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 47125181775,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "run_id": 47125123357,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 47125123393,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "N3 responsive UX",
+      "run_id": 47125123434,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "run_id": 47125123279,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "run_id": 47125123513,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot semantic router pilot",
+      "run_id": 47125123277,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 47125123319,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "run_id": 47125123686,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot research validation",
+      "run_id": 47125123379,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "run_id": 47125123293,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chat agent regression",
+      "run_id": 47125123301,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "run_id": 47125123296,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "production_scope": {
+    "status": "passed",
+    "run_id": 47125197909,
+    "job_id": 144319554953,
+    "formal_research_accepted": false
   }
 }

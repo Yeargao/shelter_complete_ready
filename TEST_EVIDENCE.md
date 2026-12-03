@@ -629,3 +629,10 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 - PR16 UX-only 13325f7 exact browser 47122135688/144308652712 passed 35/35 in 96.089s, including actual Chromium Accessibility Tree and nested report/camera modal isolation; Document and Graphify ordinary builds passed. N3 responsive source run 47122135794 at observation: completed/success; paired drag passed. Committed Graphify 8364680 verified parent 13325f7, 199 generated-only paths, 178 indexed files/3119 nodes/7412 edges, exact fresh artifact 15730661946 graph and metadata blobs match. Latest bot head checks action_required. Add PR16 non-source premerge manifest to trigger exact final CI, preserve historical PR12 manifest. Physical device/screen reader speech observations still missing; no N2 work, no strict gate change, no merge, no provider deploy.
 
 Browser log: `Ran 35 tests in 96.089s` / `OK`. Actual source run: https://github.com/Yeargao/shelter_complete_ready/actions/runs/47122135688/job/144308652712. Graphify: https://github.com/Yeargao/shelter_complete_ready/actions/runs/47122135823/artifacts/15730661946. No device speech or physical-device acceptance claim.
+
+
+## 2026-12-03 — PR16 owner-authorized operational release scope and regenerated index
+
+- PR16 owner-authorized operational release: source bb45bd1, production scope passed 47125197909/144319554953, Graphify build/publish passed 47125107575/144319742270, generated-only 7d821f6 (199 paths), fingerprint b0f325890db348c65bf3a96f19595879575c50b826befdd7edf6b68a4ac21899. Generated head action_required; record this evidence and run final exact-head CI. Real-device and spoken screen-reader evidence explicitly not required for this operational release but unverified. Research final unchanged. Vercel team read access currently 403; deployment evidence must be verified separately. No merge yet.
+
+Sources: https://github.com/Yeargao/shelter_complete_ready/actions/runs/47125197909/job/144319554953 and https://github.com/Yeargao/shelter_complete_ready/actions/runs/47125107575/job/144319742270. Publisher log: `bb45bd1..7d821f6  HEAD -> improve/core-architecture-20261203`.
