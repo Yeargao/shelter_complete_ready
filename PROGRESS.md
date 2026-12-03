@@ -1,3 +1,7 @@
+## 2026-12-03 — T08 evaluation adapter compatibility repair
+
+- Exact cd85316b6bdff5f52837876e4fddb693b12b693b Chat 47083228829/backend 144172352886 FAILED: regression fixture SimpleNamespace lacks TASK_CATALOG, causing 28 existing dialogue cases to fail; new real HTTP CORE_GENERATED_TASK_ID_DEV denied=13 identical_reason=1 owned_legacy=1 note_not_selector=1 ordinary_date_not_selector=1 model_calls=0 observed. Repair uses care.RULES only when evaluation adapter lacks TASK_CATALOG, production retains full catalog; no frozen data/test/threshold changes. Re-run all exact-source gates before acceptance.
+
 ## 2026-12-03 — T08 generated task selector candidate
 
 - Exact c78a9eceef4a5d6148b9a124bf6dc10060a045c4 12 workflows completed: 10 success, document 47080736270 and Graphify 47080736250 failure. Care 47080736182/backend 144163679999 success, 107 weekly 69.947s/305 aggregate executions. T10 exact boundary 32 expanded 32, 33 expanded 0, both global fallback; paired observable vectors [-1,-34,0,0]/[-1,-37,0,0], solver ms global/local 4122.52/7138.38 and 3689.43/3848.55. T03 remote synthetic marker six puts, two SQL rollbacks, two references, three unresolved objects, zero deletes; both child PASS, parents PARTIAL.

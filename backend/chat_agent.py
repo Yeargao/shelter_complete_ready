@@ -1128,7 +1128,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         # Result and free-text notes are not entity selectors.
                         subject_text=re.split(r'(?:結果|備註|說明)\s*[:：]',q,maxsplit=1)[0]
                         ids=re.findall(r'#\s*(\d{1,18})(?!\d)',subject_text)
-                        explicit_ids=explicit_report_task_ids(subject_text,legacy.TASK_CATALOG)
+                        explicit_ids=explicit_report_task_ids(subject_text,getattr(legacy,'TASK_CATALOG',care.RULES))
                         exact=[r for r in own if r['task_id'] in explicit_ids or re.search(
                             r'(?<![A-Za-z0-9_:@-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:@-])',subject_text)]
                         # Every recognized task ID must belong to today's authorized set.

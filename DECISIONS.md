@@ -168,3 +168,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T08: match only source-proven generated ID syntax in report subject, never query unauthorized rows to resolve it, and reject unresolved IDs as a whole. No note/date selectors or authorization expansion.
+
+
+- T08 adapter compatibility: use existing care.RULES as the bounded label authority for minimal evaluation adapters without TASK_CATALOG; production uses its unchanged full catalog. Retain all previous assertions and actual failure evidence.
