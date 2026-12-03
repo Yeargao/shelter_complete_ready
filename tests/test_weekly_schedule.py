@@ -2559,6 +2559,144 @@ os._exit(73)
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_SOLVER_FIXED_CONFLICT_DEV rejected=1 unchanged=1')
 
+    def test_p17_resource_impact_global_skill_change_cas_and_persistent_projection(self):
+        # Scope includes future existing work beyond the seven-day window.
+        # The real weekly staff trigger must emit exactly one update event.
+        future='2026-12-07'
+        self.week()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state,locked)
+                VALUES (?,1,?,'admin:records',3,1,?,?,?,1,36,?,?)""",[
+                ('p17-now','確認驅蟲紀錄',MONDAY,MONDAY,MONDAY,'pending',0),
+                ('p17-future','確認疫苗紀錄',future,future,future,'pending',1),
+            ])
+        def snapshot():
+            with self.main.connect() as db:return list(db.iterdump())
+        def assignments():
+            with self.main.connect() as db:return [tuple(r) for r in db.execute("SELECT * FROM weekly_tasks ORDER BY task_id")]
+        def events():
+            with self.main.connect() as db:return [tuple(r) for r in db.execute("SELECT id,staff_id,event FROM weekly_events ORDER BY id")]
+        staff=self.request('GET','/api/resources/staff').json()[0]
+        self.assertEqual(staff['id'],1)
+        proposed={**staff,'skills':[]}
+        endpoint='/api/schedule/staff/1/impact-preview'
+        current='/api/schedule/resource-impact'
+        self.request('GET',current,headers=self.staff,expected=403)
+        self.request('POST',endpoint,proposed,self.staff,403)
+        before=snapshot()
+        with patch('ortools.sat.python.cp_model.CpSolver.solve',side_effect=AssertionError('impact invoked solver')):
+            preview=self.request('POST',endpoint,proposed).json()
+            self.assertEqual(snapshot(),before)
+            self.assertIsNone(preview['write_blocker'])
+            self.assertEqual(preview['skills_removed'],sorted(staff['skills']))
+            impact=preview['impact']
+            self.assertEqual(impact['analysis_end'],future)
+            affected={x['task_id']:x for x in impact['affected_tasks']}
+            self.assertEqual(set(affected),{'p17-now','p17-future'})
+            self.assertEqual(affected['p17-now']['rule_ids'],['SCHEDULE.SKILL'])
+            self.assertTrue(affected['p17-future']['fixed'])
+            self.assertEqual(impact['solver_calls'],0)
+            self.shift(attending=True)
+            stale_before=snapshot()
+            self.request('PUT','/api/resources/staff/1?expected_preview='+preview['preview_version'],proposed,expected=409)
+            self.assertEqual(snapshot(),stale_before)
+            fresh=self.request('POST',endpoint,proposed).json()
+            old_assignments=assignments()
+            old_events=events()
+            self.request('PUT','/api/resources/staff/1?expected_preview='+fresh['preview_version'],proposed)
+            self.assertEqual(assignments(),old_assignments)
+            new_events=events()
+            self.assertEqual(new_events[:-1],old_events)
+            self.assertEqual(new_events[-1][1:],(1,'staff_change'))
+            after_save=snapshot()
+            self.request('PUT','/api/resources/staff/1?expected_preview='+fresh['preview_version'],proposed,expected=409)
+            self.assertEqual(snapshot(),after_save)
+            full=self.request('GET',current).json()
+            scoped=self.request('GET',current+'?staff_id=1').json()
+            self.assertEqual(scoped['affected_tasks'],fresh['impact']['affected_tasks'])
+            self.assertEqual(scoped['affected_tasks'],[x for x in full['affected_tasks'] if x['staff_id']==1])
+            self.assertEqual(scoped['daily'],[x for x in full['daily'] if x['staff_id']==1 and x['day'] in scoped['analysis_days']])
+            self.assertEqual(snapshot(),after_save)
+            self.request('POST','/api/schedule/tasks/p17-now/event',{'event':'start'},expected=409)
+            self.assertEqual(snapshot(),after_save)
+            self.place('p17-now',1,expected=422)
+            self.assertEqual(snapshot(),after_save)
+            restore=self.request('POST',endpoint,staff).json()
+            self.request('PUT','/api/resources/staff/1?expected_preview='+restore['preview_version'],staff)
+            remaining=self.request('GET',current).json()
+            self.assertFalse({'p17-now','p17-future'} & {x['task_id'] for x in remaining['affected_tasks']})
+            self.assertEqual(assignments(),old_assignments)
+        print('P17_IMPACT_SKILL_DEV future_scope=1 readonly=1 scoped_full_equal=1 stale=1 start_denied=1 duplicate_events=0 solver_calls=0')
+
+    def test_p17_resource_impact_shift_capacity_and_candidate_scope(self):
+        self.week()
+        # Two unfinished work items and a completed item occupy three quarters.
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,?,?,?)""",[
+                ('p17-pending',MONDAY,MONDAY,MONDAY,36,'pending',0),
+                ('p17-started',MONDAY,MONDAY,MONDAY,37,'in_progress',1),
+                ('p17-done',MONDAY,MONDAY,MONDAY,40,'done',1),
+            ])
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES ('p17-urgent',1,'優先確認健康狀況','health:veterinary',0,4,?,?)""",(MONDAY,MONDAY))
+        def snap():
+            with self.main.connect() as db:return list(db.iterdump())
+        shift='/api/schedule/shifts/1/'+MONDAY
+        leave={'attending':False,'shift_start':'09:00','shift_end':'11:00','break_start':'09:30','break_end':'10:00',
+               'available_hours':1.25,'scheduled_hours':0}
+        before=snap()
+        p=self.request('POST',shift+'/impact-preview',leave).json()
+        self.assertEqual(snap(),before)
+        self.assertEqual(p['before_daily'][0]['capacity_quarters'],5)
+        row=p['impact']['daily'][0]
+        self.assertEqual((row['capacity_quarters'],row['occupied_quarters'],row['remaining_quarters'],row['over_capacity_quarters'],row['completed_quarters']),(0,3,0,3,1))
+        impacted={t['task_id']:t for t in p['impact']['affected_tasks']}
+        self.assertEqual(set(impacted),{'p17-pending','p17-started'})
+        self.assertEqual(set(impacted['p17-pending']['rule_ids']),{'SCHEDULE.ATTENDANCE','SCHEDULE.DAILY_CAPACITY'})
+        self.assertTrue(impacted['p17-started']['fixed'])
+        self.request('PUT',shift,{**leave,'expected_preview':p['preview_version']})
+        current=self.request('GET','/api/schedule/resource-impact').json()
+        self.assertTrue({'p17-pending','p17-started'}<={t['task_id'] for t in current['affected_tasks']})
+        candidate=next(t for t in current['candidates'] if t['task_id']=='p17-urgent')
+        opts={w['staff_id']:w for w in candidate['workers']}
+        self.assertFalse(opts[1]['skill_qualified'])
+        self.assertEqual(opts[1]['compatible_days'],[])
+        self.assertTrue(opts[2]['skill_qualified'])
+        self.assertIn(MONDAY,opts[2]['compatible_days'])
+        restored=self.request('POST',shift+'/impact-preview',{**leave,'attending':True}).json()
+        self.request('PUT',shift,{**leave,'attending':True,'expected_preview':restored['preview_version']})
+        current=self.request('GET','/api/schedule/resource-impact').json()
+        self.assertFalse({'p17-pending','p17-started'}&{t['task_id'] for t in current['affected_tasks']})
+        print('P17_IMPACT_SHIFT_DEV capacity_quarters=5 occupied=3 deficit=3 completed_preserved=1 solver_calls=0')
+
+    def test_p17_new_staff_impact_preview_and_create_are_version_bound(self):
+        self.week()
+        urgent=self.add('健康問題追蹤')
+        body={'profile_id':1,'name':'P17 New Worker','skills':['health:veterinary'],'available_hours':4,
+              'scheduled_hours':0,'attending':True,'weekly_hours':20,'shift_start':'09:00','shift_end':'11:00',
+              'break_start':None,'break_end':None}
+        def snap():
+            with self.main.connect() as db:return list(db.iterdump())
+        before=snap()
+        self.request('POST','/api/schedule/staff/impact-preview',body,self.staff,403)
+        p=self.request('POST','/api/schedule/staff/impact-preview',body).json()
+        self.assertEqual(snap(),before)
+        self.assertEqual(p['operation'],'add_staff')
+        self.assertEqual(p['skills_added'],['health:veterinary'])
+        self.assertEqual(p['before_daily'],[])
+        candidate=next(t for t in p['impact']['candidates'] if t['task_id']==urgent)
+        self.assertEqual(candidate['workers'][0]['compatible_days'],[MONDAY])
+        url='/api/resources/staff?expected_preview='+p['preview_version']
+        result=self.request('POST',url,body).json()
+        after=snap()
+        self.request('POST',url,body,expected=409)
+        self.assertEqual(snap(),after)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT staff_id,event FROM weekly_events ORDER BY id DESC LIMIT 1').fetchone()[:],(result['id'],'staff_change'))
+            self.assertIsNone(db.execute('SELECT staff_id FROM weekly_tasks WHERE task_id=?',(urgent,)).fetchone()[0])
+        print('P17_IMPACT_NEW_STAFF_DEV readonly=1 candidate=1 duplicate_create_denied=1 unassigned_preserved=1')
+
     def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)

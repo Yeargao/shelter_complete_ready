@@ -2,7 +2,7 @@ import {useStored,smartRequest,type Check} from '../components/common/smartState
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
-import {useSearchParams} from 'react-router-dom';
+import {useLocation,useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
@@ -36,7 +36,7 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
   <div className="ux-stats"><span>受影響未完成任務 <b>{impact.affected_task_count}</b></span><span>工時超額員工日 <b>{impact.over_capacity_day_count}</b></span></div>
   <p className="muted">同一工作可能有多個原因；任務數與工時缺口不能相加。已完成工作僅計入占用；不會因分析自動變更指派。</p>
   <label>篩選員工、日期、任務或原因<input aria-label="篩選資源影響" value={filter} onChange={e=>setFilter(e.target.value)}/></label>
-  <details open={!onlyConflicts||rows.length>0?undefined:false}><summary>每日有效容量及占用（{rows.length} 筆）</summary>
+  <details open={!onlyConflicts}><summary>每日有效容量及占用（{rows.length} 筆）</summary>
    <ul className="space-y-2">{rows.map(r=>{const prior=beforeMap.get(r.staff_id+':'+r.day);return <li key={r.staff_id+':'+r.day}>
     <strong>{r.staff_name??'員工 #'+r.staff_id} · {r.day}</strong><p>有效容量：{prior?hours(prior.capacity_quarters)+' → ':''}{hours(r.capacity_quarters)}；已占用：{hours(r.occupied_quarters)}；剩餘：{hours(r.remaining_quarters)}；超額：{hours(r.over_capacity_quarters)}</p>
     <small>已完成占用 {hours(r.completed_quarters)} · 進行中占用 {hours(r.in_progress_quarters)}</small>
@@ -62,6 +62,9 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
 export default function ResourcePage() {
  const qc = useQueryClient();
  const [params]=useSearchParams();
+ const location=useLocation();
+ const impactRef=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{if(location.hash==='#resource-impact'&&impactRef.current){impactRef.current.open=true;impactRef.current.scrollIntoView({block:'nearest'});impactRef.current.querySelector('summary')?.focus();}},[location.hash]);
  const initialAnimal=params.get('animal')??'';
  const [animalSearch,setAnimalSearch]=useState('');
  const [animalChoice,setAnimalChoice]=useState(initialAnimal);
@@ -294,7 +297,7 @@ export default function ResourcePage() {
    {corrections.error&&<ErrorView error={corrections.error}/>}{rejectCorrection.error&&<ErrorView error={rejectCorrection.error}/>}
   </details>
   {week.data&&<div className="ux-stats ux-progress-panel"><span>未指派 <b>{activeUnassigned.length}</b></span><span className="ux-danger">優先處理未指派 <b>{activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length}</b></span><span>檢視日期 <b>{day}</b></span></div>}
-  <details className="panel" id="resource-impact"><summary>未解決資源衝突 · {currentImpact.isError?'待重新檢查':currentImpact.isFetching?'重新檢查中':currentImpact.data?`${currentImpact.data.affected_task_count} 項任務、${currentImpact.data.over_capacity_day_count} 個工時超額員工日`:'待檢查'}</summary>
+  <details ref={impactRef} className="panel" id="resource-impact"><summary>未解決資源衝突 · {currentImpact.isError?'待重新檢查':currentImpact.isFetching?'重新檢查中':currentImpact.data?`${currentImpact.data.affected_task_count} 項任務、${currentImpact.data.over_capacity_day_count} 個工時超額員工日`:'待檢查'}</summary>
    <button type="button" className="secondary" disabled={currentImpact.isFetching} onClick={()=>void currentImpact.refetch()}>重新檢查資源衝突</button>
    {currentImpact.isError?<><p role="status">目前衝突狀態未知，請重新檢查。</p><ErrorView error={currentImpact.error}/></>:currentImpact.data?<ImpactSummary impact={currentImpact.data} onlyConflicts onTask={openImpactTask}/>:<p role="status">尚未取得分析結果。</p>}
    <p>可自行調整受影響任務，或使用下方七天排程預覽。關閉提醒或取消方案不代表衝突已解決。</p>
@@ -452,7 +455,7 @@ export default function ResourcePage() {
     <h3>設定變更影響預覽 · 尚未儲存</h3>
     <p>新增技能：{settingPreview.preview.skills_added.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}；移除技能：{settingPreview.preview.skills_removed.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}</p>
     {settingPreview.preview.write_blocker&&<p role="alert">設定尚未儲存：{settingPreview.preview.write_blocker}</p>}
-    <ImpactSummary impact={settingPreview.preview.impact} before={settingPreview.preview.before_daily}/>
+    <ImpactSummary impact={settingPreview.preview.impact} before={settingPreview.preview.before_daily} onTask={openImpactTask}/>
     <button type="button" disabled={settingsBusy||!!settingPreview.preview.write_blocker} onClick={confirmSetting}>{settingPreview.input.kind==='shift'?'儲存班表':'儲存員工設定'}</button>{' '}
     <button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消本次設定預覽</button>
    </section>}

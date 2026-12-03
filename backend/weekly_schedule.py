@@ -934,8 +934,11 @@ def mount(legacy):
             args.append(staff_id)
         extra=[r['day'] for r in db.execute('SELECT DISTINCT day FROM weekly_tasks WHERE '+where,args)]
         # Malformed data is an unknown analysis, not a silently skipped conflict.
-        if any(date.fromisoformat(d).isoformat()!=d for d in extra):
-            raise HTTPException(409,'存在無法核對的任務日期，請先檢查資料')
+        try:
+            if any(date.fromisoformat(d).isoformat()!=d for d in extra):
+                raise ValueError('noncanonical day')
+        except (TypeError,ValueError):
+            raise HTTPException(409,'存在無法核對的任務日期，請先檢查資料') from None
         return sorted(set(week_days(today(),rolling=True))|set(extra))
 
     def resource_impact(db,days,*,staff_id=None,proposed_staff=None,proposed_shift=None,include_candidates=True):
@@ -1047,7 +1050,7 @@ def mount(legacy):
                     if staff_id is not None and sid!=staff_id:
                         continue
                     qualified=t['skill'] in w['skills']
-                    max_remaining=0
+                    max_remaining=None
                     compatible=[]
                     for d in opportunity_days:
                         if not earliest_allows(t,d) or (t['due'] and d>t['due']):
@@ -1055,7 +1058,7 @@ def mount(legacy):
                         candidate_checks+=1
                         shift=shifts[sid,d]
                         remaining,longest=free[sid,d]
-                        max_remaining=max(max_remaining,remaining)
+                        max_remaining=remaining if max_remaining is None else max(max_remaining,remaining)
                         if qualified and eligible(t,shift,d) and min(remaining,longest)>=t['quarters']:
                             compatible.append(d)
                     options.append({'staff_id':sid,'staff_name':w['name'],'skill_qualified':qualified,

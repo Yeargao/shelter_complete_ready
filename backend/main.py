@@ -441,7 +441,7 @@ def add_staff(item:StaffInput,expected_preview:str|None=None):
   if not c.execute('SELECT 1 FROM profiles WHERE id=?',(item.profile_id,)).fetchone():raise HTTPException(404,'收容所不存在')
   if expected_preview is not None and (item.profile_id!=1 or expected_preview!=staff_impact_version(c,None,item)):raise HTTPException(409,'員工設定影響預覽已失效')
   cur=c.execute('INSERT INTO staff (profile_id,name,skills,available_hours,scheduled_hours,attending,weekly_hours,shift_start,shift_end,break_start,break_end) VALUES (?,?,?,?,?,?,?,?,?,?,?)',(item.profile_id,item.name,json.dumps(item.skills),item.available_hours,item.scheduled_hours,int(item.attending),item.weekly_hours,item.shift_start,item.shift_end,item.break_start,item.break_end))
-  if item.profile_id==1:c.execute("INSERT INTO weekly_events(staff_id,event) VALUES (?,'staff_update')",(cur.lastrowid,))
+  if item.profile_id==1:c.execute("INSERT INTO weekly_events(staff_id,event) VALUES (?,'staff_change')",(cur.lastrowid,))
  return {'id':cur.lastrowid,**item.model_dump()}
 
 def staff_edit_blocker(c,id,item):
@@ -469,13 +469,14 @@ def edit_staff(id:int,item:StaffInput,expected_preview:str|None=None):
   if expected_preview is not None and (not old or old['profile_id']!=1 or item.profile_id!=1 or expected_preview!=staff_impact_version(c,id,item)):raise HTTPException(409,'員工設定影響預覽已失效')
   blocker=staff_edit_blocker(c,id,item)
   if blocker:raise HTTPException(409,blocker)
+  # Existing weekly_staff_change trigger is the sole update event writer.
+  # Identical confirmed submissions are a no-op rather than duplicate events.
+  if old:
+   previous=staff_row(old);proposed=item.model_dump()
+   if all(previous[k]==proposed[k] for k in proposed):
+    return {'id':id,**proposed}
   cur=c.execute('UPDATE staff SET profile_id=?,name=?,skills=?,available_hours=?,scheduled_hours=?,attending=?,weekly_hours=?,shift_start=?,shift_end=?,break_start=?,break_end=? WHERE id=?',(item.profile_id,item.name,json.dumps(item.skills),item.available_hours,item.scheduled_hours,int(item.attending),item.weekly_hours,item.shift_start,item.shift_end,item.break_start,item.break_end,id))
   if not cur.rowcount:raise HTTPException(404,'員工不存在')
-  if old and (old['profile_id']==1 or item.profile_id==1):
-   previous=staff_row(old);proposed=item.model_dump()
-   keys=('profile_id','available_hours','scheduled_hours','attending','weekly_hours','shift_start','shift_end','break_start','break_end')
-   if set(previous['skills'])!=set(proposed['skills']) or any(previous[k]!=proposed[k] for k in keys):
-    c.execute("INSERT INTO weekly_events(staff_id,event) VALUES (?,'staff_update')",(id,))
  return {'id':id,**item.model_dump()}
 @app.delete('/api/resources/staff/{id}')
 def remove_staff(id:int):
