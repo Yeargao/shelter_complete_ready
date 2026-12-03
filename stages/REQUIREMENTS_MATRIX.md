@@ -175,7 +175,7 @@ Source attachments: Shelter_Local_Rescheduling_GUI_Spec_P17.md SHA256 0a75abac0f
 | D-03 | Individual skill/capacity/free-window/deadline candidate projection, no joint feasibility claim; additional fragmented-time and unknown cases pending | PARTIAL |
 | X-01–02 | RBAC, CAS, duplicate create and real existing regression passed care 47141938109 and amendment 47141938159; all exact workflows required | PARTIAL |
 | X-03 | Existing 7-width N3 captures; current responsive job pending and explicit new-state/manual assistive tests unverified | PARTIAL |
-| X-04 | One staff-scoped vs full projection equality; actual elapsed/check counts, solver_calls=0; wider independent workload/equivalence benchmark pending | PARTIAL |
+| X-04 | Existing one-staff equality plus composite two-staff, three-date, baseline/change/restore HTTP fixture candidate; actual full/scoped counts and elapsed diagnostics; exact candidate CI pending, wider independent workload/equivalence benchmark pending | PARTIAL |
 
 Source 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73; no full PR17 or research acceptance. No automatic dispatch, paid model or release authorization. See [N3 UX](N3_UX.md), [care authority](../CARE_WORKFLOW_GUIDE.md), [evidence](../TEST_EVIDENCE.md), [blockers](../BLOCKERS.md).
 
