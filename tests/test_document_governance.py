@@ -1,9 +1,12 @@
 """Shadow migration fixtures. Reviewer identities and platform decisions here are synthetic."""
 
 import copy
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import sqlite3
 import subprocess
+import threading
 import sys
 import tempfile
 import unittest
@@ -365,4 +368,100 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
                          ["OWNER_NONCE_REPLAY"])
         self.assertEqual(self.verify(consumed_nonces=None),
                          ["OWNER_REPLAY_LEDGER_UNAVAILABLE"])
+
+    def sign_payload(self, payload, name):
+        message = self.root / name
+        message.write_bytes(review.owner_bootstrap_message(payload))
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(self.key),
+                        "-n", review.OWNER_BOOTSTRAP_NAMESPACE, str(message)],
+                       check=True, capture_output=True)
+        return message.with_suffix(".sig").read_bytes()
+
+    def ledger(self):
+        path = self.root / "owner-shadow.sqlite"
+        db = sqlite3.connect(path)
+        self.addCleanup(db.close)
+        review.init_owner_shadow_ledger(db, policy_digest="0" * 64, signer_pin=self.pin)
+        return path, db
+
+    def issue(self, db, payload=None):
+        return review.issue_owner_shadow_challenge(
+            db, self.payload if payload is None else payload, signer_pin=self.pin, now=150)
+
+    def consume(self, db, payload=None, signature=None, now=150, **overrides):
+        payload = self.payload if payload is None else payload
+        args = dict(expected=payload, allowed_signers=self.trust,
+                    signer_pin=self.pin, now=now)
+        args.update(overrides)
+        return review.consume_owner_shadow_challenge(
+            db, payload, self.signature if signature is None else signature, **args)
+
+    def test_owner_ledger_concurrent_consume_and_history(self):
+        path, db = self.ledger()
+        self.assertEqual(self.issue(db), [])
+        barrier = threading.Barrier(2)
+        def worker():
+            with sqlite3.connect(path, timeout=15) as connection:
+                barrier.wait(timeout=10)
+                return self.consume(connection)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(lambda _: worker(), range(2)))
+        self.assertCountEqual(results, [[], ["OWNER_NONCE_REPLAY"]])
+        self.assertEqual(db.execute("SELECT active,epoch FROM owner_state").fetchone(),
+                         (self.payload["policy_digest"], 1))
+        self.assertEqual(db.execute(
+            "SELECT event FROM owner_history ORDER BY seq").fetchall(),
+            [("enrolled",), ("issued",), ("owner-policy-migration",)])
+        with self.assertRaises(ValueError):
+            review.init_owner_shadow_ledger(db, policy_digest="1" * 64, signer_pin=self.pin)
+
+    def test_owner_ledger_revoked_expired_unissued_and_untrusted(self):
+        _, db = self.ledger()
+        self.assertEqual(self.consume(db), ["OWNER_CHALLENGE_UNKNOWN"])
+        self.assertEqual(self.issue(db), [])
+        self.assertEqual(self.consume(db, now=200), ["OWNER_ATTESTATION_EXPIRED"])
+        self.assertEqual(self.consume(db, signer_pin="1" * 64), ["OWNER_LEDGER_UNAVAILABLE"])
+        self.assertEqual(self.consume(db, signature=b"forged"), ["OWNER_SIGNATURE_INVALID"])
+        self.assertEqual(review.revoke_owner_shadow_challenge(
+            db, self.payload["nonce"], signer_pin=self.pin, now=150), [])
+        self.assertEqual(self.consume(db), ["OWNER_CHALLENGE_REVOKED"])
+        self.assertEqual(self.issue(db), ["OWNER_NONCE_REPLAY"])
+        self.assertEqual(db.execute("SELECT epoch FROM owner_state").fetchone(), (0,))
+
+    def test_owner_ledger_stale_challenge_and_signed_rollback(self):
+        _, db = self.ledger()
+        stale = dict(self.payload, nonce="1" * 64, policy_digest="2" * 64)
+        self.assertEqual(self.issue(db, stale), [])
+        self.assertEqual(self.issue(db), [])
+        self.assertEqual(self.consume(db), [])
+        self.assertEqual(self.consume(db, stale, self.sign_payload(stale, "stale")),
+                         ["OWNER_CHALLENGE_STALE"])
+        rollback = dict(self.payload, kind="owner-policy-rollback",
+                        nonce="3" * 64, policy_digest="0" * 64)
+        invalid = dict(rollback, policy_digest="4" * 64)
+        self.assertEqual(self.issue(db, invalid), ["OWNER_CHALLENGE_INVALID"])
+        self.assertEqual(self.issue(db, rollback), [])
+        self.assertEqual(self.consume(db, rollback), ["OWNER_SIGNATURE_INVALID"])
+        signed = self.sign_payload(rollback, "rollback")
+        self.assertEqual(self.consume(db, rollback, signed), [])
+        self.assertEqual(self.consume(db, rollback, signed), ["OWNER_NONCE_REPLAY"])
+        self.assertEqual(db.execute("SELECT active,previous,epoch FROM owner_state").fetchone(),
+                         ("0" * 64, None, 2))
+        self.assertEqual(db.execute("SELECT count(*) FROM owner_history").fetchone(), (5,))
+
+    def test_owner_ledger_transaction_failure_rolls_back_every_write(self):
+        _, db = self.ledger()
+        self.assertEqual(self.issue(db), [])
+        db.execute("""CREATE TRIGGER fail_history BEFORE INSERT ON owner_history
+                      WHEN NEW.event='owner-policy-migration'
+                      BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        db.commit()
+        self.assertEqual(self.consume(db), ["OWNER_LEDGER_UNAVAILABLE"])
+        self.assertEqual(db.execute("SELECT status FROM owner_challenge").fetchone(),
+                         ("pending",))
+        self.assertEqual(db.execute("SELECT epoch FROM owner_state").fetchone(), (0,))
+        self.assertEqual(db.execute("SELECT count(*) FROM owner_history").fetchone(), (2,))
+        db.execute("DROP TRIGGER fail_history")
+        db.commit()
+        self.assertEqual(self.consume(db), [])
 

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import re
+import sqlite3
 import subprocess
 import tempfile
 from pathlib import Path
@@ -73,7 +74,7 @@ def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
         not isinstance(payload, dict)
         or set(payload) != OWNER_BOOTSTRAP_FIELDS
         or payload != expected
-        or payload.get("kind") != "owner-policy-migration"
+        or payload.get("kind") not in ("owner-policy-migration", "owner-policy-rollback")
         or payload.get("repo") != REPO
         or type(payload.get("pr")) is not int
         or payload["pr"] != PR
@@ -123,6 +124,176 @@ def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return ["OWNER_VERIFIER_UNAVAILABLE"]
     return [] if result.returncode == 0 else ["OWNER_SIGNATURE_INVALID"]
+
+
+
+# This isolated shadow ledger is never opened by the production application.
+# The independent runner must own its storage, clock, trust pin and inputs.
+# No candidate or GitHub-writable file can serve as the trusted state.
+def _hex_digest(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def init_owner_shadow_ledger(db, *, policy_digest, signer_pin):
+    """Explicit initial enrollment on an empty, externally owned database."""
+    if not _hex_digest(policy_digest) or not _hex_digest(signer_pin):
+        raise ValueError("Invalid trust root or baseline policy")
+    if db.in_transaction:
+        raise ValueError("Enrollment requires an isolated transaction")
+    db.execute("BEGIN IMMEDIATE")
+    try:
+        if db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchone():
+            raise ValueError("Ledger already initialized or not empty")
+        db.execute("""CREATE TABLE owner_state (
+            id INTEGER PRIMARY KEY CHECK(id=1), active TEXT NOT NULL,
+            previous TEXT, signer_pin TEXT NOT NULL, epoch INTEGER NOT NULL)""")
+        db.execute("""CREATE TABLE owner_challenge (
+            nonce TEXT PRIMARY KEY, message BLOB NOT NULL, epoch INTEGER NOT NULL,
+            prior TEXT NOT NULL, status TEXT NOT NULL
+            CHECK(status IN ('pending','consumed','revoked')))""")
+        db.execute("""CREATE TABLE owner_history (
+            seq INTEGER PRIMARY KEY, event TEXT NOT NULL, nonce TEXT,
+            occurred_at INTEGER, message BLOB, signature BLOB)""")
+        db.execute("INSERT INTO owner_state VALUES (1, ?, NULL, ?, 0)",
+                   (policy_digest, signer_pin))
+        db.execute("INSERT INTO owner_history(event,message) VALUES ('enrolled',?)",
+                   (policy_digest.encode("ascii"),))
+        db.commit()
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def _owner_state(db, pin):
+    row = db.execute(
+        "SELECT active,previous,signer_pin,epoch FROM owner_state WHERE id=1"
+    ).fetchone()
+    if row is None or not _hex_digest(pin) or row[2] != pin:
+        raise ValueError("OWNER_TRUST_ROOT_UNVERIFIED")
+    return row
+
+
+def _owner_target_allowed(payload, state):
+    target, kind = payload.get("policy_digest"), payload.get("kind")
+    if not _hex_digest(target) or target == state[0]:
+        return False
+    if kind == "owner-policy-migration":
+        return True
+    return kind == "owner-policy-rollback" and target == state[1]
+
+
+def _owner_transaction(db, operation):
+    """Serialize check and state mutation; never commit a caller transaction."""
+    if db.in_transaction:
+        return ["OWNER_LEDGER_TRANSACTION_REQUIRED"]
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        errors = operation()
+        if errors:
+            db.rollback()
+        else:
+            db.commit()
+        return errors
+    except (sqlite3.Error, ValueError):
+        db.rollback()
+        return ["OWNER_LEDGER_UNAVAILABLE"]
+    except BaseException:
+        db.rollback()
+        raise
+
+
+def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
+    """Store a trusted runner's exact challenge, not an approval."""
+    def operation():
+        state = _owner_state(db, signer_pin)
+        if (
+            not isinstance(payload, dict) or set(payload) != OWNER_BOOTSTRAP_FIELDS
+            or payload.get("repo") != REPO or type(payload.get("pr")) is not int
+            or payload["pr"] != PR or not _owner_target_allowed(payload, state)
+            or not _hex_digest(payload.get("nonce"))
+            or type(now) is not int or type(payload.get("issued_at")) is not int
+            or type(payload.get("expires_at")) is not int
+            or not (payload["issued_at"] <= now < payload["expires_at"])
+            or not (0 < payload["expires_at"] - payload["issued_at"] <= 86400)
+        ):
+            return ["OWNER_CHALLENGE_INVALID"]
+        nonce, message = payload["nonce"], owner_bootstrap_message(payload)
+        if db.execute("SELECT 1 FROM owner_challenge WHERE nonce=?", (nonce,)).fetchone():
+            return ["OWNER_NONCE_REPLAY"]
+        db.execute("INSERT INTO owner_challenge VALUES (?,?,?,?,'pending')",
+                   (nonce, message, state[3], state[0]))
+        db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message)
+                      VALUES ('issued',?,?,?)""", (nonce, now, message))
+        return []
+    return _owner_transaction(db, operation)
+
+
+def revoke_owner_shadow_challenge(db, nonce, *, signer_pin, now):
+    """Trusted runner cancellation; preserve history and never reuse the nonce."""
+    def operation():
+        _owner_state(db, signer_pin)
+        if not _hex_digest(nonce) or type(now) is not int:
+            return ["OWNER_CHALLENGE_INVALID"]
+        changed = db.execute(
+            "UPDATE owner_challenge SET status='revoked' WHERE nonce=? AND status='pending'",
+            (nonce,),
+        ).rowcount
+        if changed != 1:
+            return ["OWNER_CHALLENGE_NOT_PENDING"]
+        db.execute("""INSERT INTO owner_history(event,nonce,occurred_at)
+                      VALUES ('revoked',?,?)""", (nonce, now))
+        return []
+    return _owner_transaction(db, operation)
+
+
+def consume_owner_shadow_challenge(db, payload, signature, *, expected,
+                                   allowed_signers, signer_pin, now):
+    """Atomic shadow transition only; does not alter real policy or GitHub."""
+    def operation():
+        state = _owner_state(db, signer_pin)
+        if not isinstance(payload, dict) or not _hex_digest(payload.get("nonce")):
+            return ["OWNER_BINDING_INVALID"]
+        nonce = payload["nonce"]
+        row = db.execute(
+            "SELECT message,epoch,prior,status FROM owner_challenge WHERE nonce=?",
+            (nonce,),
+        ).fetchone()
+        if row is None:
+            return ["OWNER_CHALLENGE_UNKNOWN"]
+        if row[3] == "consumed":
+            return ["OWNER_NONCE_REPLAY"]
+        if row[3] != "pending":
+            return ["OWNER_CHALLENGE_REVOKED"]
+        if row[1] != state[3] or row[2] != state[0]:
+            return ["OWNER_CHALLENGE_STALE"]
+        if not _owner_target_allowed(payload, state):
+            return ["OWNER_TRANSITION_INVALID"]
+        if row[0] != owner_bootstrap_message(payload):
+            return ["OWNER_BINDING_INVALID"]
+        errors = owner_bootstrap_errors(
+            payload, signature, expected=expected, allowed_signers=allowed_signers,
+            trusted_signers_sha256=signer_pin, now=now, consumed_nonces=frozenset(),
+        )
+        if errors:
+            return errors
+        updated = db.execute(
+            "UPDATE owner_challenge SET status='consumed' WHERE nonce=? AND status='pending'",
+            (nonce,),
+        ).rowcount
+        if updated != 1:
+            return ["OWNER_NONCE_REPLAY"]
+        previous = state[0] if payload["kind"] == "owner-policy-migration" else None
+        updated = db.execute(
+            "UPDATE owner_state SET active=?,previous=?,epoch=epoch+1 WHERE id=1 AND epoch=?",
+            (payload["policy_digest"], previous, state[3]),
+        ).rowcount
+        if updated != 1:
+            return ["OWNER_CHALLENGE_STALE"]
+        db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message,signature)
+                      VALUES (?,?,?,?,?)""",
+                   (payload["kind"], nonce, now, row[0], signature))
+        return []
+    return _owner_transaction(db, operation)
 
 
 
