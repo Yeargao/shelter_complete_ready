@@ -924,6 +924,70 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.goto(ORIGIN + '/ai-tools')
         expect(manager.get_by_text('Chatbot 回歸測試', exact=True)).not_to_be_visible()
 
+    def test_z_p17_gui_apply_rejects_stale_and_consumes_one_valid_plan(self):
+        # Last browser scenario: this runner DB is disposable. A real global
+        # baseline and local apply can affect other fixture tasks in the week.
+        from urllib.parse import urlparse, parse_qs
+        manager=self.page('01', mobile=True)
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
+        strategy=manager.get_by_label('排程方式',exact=True)
+        policy=manager.get_by_label('最佳化政策',exact=True)
+        expect(strategy).to_have_value('global')
+        expect(policy).to_have_value('coverage_first')
+        button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
+        section=manager.locator('.weekly-plan')
+        requests=[]
+        manager.on('request',lambda r:requests.append(r.url) if r.method=='POST' and ('/api/schedule/preview?' in r.url or '/api/schedule/apply/' in r.url or '/api/agent/chat' in r.url) else None)
+        def preview(expected_strategy):
+            expect(button).to_be_enabled(timeout=30000)
+            with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
+                button.evaluate('(el)=>{el.click();el.click()}')
+            self.assertEqual(response.value.status,200,response.value.text())
+            params=parse_qs(urlparse(response.value.url).query)
+            self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':[expected_strategy],'priority_policy':['coverage_first']})
+            payload=response.value.json()
+            self.assertTrue(payload['plan_id'],payload)
+            expect(section.get_by_role('button',name='確認儲存')).to_be_enabled()
+            return payload
+        def confirm(plan_id,status):
+            with manager.expect_response(lambda r:r.url.endswith('/api/schedule/apply/'+plan_id) and r.request.method=='POST',timeout=60000) as response:
+                section.get_by_role('button',name='確認儲存').evaluate('(el)=>{el.click();el.click()}')
+            self.assertEqual(response.value.status,status,response.value.text())
+        first=preview('global')
+        expect(section).to_contain_text('請求模式：全域最佳化')
+        expect(section).to_contain_text('政策：任務覆蓋率優先')
+        expect(section).to_contain_text('(global)')
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        shift={'attending':False,'shift_start':'08:00','shift_end':'17:00','break_start':'12:00','break_end':'13:00','scheduled_hours':0,'available_hours':8}
+        shift_url='/api/schedule/shifts/'+str(self.staff)+'/'+self.day
+        self.api(manager,'PUT',shift_url,shift)
+        confirm(first['plan_id'],409)
+        expect(section).to_contain_text('此方案套用未成功，請重新預覽後再確認儲存。')
+        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        self.api(manager,'PUT',shift_url,{**shift,'attending':True})
+        baseline=preview('global')
+        confirm(baseline['plan_id'],200)
+        expect(section.get_by_role('button',name='確認儲存')).to_have_count(0)
+        expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',baseline['plan_id']),[])
+        strategy.select_option('local')
+        local=preview('local')
+        expect(section).to_contain_text('請求模式：局部重新排程')
+        self.assertIn(local['rescheduling']['scope'],('local','global_fallback'))
+        confirm(local['plan_id'],200)
+        expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',local['plan_id']),[])
+        for change in local['changes']:
+            self.assertEqual(self.query_db('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',change['task_id']),[tuple(change['after'])])
+        self.assertEqual(sum('/api/schedule/preview?' in url for url in requests),3,requests)
+        self.assertEqual(sum('/api/schedule/apply/' in url for url in requests),3,requests)
+        self.assertFalse(any('/api/agent/chat' in url for url in requests),requests)
+        self.api(manager,'POST','/api/schedule/apply/'+local['plan_id'],expected=409)
+        self.api(manager,'POST','/api/schedule/preview?week='+self.day+'&strategy=invalid',expected=422)
+        self.api(manager,'POST','/api/schedule/preview?week='+self.day+'&priority_policy=invalid',expected=422)
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
