@@ -172,3 +172,7 @@ Tested source: `8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73` (not the subsequent re
 
 
 P17 D-03 follow-up: candidate cards distinguish no matching time from unknown existing occupied time; preserve confirmed candidate days and show unknown days separately. Prior exact 76ce4871 browser 38/38 and N3 98 pairs passed; fresh CI required after this change.
+
+
+### P17 follow-on browser acceptance scope
+Exact 371ee7218882b02a969a00c9ee696e2c4c808900 care [47145811958/job 144393389176](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47145811958/job/144393389176) passed 116 weekly tests in 72.815s. New markers: P17_IMPACT_CANDIDATE_DEV fragmented_rejected=1 unknown_not_certified=1 manual_repair=1 unrelated_conflict_retained=1 solver_calls=0; P17_IMPACT_CONCURRENT_DEV one_commit=1 one_stale=1 event_once=1 assignments_preserved=1; P17_IMPACT_OVERRIDE_DEV default_zero=1 override_preserved=1 legacy_rejection=1 readonly=1. Graphify 47145812385: fresh graph 178 files/3182 nodes/7553 edges, 32/32 static locators and 7/10 related unchanged; artifact 15747060712, fresh registry 15747975081. Still blocked by four document reviews; no bypass/publication or release. Added explicit seven-width open-state reflow and focus checks for ordinary long-text answers, schedule cards, staff impact preview and persistent reminder; separate actual Chatbot direct-cancel, stale and apply browser case after GUI-only regression. These are new tests, pending exact CI; no claim of contrast/physical device/spoken screen reader certification.
