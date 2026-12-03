@@ -998,6 +998,42 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(snapshot(),before)
         print('CORE_GRAPH_MISSING_BINDING_DEV missing_binding_cases=3 unknown_support=3 false_edges=0 known_prior_excluded=1')
 
+    def test_graph_legacy_only_support_is_unknown_without_inferred_edge(self):
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{task}/report',{'result':'sick'},self.staff)
+        child='followup:'+task
+        url='/api/schedule/animals/1/dependency-graph'
+        def typed(g):
+            return { (e['from'],e['to'],e['edge_type']) for e in g['edges']
+                    if e['edge_type'] in ('causal','existence_support') }
+        baseline=self.request('GET',url).json()
+        self.assertEqual(len(typed(baseline)),1)
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            saved=[tuple(row) for row in db.execute('SELECT * FROM weekly_report_instance_dependencies WHERE report_id=?',(report,))]
+            self.assertEqual(len(saved),1)
+            self.assertTrue(db.execute('SELECT 1 FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(task,child)).fetchone())
+            # Model a legacy import in the isolated test database. Preserve
+            # the coarse projection; remove only exact source evidence.
+            db.execute('DELETE FROM weekly_report_instance_dependencies WHERE report_id=?',(report,))
+            before=list(db.iterdump())
+        graph=self.request('GET',url).json()
+        self.assertEqual(typed(graph),set())
+        self.assertEqual(graph['unknown']['support'],baseline['unknown']['support']+1)
+        self.assertNotIn(child,graph['support_groups'])
+        self.request('GET',url,headers=self.staff,expected=403)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+            db.executemany('INSERT INTO weekly_report_instance_dependencies VALUES (?,?,?,?)',saved)
+            restored=list(db.iterdump())
+        repaired=self.request('GET',url).json()
+        self.assertEqual(typed(repaired),typed(baseline))
+        self.assertEqual(repaired['unknown']['support'],baseline['unknown']['support'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),restored)
+        print('CORE_GRAPH_LEGACY_ONLY_DEV unresolved_links=1 inferred_edges=0 restored=1 read_only=1')
+
     def test_graph_cross_resource_conflict_rejects_contradictory_incarnation_animal(self):
         first=self.add('確認驅蟲紀錄')
         foreign=self.request('POST','/api/animals',{'name':'Synthetic graph conflict','species':'dog','sex':'unknown',

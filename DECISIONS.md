@@ -135,3 +135,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T11: unsupported lifecycle event version and partial schema never authorize an observation classification; check monotonic recorded sequence/times and keep all SQL evidence ineligible for active labor. No migration or production access.
+
+
+- T05: distinguish unresolved legacy-only support from absent dependencies, count coarse parent/root keys without reconstructing missing causal provenance. Preserve compensation and existing read-only role boundary.

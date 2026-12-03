@@ -43,6 +43,22 @@ def current_edges(db, animal_id, *, include_schedule=False, unknown=None):
         if key not in verified:
             verified[key]=task_journal.matches_instance(db,task,instance,animal_id,scope)
         return verified[key]
+    # A legacy projection link without any matching typed source is still
+    # evidence of an unresolved dependency, not evidence of causal creation.
+    # Count by parent/root (the legacy key), not by carried child incarnation.
+    if unknown is not None and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='weekly_report_dependencies'").fetchone():
+        unknown['support']+=db.execute('''
+            SELECT COUNT(*) FROM weekly_report_dependencies l
+            JOIN weekly_reports w ON w.task_id=l.parent_id
+            JOIN weekly_tasks p ON p.task_id=l.parent_id AND p.animal_id=?
+            LEFT JOIN weekly_report_instances i ON i.task_id=l.parent_id AND i.status='active'
+            LEFT JOIN weekly_recovery_report_stays rs ON rs.report_id=i.report_id
+            WHERE (rs.stay_id=? OR rs.stay_id IS NULL)
+              AND NOT EXISTS (
+                SELECT 1 FROM weekly_report_instance_dependencies d
+                WHERE d.report_id=i.report_id AND d.root_task_id=l.child_id
+              )
+        ''',(animal_id,scope)).fetchone()[0]
     result=[]
     for edge in candidates:
         # Preserve the old verified-edge contract, but do not silently lose
