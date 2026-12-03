@@ -451,3 +451,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — c098ef4 failed candidate
 - Care [47063917737/job 144105932210](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47063917737/job/144105932210) compileall failed `backend/chat_extensions.py` line 17 `SyntaxError: invalid syntax`; chat [47063917674/job 144105932620](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47063917674/job/144105932620) import failed. Other failures same observation, not a successful run. Root cause actual source duplicated tail from replacement-string `$'` expansion. New candidate reconstructs parser from clean eceab95, knowledge tail exactly unchanged; CI pending. No bypass or frozen-data edits.
+
+
+### T12 CI repair (2026-12-03)
+- c098ef4 syntax/import failure; d6b4d25 regex corrected. Care 47064346863/job 144107389293: `CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0`; `Ran 91 tests in 43.662s`; `FAILED (errors=1)`; metadata-only fixture `sqlite3.OperationalError: no such table: ai_chat_sessions`. Initialize existing chat migration in disposable fixture, unchanged assertions. Restore CHECKPOINT from intact c098ef4 and record this failure; no history deletion, acceptance or policy change. Next CI pending.

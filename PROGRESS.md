@@ -554,3 +554,7 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 PR #16 continuation: rechecked ce2a3af5 (10/12 PR workflows successful, N3 complete). Reproduced the Graphify scoring and related-file retrieval limitations. Added deterministic numbered read dependencies and bounded scheduling/knowledge refinements with isolated regressions. Cross-task development follows the owner's request to switch tasks when blocked. Formal acceptance order and the six required maintainer reviews remain in force.
 
 Administrative replay fix: on source 0011bf7a the next pending preview became stale after replay of a prior committed action. Isolated regression now preserves the original session version and verifies two exactly-once correction rows across both actions.
+
+
+### T12 CI repair (2026-12-03)
+- c098ef4 syntax/import failure; d6b4d25 regex corrected. Care 47064346863/job 144107389293: `CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0`; `Ran 91 tests in 43.662s`; `FAILED (errors=1)`; metadata-only fixture `sqlite3.OperationalError: no such table: ai_chat_sessions`. Initialize existing chat migration in disposable fixture, unchanged assertions. Restore CHECKPOINT from intact c098ef4 and record this failure; no history deletion, acceptance or policy change. Next CI pending.

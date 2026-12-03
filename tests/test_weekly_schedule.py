@@ -2352,6 +2352,7 @@ class WeeklyTests(unittest.TestCase):
         from uuid import uuid4
         import chat_agent
         with self.main.connect() as db:
+            chat_agent.migrate(db)
             db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
             db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
                 VALUES (1,'general','2026-11-01','2027-11-01')""")
