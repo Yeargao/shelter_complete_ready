@@ -37,6 +37,18 @@ FIELD_RE=re.compile(r'('+FIELD_WORDS+r')\s*(?:為|是|改成|改為|設為|更�
 DIRECT_RE=re.compile(r'(?:已驅蟲|未驅蟲|已接種|未接種|已施打|未施打)')
 DATE_RE=re.compile(r'((?:驅蟲|疫苗(?:接種|施打)?)日期)\s*(?:為|是|改成|改為|[:：=])?\s*([0-9０-９年月日/\-]+|今天|昨天|前天|[一二三四五六七八九十\d]+天前)')
 SMART=re.compile(r'提醒|通知|統計|報表|分布|完成率|開啟|前往|我要新增動物|工作流程|自動化流程|(?:新增|建立|安排|加一個|加一項).*任務')
+def explicit_report_task_ids(subject, catalog):
+    """Recognize actual generated ID families, not arbitrary text or dates.
+
+    Keep IDs opaque: the caller verifies every token against authorized rows.
+    Followup may wrap any parent and append UUID collision suffixes; carry
+    may wrap either. Legacy rule IDs use catalog labels and optional dates.
+    """
+    labels='|'.join(re.escape(label) for label in sorted(catalog,key=len,reverse=True))
+    base=r'(?:[a-f0-9]{32}|(?:health-event|readmit):[0-9]+|[0-9]+:(?:'+labels+r')(?:@[0-9]{4}-[0-9]{2}-[0-9]{2})?)'
+    pattern=r'(?<![A-Za-z0-9_:@-])(?:carry:|followup:)*'+base+r'(?::[a-f0-9]{32})*(?![A-Za-z0-9_:@-])'
+    return set(re.findall(pattern,subject))
+
 def today():
     return datetime.now(TZ).date()
 def stamp():
@@ -1116,10 +1128,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         # Result and free-text notes are not entity selectors.
                         subject_text=re.split(r'(?:結果|備註|說明)\s*[:：]',q,maxsplit=1)[0]
                         ids=re.findall(r'#\s*(\d{1,18})(?!\d)',subject_text)
-                        exact=[r for r in own if re.search(r'(?<![A-Za-z0-9_:-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:-])',subject_text)]
-                        # Explicit canonical task IDs must all be in the authorized candidate set.
+                        explicit_ids=explicit_report_task_ids(subject_text,legacy.TASK_CATALOG)
+                        exact=[r for r in own if r['task_id'] in explicit_ids or re.search(
+                            r'(?<![A-Za-z0-9_:@-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:@-])',subject_text)]
+                        # Every recognized task ID must belong to today's authorized set.
                         # Never silently discard an unresolved ID or disclose whether it exists.
-                        explicit_ids=set(re.findall(r'(?<![A-Za-z0-9_:-])(?:carry:)*[a-f0-9]{32}(?![A-Za-z0-9_:-])',subject_text))
                         if explicit_ids-{row['task_id'] for row in exact}:
                             missing=None;active=None
                             item=message(q,'指定任務無法全部核對為今天可回報的本人任務，請重新查詢。')

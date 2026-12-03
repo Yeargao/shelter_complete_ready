@@ -165,3 +165,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T10: retain original literal fixture cardinality and boundary assertions; initialize authoritative synthetic vaccine/deworm data before the first population instead of loosening expected counts. No test removed or production behavior changed.
+
+
+- T08: match only source-proven generated ID syntax in report subject, never query unauthorized rows to resolve it, and reject unresolved IDs as a whole. No note/date selectors or authorization expansion.

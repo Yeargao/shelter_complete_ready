@@ -659,6 +659,59 @@ class DraftTests(fixture.DialogueTests):
         self.no_report()
         print('CORE_EXPLICIT_TASK_SET_DEV denied=6 identical_reason=1 note_not_selector=1 model_calls=0')
 
+
+    def test_explicit_generated_task_families_never_drop_unresolved_selectors(self):
+        from chat_agent import explicit_report_task_ids
+        other=self.tids[1]
+        known=[
+            'health-event:987654321','readmit:987654321',
+            f'{self.ids[1]}:健康狀態待確認',f'{self.ids[1]}:疫苗施打@2026-12-31',
+            'followup:'+other,'carry:followup:'+other+':'+uuid4().hex,
+            'followup:carry:readmit:987654321','carry:'+str(self.ids[1])+':基礎驅蟲@2026-11-01',
+        ]
+        # Import supported ID shapes into the disposable fixture, not production.
+        with self.main.connect() as db:
+            for index,task in enumerate(known):
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state)
+                    VALUES (?,?,'健康狀態待確認','health:observation',1,1,?,?,?,?,?,'pending')""",
+                    (task,self.ids[1],self.day,self.day,self.day,self.other_sid,40+index))
+            owned=f'{self.ids[0]}:健康狀態待確認'
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state)
+                VALUES (?,?,'健康狀態待確認','health:observation',1,1,?,?,?,?,?,'pending')""",
+                (owned,self.ids[0],self.day,self.day,self.day,self.sid,42))
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_events','weekly_report_dependencies','ai_report_drafts')}
+        before=snapshot()
+        missing=['health-event:999999999','readmit:999999999',owned+'@2026-11-01',
+                 'followup:'+uuid4().hex,'carry:followup:'+owned+':'+uuid4().hex]
+        reasons=[]
+        for task in known+missing:
+            with self.subTest(task=task):
+                result=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' '+task+' 結果：健康',
+                    'session_id':uuid4().hex},self.staff)
+                item=result['turns'][-1]
+                self.assertEqual(item['command']['type'],'clarify')
+                self.assertEqual(item['clarification']['code'],'TASK_UNRESOLVED')
+                self.assertFalse(item.get('suggestions'))
+                self.assertEqual(result['semantic_usage']['model_calls'],0)
+                self.assertEqual(snapshot(),before)
+                reasons.append(item['command']['message'])
+        self.assertEqual(len(set(reasons)),1)
+        self.assertEqual(explicit_report_task_ids('動物 #123 2026-12-31 10:30 健康狀態待確認',self.main.TASK_CATALOG),set())
+        for task in known+missing:
+            self.assertEqual(explicit_report_task_ids(task,self.main.TASK_CATALOG),{task})
+        # Supported owned legacy ID remains selectable; unknown IDs in notes
+        # do not participate in the authorization decision.
+        session=uuid4().hex
+        cmd=self.send('回報 '+owned+' 結果：健康 備註：'+known[0],self.staff,session)['command']
+        self.assertEqual((cmd['type'],cmd['task_id']),('staff_report',owned))
+        self.action(cmd,'cancel',session=session)
+        self.no_report()
+        print('CORE_GENERATED_TASK_ID_DEV denied=13 identical_reason=1 owned_legacy=1 note_not_selector=1 ordinary_date_not_selector=1 model_calls=0')
+
     def test_clarification_development_turn_matrix(self):
         def snapshot():
             with self.main.connect() as db:
