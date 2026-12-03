@@ -1,3 +1,10 @@
+## 2026-12-03 — P17 GUI local rescheduling (development candidate)
+
+- PR16 verified merged; base main ec7dfe5154e844772f82be68978fc4851645ad58. Created branch p17/gui-local-rescheduling and Draft PR #17.
+- Reuse existing POST /api/schedule/preview with explicit strategy/priority_policy and existing apply/cancel flows; GUI defaults remain global/coverage_first. Store request provenance by day, display actual local/global/global_fallback and counts with missing values distinguished from zero; block mismatched preview confirmation and preserve Chatbot handoff. No backend solver, schema, workflow, frozen data or model changes.
+- Source commits cc4e296, 507881d, a993908. Added real browser HTTP local preview, query assertions, response diagnostics, policy mismatch, cancellation, unchanged fixture assignment and no chat/apply request checks. Test execution pending; do not claim full GUI-01..15 acceptance. Graphify publication and source-bound document audit pending.
+- Optional manual affected-set phase excluded; no release authorization or production/paid-model activity.
+
 ## 2026-12-03 — PR16 substantive content and scope review
 
 ## 2026-12-03 — T01 duplicate active-field repair
