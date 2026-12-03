@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
+Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
 
 Matched 99 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -17,7 +17,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom — `frontend/package.json:L15`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1482`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
 - .test_literal_endpoint() — `tests/test_document_sync.py:L121`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
@@ -87,7 +87,7 @@ Static extraction only; verify all edges against source.
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L6, L98, L127 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
-- backend/chat_agent.py — L498, L506, L1521, L1529 (9 matches)
+- backend/chat_agent.py — L498, L506, L1565, L1573 (9 matches)
 - backend/main.py — L58, L233, L236, L240 (46 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)

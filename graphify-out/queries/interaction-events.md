@@ -1,12 +1,12 @@
 # interaction-events
 
-Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
+Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
 
 Matched 43 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
-- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1323`
+- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - handled() — `backend/chat_agent.py:L511`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
@@ -23,19 +23,19 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
-- submit() — `tests/test_chat_report_drafts.py:L479`
-- .test_admin_rule_receipts_share_preview_and_confirmation_validators() — `tests/test_chat_report_drafts.py:L363`
-- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1431`
-- .test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound() — `tests/test_chat_report_drafts.py:L1368`
-- .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L1397`
-- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L1094`
-- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L1082`
-- .test_confirmation_receipt_correlates_without_raw_identifier() — `tests/test_chat_report_drafts.py:L2172`
-- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1037`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1438`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1444`
-- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1672`
-- .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2190`
+- submit() — `tests/test_chat_report_drafts.py:L532`
+- .test_admin_rule_receipts_share_preview_and_confirmation_validators() — `tests/test_chat_report_drafts.py:L416`
+- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1484`
+- .test_chat_amendment_clinical_date_and_evidence_are_confirmation_bound() — `tests/test_chat_report_drafts.py:L1421`
+- .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L1450`
+- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L1147`
+- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L1135`
+- .test_confirmation_receipt_correlates_without_raw_identifier() — `tests/test_chat_report_drafts.py:L2225`
+- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1090`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1491`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
+- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
+- .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
 - .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L448`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L218`
 - .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L651`

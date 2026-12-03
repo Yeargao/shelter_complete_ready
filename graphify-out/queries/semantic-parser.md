@@ -1,8 +1,8 @@
 # semantic-parser
 
-Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
+Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
 
-Matched 63 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -11,6 +11,7 @@ Static extraction only; verify all edges against source.
 - chat_intent.py — `backend/chat_intent.py:L1`
 - chat_semantic.py — `backend/chat_semantic.py:L1`
 - SemanticSelection — `backend/chat_semantic.py:L151`
+- asserted_execution() — `backend/care_dialogue.py:L121`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
 - injury_observation() — `backend/care_dialogue.py:L108`
@@ -40,9 +41,9 @@ Static extraction only; verify all edges against source.
 - operation_parts() — `backend/chat_intent.py:L253`
 - operation_plan() — `backend/chat_intent.py:L263`
 - OperationEvent — `backend/chat_intent.py:L337`
-- .may_use_read_model() — `backend/chat_intent.py:L344`
 
 ## Edges
+- care_dialogue.py → asserted_execution() (contains; EXTRACTED)
 - care_dialogue.py → choices() (contains; EXTRACTED)
 - care_dialogue.py → injury_observation() (contains; EXTRACTED)
 - care_dialogue.py → matching_labels() (contains; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - injection() → normalize() (calls; EXTRACTED)
 - local_intent() → blocked() (calls; EXTRACTED)
 - local_intent() → has() (calls; EXTRACTED)
-- local_intent() → normalize() (calls; EXTRACTED)

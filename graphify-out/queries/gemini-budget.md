@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
+Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
 
-Matched 83 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 84 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -30,6 +30,7 @@ Static extraction only; verify all edges against source.
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
 - .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L4253`
+- asserted_execution() — `backend/care_dialogue.py:L121`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
 - injury_observation() — `backend/care_dialogue.py:L108`
@@ -40,9 +41,9 @@ Static extraction only; verify all edges against source.
 - Return all plausible (task label, outcome) pairs; never choose by list order. — `backend/care_dialogue.py:L46`
 - SemanticClassification — `backend/care_dialogue.py:L63`
 - validate_classification() — `backend/care_dialogue.py:L69`
-- decision_endpoint() — `backend/chat_telemetry.py:L39`
 
 ## Edges
+- care_dialogue.py → asserted_execution() (contains; EXTRACTED)
 - care_dialogue.py → choices() (contains; EXTRACTED)
 - care_dialogue.py → injury_observation() (contains; EXTRACTED)
 - care_dialogue.py → matching_labels() (contains; EXTRACTED)
@@ -54,7 +55,6 @@ Static extraction only; verify all edges against source.
 - model_choice() → validate_classification() (calls; EXTRACTED)
 - Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
 - Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
-- chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
 - llm_service.py → gemini_call() (contains; EXTRACTED)
 - Shared Gemini transport, local quota ledger and summary cache. → llm_service.py (rationale_for; EXTRACTED)
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
@@ -66,6 +66,7 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → pydantic (imports_from; EXTRACTED)
 - care_dialogue.py → re (imports; EXTRACTED)
 - care_dialogue.py → typing (imports_from; EXTRACTED)
+- asserted_execution() → re (calls; EXTRACTED)
 - choices() → display_label() (calls; EXTRACTED)
 - choices() → result_code() (calls; EXTRACTED)
 - choices() → re (calls; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - SemanticClassification → BaseModel (inherits; EXTRACTED)
 - care_summary.py → llm_service.py (imports; EXTRACTED)
 - chat_agent.py → care_dialogue.py (imports; EXTRACTED)
-- chat_agent.py → chat_telemetry.py (imports; EXTRACTED)

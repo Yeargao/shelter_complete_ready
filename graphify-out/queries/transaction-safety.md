@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
+Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
 
-Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 102 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,9 +20,10 @@ Static extraction only; verify all edges against source.
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L1918`
+- Compare only annotated case-level keys. Role denial has a separate scope. — `tests/nl_development_metrics.py:L101`
 - run_case() — `tests/run_hybrid_scenarios.py:L306`
-- run_case() — `tests/run_natural_language_candidate.py:L84`
-- setup_case() — `tests/run_natural_language_candidate.py:L48`
+- run_case() — `tests/run_natural_language_candidate.py:L85`
+- setup_case() — `tests/run_natural_language_candidate.py:L49`
 - .test_stay_migration_idempotent_and_rollback() — `tests/test_recovery_v3.py:L48`
 - .test_cascade_and_requires_every_source() — `tests/test_recovery_v4.py:L208`
 - .test_cascade_cross_animal_rejected() — `tests/test_recovery_v4.py:L217`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_migration_rollback() — `tests/test_report_history.py:L100`
 - .test_migration_upgrades_legacy_vaccination_table() — `tests/test_schedule.py:L45`
 - .test_amendment_cascade_retained_intermediate_protects_descendant() — `tests/test_weekly_schedule.py:L318`
-- .test_generation_independent_completion_and_migration() — `tests/test_weekly_schedule.py:L477`
 
 ## Edges
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)

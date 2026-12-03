@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `3bdfdf49d63031507517e5c5229d9622a59c1cf6`
+Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -13,15 +13,15 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - Local-first agent: explicit drafts, role-scoped reads and transactional… — `backend/chat_agent.py:L1`
 - migrate() — `backend/chat_agent.py:L125`
 - _migrate() — `backend/chat_agent.py:L136`
-- cancel_schedule_previews() — `backend/chat_agent.py:L1522`
-- preview_admin_action() — `backend/chat_agent.py:L1530`
-- action() — `backend/chat_agent.py:L1554`
+- cancel_schedule_previews() — `backend/chat_agent.py:L1566`
 - snapshot() — `backend/chat_agent.py:L157`
-- report_draft() — `backend/chat_agent.py:L1585`
-- cancel_reports() — `backend/chat_agent.py:L1619`
-- evaluation() — `backend/chat_agent.py:L1633`
-- statuses() — `backend/chat_agent.py:L1638`
+- preview_admin_action() — `backend/chat_agent.py:L1574`
+- action() — `backend/chat_agent.py:L1598`
+- report_draft() — `backend/chat_agent.py:L1629`
 - resolve() — `backend/chat_agent.py:L166`
+- cancel_reports() — `backend/chat_agent.py:L1663`
+- evaluation() — `backend/chat_agent.py:L1677`
+- statuses() — `backend/chat_agent.py:L1682`
 - describe_edit() — `backend/chat_agent.py:L187`
 - draft() — `backend/chat_agent.py:L196`
 - restore_medical() — `backend/chat_agent.py:L225`
@@ -84,9 +84,9 @@ Showing 32 of 36 candidate locations. Verify runtime resolution.
 - in: `backend/agent_evaluation.py` — import at `backend/agent_evaluation.py:L10`
 - in: `backend/test_chat_agent.py` — import at `backend/test_chat_agent.py:L6`
 - in: `backend/weekly_schedule.py` — import at `backend/weekly_schedule.py:L1932`
-- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L300`
-- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L446`
-- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L834`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L353`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L499`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L887`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3084`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3138`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3206`
@@ -98,7 +98,7 @@ Showing 32 of 36 candidate locations. Verify runtime resolution.
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3529`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3582`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3622`
-- out: `backend/agent_evaluation.py` — import at `backend/chat_agent.py:L1635`
+- out: `backend/agent_evaluation.py` — import at `backend/chat_agent.py:L1679`
 - out: `backend/care_dialogue.py` — import at `backend/chat_agent.py:L19`
 - out: `backend/care_workflow.py` — import at `backend/chat_agent.py:L18`
 - out: `backend/chat_amendment.py` — import at `backend/chat_agent.py:L664`
