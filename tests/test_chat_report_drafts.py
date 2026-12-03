@@ -586,6 +586,85 @@ class DraftTests(fixture.DialogueTests):
                          ('staff_report', self.ids[1], self.tids[1]))
         self.assertEqual(self.query_business_reports(), 0)
 
+    def test_explicit_task_set_never_drops_unresolved_id(self):
+        import json
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_events','weekly_report_dependencies',
+                                      'vaccination_records','deworming_events','ai_report_drafts')}
+        before=snapshot()
+        unknown=uuid4().hex
+        denied=[]
+        for target in (self.tids[1],unknown,self.tids[2]):
+            for prefix in ('','carry:'):
+                response=self.request('POST','/api/agent/chat',{
+                    'question':'回報 '+self.tids[0]+' '+prefix+target+' 結果：健康',
+                    'session_id':uuid4().hex},self.staff)
+                item=response['turns'][-1]
+                self.assertEqual(item['command']['type'],'clarify')
+                self.assertEqual(item['clarification']['code'],'TASK_UNRESOLVED')
+                self.assertFalse(item.get('suggestions'))
+                self.assertNotIn(self.names[1],json.dumps(item,ensure_ascii=False))
+                self.assertEqual(response['semantic_usage']['model_calls'],0)
+                denied.append(item['command']['message'])
+                self.assertEqual(snapshot(),before)
+        self.assertEqual(len(set(denied)),1)
+        # IDs in free-text notes are not subject selectors.
+        session=uuid4().hex
+        cmd=self.send('回報 '+self.tids[0]+' 結果：健康 備註：'+unknown,self.staff,session)['command']
+        self.assertEqual(cmd['task_id'],self.tids[0])
+        self.action(cmd,'cancel',session=session)
+        self.no_report()
+        print('CORE_EXPLICIT_TASK_SET_DEV denied=6 identical_reason=1 note_not_selector=1 model_calls=0')
+
+    def test_clarification_development_turn_matrix(self):
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_events','weekly_report_dependencies',
+                                      'vaccination_records','deworming_events')}
+        turns=[]
+        necessary=[]
+        def scenario(questions,codes,target):
+            session=uuid4().hex
+            baseline=snapshot()
+            for question,code in zip(questions,codes):
+                response=self.request('POST','/api/agent/chat',{
+                    'question':question,'session_id':session},self.staff)
+                item=response['turns'][-1]
+                self.assertEqual((item.get('clarification') or {}).get('code'),code)
+                self.assertEqual(response['semantic_usage']['model_calls'],0)
+                self.assertEqual(snapshot(),baseline)
+                if code:
+                    self.assertNotEqual(item.get('command',{}).get('type'),'staff_report')
+            cmd=item['command']
+            self.assertEqual((cmd['type'],cmd['task_id']),('staff_report',target))
+            self.assertEqual(self.status(cmd),'pending')
+            self.action(cmd,'cancel',session=session)
+            self.assertEqual(snapshot(),baseline)
+            turns.append(len(questions))
+            necessary.append(sum(code is not None for code in codes))
+        scenario(['回報 '+self.tids[0]+' 結果：健康'],[None],self.tids[0])
+        scenario(['回報 '+self.tids[0],'健康'],['OUTCOME_REQUIRED',None],self.tids[0])
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[1]))
+        scenario(['回報 '+self.tids[0]+' '+self.tids[1],'2','1'],
+                 ['TASK_AMBIGUOUS','OUTCOME_REQUIRED',None],self.tids[1])
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?",(self.tids[0],))
+        scenario(['回報 '+self.tids[0]+' 結果：已更新',self.day],
+                 ['DOSE_DATE_REQUIRED',None],self.tids[0])
+        with self.main.connect() as db:
+            db.execute("INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (?,'general',?,?)",
+                       (self.ids[0],self.day,(date.fromisoformat(self.day)+timedelta(days=365)).isoformat()))
+        scenario(['回報 '+self.tids[0]+' 結果：已更新'],[None],self.tids[0])
+        self.assertEqual(turns,[1,2,3,2,1])
+        self.assertEqual(necessary,[0,1,2,1,0])
+        print('CORE_CLARIFICATION_DEV cases=5 ready=5 turns=9 necessary=4 unnecessary=0 preconfirm_writes=0 model_calls=0')
+
     def test_versioned_task_menu_refuses_recreated_identity(self):
         import json
         with self.main.connect() as db:

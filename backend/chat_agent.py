@@ -1110,6 +1110,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         subject_text=re.split(r'(?:結果|備註|說明)\s*[:：]',q,maxsplit=1)[0]
                         ids=re.findall(r'#\s*(\d{1,18})(?!\d)',subject_text)
                         exact=[r for r in own if re.search(r'(?<![A-Za-z0-9_:-])'+re.escape(r['task_id'])+r'(?![A-Za-z0-9_:-])',subject_text)]
+                        # Explicit canonical task IDs must all be in the authorized candidate set.
+                        # Never silently discard an unresolved ID or disclose whether it exists.
+                        explicit_ids=set(re.findall(r'(?<![A-Za-z0-9_:-])(?:carry:)*[a-f0-9]{32}(?![A-Za-z0-9_:-])',subject_text))
+                        if explicit_ids-{row['task_id'] for row in exact}:
+                            missing=None;active=None
+                            item=message(q,'指定任務無法全部核對為今天可回報的本人任務，請重新查詢。')
+                            item['clarification']={'code':'TASK_UNRESOLVED','slot':'task','source':'authorized_candidates','candidate_count':0}
+                            result.append(item);continue
                         named=ci.match_named_entities(subject_text,own)
                         if exact:
                             # Match the actual subject, including animals not assigned
