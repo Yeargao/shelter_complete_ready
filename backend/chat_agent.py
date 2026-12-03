@@ -1147,13 +1147,13 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     if re.search(r'不要|取消|可能|如果|假設|不確定|不是|沒有生病|沒有受傷|無法',txt):
                         code=None
                     if not code and explicit and re.search(r'不要|取消|可能|如果|假設|不確定|不是|沒有生病|沒有受傷|無法',txt):
-                        result.append(message(q,'請明確提供本次回報結果'));continue
+                        item=message(q,'請明確提供本次回報結果');item['clarification']={'code':'OUTCOME_UNCERTAIN','slot':'result','source':'explicit_uncertainty'};result.append(item);continue
                     if not code:
                         active=t['animal_id'];topic=None
                         missing={'task_choice':{'task_id':t['task_id'],'animal_id':t['animal_id'],'label':t['label']}}
                         suggestions=[{'label':title,'ordinal':index,'question':f"回報 {t['task_id']} 結果：{title}"}
                                      for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
-                        result.append(turn(original,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=suggestions));continue
+                        result.append(turn(original,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},clarification={'code':'OUTCOME_REQUIRED','slot':'result','source':'legal_outcomes','candidate_count':len(suggestions)},suggestions=suggestions));continue
                     cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],
                          'result':code,'note':note[1].strip() if note else '', 'administered_date':dose.isoformat() if dose else None,
                          'next_step':care.describe_next(t['label'],code)}
@@ -1170,7 +1170,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             known=db.execute("SELECT 1 FROM vaccination_records WHERE animal_id=? AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL",(active,)).fetchone()
                         if not known:
                             missing={'staff_report':cmd,'staff_date':True}
-                            result.append(message(original,'缺少可信的疫苗施打日期。請輸入實際日期（例如 1128 或 2026-11-28），確認前不會送出回報。'));continue
+                            item=message(original,'缺少可信的疫苗施打日期。請輸入實際日期（例如 1128 或 2026-11-28），確認前不會送出回報。');item['clarification']={'code':'DOSE_DATE_REQUIRED','slot':'administered_date','source':'verified_record_missing'};result.append(item);continue
                     missing=None
                     result.append(turn(original,command=cmd));continue
                 q_for_entity=q

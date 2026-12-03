@@ -127,6 +127,22 @@ def decision_trace(result):
         reference=receipt_ref(command.get('draft_id') or command.get('action_id')) if stage=='draft_prepared' else None
         if spec and spec.name=='preview_dynamic_schedule' and stage=='draft_prepared':
             reference=receipt_ref((turn.get('schedule_preview') or {}).get('plan',{}).get('plan_id'))
+        clarification=turn.get('clarification') or {}
+        # Only a closed vocabulary of decision metadata belongs in telemetry.
+        # Neither the user text nor candidate IDs, names or date values are emitted.
+        clarification_codes={'TASK_AMBIGUOUS':('task','authorized_candidates'),
+                             'TASK_UNRESOLVED':('task','authorized_candidates'),
+                             'OUTCOME_UNCERTAIN':('result','explicit_uncertainty'),
+                             'OUTCOME_REQUIRED':('result','legal_outcomes'),
+                             'DOSE_DATE_REQUIRED':('administered_date','verified_record_missing')}
+        code=clarification.get('code')
+        safe_clarification=None
+        if isinstance(code,str) and code in clarification_codes and clarification_codes[code]==(clarification.get('slot'),clarification.get('source')):
+            safe_clarification={k:clarification[k] for k in ('code','slot','source')}
+            count=clarification.get('candidate_count')
+            if type(count) is int and count>=0:
+                safe_clarification['candidate_count']=count
+            if outcome=='unknown':outcome='clarification_or_rejection'
         steps.append({
             'step_id': f'{trace_id}:{index}',
             'intent': intent if intent in OPERATION_INTENTS else 'unknown',
@@ -142,6 +158,7 @@ def decision_trace(result):
             # Unknown must not be treated as a successful validation or commit.
             'transaction_result': transaction_result,
             'extension_status':extension_status,
+            'clarification':safe_clarification,
             'rule_ids': None,
             'plan_step_status':turn.get('plan_step_status') if turn.get('plan_step_status') in
                 ('verified_read','read_not_verified','blocked_dependency','awaiting_confirmation') else None,

@@ -439,6 +439,7 @@ class DraftTests(fixture.DialogueTests):
     def test_selected_task_short_outcome(self):
         first=self.send('回報 '+self.tids[0],self.staff)
         self.assertTrue(first.get('suggestions'))
+        self.assertEqual(first['clarification'],{'code':'OUTCOME_REQUIRED','slot':'result','source':'legal_outcomes','candidate_count':len(first['suggestions'])})
         reply=self.send('健康',self.staff)
         cmd=reply['command']
         self.assertEqual(cmd['task_id'],self.tids[0])
@@ -475,6 +476,7 @@ class DraftTests(fixture.DialogueTests):
         menu = reply('回報 ' + self.tids[0] + ' ' + self.tids[1])
         self.assertEqual(menu['dialogue_state'], 'RESOLVING')
         self.assertEqual(len(menu['turns'][-1]['suggestions']), 2)
+        self.assertEqual(menu['decision_trace']['steps'][-1]['clarification'],{'code':'TASK_AMBIGUOUS','slot':'task','source':'authorized_candidates','candidate_count':2})
         reply('今天已完成哪些任務？')
         selection = reply('2')
         self.assertEqual(selection['dialogue_state'], 'COLLECTING')
@@ -650,6 +652,7 @@ class DraftTests(fixture.DialogueTests):
             db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?",(self.tids[0],))
         first=self.send('回報 '+self.tids[0]+' 結果：已更新',self.staff)
         self.assertEqual(first['command']['type'],'clarify')
+        self.assertEqual(first['clarification'],{'code':'DOSE_DATE_REQUIRED','slot':'administered_date','source':'verified_record_missing'})
         with self.main.connect() as db:
             row=db.execute('SELECT draft_id,status FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone()
             self.assertEqual(row['status'],'collecting')
