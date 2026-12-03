@@ -295,3 +295,8 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 ## PR #16 independent development checks, 2026-12-03
 
 PR #16: the API confirms the two original artifacts are present and unexpired. Download redirects to the Actions blob host returned HTTP 403 in this environment. Rebuilt the same source fingerprint locally for diagnosis. Six critical document groups need an authorized maintainer. Independent annotated families, actual duration data, daily/weekly priority policy, research budget ledger and PR-specific release approval remain external requirements. No receipt status changed.
+
+
+## 2026-12-03 — T03 external side-effect boundary (source inspection)
+
+`weekly_schedule.report_in_transaction` calls `care_photos.save` before the SQL transaction commits; `care_photos.save` writes a new local/S3 object and returns its key. Existing SQL-only preview correctly excludes photos. SQL rollback alone does not remove an uploaded object if a later SQL write fails. Source-backed gap, not a measured production failure. Design/test compensating only newly created objects with exact ownership and explicit commit/rollback outcome; do not delete existing clinical photos, do not assume remote storage access or ambiguous commit outcome, and do not claim zero external side effects before isolated tests. No production storage touched. SQL-only fault tests can continue independently.

@@ -1297,6 +1297,113 @@ class WeeklyTests(unittest.TestCase):
         self.assertGreaterEqual(by_start[0]['start'],28)
         self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
 
+
+    def test_report_transaction_faults_at_history_dependency_and_final_event(self):
+        """Real SQL failures at three actual write boundaries; retry the same preview."""
+        import sqlite3
+        task=self.add('健康狀態待確認')
+        self.place(task,1)
+        url='/api/schedule/tasks/'+task+'/report'
+        body={'result':'sick','note':'synthetic fault fixture'}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        baseline=snapshot()
+        preview=self.request('POST',url+'-preview',body,self.staff).json()
+        self.assertEqual(snapshot(),baseline)
+        self.assertEqual(preview['report_count_delta'],1)
+        self.assertTrue(preview['new_tasks'])
+        body['expected_preview']=preview['preview_version']
+        faults=[
+            ('weekly_report_events',"NEW.event_type='REPORT_SUBMITTED'"),
+            ('weekly_report_instance_dependencies','1'),
+            ('weekly_events',"NEW.event='task_report'"),
+        ]
+        for index,(table,condition) in enumerate(faults):
+            marker='isolated report fault '+str(index)
+            with self.subTest(table=table,condition=condition):
+                with self.main.connect() as db:
+                    db.execute(f"""CREATE TRIGGER isolated_report_fault BEFORE INSERT ON {table}
+                        WHEN {condition} BEGIN SELECT RAISE(ABORT,'{marker}'); END""")
+                before=snapshot()
+                try:
+                    # Assert the original SQLite exception, not just any HTTP 500.
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,marker):
+                        self.client.post(url,json=body,headers=self.staff)
+                    self.assertEqual(snapshot(),before)
+                finally:
+                    with self.main.connect() as db:
+                        db.execute('DROP TRIGGER isolated_report_fault')
+                self.assertEqual(snapshot(),baseline)
+        self.request('POST',url,body,self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'sick')
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchall()
+            self.assertEqual(len(report),1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_report_events WHERE report_id=? AND event_type='REPORT_SUBMITTED'",(report[0][0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_instance_dependencies WHERE report_id=?',(report[0][0],)).fetchone()[0],1)
+        committed=snapshot()
+        self.request('POST',url,body,self.staff,expected=409)
+        self.request('POST',url,{'result':'sick','note':'synthetic fault fixture'},self.staff)
+        self.assertEqual(snapshot(),committed)
+
+    def test_amendment_transaction_faults_at_outbox_and_final_journal(self):
+        """Assigned child cancellation, outbox, report version and journal are atomic."""
+        import sqlite3
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        base='/api/schedule/tasks/'+task
+        self.request('POST',base+'/report',{'result':'injured'},self.staff)
+        child='followup:'+task
+        self.place(child,2,start='10:00')
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',base+'/amendments',{'report_id':options['report_id'],
+            'proposed_result':'healthy','reason':'synthetic correction'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        preview=self.request('POST',url+'/preview').json()
+        self.assertTrue(preview['impact']['application_available'],preview)
+        decisions={t['task_id']:('cancel' if 'cancel' in t['allowed_decisions'] else 'retain')
+                   for t in preview['impact']['tasks']}
+        self.assertEqual(decisions[child],'cancel')
+        self.assertIsNone(preview['impact']['target_plan'])
+        body={'impact_version':preview['impact_version'],'decisions':decisions,
+              'reason':'synthetic review','idempotency_key':req['request_id'],'confirm':True}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        baseline=snapshot()
+        for index,(table,condition) in enumerate((
+            ('weekly_reversal_outbox',"NEW.kind='assignment_cancelled'"),
+            ('weekly_report_events',"NEW.event_type='REPORT_AMENDED'"),
+        )):
+            marker='isolated amendment fault '+str(index)
+            with self.subTest(table=table):
+                with self.main.connect() as db:
+                    db.execute(f"""CREATE TRIGGER isolated_amendment_fault BEFORE INSERT ON {table}
+                        WHEN {condition} BEGIN SELECT RAISE(ABORT,'{marker}'); END""")
+                before=snapshot()
+                try:
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,marker):
+                        self.client.post(url+'/apply',json=body,headers=self.manager)
+                    self.assertEqual(snapshot(),before)
+                finally:
+                    with self.main.connect() as db:
+                        db.execute('DROP TRIGGER isolated_amendment_fault')
+                self.assertEqual(snapshot(),baseline)
+        result=self.request('POST',url+'/apply',body).json()
+        self.assertEqual(result['status'],'amended')
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()),('cancelled',None,None,None))
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT result FROM weekly_report_instances WHERE report_id=?',(options['report_id'],)).fetchone()[0],'injured')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions WHERE request_id=?',(req['request_id'],)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_reversal_outbox WHERE report_id=? AND task_id=? AND recipient_staff_id=2 AND kind='assignment_cancelled'",(options['report_id'],child)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_report_events WHERE report_id=? AND event_type='REPORT_AMENDED'",(options['report_id'],)).fetchone()[0],1)
+        committed=snapshot()
+        self.assertEqual(self.request('POST',url+'/apply',body).json(),result)
+        self.assertEqual(snapshot(),committed)
+
     def test_report_preview_uses_original_transaction_without_side_effects(self):
         task=self.add('健康狀態待確認')
         self.place(task,1)

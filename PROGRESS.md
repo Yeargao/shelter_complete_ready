@@ -1,3 +1,7 @@
+## 2026-12-03 — Real report and amendment SQL fault candidates
+
+- Verified a4686c40 all 12 workflows (10 success/2 actual review failures), 76 weekly tests and 271 suite executions. Added two HTTP fault-injection tests exercising five real report/history/dependency/outbox boundaries; full isolated DB comparison and retry/idempotency after removing injected triggers. Candidate exact-head CI pending. Photo storage side effects remain separate, never imply SQL rollback reverts uploads. T01/T14 blocked; other core parents partial. No production/release/paid model or receipt change.
+
 ## 2026-12-03 — Schedule hard-rule oracle candidate
 
 - Exact 0b621156 care 75 weekly / 270 suite executions; session-owner reservation and expiry, strengthened in-flight clear regression passed. Graphify 11/11 and chat 107/107; two review gates remain blocked. Added finite T02/T03 HTTP development fixture with independent hard rule expectations, rejected snapshots, legal boundary placement and leave review versus hard-rejection policy; exact candidate CI pending. No runtime, policy, gate, receipt, release or paid model change. Other READY tasks retained.
