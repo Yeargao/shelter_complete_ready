@@ -175,7 +175,7 @@ Source attachments: Shelter_Local_Rescheduling_GUI_Spec_P17.md SHA256 0a75abac0f
 | D-03 | Individual skill/capacity/free-window/deadline candidate projection, no joint feasibility claim; additional fragmented-time and unknown cases pending | PARTIAL |
 | X-01–02 | RBAC, CAS, duplicate create and real existing regression passed care 47141938109 and amendment 47141938159; all exact workflows required | PARTIAL |
 | X-03 | Existing 7-width N3 captures; current responsive job pending and explicit new-state/manual assistive tests unverified | PARTIAL |
-| X-04 | Existing one-staff equality plus composite two-staff, three-date, baseline/change/restore HTTP fixture candidate; actual full/scoped counts and elapsed diagnostics; exact candidate CI pending, wider independent workload/equivalence benchmark pending | PARTIAL |
+| X-04 | Exact cfa4fff: two staff, three dates, three states full/scoped/daily and urgent candidate equivalence; 117 weekly tests passed; 0 solver calls; full 0.49–0.54 ms, per-staff 0.33–0.40 ms; larger independent paired workload still pending | PARTIAL |
 
 Source 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73; no full PR17 or research acceptance. No automatic dispatch, paid model or release authorization. See [N3 UX](N3_UX.md), [care authority](../CARE_WORKFLOW_GUIDE.md), [evidence](../TEST_EVIDENCE.md), [blockers](../BLOCKERS.md).
 
@@ -225,3 +225,6 @@ No formal review receipt, protected research change, or release approval in this
 | T25 | test_t25 plus candidate vs baseline timed CLI and offline build | 750-node cyclic graph; record measured costs in delivery evidence |
 
 The trusted owner must accept classification, dependencies and any transition. The initial four failed content reviews are not classified as unrelated. External reviewer/independent evaluation, research and release gates remain outstanding.
+
+
+P17 exact cfa4fff evidence: 12/12 workflows terminal, 10 success and 2 failures (ordinary document and Graphify review). Weekly 117/117 (53.260s), browser 41/41 (270.926s), four reflow regions x seven widths, N3 98 paired captures with zero candidate observed overflow, small-target diagnostic, axe violating nodes and page errors; 585 incomplete observations still not manually resolved. Governance lifecycle 51/51 (0.522s). DG-T06/T08/T13/T20 and T22 review preparation extended with an unsigned, exact-head review packet and negative tests; actual new CI pending. No DG-T22 positive real approval or DG-T24 live migration, no independent research/operational release claim.

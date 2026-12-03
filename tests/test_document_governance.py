@@ -702,3 +702,119 @@ class OwnerOperationalPlanTest(unittest.TestCase):
         self.after["CODEOWNERS"] = "new owners"
         self.assertTrue(self.audit()["operational_shadow"]["policy_migration_required"])
 
+
+class OwnerReviewPacketTest(unittest.TestCase):
+    """Unsigned candidate artifacts must never become an approval."""
+
+    def setUp(self):
+        self.base, self.head = "a" * 40, "b" * 40
+        legacy = {
+            "id": "care", "document": "CARE_WORKFLOW_GUIDE.md", "document_blob": "c" * 40,
+            "source_fingerprint": "d" * 64, "state": "STALE",
+            "authorities": ["backend/main.py"], "dependencies": ["backend/main.py"],
+        }
+        scoped = {
+            "group": "care", "document": legacy["document"], "class": "safety",
+            "scope_digest": "e" * 64, "legacy_state": "STALE",
+            "impact": "IMPACTED", "reason_codes": ["REVIEW_STALE"],
+            "changed_sources": ["backend/main.py"],
+            "affected_contracts": {"CARE.ELIGIBILITY": ["CARE.ELIGIBILITY"]},
+            "graph_leads": [],
+        }
+        route = {
+            "group": "care", "scope_digest": scoped["scope_digest"],
+            "source_fingerprint": legacy["source_fingerprint"],
+            "document_blob": legacy["document_blob"], "legacy_state": "STALE",
+            "route": "OWNER_SCOPE_REVIEW_REQUIRED", "required_tests": ["tests/test_weekly_schedule.py"],
+            "evidence_digest": None, "review_accepted": False,
+        }
+        self.report = {
+            "base": self.base, "revision": self.head, "groups": [legacy],
+            "pending": [{**legacy, "changed_sources": ["backend/main.py", "old.py"]}],
+            "errors": ["critical document requires review: care", "fixture hard error"],
+            "graphify": {"status": "fresh", "target_sha": self.head,
+                         "source_sha": self.head, "source_fingerprint": "1" * 64},
+            "active_state": {"Active branch": review.BRANCH, "Active PR": str(review.PR),
+                             "N2 gate": "IN_PROGRESS", "N3 state": "IN_PROGRESS"},
+            "coverage_fingerprint": "2" * 64, "coverage_reviewed": False,
+            "unmapped_changed_source": [], "graph_impact": {"truncated": True},
+            "protected_review": [{"path": "backend/weekly_schema.py", "reviewed": False}],
+            "unreviewed_deletions": [],
+            "governance": {
+                "base": self.base, "head": self.head, "mode": "shadow", "graph_verified": True,
+                "policy_version": "p17-dg/v1", "policy_digest": "3" * 64,
+                "groups": [scoped], "governance_changes": ["scripts/document_review.py"],
+                "unresolved_sources": [], "release_authorized": False,
+                "operational_shadow": {
+                    "mode": "shadow-only", "policy_digest": "3" * 64, "requirements": [route],
+                    "coverage_review_required": True, "independent_research_unchanged": True,
+                    "operational_authorized": False, "release_authorized": False,
+                },
+            },
+        }
+
+    def packet(self, report=None, **overrides):
+        args = {"expected_base": self.base, "expected_head": self.head}
+        args.update(overrides)
+        return review.owner_review_packet(self.report if report is None else report, **args)
+
+    def test_unsigned_packet_keeps_actual_blockers_and_evidence_binding(self):
+        before = copy.deepcopy(self.report)
+        packet = self.packet()
+        self.assertEqual(self.report, before)
+        self.assertEqual(packet, self.packet())
+        self.assertFalse(packet["review_accepted"])
+        self.assertFalse(packet["release_authorized"])
+        self.assertFalse(packet["operational_authorized"])
+        self.assertEqual(packet["provenance"], "CANDIDATE_AUDIT_UNTRUSTED")
+        self.assertEqual(packet["ordinary_errors"], sorted(self.report["errors"]))
+        self.assertIn("final acceptance requires protected change review", packet["strict_errors"])
+        self.assertIn("final acceptance requires N3 verification", packet["strict_errors"])
+        self.assertTrue(packet["coverage_review_required"])
+        self.assertEqual(packet["groups"][0]["baseline_changed_sources"], ["backend/main.py", "old.py"])
+        self.assertEqual(packet["groups"][0]["pr_changed_sources"], ["backend/main.py"])
+        self.assertEqual(packet["packet_digest"], review.fingerprint(
+            {k: v for k, v in packet.items() if k != "packet_digest"}))
+        self.report["errors"].append("another blocker")
+        self.assertNotEqual(self.packet()["packet_digest"], packet["packet_digest"])
+
+    def test_unsigned_packet_rejects_mismatched_head_graph_and_scope(self):
+        with self.assertRaisesRegex(ValueError, "CANDIDATE_MISMATCH"):
+            self.packet(expected_head="4" * 40)
+        for mutate, error in [
+            (lambda r: r["graphify"].update(status="stale"), "GRAPH_UNVERIFIED"),
+            (lambda r: r["governance"].update(graph_verified=False), "GRAPH_UNVERIFIED"),
+            (lambda r: r["governance"].update(release_authorized=True), "UNEXPECTED_AUTHORITY"),
+            (lambda r: r["governance"]["operational_shadow"].update(policy_digest="9" * 64),
+             "UNEXPECTED_AUTHORITY"),
+            (lambda r: r["governance"]["groups"].append(r["governance"]["groups"][0]),
+             "DUPLICATE_OR_INVALID_GROUP"),
+            (lambda r: r["governance"]["operational_shadow"].update(requirements=[]), "GROUP_MISMATCH"),
+            (lambda r: r["governance"]["groups"][0].update(scope_digest="9" * 64), "SCOPE_MISMATCH"),
+            (lambda r: r["pending"][0].update(document_blob="8" * 40), "PENDING_MISMATCH"),
+        ]:
+            with self.subTest(error=error):
+                changed = copy.deepcopy(self.report)
+                mutate(changed)
+                with self.assertRaisesRegex(ValueError, error):
+                    self.packet(changed)
+
+    def test_packet_cli_is_read_only_and_never_overwrites(self):
+        with tempfile.TemporaryDirectory() as folder:
+            registry = Path(folder) / "registry.json"
+            output = Path(folder) / "packet.json"
+            registry.write_text(json.dumps(self.report))
+            original = registry.read_bytes()
+            cmd = [sys.executable, str(ROOT / "scripts/document_review.py"),
+                   "--registry", str(registry), "--output", str(output),
+                   "--prepare-owner-packet", "--expected-base", self.base,
+                   "--expected-head", self.head]
+            run = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
+            self.assertEqual(json.loads(output.read_text()), self.packet())
+            saved = output.read_bytes()
+            rerun = subprocess.run(cmd, capture_output=True, text=True)
+            self.assertEqual(rerun.returncode, 2)
+            self.assertEqual(output.read_bytes(), saved)
+            self.assertEqual(registry.read_bytes(), original)
+

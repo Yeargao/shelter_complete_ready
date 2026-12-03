@@ -76,6 +76,15 @@ jobs:
           base="${BASE_SHA:-$(git rev-parse origin/main)}"
           git archive "$base" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
           python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
+      - name: Prepare unsigned P17 Owner review packet (not approval)
+        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.number == 17 }}
+        env:
+          OWNER_PACKET_BASE: ${{ github.event.pull_request.base.sha }}
+          OWNER_PACKET_HEAD: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/document_review.py --prepare-owner-packet --registry "$RUNNER_TEMP/document-fresh/registry.json" --expected-base "$OWNER_PACKET_BASE" --expected-head "$OWNER_PACKET_HEAD" --output "$RUNNER_TEMP/document-fresh/owner-review-packet.json"
       - uses: actions/upload-artifact@v4
         if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
         with:

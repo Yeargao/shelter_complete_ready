@@ -399,6 +399,125 @@ def revoke_owner_scope_receipt(db, nonce, *, signer_pin, now):
 
 
 
+def owner_review_packet(report, *, expected_base, expected_head):
+    """Prepare unsigned inspection material, not a trust root or approval.
+
+    Candidate CI may produce this artifact even while review gates fail.
+    An independently controlled verifier must recompute and inspect the
+    underlying Git/Graphify audit; hashes alone do not establish authority.
+    """
+    shadow = report["governance"]
+    plan = shadow["operational_shadow"]
+    graph = report["graphify"]
+    state = report["active_state"]
+    if (
+        not all(isinstance(x, str) and re.fullmatch(r"[0-9a-f]{40}", x)
+                for x in (expected_base, expected_head))
+        or expected_base == expected_head
+        or (report["base"], report["revision"]) != (expected_base, expected_head)
+        or (shadow["base"], shadow["head"]) != (expected_base, expected_head)
+        or state.get("Active branch") != BRANCH or state.get("Active PR") != str(PR)
+    ):
+        raise ValueError("OWNER_PACKET_CANDIDATE_MISMATCH")
+    if (
+        graph["status"] != "fresh" or graph["target_sha"] != expected_head
+        or not _hex_digest(graph["source_fingerprint"])
+        or shadow["graph_verified"] is not True
+    ):
+        raise ValueError("OWNER_PACKET_GRAPH_UNVERIFIED")
+    if (
+        shadow["mode"] != "shadow" or plan["mode"] != "shadow-only"
+        or shadow["release_authorized"] is not False
+        or plan["release_authorized"] is not False
+        or plan["operational_authorized"] is not False
+        or plan["independent_research_unchanged"] is not True
+        or not _hex_digest(shadow["policy_digest"])
+        or plan["policy_digest"] != shadow["policy_digest"]
+    ):
+        raise ValueError("OWNER_PACKET_UNEXPECTED_AUTHORITY")
+
+    def indexed(rows, key):
+        result = {row[key]: row for row in rows}
+        if len(result) != len(rows) or not all(
+            isinstance(name, str) and name for name in result
+        ):
+            raise ValueError("OWNER_PACKET_DUPLICATE_OR_INVALID_GROUP")
+        return result
+
+    legacy = indexed(report["groups"], "id")
+    scoped = indexed(shadow["groups"], "group")
+    proposed = indexed(plan["requirements"], "group")
+    pending = indexed(report["pending"], "id")
+    if not legacy or set(legacy) != set(scoped) or set(legacy) != set(proposed) or not set(pending) <= set(legacy):
+        raise ValueError("OWNER_PACKET_GROUP_MISMATCH")
+    groups = []
+    for gid, group in sorted(legacy.items()):
+        impact, route = scoped[gid], proposed[gid]
+        if (
+            group["document"] != impact["document"]
+            or not isinstance(group["document_blob"], str)
+            or not re.fullmatch(r"[0-9a-f]{40}", group["document_blob"])
+            or not _hex_digest(group["source_fingerprint"])
+            or not _hex_digest(impact["scope_digest"])
+            or route["scope_digest"] != impact["scope_digest"]
+            or route["source_fingerprint"] != group["source_fingerprint"]
+            or route["document_blob"] != group["document_blob"]
+            or group["state"] != impact["legacy_state"]
+            or route["legacy_state"] != group["state"]
+            or route["review_accepted"] is not False or route["evidence_digest"] is not None
+            or (gid in pending) != (group["state"] != "CURRENT")
+        ):
+            raise ValueError("OWNER_PACKET_SCOPE_MISMATCH: " + gid)
+        if gid in pending and any(
+            pending[gid][key] != group[key]
+            for key in ("document", "document_blob", "source_fingerprint")
+        ):
+            raise ValueError("OWNER_PACKET_PENDING_MISMATCH: " + gid)
+        groups.append({
+            "group": gid, "document": group["document"], "class": impact["class"],
+            "document_blob": group["document_blob"],
+            "source_fingerprint": group["source_fingerprint"],
+            "scope_digest": impact["scope_digest"],
+            "legacy_state": group["state"], "impact": impact["impact"],
+            "route": route["route"], "reason_codes": impact["reason_codes"],
+            "authorities": group["authorities"], "dependencies": group["dependencies"],
+            "required_tests": route["required_tests"],
+            "pr_changed_sources": impact["changed_sources"],
+            "baseline_changed_sources": pending.get(gid, {}).get("changed_sources", []),
+            "affected_contracts": impact["affected_contracts"],
+            "graph_leads": impact["graph_leads"],
+            "review_accepted": False,
+        })
+    if not _hex_digest(report["coverage_fingerprint"]):
+        raise ValueError("OWNER_PACKET_COVERAGE_INVALID")
+    from document_sync import final_errors
+
+    packet = {
+        "format": "p17-unsigned-owner-review/v1", "repo": REPO, "pr": PR,
+        "base": expected_base, "head": expected_head,
+        "policy_version": shadow["policy_version"], "policy_digest": shadow["policy_digest"],
+        "scope_marker": binding(report), "audit_digest": fingerprint(report),
+        "graphify": graph, "active_state": state, "groups": groups,
+        "governance_changes": shadow["governance_changes"],
+        "unresolved_sources": shadow["unresolved_sources"],
+        "coverage_fingerprint": report["coverage_fingerprint"],
+        "legacy_coverage_reviewed": report["coverage_reviewed"],
+        "coverage_review_required": plan["coverage_review_required"],
+        "graph_impact": report.get("graph_impact", {}),
+        "protected_review": report["protected_review"],
+        "unreviewed_deletions": report["unreviewed_deletions"],
+        "ordinary_errors": sorted(set(report["errors"])),
+        "strict_errors": sorted(set(report["errors"] + final_errors(report))),
+        "provenance": "CANDIDATE_AUDIT_UNTRUSTED",
+        "independent_recomputation_required": True,
+        "review_accepted": False, "operational_authorized": False,
+        "release_authorized": False,
+    }
+    packet["packet_digest"] = fingerprint(packet)
+    return packet
+
+
+
 def review_errors(reviews, permissions, authority, author, head, marker, groups):
     """Evaluate the last substantive decision per reviewer, including dismissals."""
     decisions = {}
@@ -670,7 +789,31 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--registry", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--prepare-owner-packet", action="store_true",
+                        help="export unsigned review material; never authorizes")
+    parser.add_argument("--expected-base")
+    parser.add_argument("--expected-head")
     args = parser.parse_args()
+    if args.prepare_owner_packet:
+        if not args.expected_base or not args.expected_head:
+            parser.error("owner packet requires explicit expected base and head")
+        try:
+            packet = owner_review_packet(json.loads(args.registry.read_text()),
+                                         expected_base=args.expected_base,
+                                         expected_head=args.expected_head)
+            # No overwrite: do not accidentally replace a prior packet or receipt.
+            with args.output.open("x", encoding="utf-8") as output:
+                output.write(json.dumps(packet, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(json.dumps({"errors": ["CHECK_EXECUTION_ERROR: " + str(exc)],
+                              "release_authorized": False}))
+            return 2
+        print(json.dumps({"format": packet["format"], "head": packet["head"],
+                          "packet_digest": packet["packet_digest"],
+                          "review_accepted": False, "release_authorized": False}))
+        return 0
+    if args.expected_base or args.expected_head:
+        parser.error("expected base/head are only used for unsigned packet mode")
     try:
         report = collect(json.loads(args.registry.read_text()))
     except (
