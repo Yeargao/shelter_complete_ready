@@ -1006,17 +1006,41 @@ def mount(legacy):
                         'day':d,'start_time':clock(start),'end_time':clock(end),'state':t['state'],
                         'locked':bool(t['locked']),'fixed':fixed_task(t),'rule_ids':rules})
         candidates=[]
+        candidate_checks=0
         opportunity_days=[d for d in days if d<=(today()+timedelta(days=6)).isoformat()]
         # An exact future daily shift preview also evaluates its one selected date.
         if len(days)==1:
             opportunity_days=days
         if include_candidates:
+            # Precompute the largest legal free interval and remaining capacity
+            # once for each staff/day. Avoid rescanning placements per candidate.
+            free={}
+            for sid in workers:
+                if staff_id is not None and sid!=staff_id:
+                    continue
+                for d in opportunity_days:
+                    shift=shifts[sid,d]
+                    assigned=by_shift[sid,d]
+                    remaining=max(0,daily_limit(shift)-sum(a['quarters'] for a in assigned))
+                    occupied_intervals=sorted((a['start'],a['start']+a['quarters']) for a in assigned if a['start'] is not None)
+                    longest=0
+                    for lo,hi in windows(shift):
+                        cursor=lo
+                        for a,b in occupied_intervals:
+                            if a>=hi:
+                                break
+                            if b<=cursor:
+                                continue
+                            longest=max(longest,min(a,hi)-cursor)
+                            cursor=max(cursor,b)
+                        longest=max(longest,hi-cursor)
+                    free[sid,d]=(remaining,longest)
             for t in tasks:
                 if t['state']!='pending' or not t['is_active'] or t['staff_id'] is not None or t['day'] is not None:
                     continue
                 # The all-staff reminder checks urgent work; an employee preview
                 # also shows ordinary candidate work. Neither invokes CP-SAT.
-                if staff_id is None and t['priority']!=0:
+                if not opportunity_days or t['earliest']>opportunity_days[-1] or (staff_id is None and t['priority']!=0):
                     continue
                 options=[]
                 for sid,w in workers.items():
@@ -1028,18 +1052,11 @@ def mount(legacy):
                     for d in opportunity_days:
                         if not earliest_allows(t,d) or (t['due'] and d>t['due']):
                             continue
+                        candidate_checks+=1
                         shift=shifts[sid,d]
-                        assigned=by_shift[sid,d]
-                        remaining=max(0,daily_limit(shift)-sum(a['quarters'] for a in assigned))
+                        remaining,longest=free[sid,d]
                         max_remaining=max(max_remaining,remaining)
-                        if not qualified or remaining<t['quarters'] or not eligible(t,shift,d):
-                            continue
-                        # Test an actual uninterrupted interval against existing
-                        # placements. These are individual candidates, not a
-                        # proof that all candidate tasks can be assigned together.
-                        length=t['quarters']
-                        if any(not assignment_conflicts(t['task_id'],sid,d,start,length,assigned)
-                               for lo,hi in windows(shift) for start in range(lo,hi-length+1)):
+                        if qualified and eligible(t,shift,d) and min(remaining,longest)>=t['quarters']:
                             compatible.append(d)
                     options.append({'staff_id':sid,'staff_name':w['name'],'skill_qualified':qualified,
                                     'max_remaining_quarters':max_remaining,'compatible_days':compatible})
@@ -1052,16 +1069,21 @@ def mount(legacy):
                 'affected_task_count':len(affected),
                 'over_capacity_day_count':sum(bool(r['over_capacity_quarters']) for r in daily),
                 'checked_assignment_count':sum(len(v) for k,v in by_shift.items() if staff_id is None or k[0]==staff_id),
-                'solver_calls':0,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+                'candidate_checks':candidate_checks,'solver_calls':0,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
 
     @router.get('/resource-impact')
-    def current_resource_impact(request: Request):
+    def current_resource_impact(request: Request,staff_id: int|None=None,day: date|None=None):
         if request.state.user_id!=1:
             raise HTTPException(403,'僅管理者可查看資源影響')
+        if day is not None and day<today():
+            raise HTTPException(409,'歷史班表只供查閱')
         with legacy.connect() as db:
             db.execute('PRAGMA query_only=ON')
             db.execute('BEGIN')
-            return resource_impact(db,impact_days(db))
+            if staff_id is not None and not db.execute('SELECT 1 FROM staff WHERE id=? AND profile_id=1',(staff_id,)).fetchone():
+                raise HTTPException(404,'找不到員工')
+            days=[day.isoformat()] if day is not None else impact_days(db,staff_id)
+            return resource_impact(db,days,staff_id=staff_id)
 
     def staff_impact_version(db,staff_id,item):
         # Same existing revision and deterministic CAS contract as shift preview.

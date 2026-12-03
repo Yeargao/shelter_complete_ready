@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {MessageCircle, X} from 'lucide-react';
 import {api,type ChatAnswer,type Plan,type SchedulePlanFeedback} from '../../services/api';
-import {useQueryClient} from '@tanstack/react-query';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link,useLocation} from 'react-router-dom';
 import {useStored,executeCommand,type Command,type Report,type Check} from './smartState';
 import {CommandPreview,SmartChart} from './SmartPanels';
@@ -93,6 +93,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const keepAtEnd=useRef(true),clearingLock=useRef(false);
  const [away,setAway]=useState(false),[askClear,setAskClear]=useState(false),[clearing,setClearing]=useState(false);
  const [open,setOpen]=useState(false);
+ const resourceImpact=useQuery({queryKey:['resource-impact'],queryFn:()=>api.resourceImpact(),enabled:manager&&open,refetchInterval:manager&&open?15000:false});
  const [input, setInput] = useStored('chat-input','');
  const [pending, setPending] = useState(false);
  const [error, setError] = useState('');
@@ -223,6 +224,10 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     <div className="chat-stream" ref={scroll} tabIndex={0} role="log" aria-label="對話訊息" aria-live="polite" onScroll={e=>{const el=e.currentTarget;const near=el.scrollHeight-el.scrollTop-el.clientHeight<48;keepAtEnd.current=near;setAway(!near);}}>
      <div className="ux-chat-context"><span>{animalId?'目前查看動物 #'+animalId:pathname==='/resources'?'目前頁面：資源配置':pathname==='/health'?'目前頁面：健康行政核對':manager?'管理者工作空間':'照護工作空間'}</span><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(contextualQuestion)}>{contextualQuestion}</button></div>
     {!turns.length&&<div className="chat-empty space-y-2"><p>第一次使用？可以詢問照護流程、動物資料及任務，也能依權限建立操作草案。</p><div className="smart-inline"><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send('第一次使用')}>新手入門</button><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(manager?'待指派照護任務':'我的照護任務回報選項')}>{manager?'查看待指派照護任務':'查看我的照護任務'}</button></div></div>}
+     {manager&&open&&<section className="chat-answer space-y-2" aria-label="目前資源衝突"><strong>目前資源衝突</strong>
+      <p role="status">{resourceImpact.isError?'狀態未知，請重新檢查。':resourceImpact.isFetching?'正在檢查…':resourceImpact.data?`未完成指派受影響 ${resourceImpact.data.affected_task_count} 項；工時超額 ${resourceImpact.data.over_capacity_day_count} 個員工日。`:'尚未取得分析結果。'}</p>
+      <div className="smart-inline"><Link to="/resources#resource-impact" onClick={()=>dialog.current?.close()}>查看資源影響與處理選項</Link><button type="button" className="secondary" disabled={resourceImpact.isFetching} onClick={()=>void resourceImpact.refetch()}>重新檢查</button></div>
+     </section>}
      {turns.map(t=><div className="chat-turn" key={t.id}>
       <p className="chat-question" aria-label={`你的問題：${t.question}`}>{t.question}</p>
       {t.answer&&<article className="chat-answer">
