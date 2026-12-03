@@ -27,6 +27,28 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_n2_development_diagnostics_keep_unknown_values(self):
+        from nl_development_metrics import compare_parameters,final_parameters,summarize_diagnostics
+        observed=final_parameters([{"values":{"query_intent":"pending_tasks","date_offset":0}},
+                                   {"values":{"query_intent":"completed_tasks","date_offset":0}}])
+        compared=compare_parameters({"query_intents":["completed_tasks","pending_tasks"],"animal":"primary",
+                                     "date_offset":1},observed,"2026-12-03")
+        self.assertEqual(compared["query_intents"]["status"],"match")
+        self.assertEqual(compared["animal"]["status"],"unobserved")
+        self.assertEqual(compared["date_offset"]["status"],"mismatch")
+        self.assertEqual(compare_parameters({"animal":"other"}, {"animal":"other"},"2026-12-03",True),{})
+        self.assertEqual(compare_parameters({"date":"today"},{"date":"2026-12-03"},"2026-12-03")["date"]["status"],"match")
+        row={"category":"compound","family":"test","intent_exact":True,"execution_error":None,
+             "turns":[],"parameter_comparison":compared}
+        metric=summarize_diagnostics([row])
+        self.assertEqual(metric["slot_value_diagnostic"]["annotated"],3)
+        self.assertEqual(metric["slot_value_diagnostic"]["unobserved"],1)
+        self.assertEqual(metric["slot_value_diagnostic"]["observed_value_f1"],0.5)
+        self.assertEqual(metric["slot_value_diagnostic"]["missing_as_error_value_f1"],0.4)
+        self.assertIsNone(metric["joint_annotated_parameter_match"]["observed_accuracy"])
+        self.assertEqual(metric["joint_annotated_parameter_match"]["all_annotated_exact_fraction"],0)
+        self.assertIsNone(metric["model_usage"]["model_calls"])
+
     def test_n2_asserted_current_event_scope_and_no_draft(self):
         import care_dialogue as dialogue
         for text,expected in (
