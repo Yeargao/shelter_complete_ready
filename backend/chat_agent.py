@@ -391,10 +391,13 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     original_snapshot=snapshot(db,aid)
         for index,step in enumerate(plan['steps']):
             parents=step['depends_on']
-            selected=verified_outputs.get(parents[0]) if parents else aid
+            # Every declared parent must yield the same authorized root identity.
+            # A valid sibling is not permission to consume a missing/invalid parent.
+            selected=aid if all(verified_outputs.get(parent)==aid for parent in parents) else None
             if selected is None or ('correction_health' in step and len(verified_outputs)!=index):
                 item=message(parts[index],'前一步未取得已授權的資料，未執行後續操作。')
                 item['plan_step_status']='blocked_dependency'
+                item['plan_dependency_steps']=list(parents)
                 result.append(item)
                 status='blocked_dependency'
                 continue
@@ -432,6 +435,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 item['intent']='CORRECT'
                 semantic.record_function(item,'correct_animal_record',role,'draft_prepared')
                 item['plan_step_status']='awaiting_confirmation'
+                item['plan_dependency_steps']=list(parents)
                 result.append(item)
                 return {'turns':result,'intent':'CORRECT','session_version':version+1,
                         'dialogue_state':phase,'candidate_plan':candidate,'plan_status':'awaiting_confirmation'}
@@ -452,6 +456,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # Do not forward an unexpected result or reuse a stale context.
                 item=message(parts[index],'未取得可核對且已授權的查詢結果，請確認對象。')
                 item['plan_step_status']='read_not_verified'
+                item['plan_dependency_steps']=list(parents)
                 result.append(item)
                 status='read_not_verified'
                 continue
@@ -460,6 +465,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             item['intent']='QUERY'
             semantic.record_function(item,'query_shelter',role,'read_response')
             item['plan_step_status']='verified_read'
+            item['plan_dependency_steps']=list(parents)
             result.append(item)
         if session_version()!=version:
             raise HTTPException(409,'對話版本已更新，請重新核對')

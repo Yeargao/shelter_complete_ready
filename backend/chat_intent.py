@@ -282,21 +282,22 @@ def typed_read_plan(parts):
             '驅蟲紀錄':'deworming','照護回報':'care_reports'}
     steps=[{'step':1,'field':first[2],'query_intent':fields[first[2]],'depends_on':[]}]
     for i,part in enumerate(parts[1:],2):
-        reference=re.match(r'(?:再)?(?:根據|依照)(上一步|第([1-6])步)(?:的?結果)?\s*',part)
+        reference=re.match(r'(?:再)?(?:根據|依照)(上一步|第[1-6]步(?:(?:與|及|和)第[1-6]步)*)(?:的?結果)?\s*',part)
         if not reference:
             return None
-        parent=int(reference[2]) if reference[2] else i-1
-        if parent>=i:
+        parents=([i-1] if reference[1]=='上一步' else
+                 [int(n) for n in re.findall(r'第([1-6])步',reference[1])])
+        if not parents or len(parents)!=len(set(parents)) or any(parent>=i for parent in parents):
             return None
         operation=part[reference.end():]
         read=re.fullmatch(r'查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',operation)
         if read:
-            steps.append({'step':i,'field':read[1],'query_intent':fields[read[1]],'depends_on':[parent]})
+            steps.append({'step':i,'field':read[1],'query_intent':fields[read[1]],'depends_on':parents})
             continue
         correction=re.fullmatch(r'更正\s*(?:牠|它|該動物|這隻動物)(?:的)?健康登錄\s*[:：]\s*(健康|生病|受傷|未確認)[。！!]?',operation)
         if i!=len(parts) or not correction:
             return None
-        steps.append({'step':i,'correction_health':correction[1],'depends_on':[parent]})
+        steps.append({'step':i,'correction_health':correction[1],'depends_on':parents})
     return {'animal_id':int(first[1]),'steps':steps}
 
 

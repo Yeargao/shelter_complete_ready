@@ -155,6 +155,13 @@ def decision_trace(result):
             if type(count) is int and count>=0:
                 safe_clarification['candidate_count']=count
             if outcome=='unknown':outcome='clarification_or_rejection'
+        parents=turn.get('plan_dependency_steps')
+        safe_parents=None
+        if (plan_step_status in ('verified_read','read_not_verified','blocked_dependency','awaiting_confirmation')
+                and isinstance(parents,list) and len(parents)<=5
+                and all(type(parent) is int and 1<=parent<index for parent in parents)
+                and len(parents)==len(set(parents))):
+            safe_parents=list(parents)
         steps.append({
             'step_id': f'{trace_id}:{index}',
             'intent': intent if intent in OPERATION_INTENTS else 'unknown',
@@ -172,6 +179,7 @@ def decision_trace(result):
             'extension_status':extension_status,
             'clarification':safe_clarification,
             'rule_ids': None,
+            'depends_on_steps':safe_parents,
             'plan_step_status':turn.get('plan_step_status') if turn.get('plan_step_status') in
                 ('verified_read','read_not_verified','blocked_dependency','awaiting_confirmation') else None,
         })

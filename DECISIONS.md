@@ -103,3 +103,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T03 final commit compensation: explicit final commit only in photo-bearing report/amendment routes, inside the shared local compensation context; no additional writes after successful commit, outer connection scope remains intact. Real deferred FK commit failure test and injected lost acknowledgement test distinguish proven rollback from committed/unknown outcome. Remote deletion and crash reconciliation remain blocked by ownership/version and operational policy, not silently inferred from SQLite results.
+
+
+- T06/T07 bounded diamond: allow only explicit numbered backward references with fixed join vocabulary inside the existing single-root grammar, require all verified identities equal the authorized root, and keep conservative all-reads guard for final draft. Expose local step numbers only in decision trace; do not infer dependencies from model text or unsupported candidate plans. No new business authorization or general DAG claim.

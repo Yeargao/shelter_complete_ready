@@ -132,3 +132,8 @@ The earlier two-step read-only example is historical. Current `chat_intent.typed
 The 2–6 step typed animal query accepts an explicit earlier step (第1步 through 第5步 when earlier) or 上一步. Each dependency consumes only that numbered step's locally verified signed read result within the same authenticated request. Independent read branches may continue after a sibling read fails. A final correction draft requires all preceding reads to succeed and the existing manager, session, version and snapshot checks. Invalid forward or self references prompt clarification. Schedule previews also accept 後天; rejected modifier combinations return a bounded schedule_options clarification. Knowledge lookup admits only the two authenticated application roles.
 
 An authenticated retry of an already applied administrative correction returns the idempotent receipt and preserves the session version used by other pending previews.
+
+
+### 2026-12-03 — Typed multi-parent diamond candidate
+
+An explicit numbered reference may join multiple earlier steps with `與`, `及`, or `和`, e.g. `根據第2步與第3步查詢牠的健康狀況`. All declared parents must have verified signed database outputs for the same authorized root animal; duplicates, self/forward/out-of-range references are rejected. Independent branches may continue after a failed parent; a final manager correction still requires all preceding reads to succeed plus existing draft, role, session, snapshot and confirmation contracts. Decision traces include bounded `depends_on_steps` derived from actual typed steps (null outside this contract), never entity/action IDs. No arbitrary function selection, cross-entity join, parallel execution or automatic business write. Exact development CI pending; independent family evaluation remains required.
