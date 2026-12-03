@@ -234,6 +234,8 @@ class DraftTests(fixture.DialogueTests):
 
     def test_admin_correction_last_write_failure_is_atomic_and_retryable(self):
         import chat_agent
+        import hashlib
+        import json
         cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
         url='/api/agent/actions/'+cmd['action_id']
         body={'session_id':self.session}
@@ -253,6 +255,12 @@ class DraftTests(fixture.DialogueTests):
             with TestClient(self.main.app,raise_server_exceptions=False) as client:
                 failed=client.post(url,json=confirm,headers=self.manager)
             self.assertEqual(failed.status_code,500)
+            trace=json.loads(failed.headers['X-Decision-Trace'])
+            self.assertEqual({k:v for k,v in trace.items() if k!='trace_id'},
+                {'function':'correct_animal_record','transaction_result':'unknown','outcome':'error','http_status':500})
+            self.assertRegex(trace['trace_id'],r'^[a-f0-9]{32}$')
+            for private in (cmd['action_id'],self.names[0],self.manager['Authorization'],'isolated admin rollback'):
+                self.assertNotIn(private,failed.text+failed.headers['X-Decision-Trace'])
             self.assertEqual(snapshot(),before)
         finally:
             with self.main.connect() as db:
@@ -268,6 +276,10 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual([res.status_code for res in results],[200,200])
         self.assertEqual(sorted(res.json()['duplicate'] for res in results),[False,True])
         self.assertEqual({res.json()['decision_trace']['outcome'] for res in results},{'applied','idempotent_replay'})
+        receipts=[res.json()['decision_trace'] for res in results]
+        self.assertEqual({x['transaction_result'] for x in receipts},{'committed','no_new_business_write'})
+        self.assertEqual({x['receipt_ref'] for x in receipts},{hashlib.sha256(cmd['action_id'].encode()).hexdigest()})
+        self.assertEqual(len({trace['trace_id'],*(x['trace_id'] for x in receipts)}),3)
         with self.main.connect() as db:
             self.assertEqual(chat_agent.admin_action_projection(chat_agent.snapshot(db,self.ids[0])),preview['after'])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
@@ -735,6 +747,52 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'unknown')
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],0)
         self.action(cmd)
+
+    def test_report_sql_failure_receipt_is_masked_and_retry_is_exact(self):
+        import hashlib
+        import json
+        cmd=self.make('受傷')
+        url='/api/agent/report-drafts/'+cmd['draft_id']
+        body={'session_id':self.session,'decision':'confirm'}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events','weekly_report_events',
+                                      'weekly_report_dependencies','ai_report_drafts','ai_chat_sessions','consistency_dirty')}
+        baseline=snapshot()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_report_receipt_fault BEFORE UPDATE ON ai_report_drafts
+                WHEN NEW.status='applied' BEGIN SELECT RAISE(ABORT,'private injected report fault'); END""")
+        try:
+            failed=self.client.post(url,json=body,headers=self.staff)
+            self.assertEqual(failed.status_code,500)
+            trace=json.loads(failed.headers['X-Decision-Trace'])
+            self.assertEqual({k:v for k,v in trace.items() if k!='trace_id'},
+                {'function':'report_care_task','transaction_result':'unknown','outcome':'error','http_status':500})
+            self.assertRegex(trace['trace_id'],r'^[a-f0-9]{32}$')
+            for private in (cmd['draft_id'],self.tids[0],self.names[0],self.session,
+                            self.staff['Authorization'],'private injected report fault'):
+                self.assertNotIn(private,failed.text+failed.headers['X-Decision-Trace'])
+            self.assertEqual(snapshot(),baseline)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_report_receipt_fault')
+        result=self.action(cmd)
+        self.assertEqual(result['status'],'applied')
+        receipt=result['decision_trace']
+        self.assertEqual(receipt['receipt_ref'],hashlib.sha256(cmd['draft_id'].encode()).hexdigest())
+        self.assertEqual(receipt['transaction_result'],'committed')
+        self.assertEqual(receipt['outcome'],'applied')
+        committed=snapshot()
+        replay=self.action(cmd)['decision_trace']
+        self.assertEqual(replay['receipt_ref'],receipt['receipt_ref'])
+        self.assertEqual(replay['outcome'],'idempotent_replay')
+        self.assertEqual(replay['transaction_result'],'no_new_business_write')
+        self.assertEqual(len({trace['trace_id'],receipt['trace_id'],replay['trace_id']}),3)
+        self.assertEqual(snapshot(),committed)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+        print('CORE_DECISION_RECEIPT_DEV sql_failure=1 masked_error=1 retry_committed=1 replay_unchanged=1')
 
     def test_collecting_then_pending_date(self):
         with self.main.connect() as db:

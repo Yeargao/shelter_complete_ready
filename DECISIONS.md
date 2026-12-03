@@ -81,3 +81,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - 2026-12-03 — T05 projection root: root incarnation is evidence, not an arbitrary identifier. Match against the already scoped current task map before exposing the edge; unknown root increments support uncertainty. This narrow read-side fix does not change shared mutation policy or claim that filtering a graph is a safe cancellation decision. Broader provenance checks in current_edges and dependency authorities remain independent work.
+
+
+- 2026-12-03 — T07 database failure trace: SQLite errors escaping decorated endpoint handlers receive HTTP 500 with masked closed error metadata. Preserve unknown transaction outcome rather than infer rollback from exception; logs at this boundary omit exception message, SQL and object identifiers. Non-SQL unexpected exceptions retain previous propagation. No new write or retry policy.

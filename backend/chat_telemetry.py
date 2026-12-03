@@ -4,7 +4,9 @@ from functools import wraps
 from time import perf_counter
 import hashlib
 import json
+import logging
 import re
+import sqlite3
 from inspect import signature
 
 _current = ContextVar('chat_semantic_usage', default=None)
@@ -49,6 +51,15 @@ def decision_endpoint(function_name, id_parameter, *, success_status=None):
                 trace.update(outcome='rejected',http_status=exc.status_code)
                 exc.headers={**(exc.headers or {}),'X-Decision-Trace':json.dumps(trace,separators=(',',':'))}
                 raise
+            except sqlite3.Error as exc:
+                # An escaping database error alone cannot prove rollback,
+                # including an ambiguous commit. No raw SQL or object receipt.
+                trace.update(outcome='error',http_status=500)
+                logging.getLogger(__name__).error(
+                    'Decision endpoint database error: trace_id=%s function=%s error_type=%s',
+                    trace['trace_id'],function_name,type(exc).__name__)
+                raise HTTPException(500,'資料庫操作失敗，請重新核對狀態',
+                    headers={'X-Decision-Trace':json.dumps(trace,separators=(',',':'))}) from exc
             identifier=signature(handler).bind(*args,**kwargs).arguments.get(id_parameter)
             status=result.get('status')
             if success_status is not None and result.get('ok') is True:

@@ -1,3 +1,7 @@
+## 2026-12-03 — Masked database error decision receipts
+
+- Exact 52d5379 all twelve workflows completed, 10 success/2 actual review failures; care 79 weekly / 274 suite executions, chat drafts 109/109, T06 race and signature tests passed. Candidate T07 adds generic masked SQLite HTTP 500 trace (unknown transaction, no receipt) and actual failure/retry/replay/cancel evidence checks at three write paths. Exact CI pending; no schema, UI, frozen data, receipt, paid-model or release change.
+
 ## 2026-12-03 — Typed dependency race and sibling failure candidates
 
 - f3b169d root projection regression passed (1 valid, 3 invalid roots excluded, latest version only, unauthorized read refused), care 79 weekly / 274 suite executions, chat 107 drafts. Added T06 post-read animal/session race and signed sibling tampering HTTP regressions with actual verified reads, independent committed writer, DB comparison and no final draft. Exact new CI pending. No runtime, frozen evaluation, receipt, release or paid-model changes.

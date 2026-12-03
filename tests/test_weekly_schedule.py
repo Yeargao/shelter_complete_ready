@@ -1790,10 +1790,15 @@ class WeeklyTests(unittest.TestCase):
             self.request('POST','/api/schedule/cancel-preview/'+pid,headers=self.staff,expected=403)
             cancelled=self.request('POST','/api/schedule/cancel-preview/'+pid).json()
             self.assertEqual(cancelled['decision_trace']['outcome'],'cancelled')
-            self.assertEqual(len(cancelled['decision_trace']['receipt_ref']),64)
+            import hashlib
+            self.assertEqual(cancelled['decision_trace']['transaction_result'],'no_new_business_write')
+            self.assertEqual(cancelled['decision_trace']['receipt_ref'],hashlib.sha256(pid.encode()).hexdigest())
             noop=self.request('POST','/api/schedule/cancel-preview/'+pid).json()
             self.assertEqual(noop['decision_trace']['outcome'],'no_op')
+            self.assertEqual(noop['decision_trace']['transaction_result'],'no_new_business_write')
             self.assertIsNone(noop['decision_trace']['receipt_ref'])
+            self.assertNotEqual(cancelled['decision_trace']['trace_id'],noop['decision_trace']['trace_id'])
+            self.assertEqual(snapshot(),before)
             self.request('POST','/api/schedule/apply/'+pid,expected=409)
             pid=preview()
             other=preview()
@@ -2161,6 +2166,7 @@ class WeeklyTests(unittest.TestCase):
         print('CORE_DURATION_PAIRED '+json.dumps(rows,ensure_ascii=False))
 
     def test_schedule_apply_final_write_failure_preserves_plan_and_business_data(self):
+        import hashlib
         self.add('確認驅蟲紀錄')
         self.week()
         p=self.request('POST',PREVIEW).json()
@@ -2177,13 +2183,33 @@ class WeeklyTests(unittest.TestCase):
                 BEGIN SELECT RAISE(ABORT,'isolated schedule rollback'); END""")
         try:
             with TestClient(self.main.app,raise_server_exceptions=False) as client:
-                self.assertEqual(client.post(url,headers=self.manager).status_code,500)
+                failure=client.post(url,headers=self.manager)
+            self.assertEqual(failure.status_code,500)
+            trace=json.loads(failure.headers['X-Decision-Trace'])
+            self.assertEqual({k:v for k,v in trace.items() if k!='trace_id'},
+                {'function':'apply_schedule_preview','transaction_result':'unknown','outcome':'error','http_status':500})
+            self.assertRegex(trace['trace_id'],r'^[a-f0-9]{32}$')
+            for private in (p['plan_id'],self.manager['Authorization'],'isolated schedule rollback'):
+                self.assertNotIn(private,failure.text+failure.headers['X-Decision-Trace'])
             self.assertEqual(snapshot(),before)
         finally:
             with self.main.connect() as db:
                 db.execute('DROP TRIGGER isolated_schedule_rollback')
-        self.assertTrue(self.request('POST',url).json()['ok'])
-        self.request('POST',url,expected=409)
+        applied=self.request('POST',url).json()
+        self.assertTrue(applied['ok'])
+        receipt=applied['decision_trace']
+        self.assertEqual(receipt['transaction_result'],'committed')
+        self.assertEqual(receipt['outcome'],'applied')
+        self.assertEqual(receipt['receipt_ref'],hashlib.sha256(p['plan_id'].encode()).hexdigest())
+        self.assertNotEqual(receipt['trace_id'],trace['trace_id'])
+        after=snapshot()
+        rejection=self.request('POST',url,expected=409)
+        rejected=json.loads(rejection.headers['X-Decision-Trace'])
+        self.assertEqual(rejected['transaction_result'],'unknown')
+        self.assertEqual(rejected['outcome'],'rejected')
+        self.assertEqual(rejected['http_status'],409)
+        self.assertNotIn('receipt_ref',rejected)
+        self.assertEqual(snapshot(),after)
 
     def test_placement_rule_oracle_and_shift_review_policy(self):
         """Independent finite fixture expectations, not calls to the validator as oracle."""
