@@ -14,15 +14,15 @@
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "db4f63eb4c645285903110f5afce3482b3668606082701ad7aad1121340a7d91",
+      "source_fingerprint": "a57eecd1ab8377efd7738938f6146d91a589887abfe481e53f3a6228c3137970",
       "document_blob": "686966aa489ae2a9a8ab6a77cedc207b767056c8",
-      "reason": "Reviewed asserted-event suggestion and diagnostic delta; exact offline run 47110647175 executed 180 cases, 94 exact, 89/340 annotated values matched, 246 unobserved. Formal N2 thresholds and independent review remain pending."
+      "reason": "Scoped UI-only source review: named groups and safe chat clear keyboard focus; no changes to backend intent, candidate parameters, model, function registry or acceptance. Browser 47116990416 passed 34 tests. N2 is deferred, not verified; formal semantic and independent review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "3e7c7c20b18c35132e4ed30715fd3f67d5991a2e44a64af16714ee5a8ceff2e0",
-      "document_blob": "628b597a9da3b3e34ab7f50eeca4b59a4c545565",
-      "reason": "Responsive regression passed 98 paired captures with zero observed candidate overflow, small-target diagnostics, axe violations and page errors. All 613 candidate incomplete observations were located. Manual accessibility acceptance remains pending."
+      "source_fingerprint": "96e4bafc64c8afb9bec7c9f8e9d62d230d5bcb2e7a79d7acade726601214b1a0",
+      "document_blob": "360534b6ff8ecdbacc854f467bed989db602337d",
+      "reason": "Reviewed scoped UX source changes and previous 98 paired captures and selector inventory; current 34-browser-test suite and paired drag succeeded, latest responsive capture still pending. Declared-color calculations recorded. Independent human/physical-device/accessibility review remains pending."
     },
     "deployment": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "842431c32b3bd20f02c322e341f76113a8ff7b19b2264e71b7f346233a4ce16a",
+      "source_fingerprint": "abaaff6795873d6d6901c822b722f3b9085febaf7a0352023fb2030ed73f0565",
       "document_blob": "74248b9698548a8139fca10491859006150ab645",
-      "reason": "Reviewed scoped delta: suggestion only, no amendment authority change; 47110647300 amendment contract and 47110647287 chat regression succeeded. Formal independent review pending."
+      "reason": "Reviewed front-end delta in ResourcePage and StaffHome: named group roles only; no amendment submission, review, permission, clinical facts, confirmation or transaction changes. Browser 47116990416 and amendment acceptance 47116990260 passed. Formal review remains pending."
     }
   },
   "coverage": {},
