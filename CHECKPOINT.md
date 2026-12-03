@@ -2,16 +2,17 @@
 
 - Active branch: improve/core-architecture-20261203; Draft PR #16; base main e204bed72d4729ed1b3a18a987824302b275f6ec.
 - Active phase N3; N2/N3 IN_PROGRESS; NF NOT_STARTED; N3 early-start authorization USER_2026-11-29. No production release authorization for PR #16.
-- Latest inspected source: a9b52ad625d121f242a34426728f332dbbfee4dc. Chat regression 47048211555 passed; current draft suite 107/107. Graphify 47048211779 and Document consistency 47048211587 failed for actual review gates; Graphify fixed benchmark 32/32 symbols, 7/10 related leads, no regressions, both artifacts uploaded. At last observation 7 successes, 2 failures and 3 still running. T01 and T14 full acceptance BLOCKED; all twelve core requirements PARTIAL.
+- Latest inspected source: a645f0b1a187c346d477d7a425506b415c61bbb6. All 12 workflows completed: 10 success, 2 actual document/index failures. Chat 107/107, Graphify 10/10, document 17/17 unit tests; ordinary and strict diagnostic exit 1. Fixed graph-only 32/32 symbols, 7/10 related leads, no regressions. T01/T14 BLOCKED; twelve core requirements PARTIAL.
 - Current user instruction supersedes sequential development restrictions: continue independently verifiable tasks while genuine dependencies remain blocked. No acceptance gate, research standard, protected evidence, review receipt or release permission changed.
 - Graphify-first: remote comparison bde1b382aa460c8754d93e41d299446dfb3c0277 to inspected source confirms allowlisted source changes; committed index stale. Read graphify-out/INDEX.md and queries/function-registry.md; verified backend/chat_extensions.py, backend/chat_agent.py (session checks and extension routing), backend/chat_workflows.py and tests/test_chat_report_drafts.py, tests/test_agent_live_api.py. Exact cumulative delivered lines, token count and elapsed time not instrumented (null); index is navigation only.
 - New T13 development regression: role-specific amendment guidance hashes independently computed from returned content, denied/unknown receipts, stale session rejection, no DB change and preserved pending admin preview, one correction only on actual confirmation. Passed in actual a9b52ad6 backend CI job 144053188200 (107/107). No runtime or UI changes.
-- Graphify T01 follow-up: source-confirmed local imports recovery_routes.py:L12 / L112, weekly_schema.py:L30–31, test_amendment_acceptance.py:L124 / L128 are absent as cross-module leads in the older compact module pages. Added generic AST-based module navigation, not graph edges; fixed benchmark unchanged. New candidate tests not yet executed; verify current HEAD in Graphify build and artifacts. No published index change or review attestation.
+- Graphify T01 follow-up: actual a645f0b1 build 47048708371 passed 10 retrieval tests including nested import navigation; artifacts 15691409813 and 15691038648 uploaded, not published. Source lead test is separate from graph-only benchmark. Artifact contents not inspected in this turn. New bounded/deterministic 40-import fixture checks exact 32 output locations, reverse direction and byte equality; pending next CI.
+- This candidate adds only development tests for T01 and T12: separate manager login rejection, exact 15-minute expiry, cancellation, two-client cancel/apply race, before/after business snapshots, no repeat apply; plus graph output bound and deterministic bytes. No runtime, UI, schema, frozen case, gate, receipt or release change. Full candidate test results pending exact new SHA. Local git DNS failure and gh absent; no local full repo tests. Graphify-first remote compare and transaction-safety topic read; verified builder, chat extensions, agent and weekly schedule implementation plus existing tests. Source line counts/tokens/elapsed not instrumented (null).
 - Work queue below separates runnable development from external acceptance gates. Parent PASS requires all original acceptance conditions, not a candidate test pass.
 
 | Task | Runnable child / state | Acceptance dependencies / next evidence |
 |---|---|---|
-| T01 | nested absolute Python imports candidate source locations WAITING_CI; document review BLOCKED | actual authorized source-bound review, ordinary/strict checks, fresh normal publication |
+| T01 | nested import development test PASS at a645f0b1; bounded/deterministic output regression WAITING_CI; document review BLOCKED | actual authorized source-bound review, ordinary/strict checks, fresh normal publication |
 | T02 | cross-service stable rule IDs and independent oracle READY | existing validators and dirty scopes; rule coverage and exact comparisons |
 | T03 | additional preview/apply and fault tests READY | actual writer contract; no partial effects |
 | T04 | independent model, sequence reduction and fault injection READY | actual transaction boundaries; isolated DB and concurrency results |
@@ -22,7 +23,7 @@
 | T09 | solver edge cases READY | formal priority policy approval BLOCKED |
 | T10 | multi-event local/global replay READY | actual event and constraint contract; paired solver evidence |
 | T11 | synthetic workload replay READY | trustworthy real duration samples and policy approval BLOCKED |
-| T12 | cross-login/expiry/cancel race development READY | independent semantic assessment BLOCKED |
+| T12 | cross-login/expiry/cancel-vs-apply HTTP regression WAITING_CI | independent semantic assessment BLOCKED |
 | T13 | role-specific knowledge/preview isolation development regression PASS; full requirement PARTIAL | authorized SOP corpus and independent labels BLOCKED |
 | T14 | integration evidence preparation READY; final acceptance BLOCKED | T01–T13 full PASS, strict gate, frozen evaluation, actual provider release only with separate authorization |
 

@@ -1,3 +1,7 @@
+## 2026-12-03 — Verified AST navigation and T12 safety candidates
+
+- All twelve a645f0b1 workflows completed: 10 success / 2 document and Graphify review failures. New nested import regression passed; fixed graph-only coverage unchanged (32/32, 7/10). Added independent synthetic 40-import deterministic bounded module output test; added two isolated HTTP regressions for new-login rejection, exact expiry, and cancellation racing apply. Existing writer and solver unchanged. New tests await exact-head CI. T01/T14 BLOCKED, twelve core parents PARTIAL. No publication, paid model, release or receipt change.
+
 ## 2026-12-03 — Supplemental Python import navigation candidate
 
 - a9b52ad6 chat draft suite passed 107 tests; Graphify fixed graph-only benchmark 32/32 symbol, 7/10 related leads, zero regressions, actual review failures retained. Three missing leads have source-confirmed nested imports. Added bounded candidate import locations to existing module index generation, not graph edges or benchmark answers. Added synthetic independent regression for local import, role of ambiguity, syntax failure, reverse locations and unchanged graph. New code awaits exact-head CI; no release, paid model, receipt or gate change.

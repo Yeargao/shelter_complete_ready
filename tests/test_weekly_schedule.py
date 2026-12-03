@@ -1636,6 +1636,101 @@ class WeeklyTests(unittest.TestCase):
             self.request('POST','/api/schedule/apply/'+pid,expected=409)
             self.assertEqual(snapshot(),before)
 
+    def test_chat_schedule_preview_rejects_new_login_and_exact_expiry(self):
+        from datetime import date, timedelta
+        from uuid import uuid4
+        import chat_agent
+        import weekly_schedule
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports',
+                                      'weekly_applied','weekly_plans')}
+        class Expired(Monday):
+            @classmethod
+            def now(cls, tz=None):
+                return Monday.now(tz)+timedelta(minutes=15)
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            result=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                'question':'預覽重新排程 今天 全域 緊急優先'}).json()
+            plan=result['turns'][0]['schedule_preview']['plan']
+            self.assertEqual(plan['priority_policy'],'urgent_first')
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            self.assertTrue(plan['plan_id'])
+            apply_url='/api/schedule/apply/'+plan['plan_id']
+            cancel_url='/api/schedule/cancel-preview/'+plan['plan_id']
+            other=self.login('01')
+            self.assertNotEqual(other,self.manager)
+            before=snapshot()
+            self.request('POST',apply_url,headers=other,expected=403)
+            self.request('POST',cancel_url,headers=other,expected=403)
+            self.assertEqual(snapshot(),before)
+            with patch.object(weekly_schedule,'datetime',Expired):
+                self.request('POST',apply_url,expected=409)
+                self.assertEqual(snapshot(),before)
+                self.assertEqual(self.request('POST',cancel_url).json()['status'],'cancelled')
+            after=snapshot()
+            self.assertEqual({k:v for k,v in before.items() if k!='weekly_plans'},
+                             {k:v for k,v in after.items() if k!='weekly_plans'})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])-1)
+            self.request('POST',apply_url,expected=409)
+            self.assertEqual(snapshot(),after)
+
+    def test_chat_schedule_cancel_and_apply_race_is_linearizable(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports',
+                                      'weekly_applied','weekly_plans')}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            plan=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']
+            self.assertTrue(plan['plan_id'])
+            self.assertTrue(plan['changes'])
+            before=snapshot()
+            barrier=Barrier(2,timeout=15)
+            def send(operation):
+                with TestClient(self.main.app) as client:
+                    barrier.wait()
+                    return client.post('/api/schedule/'+operation+'/'+plan['plan_id'],headers=self.manager)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                apply_future=pool.submit(send,'apply')
+                cancel_future=pool.submit(send,'cancel-preview')
+                applied=apply_future.result(timeout=30)
+                cancelled=cancel_future.result(timeout=30)
+            self.assertEqual(cancelled.status_code,200,cancelled.text)
+            outcome=(applied.status_code,cancelled.json()['status'])
+            self.assertIn(outcome,((200,'no_op'),(409,'cancelled')))
+            after=snapshot()
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])-1)
+            for table in ('animals','weekly_reports','weekly_events'):
+                self.assertEqual(after[table],before[table],table)
+            if outcome==(409,'cancelled'):
+                for table in ('weekly_tasks','weekly_applied'):
+                    self.assertEqual(after[table],before[table],table)
+            else:
+                self.assertEqual(len(after['weekly_applied']),len(before['weekly_applied'])+1)
+                with self.main.connect() as db:
+                    for change in plan['changes']:
+                        row=db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',
+                                       (change['task_id'],)).fetchone()
+                        self.assertEqual(list(row),change['after'])
+            self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+            self.assertEqual(snapshot(),after)
+
     def test_chat_schedule_clear_during_solve_prevents_late_publication(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event

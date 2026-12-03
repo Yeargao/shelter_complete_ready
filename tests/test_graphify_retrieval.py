@@ -126,6 +126,32 @@ class RetrievalTests(unittest.TestCase):
         self.assertIn("in: `backend/entry.py` — import at `backend/entry.py:L2`", module("backend/store.py"))
         self.assertEqual(json.dumps(self.graph, sort_keys=True), original)
 
+    def test_supplemental_import_output_is_bounded_and_deterministic(self):
+        selected = ["backend/entry.py", "backend/store.py"]
+        (self.root/"backend/entry.py").write_text(
+            "def run():\n" + "    import store\n"*40 +
+            "    import package.store\n    from .store import item\n", encoding="utf-8")
+        (self.root/"backend/store.py").write_text("", encoding="utf-8")
+        original = json.dumps(self.graph, sort_keys=True)
+        results = []
+        for index, paths in enumerate((selected, list(reversed(selected)))):
+            output = self.root/f"repeat-{index}"
+            output.mkdir()
+            builder.module_indexes(self.graph, output, self.sha, paths, self.root)
+            results.append({p.relative_to(output).as_posix():p.read_bytes()
+                            for p in output.rglob("*.md")})
+        self.assertEqual(results[0], results[1])
+        for path, direction in (("backend/entry.py", "out"), ("backend/store.py", "in")):
+            key = hashlib.sha256(path.encode()).hexdigest()[:16]+".md"
+            page = results[0]["modules/"+key].decode("utf-8")
+            self.assertIn("Showing 32 of 40 candidate locations.", page)
+            lines = [line for line in page.splitlines() if "— import at" in line]
+            self.assertEqual(len(lines), 32)
+            self.assertTrue(all(line.startswith("- "+direction+":") for line in lines))
+            self.assertIn("backend/entry.py:L2", lines[0])
+            self.assertIn("backend/entry.py:L33", lines[-1])
+        self.assertEqual(json.dumps(self.graph, sort_keys=True), original)
+
     def test_query_bounded_and_module_navigation(self):
         result = gr.query(self.index, "entry", limit=2, byte_limit=1000)
         self.assertIn("backend/a.py:L1", result)
