@@ -223,23 +223,178 @@ def _owner_target_allowed(payload, state):
     return kind == "owner-policy-rollback" and target == state[1]
 
 
-def _owner_transaction(db, operation):
-    """Serialize check and state mutation; never commit a caller transaction."""
-    if db.in_transaction:
+# The checkpoint belongs to an independently controlled store. A separate
+# file alone is not an independent trust boundary; if both stores can be
+# rolled back by the same actor, this design cannot establish freshness.
+def owner_ledger_digest(db):
+    """Hash the complete ledger, including schema, receipts, and history."""
+    schema = db.execute(
+        "SELECT type,name,tbl_name,sql FROM sqlite_master ORDER BY type,name"
+    ).fetchall()
+    tables = {}
+    for table, order in (("owner_state", "id"), ("owner_challenge", "nonce"),
+                         ("owner_history", "seq"), ("owner_scope_review", "seq")):
+        rows = db.execute("SELECT * FROM " + table + " ORDER BY " + order).fetchall()
+        tables[table] = [
+            [{"blob": value.hex()} if isinstance(value, bytes) else value for value in row]
+            for row in rows
+        ]
+    return fingerprint({"schema": [list(row) for row in schema], "tables": tables})
+
+
+def _anchor_separate(db, anchor_db):
+    if db is anchor_db:
+        raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
+    paths = []
+    for connection in (db, anchor_db):
+        databases = connection.execute("PRAGMA database_list").fetchall()
+        main = next((row[2] for row in databases if row[1] == "main"), "")
+        if not main or any(row[1] not in ("main", "temp") for row in databases):
+            raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
+        paths.append(Path(main).resolve(strict=True))
+    if paths[0].samefile(paths[1]):
+        raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
+
+
+def _anchor_latest(anchor_db):
+    row = anchor_db.execute(
+        "SELECT seq,ledger_digest,signer_pin,disabled FROM owner_anchor_checkpoint "
+        "ORDER BY seq DESC LIMIT 1"
+    ).fetchone()
+    if (row is None or type(row[0]) is not int or row[0] < 1
+            or not _hex_digest(row[1]) or not _hex_digest(row[2])
+            or row[3] not in (0, 1)):
+        raise ValueError("OWNER_ANCHOR_INVALID")
+    return row
+
+
+def init_owner_rollback_anchor(db, anchor_db, *, signer_pin):
+    """One-time explicit genesis enrollment; never bless a restored live ledger."""
+    if db.in_transaction or anchor_db.in_transaction:
+        raise ValueError("OWNER_LEDGER_TRANSACTION_REQUIRED")
+    _anchor_separate(db, anchor_db)
+    try:
+        anchor_db.execute("BEGIN IMMEDIATE")
+        db.execute("BEGIN IMMEDIATE")
+        state = _owner_state(db, signer_pin)
+        if (state[3] != 0 or state[1] is not None
+                or db.execute("SELECT count(*) FROM owner_challenge").fetchone()[0]
+                or db.execute("SELECT count(*) FROM owner_scope_review").fetchone()[0]
+                or db.execute("SELECT event,nonce,message,signature FROM owner_history ORDER BY seq").fetchall()
+                != [("enrolled", None, state[0].encode("ascii"), None)]):
+            raise ValueError("OWNER_ANCHOR_REQUIRES_GENESIS")
+        if anchor_db.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchone():
+            raise ValueError("OWNER_ANCHOR_ALREADY_INITIALIZED")
+        anchor_db.execute("""CREATE TABLE owner_anchor_checkpoint (
+            seq INTEGER PRIMARY KEY, ledger_digest TEXT NOT NULL,
+            signer_pin TEXT NOT NULL, disabled INTEGER NOT NULL CHECK(disabled IN (0,1)),
+            event TEXT NOT NULL)""")
+        anchor_db.execute("INSERT INTO owner_anchor_checkpoint VALUES (1,?,?,0,'enrolled')",
+                          (owner_ledger_digest(db), signer_pin))
+        db.commit()
+        anchor_db.commit()
+    except BaseException:
+        db.rollback()
+        anchor_db.rollback()
+        raise
+
+
+def _anchor_error(db, anchor_db, signer_pin):
+    row = _anchor_latest(anchor_db)
+    if row[2] != signer_pin or not _hex_digest(signer_pin):
+        return "OWNER_TRUST_ROOT_UNVERIFIED"
+    if row[3]:
+        return "OWNER_SIGNER_REVOKED"
+    _owner_state(db, signer_pin)
+    if row[1] != owner_ledger_digest(db):
+        return "OWNER_LEDGER_ROLLBACK_OR_TAMPER"
+    return None
+
+
+def owner_anchor_revoke_signer(anchor_db, *, signer_pin):
+    """Owner-controlled permanent stop, including when the ledger is damaged.
+
+    This requires authority over the independent anchor store. No automatic
+    re-enrollment or key rotation is permitted through this operation.
+    """
+    if anchor_db.in_transaction:
         return ["OWNER_LEDGER_TRANSACTION_REQUIRED"]
     try:
+        anchor_db.execute("BEGIN IMMEDIATE")
+        row = _anchor_latest(anchor_db)
+        if row[2] != signer_pin or not _hex_digest(signer_pin):
+            anchor_db.rollback()
+            return ["OWNER_TRUST_ROOT_UNVERIFIED"]
+        if row[3]:
+            anchor_db.rollback()
+            return ["OWNER_SIGNER_REVOKED"]
+        anchor_db.execute("INSERT INTO owner_anchor_checkpoint VALUES (?,?,?,1,'signer-revoked')",
+                          (row[0]+1, row[1], row[2]))
+        anchor_db.commit()
+        return []
+    except (sqlite3.Error, ValueError):
+        anchor_db.rollback()
+        return ["OWNER_ANCHOR_UNAVAILABLE"]
+    except BaseException:
+        anchor_db.rollback()
+        raise
+
+
+def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None):
+    """Serialize writes; optional independent anchor for guarded shadow mode.
+
+    Lock anchor before ledger, compare the prior checkpoint inside the
+    transaction, and append a new checkpoint only after a valid operation.
+    The two commits are deliberately fail-closed: if the second commit is
+    interrupted after the first, the mismatch blocks all subsequent guarded
+    reads/writes. Never reset the anchor from the ledger to recover.
+    """
+    if db.in_transaction or (anchor_db is not None and anchor_db.in_transaction):
+        return ["OWNER_LEDGER_TRANSACTION_REQUIRED"]
+    if anchor_db is not None:
+        try:
+            _anchor_separate(db, anchor_db)
+        except (OSError, sqlite3.Error, ValueError):
+            return ["OWNER_ANCHOR_UNAVAILABLE"]
+    try:
+        if anchor_db is not None:
+            anchor_db.execute("BEGIN IMMEDIATE")
         db.execute("BEGIN IMMEDIATE")
+        if anchor_db is not None:
+            error = _anchor_error(db, anchor_db, signer_pin)
+            if error:
+                db.rollback()
+                anchor_db.rollback()
+                return [error]
         errors = operation()
         if errors:
             db.rollback()
-        else:
-            db.commit()
-        return errors
+            if anchor_db is not None:
+                anchor_db.rollback()
+            return errors
+        if anchor_db is not None:
+            prior = _anchor_latest(anchor_db)
+            new_digest = owner_ledger_digest(db)
+            if new_digest == prior[1]:
+                raise ValueError("OWNER_ANCHOR_EXPECTED_MUTATION")
+            anchor_db.execute(
+                "INSERT INTO owner_anchor_checkpoint VALUES (?,?,?,0,'advanced')",
+                (prior[0]+1, new_digest, signer_pin),
+            )
+        db.commit()
+        if anchor_db is not None:
+            anchor_db.commit()
+        return []
     except (sqlite3.Error, ValueError):
         db.rollback()
+        if anchor_db is not None:
+            anchor_db.rollback()
+            return ["OWNER_ANCHOR_UNAVAILABLE"]
         return ["OWNER_LEDGER_UNAVAILABLE"]
     except BaseException:
         db.rollback()
+        if anchor_db is not None:
+            anchor_db.rollback()
         raise
 
 
@@ -251,7 +406,7 @@ def _owner_scope_snapshot(db, group, epoch):
     return f"{row[0]}:{row[1]}" if row else "0:none"
 
 
-def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
+def issue_owner_shadow_challenge(db, payload, *, signer_pin, now, anchor_db=None):
     """Store a trusted runner's exact challenge, not an approval."""
     def operation():
         state = _owner_state(db, signer_pin)
@@ -267,10 +422,10 @@ def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
         db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message)
                       VALUES ('issued',?,?,?)""", (nonce, now, message))
         return []
-    return _owner_transaction(db, operation)
+    return _owner_transaction(db, operation, anchor_db=anchor_db, signer_pin=signer_pin)
 
 
-def revoke_owner_shadow_challenge(db, nonce, *, signer_pin, now):
+def revoke_owner_shadow_challenge(db, nonce, *, signer_pin, now, anchor_db=None):
     """Trusted runner cancellation; preserve history and never reuse the nonce."""
     def operation():
         _owner_state(db, signer_pin)
@@ -285,11 +440,11 @@ def revoke_owner_shadow_challenge(db, nonce, *, signer_pin, now):
         db.execute("""INSERT INTO owner_history(event,nonce,occurred_at)
                       VALUES ('revoked',?,?)""", (nonce, now))
         return []
-    return _owner_transaction(db, operation)
+    return _owner_transaction(db, operation, anchor_db=anchor_db, signer_pin=signer_pin)
 
 
 def consume_owner_shadow_challenge(db, payload, signature, *, expected,
-                                   allowed_signers, signer_pin, now):
+                                   allowed_signers, signer_pin, now, anchor_db=None):
     """Atomic shadow transition only; does not alter real policy or GitHub."""
     def operation():
         state = _owner_state(db, signer_pin)
@@ -349,7 +504,7 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
                       VALUES (?,?,?,?,?)""",
                    (payload["kind"], nonce, now, row[0], signature))
         return []
-    return _owner_transaction(db, operation)
+    return _owner_transaction(db, operation, anchor_db=anchor_db, signer_pin=signer_pin)
 
 
 
@@ -380,7 +535,34 @@ def owner_scope_receipt_status(db, *, group, policy_version, policy_digest,
         return "OWNER_LEDGER_UNAVAILABLE"
 
 
-def revoke_owner_scope_receipt(db, nonce, *, signer_pin, now):
+def owner_anchored_scope_receipt_status(db, anchor_db, *, group, policy_version,
+                                        policy_digest, scope_digest, evidence_digest, signer_pin):
+    """Check independent freshness and the scope in the same guarded snapshot."""
+    if db.in_transaction or anchor_db.in_transaction:
+        return "OWNER_LEDGER_TRANSACTION_REQUIRED"
+    try:
+        _anchor_separate(db, anchor_db)
+    except (OSError, sqlite3.Error, ValueError):
+        return "OWNER_ANCHOR_UNAVAILABLE"
+    try:
+        anchor_db.execute("BEGIN IMMEDIATE")
+        db.execute("BEGIN IMMEDIATE")
+        error = _anchor_error(db, anchor_db, signer_pin)
+        if error:
+            return error
+        return owner_scope_receipt_status(
+            db, group=group, policy_version=policy_version, policy_digest=policy_digest,
+            scope_digest=scope_digest, evidence_digest=evidence_digest, signer_pin=signer_pin,
+        )
+    except (sqlite3.Error, ValueError):
+        return "OWNER_ANCHOR_UNAVAILABLE"
+    finally:
+        db.rollback()
+        anchor_db.rollback()
+
+
+
+def revoke_owner_scope_receipt(db, nonce, *, signer_pin, now, anchor_db=None):
     """Trusted runner cancellation of an accepted scope, preserving evidence."""
     def operation():
         _owner_state(db, signer_pin)
@@ -395,7 +577,7 @@ def revoke_owner_scope_receipt(db, nonce, *, signer_pin, now):
         db.execute("""INSERT INTO owner_history(event,nonce,occurred_at)
                       VALUES ('scope-revoked',?,?)""", (nonce, now))
         return []
-    return _owner_transaction(db, operation)
+    return _owner_transaction(db, operation, anchor_db=anchor_db, signer_pin=signer_pin)
 
 
 

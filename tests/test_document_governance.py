@@ -661,6 +661,126 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertEqual(self.scope_status(db, newer), "OWNER_SCOPE_REVOKED")
 
 
+    def anchor(self, db, factory=sqlite3.Connection):
+        path = self.root / "independent-anchor.sqlite"
+        anchor = sqlite3.connect(path, factory=factory)
+        self.addCleanup(anchor.close)
+        review.init_owner_rollback_anchor(db, anchor, signer_pin=self.pin)
+        return path, anchor
+
+    def anchored_issue(self, db, anchor, payload=None):
+        return review.issue_owner_shadow_challenge(
+            db, self.payload if payload is None else payload,
+            signer_pin=self.pin, now=150, anchor_db=anchor)
+
+    def anchored_status(self, db, anchor, payload):
+        fields = {key: payload[key] for key in ("group", "policy_version", "policy_digest",
+                                               "scope_digest", "evidence_digest")}
+        return review.owner_anchored_scope_receipt_status(
+            db, anchor, signer_pin=self.pin, **fields)
+
+    def test_external_anchor_detects_restored_pending_nonce_and_tamper(self):
+        _, db = self.ledger()
+        _, anchor = self.anchor(db)
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        with sqlite3.connect(self.root / "old.sqlite") as old:
+            db.backup(old)
+            self.assertEqual(self.consume(db, anchor_db=anchor), [])
+            self.assertEqual(anchor.execute("SELECT count(*) FROM owner_anchor_checkpoint").fetchone(), (3,))
+            # This restores an authentic old ledger with a valid unused signed
+            # challenge. The separate current anchor must prevent replay.
+            old.backup(db)
+            before = review.owner_ledger_digest(db)
+            self.assertEqual(self.consume(db, anchor_db=anchor), ["OWNER_LEDGER_ROLLBACK_OR_TAMPER"])
+            self.assertEqual(review.owner_ledger_digest(db), before)
+            self.assertEqual(anchor.execute("SELECT count(*) FROM owner_anchor_checkpoint").fetchone(), (3,))
+            self.assertEqual(self.anchored_status(db, anchor, self.scope_payload()), "OWNER_LEDGER_ROLLBACK_OR_TAMPER")
+            with self.assertRaisesRegex(ValueError, "GENESIS"):
+                review.init_owner_rollback_anchor(db, anchor, signer_pin=self.pin)
+
+    def test_external_anchor_refuses_same_store_and_late_enrollment(self):
+        path, db = self.ledger()
+        with self.assertRaisesRegex(ValueError, "NOT_SEPARATE"):
+            review.init_owner_rollback_anchor(db, db, signer_pin=self.pin)
+        with sqlite3.connect(path) as alias:
+            with self.assertRaisesRegex(ValueError, "NOT_SEPARATE"):
+                review.init_owner_rollback_anchor(db, alias, signer_pin=self.pin)
+        self.assertEqual(self.issue(db), [])
+        with sqlite3.connect(self.root / "late.sqlite") as late:
+            with self.assertRaisesRegex(ValueError, "GENESIS"):
+                review.init_owner_rollback_anchor(db, late, signer_pin=self.pin)
+            self.assertEqual(late.execute("SELECT count(*) FROM sqlite_master WHERE type='table'").fetchone(), (0,))
+
+    def test_external_anchor_scope_revocation_and_signer_kill_switch(self):
+        _, db = self.ledger()
+        _, anchor = self.anchor(db)
+        scope = self.scope_payload()
+        self.assertEqual(self.anchored_issue(db, anchor, scope), [])
+        sig = self.scope_sign(scope, "anchor-scope")
+        self.assertEqual(self.consume(db, scope, sig, anchor_db=anchor), [])
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_SCOPE_REVIEW_RECORDED")
+        self.assertEqual(review.revoke_owner_scope_receipt(
+            db, scope["nonce"], signer_pin=self.pin, now=150, anchor_db=anchor), [])
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_SCOPE_REVOKED")
+        pending = self.scope_payload(nonce="4" * 64)
+        self.assertEqual(self.anchored_issue(db, anchor, pending), [])
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin="1" * 64),
+                         ["OWNER_TRUST_ROOT_UNVERIFIED"])
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin), [])
+        before = review.owner_ledger_digest(db)
+        self.assertEqual(self.consume(db, pending, self.scope_sign(pending, "pending-anchor"),
+                                      anchor_db=anchor), ["OWNER_SIGNER_REVOKED"])
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_SIGNER_REVOKED")
+        self.assertEqual(self.anchored_issue(db, anchor, dict(pending, nonce="8" * 64)),
+                         ["OWNER_SIGNER_REVOKED"])
+        self.assertEqual(review.owner_ledger_digest(db), before)
+        self.assertEqual(anchor.execute("SELECT event,disabled FROM owner_anchor_checkpoint ORDER BY seq").fetchall(),
+                         [("enrolled", 0), ("advanced", 0), ("advanced", 0),
+                          ("advanced", 0), ("advanced", 0), ("signer-revoked", 1)])
+
+    def test_external_anchor_injected_second_commit_failure_blocks_future_operations(self):
+        class FailingAnchor(sqlite3.Connection):
+            fail = False
+            def commit(self):
+                if self.fail:
+                    raise sqlite3.OperationalError("simulated independent store outage")
+                return super().commit()
+        _, db = self.ledger()
+        _, anchor = self.anchor(db, FailingAnchor)
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        before = review.owner_ledger_digest(db)
+        # Primary ledger may commit before independent anchor becomes durable.
+        # The operation must never report success or silently reseed the anchor.
+        anchor.fail = True
+        self.assertEqual(self.consume(db, anchor_db=anchor), ["OWNER_ANCHOR_UNAVAILABLE"])
+        anchor.fail = False
+        self.assertNotEqual(review.owner_ledger_digest(db), before)
+        self.assertEqual(anchor.execute("SELECT count(*) FROM owner_anchor_checkpoint").fetchone(), (2,))
+        self.assertEqual(self.consume(db, anchor_db=anchor), ["OWNER_LEDGER_ROLLBACK_OR_TAMPER"])
+        self.assertEqual(self.anchored_issue(db, anchor, dict(self.payload, nonce="2" * 64)),
+                         ["OWNER_LEDGER_ROLLBACK_OR_TAMPER"])
+
+    def test_external_anchor_serializes_competing_consumers_and_failed_signatures(self):
+        path, db = self.ledger()
+        anchor_path, anchor = self.anchor(db)
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        old = anchor.execute("SELECT count(*) FROM owner_anchor_checkpoint").fetchone()
+        self.assertEqual(self.consume(db, signature=b"fake", anchor_db=anchor),
+                         ["OWNER_SIGNATURE_INVALID"])
+        self.assertEqual(anchor.execute("SELECT count(*) FROM owner_anchor_checkpoint").fetchone(), old)
+        barrier = threading.Barrier(2)
+        def worker():
+            with sqlite3.connect(path, timeout=15) as ledger, sqlite3.connect(anchor_path, timeout=15) as guard:
+                barrier.wait(timeout=10)
+                return self.consume(ledger, anchor_db=guard)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes = list(pool.map(lambda _: worker(), range(2)))
+        self.assertCountEqual(outcomes, [[], ["OWNER_NONCE_REPLAY"]])
+        self.assertEqual(anchor.execute("SELECT count(*) FROM owner_anchor_checkpoint").fetchone(), (3,))
+        self.assertEqual(anchor.execute("SELECT ledger_digest FROM owner_anchor_checkpoint ORDER BY seq DESC LIMIT 1").fetchone()[0],
+                         review.owner_ledger_digest(db))
+
+
 class OwnerOperationalPlanTest(unittest.TestCase):
     """Reuse existing synthetic graph fixtures; only exercise new decision routes."""
     setUp = GovernanceTest.setUp

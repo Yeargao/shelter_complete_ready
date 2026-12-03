@@ -228,3 +228,6 @@ The trusted owner must accept classification, dependencies and any transition. T
 
 
 P17 exact cfa4fff evidence: 12/12 workflows terminal, 10 success and 2 failures (ordinary document and Graphify review). Weekly 117/117 (53.260s), browser 41/41 (270.926s), four reflow regions x seven widths, N3 98 paired captures with zero candidate observed overflow, small-target diagnostic, axe violating nodes and page errors; 585 incomplete observations still not manually resolved. Governance lifecycle 51/51 (0.522s). DG-T06/T08/T13/T20 and T22 review preparation extended with an unsigned, exact-head review packet and negative tests; actual new CI pending. No DG-T22 positive real approval or DG-T24 live migration, no independent research/operational release claim.
+
+
+DG-T09/T11/T13/T21/T22/T24 continuation: exact e7fcfff unsigned owner-review packet generated (54/54 lifecycle tests), no approval. Add guarded external rollback-anchor and signer disable fixtures, actual new CI pending. External independent storage/authority, recovery/rotation, live cutover, and strict research acceptance remain BLOCKED; do not mark parent DG acceptance VERIFIED.
