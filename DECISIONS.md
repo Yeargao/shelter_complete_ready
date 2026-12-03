@@ -84,3 +84,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - 2026-12-03 — T07 database failure trace: SQLite errors escaping decorated endpoint handlers receive HTTP 500 with masked closed error metadata. Preserve unknown transaction outcome rather than infer rollback from exception; logs at this boundary omit exception message, SQL and object identifiers. Non-SQL unexpected exceptions retain previous propagation. No new write or retry policy.
+
+
+- 2026-12-03 — T05 shared provenance: exact current instance matching verifies live task identity, animal and noncontradictory stay; preserve explicit report/edge binding semantics for previously observed NULL stay rather than fabricating a migration. Both group write and evaluation must reject any invalid active source and compare the existing task-level projection. Downstream uncertainty is not permission to cancel; scoped graph diagnostics remain read-only. Additional SQL lookups cached per graph read; no performance acceptance claim.

@@ -1,3 +1,7 @@
+## 2026-12-03 — Shared dependency provenance and rule writes
+
+- 376962d chat 110/110, weekly 79/79 and 274 suite executions; masked database error receipts and retry/replay assertions passed. T05 candidate centralizes exact incarnation validation, refuses mixed invalid active sources in group writes/evaluation, marks corrupt indirect roots uncertain, excludes them from shared graph reads. V3 and HTTP development tests pending exact CI. Preserve legacy explicit binding semantics; no migration, frozen evaluation, gate, production or receipt change.
+
 ## 2026-12-03 — Masked database error decision receipts
 
 - Exact 52d5379 all twelve workflows completed, 10 success/2 actual review failures; care 79 weekly / 274 suite executions, chat drafts 109/109, T06 race and signature tests passed. Candidate T07 adds generic masked SQLite HTTP 500 trace (unknown transaction, no receipt) and actual failure/retry/replay/cancel evidence checks at three write paths. Exact CI pending; no schema, UI, frozen data, receipt, paid-model or release change.

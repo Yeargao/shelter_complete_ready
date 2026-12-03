@@ -235,7 +235,8 @@ def downstream(db, report_id):
     if not root or not root['intake_date'] or root['provenance']!='verified_submission' or not stay_id or stay_id!=stay_scope.current(db,root['animal_id']) or not task_journal.matches_report(db,report_id,root['task_id']):
         return {'tasks':[], 'uncertain':True, 'cycle':False}
     edges=db.execute('''SELECT d.*,i.task_id AS source_task,t.state,t.staff_id,t.label,t.quarters,
-            target.report_id AS target_report, ts.stay_id AS target_stay, di.child_instance_id AS expected_instance, ti.instance_id AS live_instance
+            target.report_id AS target_report, ts.stay_id AS target_stay, di.child_instance_id AS expected_instance, ti.instance_id AS live_instance,
+            di.root_instance_id AS expected_root,i.provenance AS source_provenance
         FROM weekly_report_instance_dependencies d JOIN weekly_report_instances i ON i.report_id=d.report_id
         LEFT JOIN weekly_tasks t ON t.task_id=d.child_task_id AND t.animal_id=i.animal_id
         LEFT JOIN weekly_report_instances target ON target.task_id=t.task_id AND target.status='active'
@@ -256,7 +257,12 @@ def downstream(db, report_id):
         for e in outgoing[parent]:
             if db.execute('SELECT 1 FROM weekly_clinical_void_cancelled_tasks WHERE report_id=? AND instance_id=? AND task_id=?',(parent,e['expected_instance'],e['child_task_id'])).fetchone():
                 continue  # exact void compensation; never infer from a recycled task_id
-            if not e['expected_instance'] or e['expected_instance']!=e['live_instance'] or e['state'] is None:
+            if (not e['expected_instance'] or e['expected_instance']!=e['live_instance'] or e['state'] is None
+                or e['source_provenance']!='verified_submission'
+                or not task_journal.matches_report(db,parent,e['source_task'])
+                or not task_journal.matches_instance(db,e['source_task'],task_journal.current(db,e['source_task']),root['animal_id'],stay_id)
+                or not task_journal.matches_instance(db,e['child_task_id'],e['expected_instance'],root['animal_id'],stay_id)
+                or not task_journal.matches_instance(db,e['root_task_id'],e['expected_root'],root['animal_id'],stay_id)):
                 uncertain=True; continue
             item=tasks.setdefault(e['child_task_id'],{'task_id':e['child_task_id'],'label':e['label'],
                 'state':e['state'],'staff_id':e['staff_id'],'quarters':e['quarters'],'root_task_id':e['root_task_id'],

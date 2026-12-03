@@ -4,14 +4,15 @@ Legacy task-level edges lacking verified report/instance identities are omitted.
 """
 from collections import defaultdict, deque
 import stay_scope
+import task_journal
 
 
-def current_edges(db, animal_id, *, include_schedule=False):
+def current_edges(db, animal_id, *, include_schedule=False, unknown=None):
     """Internal evidence projection; callers must enforce their role scope.\n\n    Report creation is causal; supporting an existing task is not. Neither\n    edge type asserts a scheduling precedence or replaces dependency_policy.\n    """
     scope=stay_scope.current(db,animal_id)
     if not scope: return []
     schedule=',c.earliest AS earliest' if include_schedule else ''
-    return db.execute(f'''
+    candidates=db.execute(f'''
         SELECT i.task_id AS parent_id,d.child_task_id AS child_id,
                p.label AS parent_label,p.staff_id AS parent_staff,
                c.label AS child_label,c.staff_id AS child_staff,c.state AS child_state,
@@ -37,6 +38,22 @@ def current_edges(db, animal_id, *, include_schedule=False):
           AND p.state='done' AND c.state!='cancelled'
         ORDER BY i.task_id,d.child_task_id
     ''',(animal_id,scope)).fetchall()
+    verified={}
+    def matches(task,instance):
+        key=(task,instance)
+        if key not in verified:
+            verified[key]=task_journal.matches_instance(db,task,instance,animal_id,scope)
+        return verified[key]
+    result=[]
+    for edge in candidates:
+        if not all(matches(edge[task],edge[instance]) for task,instance in
+                   (('parent_id','parent_instance_id'),('child_id','child_instance_id'),
+                    ('root_task_id','root_instance_id'))):
+            if unknown is not None:
+                unknown['support']+=1
+            continue
+        result.append(edge)
+    return result
 
 def reachable(db, task):
     edges=current_edges(db,task['animal_id'])
@@ -158,7 +175,7 @@ def current_projection(db, animal_id):
                 record=node('clinical_record',clinical.dump([rec['table'],rec['key']]),rec['table'],verified=rec['verified'])
                 edge('data_projection',rid,record,'weekly_clinical_record_origins',fact_id=fact[0])
     groups={}
-    for e in current_edges(db,animal_id):
+    for e in current_edges(db,animal_id,unknown=unknown):
         child=tasks.get(e['child_id'])
         root=tasks.get(e['root_task_id'])
         # Root provenance is part of the edge, not merely an opaque label.

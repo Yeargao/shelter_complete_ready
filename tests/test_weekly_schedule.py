@@ -951,6 +951,11 @@ class WeeklyTests(unittest.TestCase):
                 observed=self.request('GET',url).json()
                 self.assertEqual(snap(),before)
                 self.assertEqual(typed(observed),set())
+                from task_instance_graph import current_edges
+                import care_recovery
+                with self.main.connect() as db:
+                    self.assertFalse(any(e['report_id']==report for e in current_edges(db,1)))
+                    self.assertTrue(care_recovery.downstream(db,report)['uncertain'])
                 self.assertEqual(observed['unknown']['support'],graph['unknown']['support']+1)
                 self.assertNotIn(child,observed['support_groups'])
                 walk=self.request('GET',url+'?'+urlencode({'node_id':report_node,'edge_type':'causal','direction':'downstream'})).json()
