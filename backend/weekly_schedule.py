@@ -1660,6 +1660,10 @@ def mount(legacy):
             raise HTTPException(422, '此任務類型已停用')
         if result not in care.allowed(label):
             raise HTTPException(422,'回報選項不適用：'+care.outcomes(label))
+        date_rule=care.report_date_rule(label,body.administered_date,today())
+        if date_rule:
+            message='實際施打日期不可晚於今日' if date_rule=='REPORT.DOSE_DATE_FUTURE' else '實際施打日期不適用於此任務'
+            raise HTTPException(422,message,headers={'X-Rule-ID':date_rule})
         try:
             reversal.recovery.check_rereport(db,task_id,task['intake_date'],result,care.next_task(label,result,from_surgery=reversal.from_surgery(db,task_id)))
         except ValueError as exc: raise HTTPException(409,str(exc)) from exc
@@ -1676,8 +1680,6 @@ def mount(legacy):
             if dose is None and not db.execute("SELECT 1 FROM vaccination_records WHERE animal_id=? AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL",(animal_id,)).fetchone():
                 raise HTTPException(422,'缺少可信施打日期；請提供實際施打日期，不可假設為今天')
             if dose is not None:
-                if dose>today():
-                    raise HTTPException(422,'實際施打日期不可晚於今日')
                 db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,administered_date,next_due_date)
                     VALUES (?,?,?)""",(animal_id,dose.isoformat(),legacy.month_after(dose,12).isoformat()))
             db.execute("UPDATE animals SET vaccinated='yes' WHERE id=?",(animal_id,))
@@ -1695,8 +1697,6 @@ def mount(legacy):
             # Completing an administration task records today's dose unless an explicit date is supplied.
             dose = body.administered_date or (today() if label == '疫苗施打' else None)
             if dose is not None:
-                if dose > today():
-                    raise HTTPException(422, '實際施打日期不可晚於今日')
                 if not db.execute("""SELECT 1 FROM vaccination_records
                     WHERE animal_id=? AND vaccine_type='general' AND administered_date=?""", (animal_id, dose.isoformat())).fetchone():
                     db.execute("""INSERT INTO vaccination_records (animal_id,administered_date,next_due_date)

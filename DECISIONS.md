@@ -129,3 +129,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T10: keep primary fallback reason and add separate expansion skip reason/count; deterministic precedence empty, cap, full scope, budget. No changed threshold or release criteria.
+
+
+- T02: explicit supplied dose date validation follows the pre-existing chat draft scope/future-date policy in the direct new report writer and preview. Stable rule IDs, no changes to missing-date clinical policy, prior idempotent replay, amendment, medical fact or defaults.

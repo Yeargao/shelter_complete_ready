@@ -101,9 +101,9 @@ def validate_payload(db,t,payload,current,collecting=False):
         raise HTTPException(422,'回報內容不合法')
     if data.result not in care.allowed(t['label']):
         raise HTTPException(422,'回報結果不適用於此任務')
-    if data.administered_date is not None:
-        if t['label'] not in ('更新疫苗紀錄','確認疫苗紀錄','疫苗施打') or data.administered_date>current:
-            raise HTTPException(422,'實際施打日期不合法')
+    date_rule=care.report_date_rule(t['label'],data.administered_date,current)
+    if date_rule:
+        raise HTTPException(422,'實際施打日期不合法',headers={'X-Rule-ID':date_rule})
     if not collecting and t['label']=='更新疫苗紀錄' and data.result=='done' and data.administered_date is None:
         if not db.execute("""SELECT 1 FROM vaccination_records WHERE animal_id=?
             AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL""",(t['animal_id'],)).fetchone():

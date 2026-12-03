@@ -425,6 +425,55 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT administered_date FROM vaccination_records').fetchone()[0],MONDAY)
 
+    def test_report_explicit_date_rule_shared_by_preview_writer_and_draft(self):
+        from datetime import date
+        from fastapi import HTTPException
+        import chat_drafts
+        tasks={t['label']:t['task_id'] for t in self.week()['tasks']}
+        vaccine=tasks['確認疫苗紀錄']
+        deworm=tasks['確認驅蟲紀錄']
+        self.place(vaccine,1,start='09:00')
+        self.place(deworm,1,start='10:00')
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        cases=[
+            (vaccine,'yes',TUESDAY,'REPORT.DOSE_DATE_FUTURE'),
+            (vaccine,'no',TUESDAY,'REPORT.DOSE_DATE_FUTURE'),
+            (deworm,'yes',MONDAY,'REPORT.DOSE_DATE_LABEL'),
+        ]
+        for tid,result,dose,rule in cases:
+            payload={'result':result,'administered_date':dose}
+            before=snapshot()
+            for route in ('report-preview','report'):
+                with self.subTest(route=route,rule=rule,result=result):
+                    response=self.request('POST',f'/api/schedule/tasks/{tid}/{route}',payload,
+                                          self.staff,expected=422)
+                    self.assertEqual(response.headers.get('X-Rule-ID'),rule)
+                    self.assertEqual(snapshot(),before)
+            with self.main.connect() as db:
+                row=chat_drafts.task(db,2,tid,date.fromisoformat(MONDAY))
+                with self.assertRaises(HTTPException) as error:
+                    chat_drafts.validate_payload(db,row,payload,date.fromisoformat(MONDAY))
+                self.assertEqual(error.exception.status_code,422)
+                self.assertEqual(error.exception.headers.get('X-Rule-ID'),rule)
+            self.assertEqual(snapshot(),before)
+        # An actual earlier dose on a permitted report remains legal.
+        payload={'result':'yes','administered_date':'2026-11-20'}
+        before=snapshot()
+        with self.main.connect() as db:
+            row=chat_drafts.task(db,2,vaccine,date.fromisoformat(MONDAY))
+            self.assertEqual(chat_drafts.validate_payload(db,row,payload,date.fromisoformat(MONDAY))['administered_date'],
+                             payload['administered_date'])
+        path=f'/api/schedule/tasks/{vaccine}'
+        preview=self.request('POST',path+'/report-preview',payload,self.staff).json()
+        self.assertEqual(snapshot(),before)
+        self.request('POST',path+'/report',{**payload,'expected_preview':preview['preview_version']},self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT administered_date FROM vaccination_records').fetchone()[0],
+                             payload['administered_date'])
+        print('CORE_REPORT_DATE_RULE_DEV invalid_inputs=3 direct_preview_rejections=6 draft_validator_rejections=3 valid_historical_dose=1')
+
     def test_generation_independent_completion_and_migration(self):
         first = self.week()
         self.assertEqual(len(first['days']),7)
