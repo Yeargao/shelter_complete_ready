@@ -1126,9 +1126,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             return proposal,card
         def open_resource(card):
             card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）').click()
-            expect(manager).to_have_url(re.compile(r'/resources
-    unittest.main(verbosity=2)
-))
+            expect(manager).to_have_url(ORIGIN+'/resources')
             section=manager.locator('.weekly-plan')
             expect(section.get_by_role('button',name='確認儲存')).to_be_enabled(timeout=30000)
             return section
