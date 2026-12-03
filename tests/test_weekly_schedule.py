@@ -1731,6 +1731,58 @@ class WeeklyTests(unittest.TestCase):
             self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
             self.assertEqual(snapshot(),after)
 
+    def test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked(self):
+        from datetime import date
+        from uuid import uuid4
+        from zoneinfo import ZoneInfo
+        import chat_agent
+        from report_reversal import authorization_context
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        other=self.login('01')
+        self.assertNotEqual(other,self.manager)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('ai_chat_sessions','animals','weekly_tasks','weekly_events',
+                                      'weekly_reports','weekly_applied','weekly_plans')}
+        def preview(session):
+            return self.request('POST','/api/agent/chat',{'session_id':session,
+                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            session=uuid4().hex
+            pid=preview(session)
+            self.assertTrue(pid)
+            with self.main.connect() as db:
+                row=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(session,)).fetchone()
+                self.assertIsNotNone(row)
+                self.assertEqual(tuple(row),(0,authorization_context(self.manager['Authorization'])))
+            before=snapshot()
+            result=self.request('POST','/api/agent/schedule-previews/cancel',
+                                {'session_id':session},headers=other).json()
+            self.assertEqual(result['cancelled_count'],0)
+            self.assertEqual(snapshot(),before)
+            self.assertTrue(self.request('POST','/api/schedule/apply/'+pid).json()['ok'])
+            expired_session=uuid4().hex
+            expired_plan=preview(expired_session)
+            self.assertTrue(expired_plan)
+            with self.main.connect() as db:
+                db.execute('UPDATE ai_chat_sessions SET expires_at=? WHERE user_id=1 AND session_id=?',
+                           (Monday.now(ZoneInfo('Asia/Taipei')).isoformat(),expired_session))
+            before=snapshot()
+            response=self.request('POST','/api/schedule/apply/'+expired_plan,expected=409)
+            self.assertIn('聊天對話已過期',response.json()['detail'])
+            trace=json.loads(response.headers['X-Decision-Trace'])
+            self.assertEqual(trace['outcome'],'rejected')
+            self.assertEqual(trace['http_status'],409)
+            self.assertEqual(trace['transaction_result'],'unknown')
+            self.assertNotIn('receipt_ref',trace)
+            self.assertNotIn(expired_plan,json.dumps(trace))
+            self.assertEqual(snapshot(),before)
+            self.assertEqual(self.request('POST','/api/schedule/cancel-preview/'+expired_plan).json()['status'],'cancelled')
+
     def test_chat_schedule_clear_during_solve_prevents_late_publication(self):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event
@@ -1743,6 +1795,8 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             chat_agent.migrate(db)
         session=uuid4().hex
+        other=self.login('01')
+        from report_reversal import authorization_context
         reached,release=Event(),Event()
         def delayed_plan_id():
             reached.set()
@@ -1757,6 +1811,13 @@ class WeeklyTests(unittest.TestCase):
                 pending=executor.submit(preview)
                 try:
                     self.assertTrue(reached.wait(20),'solver never reached publication')
+                    foreign=self.request('POST','/api/agent/schedule-previews/cancel',
+                                         {'session_id':session},headers=other).json()
+                    self.assertEqual(foreign['cancelled_count'],0)
+                    with self.main.connect() as db:
+                        bound=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(session,)).fetchone()
+                        self.assertIsNotNone(bound)
+                        self.assertEqual(tuple(bound),(0,authorization_context(self.manager['Authorization'])))
                     self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':session})
                 finally:
                     release.set()

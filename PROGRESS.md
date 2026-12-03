@@ -1,3 +1,7 @@
+## 2026-12-03 — Schedule session ownership isolation candidate
+
+- a3ea7c4 exact Graphify 11/11, care 74 weekly tests (269 across nine executions suites), chat 107/107. Direct login/expiry and cancel/apply race passed. Downloaded a645f0b1 archive and verified hash and all three bidirectional supplemental leads. Identified separate session-clear ownership race from actual source and reproduced with disposable SQLite source-slice simulation. Reserve existing session owner before solve; revalidate existing session expiry; add HTTP regression and in-flight foreign clear check. New exact-head CI pending. No schema, business policy, receipt, gate, release or model change. Twelve parents PARTIAL, T01/T14 BLOCKED.
+
 ## 2026-12-03 — Verified AST navigation and T12 safety candidates
 
 - All twelve a645f0b1 workflows completed: 10 success / 2 document and Graphify review failures. New nested import regression passed; fixed graph-only coverage unchanged (32/32, 7/10). Added independent synthetic 40-import deterministic bounded module output test; added two isolated HTTP regressions for new-login rejection, exact expiry, and cancellation racing apply. Existing writer and solver unchanged. New tests await exact-head CI. T01/T14 BLOCKED, twelve core parents PARTIAL. No publication, paid model, release or receipt change.

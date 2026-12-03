@@ -1078,6 +1078,16 @@ def mount(legacy):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
+            if chat_origin is not None:
+                # Reserve the authenticated session before releasing the lock
+                # for solving. A different login must not claim an empty
+                # session through the clear endpoint while a plan is in flight.
+                validate_chat_session_version(db,chat_origin)
+                db.execute("""INSERT INTO ai_chat_sessions(user_id,session_id,auth_context)
+                    VALUES (1,?,?) ON CONFLICT(user_id,session_id) DO UPDATE
+                    SET auth_context=excluded.auth_context
+                    WHERE ai_chat_sessions.auth_context IS NULL OR ai_chat_sessions.auth_context=''""",
+                    (chat_origin['session_id'],chat_origin['auth_context']))
             version = revision(db)
             events=None
             if strategy=='local':
@@ -1150,12 +1160,14 @@ def mount(legacy):
         validate_chat_session_version(db,origin)
 
     def validate_chat_session_version(db,origin):
-        session=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',
+        session=db.execute('SELECT session_version,auth_context,expires_at FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',
                            (origin['session_id'],)).fetchone()
         version=session['session_version'] if session else 0
         if version!=origin['session_version'] or (session and session['auth_context'] and
                                                    session['auth_context']!=origin['auth_context']):
             raise HTTPException(409,'聊天對話已變動，請重新預覽')
+        if session and session['expires_at'] and datetime.fromisoformat(session['expires_at'])<=datetime.now(TAIPEI):
+            raise HTTPException(409,'聊天對話已過期，請重新預覽')
 
     @router.post('/cancel-preview/{plan_id}')
     @chat_telemetry.decision_endpoint('cancel_schedule_preview','plan_id')

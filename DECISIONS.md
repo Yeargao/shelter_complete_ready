@@ -75,3 +75,6 @@ Weekly objective conflict: existing regression requires maximizing assigned quar
 On request to continue independent tasks while blocked, develop and test them without advancing the formal acceptance sequence. Keep all core experiments local/offline, solver defaults intact, document receipts owner-controlled and the existing Graphify publisher gate active. A typed fan-out uses verified outputs from specified earlier steps; partial reads may be returned but a failed read prevents creation of a dependent correction draft.
 
 An idempotent replay of an administrative correction returns the existing receipt before advancing dialogue state. A separate pending preview stays valid unless its own bound state changes.
+
+
+- 2026-12-03 — Schedule session reservation: use existing ai_chat_sessions as the ownership authority; reserve authenticated fingerprint in the initial preview transaction before releasing lock for CP-SAT, preserve version and existing dialogue data, never persist bearer token. Recheck existing expiry with version/owner at publication and apply. No new table, automatic business write or policy change. This closes a source-confirmed cross-login session-clear invalidation path; new exact-head HTTP verification pending. Session reservation is plan-associated authorization metadata, not a completed task or care transaction.
