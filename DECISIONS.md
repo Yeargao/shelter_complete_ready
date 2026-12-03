@@ -141,3 +141,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T07: copy only allowlisted rule evidence emitted by actual report confirmation 422, keep generic rejection transaction_result unknown rather than claiming rollback.
+
+
+- T03: keep crash evidence and synchronous exception compensation separate; a file without a visible committed SQLite reference is not sufficient deletion proof. Real child-process fixture only, no runtime change or new cleanup API.

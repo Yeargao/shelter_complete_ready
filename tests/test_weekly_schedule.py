@@ -1566,6 +1566,66 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual((upload/key).read_bytes(),b'committed fixture')
         print('CORE_LOCAL_PHOTO_COMMIT_AMBIGUITY_DEV committed_reference_preserved=1')
 
+    def test_local_photo_process_exit_preserves_unresolved_and_committed_files(self):
+        """Real child-process exit, local storage and disposable SQLite only."""
+        import os
+        import sqlite3
+        import subprocess
+        from contextlib import closing
+        root=Path(self.enterContext(tempfile.TemporaryDirectory()))
+        image=BytesIO()
+        Image.new('RGB',(4,4),'blue').save(image,format='JPEG')
+        content=image.getvalue()
+        child=r"""
+import base64, os, sqlite3, sys
+from care_photos import new_local_photo_writes
+path, phase, encoded = sys.argv[1:]
+db=sqlite3.connect(path)
+db.execute('BEGIN IMMEDIATE')
+with new_local_photo_writes(db,commit_on_success=True) as write:
+    if phase=='before_save':
+        os._exit(73)
+    key=write(base64.b64decode(encoded))
+    db.execute('INSERT INTO evidence VALUES (?)',(key,))
+    if phase=='before_commit':
+        os._exit(73)
+os._exit(73)
+"""
+        for phase,expected in (
+            ('before_save',(0,0,0)),('before_commit',(0,1,1)),
+            ('after_commit',(1,1,0))):
+            with self.subTest(phase=phase):
+                folder=root/phase
+                folder.mkdir()
+                uploads=folder/'uploads'
+                uploads.mkdir()
+                # The unrelated file has no proven relationship to the writer.
+                existing=uploads/'existing-fixture.txt'
+                existing.write_bytes(b'preserved')
+                path=folder/'evidence.sqlite3'
+                with closing(sqlite3.connect(path)) as db:
+                    db.execute('CREATE TABLE evidence(storage_key TEXT PRIMARY KEY)')
+                    db.commit()
+                env={**os.environ,'SHELTER_PHOTO_BUCKET':'','SHELTER_UPLOAD_DIR':str(uploads),
+                     'SHELTER_REQUIRE_OBJECT_STORAGE':'0','VERCEL':''}
+                run=subprocess.run([sys.executable,'-c',child,str(path),phase,
+                                    base64.b64encode(content).decode('ascii')],
+                                   cwd=BACKEND,env=env,capture_output=True,timeout=20)
+                self.assertEqual(run.returncode,73,run.stderr.decode(errors='replace'))
+                # Opening SQLite performs normal recovery of the interrupted
+                # transaction. No reconciliation or deletion service is called.
+                with closing(sqlite3.connect(path)) as db:
+                    self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
+                    refs={r[0] for r in db.execute('SELECT storage_key FROM evidence')}
+                files={p.name:p.read_bytes() for p in uploads.glob('*.jpg')}
+                self.assertTrue(refs<=set(files))
+                self.assertEqual((len(refs),len(files),len(set(files)-refs)),expected)
+                self.assertTrue(all(value==content for value in files.values()))
+                self.assertEqual(existing.read_bytes(),b'preserved')
+                # Unreferenced storage is unresolved ownership, not deletion
+                # authorization. This test never performs orphan cleanup.
+        print('CORE_LOCAL_PHOTO_CRASH_DEV phases=3 unreferenced_after_precommit_exit=1 committed_reference_preserved=1 integrity_ok=3 cleanup_attempts=0')
+
     def test_quick_report_photo_permissions_summary_and_sync(self):
         self.request('GET','/api/tasks',headers=self.staff,expected=403)
         self.request('GET','/api/staff/assignments',headers=self.staff,expected=403)

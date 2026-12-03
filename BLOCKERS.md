@@ -305,3 +305,6 @@ PR #16: the API confirms the two original artifacts are present and unexpired. D
 ## 2026-12-03 — Photo storage compensation scope
 
 Local compensation candidate is limited to known active transaction rollback and exclusive new files with unchanged identity; existing files, replaced files, unknown/ended transaction and remote objects are not removed. S3-compatible conditional create/version-specific compensation capability, outer commit failure, crash recovery and durable reconciliation still need proof. No provider operations, credentials or production object deletion. Do not claim cross-resource atomicity from local tests.
+
+
+- T03: synchronous local compensation does not prove hard-process-crash recovery. New isolated subprocess candidate measures reference/object state without deleting anything; authorized remote manifest, ownership/version and reconciliation evidence remain missing. No cleanup authorization.
