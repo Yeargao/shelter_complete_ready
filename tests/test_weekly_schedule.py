@@ -1497,8 +1497,10 @@ class WeeklyTests(unittest.TestCase):
             initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
             self.request('POST','/api/schedule/apply/'+initial['plan_id'])
             with self.main.connect() as db:
-                old={r[0]:tuple(r)[1:] for r in db.execute('SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state=\'pending\'')}
+                old={r[0]:tuple(r)[1:] for r in db.execute("SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state='pending' AND earliest<='2026-11-29'")}
+                future=[tuple(r) for r in db.execute("SELECT * FROM weekly_tasks WHERE earliest>'2026-11-29' ORDER BY task_id")]
             self.assertEqual(set(old),set(task_ids))
+            self.assertEqual(len(future),size)
             self.assertTrue(all(v[0]==1 and v[1]==MONDAY for v in old.values()))
             self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=size),task_ids[-1])
             baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
@@ -1512,7 +1514,8 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(g['quality']['observable_primary_vector'],l['quality']['observable_primary_vector'])
             self.request('POST','/api/schedule/apply/'+local['plan_id'])
             with self.main.connect() as db:
-                current={r[0]:tuple(r)[1:] for r in db.execute('SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state=\'pending\'')}
+                current={r[0]:tuple(r)[1:] for r in db.execute("SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state='pending' AND earliest<='2026-11-29'")}
+                self.assertEqual([tuple(r) for r in db.execute("SELECT * FROM weekly_tasks WHERE earliest>'2026-11-29' ORDER BY task_id")],future)
             self.assertEqual({t:v for t,v in current.items() if t!=task_ids[-1]},
                              {t:v for t,v in old.items() if t!=task_ids[-1]})
             rows.append({'tasks':size,'affected':l['affected_count'],'assigned':l['quality']['assigned_count'],
