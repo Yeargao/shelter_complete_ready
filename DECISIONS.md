@@ -93,3 +93,7 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - 2026-12-03 — T08 clarification binding: use existing ai_task_versions tombstone CAS rather than a new revision store. Bind current task identity and version in server-owned menu state, reject previous unversioned state, validate under final draft transaction and strip internal reference from returned command. This changes stale menu behavior only; no UI or new confirmation authority.
+
+
+## PR #16 T10 bounded expansion (2026-12-03)
+- One resource-boundary expansion, max 32 added movable tasks and strictly less than all movable work, derived from unresolved tasks' legal candidate shifts. No transitive clinical movement, actual locks or state/policy changes. Use the same solver/certificate; retain global fallback and explicit budget remainder. Additional local solve capped at 3s and at most a third of an explicit budget (within the first two thirds of elapsed local allocation). This conservative candidate is not a complete disruption engine; no claim of global optimality. Exact CI pending.

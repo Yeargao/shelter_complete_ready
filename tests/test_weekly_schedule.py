@@ -2000,6 +2000,67 @@ class WeeklyTests(unittest.TestCase):
             'fallback':{'affected':3,'movable':3,'global':g2,'candidate':f},
             'locked_preserved':1,'unchanged_boundary':1},ensure_ascii=False))
 
+
+    def test_local_expands_candidate_resource_boundary_before_global_fallback(self):
+        # B occupies the only observation worker's full shift. C is on a
+        # different eligible resource and must remain the frozen boundary.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET skills=? WHERE id=2",
+                       (json.dumps(['health:veterinary','admin:records']),))
+            for animal in range(1,4):
+                if animal!=1:
+                    db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                        VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",
+                        (animal,'expansion fixture '+str(animal)))
+                db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                    VALUES (?,'general','2026-11-01','2027-11-01')""",(animal,))
+        for day in self.week()['days'][1:]:
+            for staff in (1,2):
+                self.shift(staff=staff,day=day,attending=False)
+        for staff,start,end,hours in ((1,'09:00','09:30',.5),(2,'10:00','11:00',1)):
+            self.request('PUT',f'/api/schedule/shifts/{staff}/{MONDAY}',{
+                'attending':True,'shift_start':start,'shift_end':end,
+                'break_start':None,'break_end':None,'available_hours':hours,'scheduled_hours':0})
+        b=self.add('確認驅蟲紀錄',priority=3,animal=2)
+        c=self.add('優先確認健康狀況',priority=3,animal=3)
+        with self.main.connect() as db:
+            db.executemany('UPDATE weekly_tasks SET quarters=2 WHERE task_id=?',[(b,),(c,)])
+        self.place(b,1,start='09:00',locked=True)
+        self.place(c,2,start='10:00',locked=True)
+        initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.request('POST','/api/schedule/apply/'+initial['plan_id'])
+        self.place(b,1,start='09:00',locked=False)
+        self.place(c,2,start='10:00',locked=False)
+        a=self.add('健康狀態待確認',priority=0,animal=1)
+        with self.main.connect() as db:
+            events=[tuple(r) for r in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
+                WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
+        self.assertEqual(events,[(1,None,'urgent_task')])
+        global_plan=self.request('POST',PREVIEW+'&strategy=global&solver_budget_seconds=9').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=9').json()
+        diag=local['rescheduling']
+        self.assertEqual((diag['scope'],diag['initial_affected_count'],diag['affected_count'],
+                          diag['expanded_count'],diag['movable_count']),('local',1,2,1,3),diag)
+        self.assertEqual([(d['scope'],d['affected_count']) for d in diag['solver_attempts']],
+                         [('local',1),('local_expanded',2)])
+        self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertNotIn(c,{x['task_id'] for x in local['changes']})
+        changes={x['task_id']:x['after'] for x in local['changes']}
+        self.assertEqual(changes[a],[1,MONDAY,36])
+        self.assertEqual(changes[b],[2,MONDAY,42])
+        self.assertEqual(diag['quality']['observable_primary_vector'],
+                         global_plan['rescheduling']['quality']['observable_primary_vector'])
+        self.assertEqual((diag['quality']['assigned_count'],diag['quality']['pending_count'],
+                          diag['quality']['late_assigned_count']),(3,3,0))
+        self.request('POST','/api/schedule/apply/'+local['plan_id'])
+        with self.main.connect() as db:
+            result={r[0]:tuple(r)[1:] for r in db.execute(
+                "SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE task_id IN (?,?,?)",(a,b,c))}
+        self.assertEqual(result,{a:(1,MONDAY,36,0),b:(2,MONDAY,42,0),c:(2,MONDAY,40,0)})
+        print('CORE_LOCAL_EXPANSION_DEV '+json.dumps({
+            'candidate':diag,'global':global_plan['rescheduling'],'boundary_preserved':1},ensure_ascii=False))
+
     def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
         from datetime import date
         from uuid import uuid4

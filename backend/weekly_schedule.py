@@ -985,8 +985,8 @@ def mount(legacy):
     def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids, time_limit=None):
         """Use existing CP-SAT with unaffected valid placements as boundaries.
 
-        An incomplete event scope or insufficient primary quality falls back to
-        the original global solver. Local optimality is never global optimality.
+        An incomplete event scope or insufficient primary quality after at most
+        one bounded resource-boundary expansion falls back to the global solver. Local optimality is never global optimality.
         """
         started=time.monotonic()
         attempts=[]
@@ -1029,36 +1029,74 @@ def mount(legacy):
             reason='no_event_or_unassigned_work'
         if not reason and len(affected)>=len(movable):
             reason='all_movable_tasks_affected'
-        if not reason:
+        initial_affected_count=len(affected)
+
+        def expansion_fields():
+            return {'initial_affected_count':initial_affected_count,
+                    'expanded_count':len(affected)-initial_affected_count}
+
+        def try_local(scope,limit):
             frozen=[dict(t,locked=1) if t['task_id'] in by_id and t['task_id'] not in affected else t for t in tasks]
+            detail={'scope':scope,'affected_count':len(affected)}
+            attempts.append(detail)
             try:
-                detail={'scope':'local'}
-                attempts.append(detail)
-                # Reserve most of an explicitly shared paired solver budget for
-                # global fallback. This bounds solver phases, not HTTP/model-build latency.
-                local_limit=min(3.0,time_limit/3) if time_limit is not None else 3.0
-                changes,status=solve(frozen,workers,shifts,days,policy,time_limit=local_limit,diagnostics=detail)
+                changes,status=solve(frozen,workers,shifts,days,policy,time_limit=limit,diagnostics=detail)
                 after={c['task_id']:c['after'] for c in changes}
-                # Sufficient (not necessary) quality certificate: every eligible
-                # active pending task is placed and on time. Otherwise global.
-                pending=[t for t in tasks if t['state']=='pending' and t['is_active'] and not fixed_task(t)]
-                if all((a:=after.get(t['task_id'],placement(t)))[0] is not None and
-                       (not t['due'] or a[1]<=t['due']) for t in pending):
-                    return changes,'FEASIBLE',{'scope':'local','affected_count':len(affected),'movable_count':len(movable),
-                        'fallback_reason':None,'local_solver_status':status,'elapsed_ms':round((time.monotonic()-started)*1000,2),
-                        'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}
-                reason='primary_quality_not_certified'
+                # Same conservative certificate as the original local method.
+                unresolved=[t for t in movable
+                            if (a:=after.get(t['task_id'],placement(t)))[0] is None
+                            or (t['due'] and a[1]>t['due'])]
+                if not unresolved:
+                    return (changes,'FEASIBLE',{'scope':'local','affected_count':len(affected),
+                        'movable_count':len(movable),**expansion_fields(),
+                        'fallback_reason':None,'local_solver_status':status,
+                        'elapsed_ms':round((time.monotonic()-started)*1000,2),
+                        'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}),None,[]
+                return None,'primary_quality_not_certified',unresolved
             except HTTPException as exc:
                 if exc.status_code!=409:
                     raise
                 detail['status']='INFEASIBLE'
-                reason='local_infeasible'
+                return None,'local_infeasible',[by_id[t] for t in sorted(affected)]
+
+        if not reason:
+            # Keep the original first-attempt allocation. A second local solve
+            # may use at most another third; global fallback uses the remainder.
+            # The budget bounds solver phases, not HTTP/model construction.
+            local_limit=min(3.0,time_limit/3) if time_limit is not None else 3.0
+            result,reason,unresolved=try_local('local',local_limit)
+            if result is not None:
+                return result
+            # A frozen movable task may consume capacity on an otherwise legal
+            # candidate shift. Expand once to those resource boundaries, not
+            # all graph-reachable tasks; real locks never enter by_id.
+            candidate_keys=set()
+            for task in unresolved:
+                for key,shift in shifts.items():
+                    day=key[1]
+                    if day<max(today().isoformat(),task['earliest']) or (task['due'] and day>task['due']):
+                        continue
+                    length=task['quarters']
+                    if (eligible(task,shift,day) and length<=daily_limit(shift)
+                            and any(hi-lo>=length for lo,hi in windows(shift))):
+                        candidate_keys.add(key)
+            boundary=sorted({t['task_id'] for key in candidate_keys for t in by_shift[key]
+                             if t['task_id'] not in affected})
+            expanded_limit=(min(3.0,time_limit/3,time_limit*2/3-(time.monotonic()-started))
+                            if time_limit is not None else 3.0)
+            # Never turn a second local attempt into an unbounded/full solve.
+            if (0<len(boundary)<=32 and len(affected)+len(boundary)<len(movable)
+                    and expanded_limit>=0.01):
+                affected.update(boundary)
+                result,reason,_=try_local('local_expanded',expanded_limit)
+                if result is not None:
+                    return result
         detail={'scope':'global'}
         attempts.append(detail)
         remaining=max(0.01,time_limit-(time.monotonic()-started)) if time_limit is not None else None
         changes,status=solve(tasks,workers,shifts,days,policy,time_limit=remaining,diagnostics=detail)
         return changes,status,{'scope':'global_fallback','affected_count':len(affected),'movable_count':len(movable),
-            'fallback_reason':reason,'elapsed_ms':round((time.monotonic()-started)*1000,2),
+            'fallback_reason':reason,**expansion_fields(),'elapsed_ms':round((time.monotonic()-started)*1000,2),
             'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}
 
 
