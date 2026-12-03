@@ -924,6 +924,188 @@ def mount(legacy):
         return summary(legacy.connect, dict(task), allow_ai=task['state'] in ('pending', 'in_progress'))
 
 
+    def impact_days(db, staff_id=None):
+        """Seven days plus existing actionable future assignments, not historical work."""
+        present=today().isoformat()
+        args=[present]
+        where="day>=? AND staff_id IS NOT NULL AND state IN ('pending','in_progress')"
+        if staff_id is not None:
+            where+=" AND staff_id=?"
+            args.append(staff_id)
+        extra=[r['day'] for r in db.execute('SELECT DISTINCT day FROM weekly_tasks WHERE '+where,args)]
+        # Malformed data is an unknown analysis, not a silently skipped conflict.
+        if any(date.fromisoformat(d).isoformat()!=d for d in extra):
+            raise HTTPException(409,'存在無法核對的任務日期，請先檢查資料')
+        return sorted(set(week_days(today(),rolling=True))|set(extra))
+
+    def resource_impact(db,days,*,staff_id=None,proposed_staff=None,proposed_shift=None,include_candidates=True):
+        """Recompute the resource projection in one read snapshot; no solver or writer."""
+        started=time.monotonic()
+        workers,shifts=shifts_for(db,days)
+        if proposed_staff is not None:
+            workers[staff_id]=proposed_staff
+            overrides={r['day']:r for r in rows(db,'SELECT * FROM staff_daily_shifts WHERE staff_id=? AND day BETWEEN ? AND ?',
+                                                (staff_id,days[0],days[-1]))}
+            for d in days:
+                shifts[staff_id,d]={**proposed_staff,**overrides.get(d,{})}
+        if proposed_shift is not None:
+            shifts[staff_id,days[0]]={**shifts[staff_id,days[0]],**proposed_shift}
+        tasks=tasks_for(db,days)
+        day_set=set(days)
+        by_shift=defaultdict(list)
+        for t in tasks:
+            if t['day'] in day_set and t['staff_id'] is not None and t['state']!='cancelled':
+                by_shift[t['staff_id'],t['day']].append(t)
+        daily=[]
+        affected=[]
+        keys=set(shifts)|set(by_shift)
+        for sid,d in sorted(keys):
+            if staff_id is not None and sid!=staff_id:
+                continue
+            shift=shifts.get((sid,d))
+            assigned=by_shift[sid,d]
+            occupied=sum(t['quarters'] for t in assigned)
+            capacity=daily_limit(shift) if shift is not None else None
+            remaining=max(0,capacity-occupied) if capacity is not None else None
+            shortage=max(0,occupied-capacity) if capacity is not None else None
+            worker_name=workers[sid]['name'] if sid in workers else None
+            daily.append({'staff_id':sid,'staff_name':worker_name,'day':d,'capacity_quarters':capacity,
+                          'occupied_quarters':occupied,'remaining_quarters':remaining,'over_capacity_quarters':shortage,
+                          'completed_quarters':sum(t['quarters'] for t in assigned if t['state']=='done'),
+                          'in_progress_quarters':sum(t['quarters'] for t in assigned if t['state']=='in_progress')})
+            for t in assigned:
+                if t['state'] not in ('pending','in_progress'):
+                    continue
+                rules=[]
+                start=t['start']
+                end=start+t['quarters'] if start is not None else None
+                if shift is None:
+                    rules.append('SCHEDULE.MISSING_STAFF')
+                else:
+                    if t['skill'] not in shift['skills']:
+                        rules.append('SCHEDULE.SKILL')
+                    if not shift['attending']:
+                        rules.append('SCHEDULE.ATTENDANCE')
+                    if start is None or start<slot(shift['shift_start']) or end>slot(shift['shift_end']):
+                        rules.append('SCHEDULE.SHIFT')
+                    if start is not None and any(start<hi and end>lo for lo,hi in legacy.shift_break_windows(shift)):
+                        rules.append('SCHEDULE.BREAK')
+                    if not t['is_active']:
+                        rules.append('SCHEDULE.ELIGIBILITY')
+                if t['state']=='pending' and not earliest_allows(t,d):
+                    rules.append('SCHEDULE.EARLIEST')
+                if assignment_conflicts(t['task_id'],sid,d,start,t['quarters'],assigned):
+                    rules.append('SCHEDULE.OVERLAP')
+                # A capacity deficit is a shared resource problem; each unfinished
+                # task is related, not independently required to be removed.
+                if shortage:
+                    rules.append('SCHEDULE.DAILY_CAPACITY')
+                if rules:
+                    affected.append({'task_id':t['task_id'],'animal_id':t['animal_id'],'animal_name':t['animal_name'],
+                        'label':t['label'],'skill':t['skill'],'quarters':t['quarters'],'staff_id':sid,'staff_name':worker_name,
+                        'day':d,'start_time':clock(start),'end_time':clock(end),'state':t['state'],
+                        'locked':bool(t['locked']),'fixed':fixed_task(t),'rule_ids':rules})
+        candidates=[]
+        opportunity_days=[d for d in days if d<=(today()+timedelta(days=6)).isoformat()]
+        # An exact future daily shift preview also evaluates its one selected date.
+        if len(days)==1:
+            opportunity_days=days
+        if include_candidates:
+            for t in tasks:
+                if t['state']!='pending' or not t['is_active'] or t['staff_id'] is not None or t['day'] is not None:
+                    continue
+                # The all-staff reminder checks urgent work; an employee preview
+                # also shows ordinary candidate work. Neither invokes CP-SAT.
+                if staff_id is None and t['priority']!=0:
+                    continue
+                options=[]
+                for sid,w in workers.items():
+                    if staff_id is not None and sid!=staff_id:
+                        continue
+                    qualified=t['skill'] in w['skills']
+                    max_remaining=0
+                    compatible=[]
+                    for d in opportunity_days:
+                        if not earliest_allows(t,d) or (t['due'] and d>t['due']):
+                            continue
+                        shift=shifts[sid,d]
+                        assigned=by_shift[sid,d]
+                        remaining=max(0,daily_limit(shift)-sum(a['quarters'] for a in assigned))
+                        max_remaining=max(max_remaining,remaining)
+                        if not qualified or remaining<t['quarters'] or not eligible(t,shift,d):
+                            continue
+                        # Test an actual uninterrupted interval against existing
+                        # placements. These are individual candidates, not a
+                        # proof that all candidate tasks can be assigned together.
+                        length=t['quarters']
+                        if any(not assignment_conflicts(t['task_id'],sid,d,start,length,assigned)
+                               for lo,hi in windows(shift) for start in range(lo,hi-length+1)):
+                            compatible.append(d)
+                    options.append({'staff_id':sid,'staff_name':w['name'],'skill_qualified':qualified,
+                                    'max_remaining_quarters':max_remaining,'compatible_days':compatible})
+                candidates.append({'task_id':t['task_id'],'animal_id':t['animal_id'],'animal_name':t['animal_name'],
+                                   'label':t['label'],'skill':t['skill'],'quarters':t['quarters'],'priority':t['priority'],
+                                   'earliest':t['earliest'],'due':t['due'],'workers':options})
+        return {'analysis_start':days[0],'analysis_end':days[-1],'analysis_days':days,
+                'candidate_days':opportunity_days,'scope':'existing_weekly_tasks; historical assignments excluded; candidates on time only',
+                'daily':daily,'affected_tasks':affected,'candidates':candidates,
+                'affected_task_count':len(affected),
+                'over_capacity_day_count':sum(bool(r['over_capacity_quarters']) for r in daily),
+                'checked_assignment_count':sum(len(v) for k,v in by_shift.items() if staff_id is None or k[0]==staff_id),
+                'solver_calls':0,'elapsed_ms':round((time.monotonic()-started)*1000,2)}
+
+    @router.get('/resource-impact')
+    def current_resource_impact(request: Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'僅管理者可查看資源影響')
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            return resource_impact(db,impact_days(db))
+
+    def staff_impact_version(db,staff_id,item):
+        # Same existing revision and deterministic CAS contract as shift preview.
+        return hashlib.sha256(json.dumps([revision(db),staff_id,item.model_dump(mode='json')],
+                              sort_keys=True,separators=(',',':')).encode()).hexdigest()
+
+    def staff_impact_preview(db,staff_id,item):
+        legacy.validate_shift(item)
+        if item.profile_id!=1 or not set(item.skills)<=legacy.VALID_SKILLS:
+            raise HTTPException(422,'僅支援目前收容所及合法技能')
+        old=db.execute('SELECT * FROM staff WHERE id=? AND profile_id=1',(staff_id,)).fetchone() if staff_id is not None else None
+        if staff_id is not None and old is None:
+            raise HTTPException(404,'找不到員工')
+        days=impact_days(db,staff_id) if staff_id is not None else week_days(today(),rolling=True)
+        target=staff_id if staff_id is not None else 0
+        proposed={'id':target,**item.model_dump()}
+        before=resource_impact(db,days,staff_id=target,include_candidates=False)
+        after=resource_impact(db,days,staff_id=target,proposed_staff=proposed)
+        previous_skills=set(legacy.staff_row(old)['skills']) if old is not None else set()
+        return {'operation':'change_staff' if old is not None else 'add_staff',
+                'preview_version':staff_impact_version(db,staff_id,item),
+                'before_daily':before['daily'],'impact':after,
+                'skills_added':sorted(set(item.skills)-previous_skills),'skills_removed':sorted(previous_skills-set(item.skills)),
+                'write_blocker':legacy.staff_edit_blocker(db,staff_id,item) if old is not None else None,
+                'confirmation_required':True}
+
+    @router.post('/staff/impact-preview')
+    def new_staff_impact_preview(item: legacy.StaffInput,request: Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            return staff_impact_preview(db,None,item)
+
+    @router.post('/staff/{staff_id}/impact-preview')
+    def edit_staff_impact_preview(staff_id: int,item: legacy.StaffInput,request: Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            return staff_impact_preview(db,staff_id,item)
+
     class ShiftInput(BaseModel):
         attending: bool
         shift_start: str
@@ -974,7 +1156,10 @@ def mount(legacy):
                 if used>daily_limit(new): reasons.append('SCHEDULE.DAILY_CAPACITY')
                 if reasons:
                     affected.append({'task_id':task['task_id'],'state':task['state'],'fixed':fixed_task(task),'rule_ids':reasons})
+            before=resource_impact(db,days,staff_id=staff_id,include_candidates=False)
+            impact=resource_impact(db,days,staff_id=staff_id,proposed_shift=body.model_dump(exclude={'expected_preview'}))
             return {'operation':'change_shift','staff_id':staff_id,'day':days[0],
+                    'before_daily':before['daily'],'impact':impact,'skills_added':[],'skills_removed':[],'write_blocker':None,
                     'preview_version':shift_version(db,staff_id,day,body),
                     'before_capacity_quarters':daily_limit(old),'after_capacity_quarters':daily_limit(new),
                     'assigned_quarters':used,'affected_tasks':affected,'confirmation_required':True,
@@ -1871,6 +2056,12 @@ def mount(legacy):
                 # date; marking it started would freeze an illegal placement.
                 if not earliest_allows(task,task['day']):
                     raise HTTPException(409,'不可早於任務最早可安排日期')
+                if task['start'] is None:
+                    raise HTTPException(409,'任務缺少合法指派時段，請先重新安排')
+                _,_,blockers=placement_diagnostics(db,placement_task(db,task_id),
+                    MoveInput(staff_id=task['staff_id'],day=task['day'],start_time=clock(task['start'])))
+                if blockers:
+                    raise HTTPException(409,blockers[0]['reason'])
                 audit_task(db,task,request.state.user_id,'start')
                 db.execute("UPDATE weekly_tasks SET state='in_progress' WHERE task_id=?", (task_id,))
             elif body.event == 'delay' and body.earliest and body.earliest >= today() and not task['recurring'] and not task['locked']:
@@ -1922,6 +2113,7 @@ def mount(legacy):
             db.execute('BEGIN IMMEDIATE')
             migrate(db, import_legacy=False)
     legacy.ensure_weekly_schema = ensure_weekly_schema
+    legacy.staff_impact_version = staff_impact_version
     ensure_weekly_schema()
     from shelter_chat import mount as mount_chat
     chat_router=mount_chat(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tasks_for)
