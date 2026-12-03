@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
+Source SHA: `13325f7656ed40a6cee3c188cdce0eb684bae909`
 
 Matched 43 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,7 +16,7 @@ Static extraction only; verify all edges against source.
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L107`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L120`
 - HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
@@ -36,11 +36,11 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L448`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L548`
 - .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L218`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L651`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L751`
 - .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L268`
-- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L666`
+- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L766`
 
 ## Edges
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
@@ -87,12 +87,12 @@ Static extraction only; verify all edges against source.
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L105, L108, L121 (3 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L34, L49, L50, L51 (13 matches)
-- frontend/src/components/common/CameraCapture.tsx — L93, L94, L96, L97 (7 matches)
+- frontend/src/components/common/CameraCapture.tsx — L96, L97, L99, L100 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L79, L86, L104, L105 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L142, L148, L151, L152 (15 matches)
+- frontend/src/components/common/ShelterChat.tsx — L155, L161, L164, L165 (15 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L48 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
@@ -100,4 +100,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
 - frontend/src/pages/ResourcePage.tsx — L190, L194, L200, L202 (51 matches)
-- frontend/src/pages/StaffHome.tsx — L104, L110, L112, L113 (30 matches)
+- frontend/src/pages/StaffHome.tsx — L108, L114, L116, L117 (30 matches)

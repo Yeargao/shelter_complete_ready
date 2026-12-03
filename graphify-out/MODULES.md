@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
+Source SHA: `13325f7656ed40a6cee3c188cdce0eb684bae909`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -98,6 +98,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/components/common/aiStatus.ts](modules/252d5c9c8d669874.md) — Reusable UI components.
 - [frontend/src/components/common/assignmentPresentation.ts](modules/4b219df79a57ca10.md) — Reusable UI components.
 - [frontend/src/components/common/chatPageContext.ts](modules/0af300a5fd458ce3.md) — Reusable UI components.
+- [frontend/src/components/common/modalIsolation.ts](modules/56790840eeac66c0.md) — Reusable UI components.
 - [frontend/src/components/common/scheduleDates.ts](modules/3052aa14bb60f760.md) — Reusable UI components.
 - [frontend/src/components/common/smartState.ts](modules/c724a6fb6745446e.md) — Reusable UI components.
 - [frontend/src/components/common/taskPresentation.ts](modules/1d53add3050a9a7d.md) — Reusable UI components.

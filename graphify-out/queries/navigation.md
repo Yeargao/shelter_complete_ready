@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
+Source SHA: `13325f7656ed40a6cee3c188cdce0eb684bae909`
 
 Matched 78 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -32,7 +32,7 @@ Static extraction only; verify all edges against source.
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L180`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L185`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L307`
+- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L345`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 - .test_module_navigation_local_import_locations_are_not_graph_edges() — `tests/test_graphify_retrieval.py:L103`
@@ -92,7 +92,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L157, L158 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L170, L171 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
@@ -100,4 +100,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L13, L19 (2 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)
-- frontend/src/pages/StaffHome.tsx — L44, L45, L114, L122 (5 matches)
+- frontend/src/pages/StaffHome.tsx — L46, L47, L118, L126 (5 matches)

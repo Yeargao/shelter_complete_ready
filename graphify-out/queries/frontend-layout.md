@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
+Source SHA: `13325f7656ed40a6cee3c188cdce0eb684bae909`
 
 Matched 90 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,8 +13,8 @@ Static extraction only; verify all edges against source.
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L651`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L680`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L751`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L780`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
@@ -98,7 +98,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
-- frontend/src/components/common/CameraCapture.tsx — L92, L95, L96, L97 (10 matches)
+- frontend/src/components/common/CameraCapture.tsx — L95, L98, L99, L100 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)

@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `0dfc6a5b906cb6a18261beb3170b90d39845c5ad`
+Source SHA: `13325f7656ed40a6cee3c188cdce0eb684bae909`
 
 Matched 5 nodes; showing 5 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -9,7 +9,7 @@ Static extraction only; verify all edges against source.
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
-- TaskCard() — `frontend/src/pages/StaffHome.tsx:L30`
+- TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 
 ## Edges
@@ -37,6 +37,7 @@ Static extraction only; verify all edges against source.
 - StaffHome() → TaskCard() (calls; EXTRACTED)
 - TaskCard() → CameraCapture() (calls; EXTRACTED)
 - TaskCard() → photoFile() (calls; EXTRACTED)
+- TaskCard() → useModalIsolation() (calls; EXTRACTED)
 - TaskCard() → taipeiToday() (calls; EXTRACTED)
 - TaskCard() → useStored() (calls; EXTRACTED)
 - TaskCard() → ErrorView() (calls; EXTRACTED)
@@ -52,7 +53,6 @@ Static extraction only; verify all edges against source.
 - TaskCard() → openReport() (contains; EXTRACTED)
 - TaskCard() → refresh() (contains; EXTRACTED)
 - TaskCard() → resetPhoto() (contains; EXTRACTED)
-- CareDialogueTests → .test_novice_exact_buttons_and_followup() (method; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
@@ -64,8 +64,8 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (25 matches)
 - frontend/src/services/api.ts — L66 (1 matches)
-- frontend/src/components/common/CameraCapture.tsx — L100, L104 (2 matches)
+- frontend/src/components/common/CameraCapture.tsx — L103, L107 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
-- frontend/src/pages/StaffHome.tsx — L133 (1 matches)
+- frontend/src/pages/StaffHome.tsx — L137 (1 matches)
