@@ -64,3 +64,8 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 ## 2026-12-03 — PR #16 continuation
 
 Weekly objective conflict: existing regression requires maximizing assigned quarters before urgent coverage. Preserve coverage_first as default, introduce explicitly opt-in urgent_first and prove the counterexample in same fixture rather than modifying original test or inventing clinical policy. No live production priority switch. Local solver opt-in with strict primary quality certificate and global fallback; synthetic duration estimates not treated as measured labor. Manager previews additive/optional for compatibility, direct routes continue original validators. Independent owner clinical policy and all-ten acceptance outstanding.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+- Explicit bounded dependent manager correction is a draft only; actual write uses existing confirmation transaction. Clarification receipts use closed reason/slot/source tuples, not raw user text or candidate identities. Synthetic P90 reduces conflicts in selected traces but sacrifices coverage; no change to nominal durations or priority default. Local pair timing is runner/workload-specific, no global-optimality or performance guarantee. No review receipt, frozen evaluation, protected settings or release authority changed.

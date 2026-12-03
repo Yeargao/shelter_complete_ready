@@ -213,3 +213,21 @@ Local scheduling now follows transitive observed interval conflicts to a fixed p
 ## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 Manager chat preview calls existing CP-SAT and typed constraint authority, not a second scheduler. The result displays pending coverage, placed overdue tasks, unassigned urgent tasks, status and local fallback reason. User must open ResourcePage and explicitly confirm; no implicit attendance update. Chat plans store auth fingerprint/session/version/15-minute expiry and base, deterministic ordinary-population, solve revisions. Apply transaction accepts only matching exact pre-state or expected resource population, then rechecks solve revision and existing placement blockers. Cancel endpoints only remove scoped chat plan metadata; session clear invalidates in-flight publication. Ordinary resource plans remain unchanged. Knowledge responses use current care_workflow and chat_workflows guides, preserve conditional semantics and role boundaries, and abstain on unknown topics. No diagnosis, dosing or patient-specific facts. Exact tests recorded in TEST_EVIDENCE.md; broader acceptance pending.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+### Current invariant ownership map (verified code references, not a new authority)
+
+| Existing invariant / constraint | Severity | Implementation and affected scope |
+|---|---|---|
+| Earliest date; eligible skill/attendance/window; rest; non-overlap; daily capacity | hard | weekly_schedule.placement_diagnostics: SCHEDULE.EARLIEST, BREAK, ELIGIBILITY, OVERLAP, DAILY_CAPACITY. placement preview and PATCH reuse it; task/staff/day and neighboring placements. |
+| Shift attendance, eligibility, daily capacity impact | review of impacted placement | weekly_schedule.validate_shift_input and shift preview reason codes SCHEDULE.ATTENDANCE, ELIGIBILITY, DAILY_CAPACITY; existing shift writer unchanged. |
+| Active animal, legal task type/status/date; task ownership; legal result; report idempotency | hard | weekly_schedule.placement_task and report_in_transaction; chat_drafts.validate_payload/confirm and report_history. Task and current animal, report/derived-task graph, clinical records. Additional stable IDs not yet implemented for all branches. |
+| Draft owner/session/auth expiry, snapshot, legal fields/dates, CAS and single commit | hard | chat_agent.admin_action_session, admin_action_preview_state, apply_action; chat_drafts.load/live_status/transition/confirm. Draft, animal, task, clinical data and journal. |
+| Stay state and chronological boundary, valid reason, preservation of completed records | hard | main.check_stay_preview, exit_in_transaction, readmit_in_transaction, existing SQL triggers; stay_scope.current/for_report. Animal, old/new stay, active tasks. |
+| Actual report/instance provenance, current stay and support groups | hard for impact execution; unknown stays unknown in reads | task_instance_graph.current_edges/current_projection, dependency_policy.evaluate/set_groups, report_amendment and task_journal. Report, original task incarnation, child/support set, journal. |
+| Vaccine/deworm status/date conflicts, health/open issue, invalid/future intake or clinical dates | review | consistency_audit.inspect, 12 expanded stable IDs from CARE.VACCINE.DATE_MISSING/STATUS_CONFLICT, CARE.DEWORM.CURRENT_STAY_MISSING/STATUS_CONFLICT/BEFORE_STAY, CARE.HEALTH.OPEN_ISSUE, STAY.DATE_FUTURE/DATE_INVALID and CARE.DATE_FUTURE/DATE_INVALID per clinical table. Dirty triggers on animals, vaccination_records, deworming_events and weekly_issues; refresh per animal, day rollover future-date scope. |
+| Schedule coverage/priorities, balance, rest/gap preference and retention | soft objective (not hard feasibility) | weekly_schedule.solve, schedule_quality, local_solve; selected-window pending task and worker/shift scope. Default policy preserved, local feasibility not proof of global optimum. |
+
+This map records current distributed authority, not an assertion of a complete centralized validator. Existing business code and protections remain authoritative. No new policy or clinical recommendation introduced. Reference: source bc2d7751475f62edb3ba8829ab758320945b184f.

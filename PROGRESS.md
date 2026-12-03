@@ -1,5 +1,12 @@
 
 
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+- Implemented final-write rollback/parallel confirmation, schedule receipt correlation/no-op, 2–6-step bounded typed plan with explicit final manager correction draft, graph typed edge and Boolean support development test, literal knowledge development cases, paired duration and local/global actual solver workloads, cross-stay generated lifecycle regression and bounded clarification metadata.
+- Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest runs queued at capture (care 47034396463, chat 47034396488, document 47034396462, Graphify 47034396519). Do not equate earlier passing tests with current-head acceptance. All twelve full-scope requirements remain PARTIAL; production release remains unauthorized.
+- Detailed actual runs, prior failures and source scopes are in TEST_EVIDENCE.md.
+
+
 ## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 - 9f7c04a6: add bounded local scheduling and source-limited knowledge, reused existing registry/solver/confirmation. Care test initially failed because fixture swapped database after startup without creating ai_chat_sessions; chat passed 100 draft tests. eeddb3c8 initialized isolated fixture with existing migration, expanded role-scoped guide/conditional answers and SHA256 receipts, added real browser handoff/cancel. All 12 workflows ended 10 success / 2 document/index failure.

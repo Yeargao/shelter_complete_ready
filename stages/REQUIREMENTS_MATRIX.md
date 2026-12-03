@@ -129,3 +129,23 @@ User added two requirements; existing ten remain unchanged. All 12 are PARTIAL, 
 | H-E | Current rule/guidance sources only; role scope, conditional answers, unknown rejection, actual passage/source SHA256 receipt; eeddb3c8 and 3ee423c5 current chat/browser successful | Approved additional knowledge sources if required, independent relevance/citation/abstention/role gold evaluation, all exact-head gates and actual review |
 
 Source 39c5a154a0dbbb6e24711d55bc75292c28274c89: care workflow regression succeeded (65 weekly HTTP/real-solver tests, 260 tests across nine suites); current source CI: N3 responsive UX: in_progress (46971031820); Document consistency: failure (46971031735); Amendment operational acceptance: success (46971031966); Reversible care workflow regression: success (46971032444); Chatbot semantic router pilot: success (46971031806); Chatbot research validation: in_progress (46971032486); Chat agent regression: success (46971032442); Graphify code index: failure (46971032410); Vercel deployment gate: success (46971032382); Hybrid workflow scenario acceptance: success (46971032034); Chatbot isolated browser acceptance: success (46971031898); Chatbot natural-language development baseline: success (46971032451). Previous eeddb3c8 all 12 workflows ended 10 success / 2 failed (document and Graphify); 3ee423c5 care, chat and browser passed. New O-E and H-E operational candidates implemented, all twelve full-scope items PARTIAL; no formal acceptance, paid calls or production release.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+| ID | Additional evidence this round | Remaining full scope |
+|---|---|---|
+| S-A | Current invariant ownership map in CARE_WORKFLOW_GUIDE.md; existing review oracle unchanged | Complete executable stable IDs and transaction/dirty scope coverage |
+| S-B | SQL last-write rollback and parallel admin confirmation passed | Remaining per-operation preflight/tamper/fault combinations |
+| S-C | Six seeded lifecycle scenarios added, initial five passed, final fixture lunch corrected pending CI | Independent generated negative sequences, shrinking and cross-service rule coverage |
+| G-A | Typed causal/support edges 2 TP/0 FP/0 FN; OR and AND verified | Larger independently annotated multi-domain set and unknown-rate evaluation |
+| H-A | 2–6 step verified read chain, final explicit manager draft with CAS | General typed DAG, cross-domain execution/independent failure evaluation |
+| H-C | Opaque schedule receipts, no-op distinction, typed-plan transaction classification | Full rule/transaction/latency correlation and independent coverage |
+| H-D | Existing task reasons plus outcome/date reason metadata, pending current CI | Full slot trust tiers and independent family metrics |
+| O-A | Nine real solver phase results, existing priority behavior unchanged | Policy approval, broad timeout/infeasible and objective comparisons |
+| O-B | Actual 4/8/12-task paired local/global, 1 affected, future rows preserved | Larger and diverse multi-event disruption/fallback workloads |
+| O-D | Nine OPTIMAL synthetic duration cases with actual CP-SAT and replay | Trusted duration source, broader scenarios and independent evaluation |
+| O-E | Schedule receipt links and local paired development workloads | Wider event language/constraints, independent evaluation |
+| H-E | 12 hand-authored expected outcome/source cases passed, zero model calls | Independent relevance/citation/abstention benchmark and approved wider sources |
+
+All PARTIAL. Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest runs queued at capture (care 47034396463, chat 47034396488, document 47034396462, Graphify 47034396519). Do not equate earlier passing tests with current-head acceptance. All twelve full-scope requirements remain PARTIAL; production release remains unauthorized.

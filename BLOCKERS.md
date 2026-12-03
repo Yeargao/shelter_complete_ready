@@ -1,5 +1,11 @@
 
 
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+- Full-scope completion is not established: independent blind labels and family split, full cross-service stable rule/dirty scope registry, broader typed dependency DAG, full trace/slot coverage, scalable disruption/fallback/timeout and uncertainty workloads, trusted actual clinical durations and clinical priority authorization remain missing. O-E remains bounded grammar and H-E remains approved runtime guidance, not an arbitrary external corpus. No real-model budget authorization or reconciled ledger; no paid calls. Five critical source-bound reviews require actual authorized review; index publication and final exact-head CI not accepted. PR #16 remains draft; release authorization absent.
+- Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest runs queued at capture (care 47034396463, chat 47034396488, document 47034396462, Graphify 47034396519). Do not equate earlier passing tests with current-head acceptance. All twelve full-scope requirements remain PARTIAL; production release remains unauthorized.
+
+
 ## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 - O-E bounded literal parser and live solver preview/apply/cancel implemented; independent natural-language event families, broad multi-constraint semantics, measured multi-scale local/global quality and policy approval remain open. Current explicit default is coverage-first/local with global fallback; no automatic shift or placement edits. H-E retrieves runtime authority only; no approved external SOP/document corpus or independent question/answer relevance and citation gold set; not a general RAG or clinical advisor. Both remain PARTIAL at full-scope acceptance.
