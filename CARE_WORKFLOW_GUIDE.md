@@ -275,3 +275,8 @@ Current-stay graph counts incomplete active support bindings as unknown rather t
 ### 2026-12-03 — Offline duration evidence inventory candidate
 
 `python backend/tools/inspect_duration_evidence.py <authorized-disposable-snapshot>` opens SQLite read-only, inventories task incarnation, stay, lifecycle state/assignment and report binding evidence, and reports aggregate classes by allowlisted task type. No IDs, notes, time intervals, migrations or solver changes. A start/completion observation does not verify continuous labor, pauses or waiting; eligible real labor samples remain zero until an approved measurement source exists. Exact CI pending.
+
+
+### 2026-12-03 — Earliest start boundary candidate
+
+The existing earliest scheduling predicate is reused by placement, global/local solve and the delayed-report check. Starting a current assigned pending task before earliest now fails before state/audit changes; an old delayed position remains movable and an imported inconsistent lock requires authorized repair. Existing direct historical report rules and reset-start behavior are unchanged. Exact CI pending.

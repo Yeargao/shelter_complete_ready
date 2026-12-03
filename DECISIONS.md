@@ -117,3 +117,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T11 evidence quality: aggregate only from append-only observations; classify missing and contradictory evidence, never convert SQL-observed elapsed time or nominal slot to active labor. Real measurements and policy approval remain blocked; no automated buffer or production query.
+
+
+- T02/T04 earliest transition: preserve delayed old placement, but reject start before earliest so it cannot freeze an invalid assignment; reuse the existing date comparison, not a new clinical reporting policy. Historical direct reports unchanged.

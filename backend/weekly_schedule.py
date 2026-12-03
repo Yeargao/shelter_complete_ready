@@ -23,6 +23,11 @@ from weekly_schema import migrate_schema
 from consistency_audit import rule_finding
 from task_instance_graph import assignment_conflicts, current_projection, scoped_walk
 
+def earliest_allows(task, day):
+    """The existing hard scheduling boundary, shared by placement/start/solve."""
+    return day >= task['earliest']
+
+
 def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
     """Offline conservative estimate, in quarter-hours, not measured labor.
 
@@ -336,7 +341,7 @@ def mount(legacy):
                     continue
                 shift = shifts[key]
                 if task['state'] != 'done' and day >= today().isoformat() and (
-                    (task['state'] == 'pending' and day < task['earliest']) or
+                    (task['state'] == 'pending' and not earliest_allows(task,day)) or
                     not eligible(task, shift, day) or
                     not any(lo <= start and start + length <= hi for lo, hi in windows(shift))
                 ):
@@ -364,7 +369,7 @@ def mount(legacy):
             if not task['is_active'] or task['state'] in INACTIVE or task['state'] == 'in_progress':
                 continue
             for (sid, day), shift in shifts.items():
-                if day < max(today().isoformat(), task['earliest']) or not eligible(task, shift, day) or length > daily_limit(shift):
+                if day < today().isoformat() or not earliest_allows(task,day) or not eligible(task, shift, day) or length > daily_limit(shift):
                     continue
                 for lo, hi in windows(shift):
                     if hi - lo < length:
@@ -1003,7 +1008,7 @@ def mount(legacy):
         for task in movable:
             sid,day,start=placement(task)
             shift=shifts.get((sid,day))
-            valid=(shift is not None and start is not None and day>=task['earliest'] and
+            valid=(shift is not None and start is not None and earliest_allows(task,day) and
                    eligible(task,shift,day) and any(lo<=start and start+task['quarters']<=hi for lo,hi in windows(shift)))
             if not valid or task['animal_id'] in animal_ids or sid in staff_ids or task['task_id'] in lunch_ids:
                 affected.add(task['task_id'])
@@ -1075,7 +1080,7 @@ def mount(legacy):
             for task in unresolved:
                 for key,shift in shifts.items():
                     day=key[1]
-                    if day<max(today().isoformat(),task['earliest']) or (task['due'] and day>task['due']):
+                    if day<today().isoformat() or not earliest_allows(task,day) or (task['due'] and day>task['due']):
                         continue
                     length=task['quarters']
                     if (eligible(task,shift,day) and length<=daily_limit(shift)
@@ -1370,7 +1375,7 @@ def mount(legacy):
         def block(rule_id, status, reason, expected, actual):
             blockers.append({'http_status':status, **rule_finding(
                 rule_id,'hard','task',task_id,expected,actual,reason)})
-        if day < task['earliest']:
+        if not earliest_allows(task,day):
             block('SCHEDULE.EARLIEST',422,'不可早於任務最早可安排日期',task['earliest'],day)
         _, shifts = shifts_for(db, days)
         key = body.staff_id, day
@@ -1629,7 +1634,7 @@ def mount(legacy):
         if db.execute('SELECT 1 FROM weekly_tasks WHERE task_id=?', (f'carry:{task_id}',)).fetchone():
             raise HTTPException(409, '逾期任務已重新入池，請使用新的指派回報')
         if (not task['is_active'] or not task['day'] or task['day'] > today().isoformat()
-            or (task['reason']=='任務延遲' and task['day']<task['earliest'])
+            or (task['reason']=='任務延遲' and not earliest_allows(task,task['day']))
             or task['state'] not in ('pending','in_progress')):
             raise HTTPException(409, '此任務目前不可回報')
         label, result, animal_id = task['label'], body.result, task['animal_id']
@@ -1805,6 +1810,10 @@ def mount(legacy):
             if not db.execute('SELECT 1 FROM animals WHERE id=? AND is_active=1',(task['animal_id'],)).fetchone():
                 raise HTTPException(409, '動物已離所')
             if body.event == 'start' and task['day'] == today().isoformat() and task['staff_id'] is not None:
+                # A delayed/imported pending placement may still show its old
+                # date; marking it started would freeze an illegal placement.
+                if not earliest_allows(task,task['day']):
+                    raise HTTPException(409,'不可早於任務最早可安排日期')
                 audit_task(db,task,request.state.user_id,'start')
                 db.execute("UPDATE weekly_tasks SET state='in_progress' WHERE task_id=?", (task_id,))
             elif body.event == 'delay' and body.earliest and body.earliest >= today() and not task['recurring'] and not task['locked']:

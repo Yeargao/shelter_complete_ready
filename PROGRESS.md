@@ -1,3 +1,7 @@
+## 2026-12-03 — Earliest state transition candidate
+
+- T02/T04 candidate: existing delayed assignment retained old date; task_event(start) could freeze it in_progress before earliest even though direct delayed report and placement/solver reject that date. Shared earliest_allows predicate across existing placement, solver, local expansion and delayed-report checks; start now rejects early pending placement (including imported lock) before audit/write. No change to historical/actual report policy, no automatic unlocking. Real HTTP delay/start/report/solve/apply/next-day completion and imported-lock repair with full DB snapshots. Graphify stale workflow-graph/transaction-safety and actual weekly_schedule, CARE_WORKFLOW_GUIDE, test fixture checked; retrieval totals null. Exact CI pending.
+
 ## 2026-12-03 — Offline duration evidence inventory candidate
 
 - T11 candidate: offline read-only inventory of exact task/stay/report lifecycle observation evidence; aggregate allowlisted types and mutually exclusive missing/contradictory/reset/observed-only classes. No measured continuous labor, no solver input. Old schema unknown denominator, no migration. Actual HTTP start/report/direct-report/reset-start and byte preservation/CLI regression. Graphify stale navigation; actual task_journal, report_history, stay_scope, weekly_schedule and existing diagnostic source verified. No production snapshot, policy/default or paid API change. Exact CI pending.
@@ -566,3 +570,7 @@ Administrative replay fix: on source 0011bf7a the next pending preview became st
 
 ### T12 CI repair (2026-12-03)
 - c098ef4 syntax/import failure; d6b4d25 regex corrected. Care 47064346863/job 144107389293: `CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0`; `Ran 91 tests in 43.662s`; `FAILED (errors=1)`; metadata-only fixture `sqlite3.OperationalError: no such table: ai_chat_sessions`. Initialize existing chat migration in disposable fixture, unchanged assertions. Restore CHECKPOINT from intact c098ef4 and record this failure; no history deletion, acceptance or policy change. Next CI pending.
+
+
+## 2026-12-03 — exact 28219c2 duration inventory
+- Care [47067126379/job 144116892008](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47067126379/job/144116892008) PASS, 94/94 weekly in 39.318s, 291 aggregate executions. `CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1`. Actual isolated HTTP writers and CLI read-only byte preservation. No measured real labor, no solver policy change. Earliest start child pending exact CI.

@@ -1518,6 +1518,50 @@ class WeeklyTests(unittest.TestCase):
         self.assertIsNotNone(next(t for t in self.week()['tasks'] if t['task_id']==issue)['issue']['resolved_at'])
 
 
+
+    def test_start_respects_earliest_after_delay_and_imported_lock(self):
+        from datetime import date
+        import weekly_schedule
+        task=self.add('健康問題追蹤')
+        self.place(task,2,start='10:00',locked=False)
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/event',{'event':'delay','earliest':TUESDAY})
+        def snap():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snap()
+        refused=self.request('POST',path+'/event',{'event':'start'},expected=409).json()
+        self.assertIn('最早可安排日期',refused['detail'])
+        self.request('POST',path+'/report',{'result':'recovered'},self.other,409)
+        self.assertEqual(snap(),before)
+        # The old pending placement remains movable after rejecting start.
+        plan=self.request('POST',PREVIEW).json()
+        change=next(x for x in plan['changes'] if x['task_id']==task)
+        self.assertEqual(change['before'],[2,MONDAY,40])
+        self.assertGreaterEqual(change['after'][1],TUESDAY)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        assigned_day=date.fromisoformat(change['after'][1])
+        class AssignedDay(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return cls(assigned_day.year,assigned_day.month,assigned_day.day,8,tzinfo=tz)
+        with patch.object(weekly_schedule,'datetime',AssignedDay):
+            self.request('POST',path+'/event',{'event':'start'})
+            self.request('POST',path+'/report',{'result':'recovered'},self.other)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+        # A bad imported lock must also stay pending; an authorized repair
+        # through ordinary placement is still possible.
+        imported=self.add('確認驅蟲紀錄')
+        self.place(imported,1,locked=True)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',(TUESDAY,TUESDAY,imported))
+        before=snap()
+        self.request('POST','/api/schedule/tasks/'+imported+'/event',{'event':'start'},expected=409)
+        self.assertEqual(snap(),before)
+        self.place(imported,1,day=TUESDAY,locked=True)
+        print('CORE_START_EARLIEST_DEV early_start_rejected=2 early_report_rejected=1 unchanged=2 legal_reschedule_complete=1 imported_repair=1')
+
     def test_delayed_work_retains_before_position_and_started_work_is_fixed(self):
         tid = self.add('健康問題追蹤')
         self.place(tid,2,start='10:00',locked=False)

@@ -463,3 +463,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — exact 9af1358 graph increment
 - Care [47066495461/job 144114718694](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47066495461/job/144114718694) PASS, 93 weekly (48.043s), 290 suite executions. `CORE_GRAPH_RESOURCE_IDENTITY_DEV verified_cross_animal_conflict=1 contradictory_incarnation_omitted=1 unknown_conflict=1 read_only=1`; `CORE_GRAPH_MISSING_BINDING_DEV missing_binding_cases=3 unknown_support=3 false_edges=0 known_prior_excluded=1`. New duration inventory pending exact CI; no real duration measurements or independent gold acceptance.
+
+
+## 2026-12-03 — exact 28219c2 duration inventory
+- Care [47067126379/job 144116892008](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47067126379/job/144116892008) PASS, 94/94 weekly in 39.318s, 291 aggregate executions. `CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1`. Actual isolated HTTP writers and CLI read-only byte preservation. No measured real labor, no solver policy change. Earliest start child pending exact CI.
