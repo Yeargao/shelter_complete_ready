@@ -899,6 +899,85 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_GRAPH_DEV typed_edges_tp=2 fp=0 fn=0 groups_or=1 groups_and=1')
 
+
+    def test_graph_missing_identity_bindings_are_unknown_not_silent(self):
+        from task_instance_graph import current_edges
+        from urllib.parse import urlencode
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{task}/report',{'result':'sick'},self.staff)
+        child='followup:'+task
+        url='/api/schedule/animals/1/dependency-graph'
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            child_instance=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(child,)).fetchone()[0]
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        def typed(g):
+            return {(e['from'],e['to'],e['edge_type']) for e in g['edges']
+                    if e['edge_type'] in ('causal','existence_support')}
+        baseline=self.request('GET',url).json()
+        self.assertEqual(typed(baseline),{('report:'+report,'task_instance:'+child_instance,'causal')})
+        cases=('weekly_report_dependency_instances','weekly_report_task_instances','weekly_recovery_report_stays')
+        for table in cases:
+            with self.subTest(missing=table):
+                # Imported incomplete evidence in disposable SQLite only.
+                with self.main.connect() as db:
+                    saved=[tuple(r) for r in db.execute('SELECT * FROM '+table+' WHERE report_id=?',(report,))]
+                    self.assertTrue(saved)
+                    db.execute('DELETE FROM '+table+' WHERE report_id=?',(report,))
+                before=snapshot()
+                graph=self.request('GET',url).json()
+                self.assertEqual(typed(graph),set())
+                self.assertEqual(graph['unknown']['support'],baseline['unknown']['support']+1)
+                self.assertNotIn(child,graph['support_groups'])
+                with self.main.connect() as db:
+                    self.assertEqual(current_edges(db,1),[])
+                    self.assertEqual(list(db.iterdump()),before)
+                    db.executemany('INSERT INTO '+table+' VALUES ('+','.join('?' for _ in saved[0])+')',saved)
+                self.assertEqual(typed(self.request('GET',url).json()),typed(baseline))
+        # A known prior stay is excluded, not relabeled as an unknown current edge.
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_recovery_stays(stay_id,animal_id,intake_date,observed_at,closed_at,provenance)
+                VALUES ('graph-old-stay',1,'2020-01-01','2020-01-01','2020-02-01','observed_intake')""")
+            db.execute("UPDATE weekly_recovery_report_stays SET stay_id='graph-old-stay' WHERE report_id=?",(report,))
+        before=snapshot()
+        old=self.request('GET',url).json()
+        self.assertEqual(typed(old),set())
+        self.assertEqual(old['unknown']['support'],baseline['unknown']['support'])
+        self.assertEqual(snapshot(),before)
+        print('CORE_GRAPH_MISSING_BINDING_DEV missing_binding_cases=3 unknown_support=3 false_edges=0 known_prior_excluded=1')
+
+    def test_graph_cross_resource_conflict_rejects_contradictory_incarnation_animal(self):
+        first=self.add('確認驅蟲紀錄')
+        foreign=self.request('POST','/api/animals',{'name':'Synthetic graph conflict','species':'dog','sex':'unknown',
+            'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+        second=self.add('確認驅蟲紀錄',animal=foreign)
+        self.place(first,1,locked=False)
+        with self.main.connect() as db:
+            db.execute("""UPDATE weekly_tasks SET staff_id=1,day=?,start=(
+                SELECT start FROM weekly_tasks WHERE task_id=?) WHERE task_id=?""",(MONDAY,first,second))
+        url='/api/schedule/animals/1/dependency-graph'
+        baseline=self.request('GET',url).json()
+        foreign_node=next(n for n in baseline['nodes'] if n.get('task_id')==second)
+        self.assertTrue(any(e['edge_type']=='resource_conflict' and e['to']==foreign_node['id'] for e in baseline['edges']))
+        with self.main.connect() as db:
+            db.execute("""UPDATE weekly_task_instances SET animal_id=1,stay_id=(
+                SELECT stay_id FROM weekly_recovery_stays WHERE animal_id=1 AND closed_at IS NULL)
+                WHERE task_id=? AND ended_at IS NULL""",(second,))
+            before=list(db.iterdump())
+        graph=self.request('GET',url).json()
+        self.assertNotIn(foreign_node['id'],{n['id'] for n in graph['nodes']})
+        self.assertEqual(graph['unknown']['resource_conflict'],baseline['unknown']['resource_conflict']+1)
+        foreign_graph=self.request('GET',f'/api/schedule/animals/{foreign}/dependency-graph').json()
+        self.assertGreaterEqual(foreign_graph['unknown']['task_scope'],1)
+        self.assertNotIn(foreign_node['id'],{n['id'] for n in foreign_graph['nodes']})
+        self.request('GET',url,headers=self.staff,expected=403)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_GRAPH_RESOURCE_IDENTITY_DEV verified_cross_animal_conflict=1 contradictory_incarnation_omitted=1 unknown_conflict=1 read_only=1')
+
     def test_graph_root_incarnation_scope_and_latest_report_version(self):
         """Only the matching current root is a verified projected dependency."""
         from urllib.parse import urlencode

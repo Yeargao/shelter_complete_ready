@@ -455,3 +455,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ### T12 CI repair (2026-12-03)
 - c098ef4 syntax/import failure; d6b4d25 regex corrected. Care 47064346863/job 144107389293: `CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0`; `Ran 91 tests in 43.662s`; `FAILED (errors=1)`; metadata-only fixture `sqlite3.OperationalError: no such table: ai_chat_sessions`. Initialize existing chat migration in disposable fixture, unchanged assertions. Restore CHECKPOINT from intact c098ef4 and record this failure; no history deletion, acceptance or policy change. Next CI pending.
+
+
+## 2026-12-03 — exact 1f8fea1 closure
+- [Care 47064753494/job 144108786020](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47064753494/job/144108786020) PASS, 91/91 weekly (27.469s), 288 aggregate. `CORE_CHAT_EVENT_BASELINE_DEV metadata_only_advance=1 stale_event_plan_rejected=1 business_unchanged=1`; `CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0`. Chat 47064753266/job 144108784156 PASS, 114 draft tests, real-gemini skipped. All 12 completed, 10 success / 2 failures (document 47064753581, Graphify 47064753390). Browser 47064753224, research 47064753261, N3 47064753186 success. No release, receipt or independent acceptance. New graph tests pending exact CI.

@@ -265,3 +265,8 @@ Photo-bearing report and amendment submission routes opt in to final SQLite comm
 Explicit event-asserted chat requests use the same weekly preview snapshot and match leave, shift update and newly created urgent task event records after the selected `weekly_applied.event_id`. They require an applied baseline and every requested event family; ordinary preview behavior remains unchanged. Event rows lack a specific affected shift date, so event counts establish only post-baseline presence, not date-specific causation. All existing hard constraints, other event inputs and manual confirmation/revision remain enforced. Exact CI pending.
 
 The server stores the event watermark in the event-asserted plan and rechecks it at publication/apply. A metadata-only baseline advance invalidates it; ordinary preview/apply contracts remain unchanged.
+
+
+### 2026-12-03 — Dependency evidence coverage candidate
+
+Current-stay graph counts incomplete active support bindings as unknown rather than silently dropping them during projection. Known prior-stay dependencies remain excluded. A resource conflict must have an incarnation matching the actual scheduled task animal and current stay; unresolved conflict evidence is counted without exposing a fabricated node. Read-only, manager-scoped; not a cancellation verdict. Exact CI pending.

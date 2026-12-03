@@ -111,3 +111,6 @@ An idempotent replay of an administrative correction returns the existing receip
 - T12 explicit event assertions require the selected start day's last applied event watermark and actual recorded event families, not inferred leave dates or hypothetical events. Retain all existing solver constraints and normal fallback; expose aggregate counts and explicit evidence limitation. Reject missing baseline/events, no automatic writes or expansion to arbitrary filtering. Existing non-assertive grammar preserved.
 
 - Bind event evidence to the selected applied watermark in addition to normal revision, because weekly_applied metadata is outside the existing business fingerprint. Reject consumed event assertions even if another apply made no placement change.
+
+
+- T05 unknown graph support: use left joins to retain incomplete active evidence for diagnostic counting, preserve strict verified-edge eligibility; known historical stay and exact verified void compensation excluded. Require actual task/instance animal identity for resource conflict projection; unknown count, no automatic repair or cancellation. No independent gold acceptance claim.

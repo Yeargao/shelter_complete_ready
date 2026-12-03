@@ -26,16 +26,15 @@ def current_edges(db, animal_id, *, include_schedule=False, unknown=None):
                     ELSE 'unknown' END AS edge_type{schedule}
         FROM weekly_report_instance_dependencies d
         JOIN weekly_report_instances i ON i.report_id=d.report_id
-        JOIN weekly_recovery_report_stays rs ON rs.report_id=i.report_id
-        JOIN weekly_report_task_instances ri ON ri.report_id=i.report_id
-        JOIN weekly_task_instances pi ON pi.instance_id=ri.instance_id AND pi.ended_at IS NULL
-        JOIN weekly_tasks p ON p.task_id=i.task_id AND p.task_id=pi.task_id AND p.animal_id=i.animal_id
-        JOIN weekly_report_dependency_instances di ON di.report_id=d.report_id
+        LEFT JOIN weekly_recovery_report_stays rs ON rs.report_id=i.report_id
+        LEFT JOIN weekly_report_task_instances ri ON ri.report_id=i.report_id
+        LEFT JOIN weekly_task_instances pi ON pi.instance_id=ri.instance_id AND pi.ended_at IS NULL
+        LEFT JOIN weekly_tasks p ON p.task_id=i.task_id AND p.task_id=pi.task_id AND p.animal_id=i.animal_id
+        LEFT JOIN weekly_report_dependency_instances di ON di.report_id=d.report_id
           AND di.child_task_id=d.child_task_id AND di.root_task_id=d.root_task_id
-        JOIN weekly_task_instances ci ON ci.instance_id=di.child_instance_id AND ci.ended_at IS NULL
-        JOIN weekly_tasks c ON c.task_id=d.child_task_id AND c.task_id=ci.task_id AND c.animal_id=i.animal_id
-        WHERE i.animal_id=? AND rs.stay_id=? AND i.status='active' AND i.provenance='verified_submission'
-          AND p.state='done' AND c.state!='cancelled'
+        LEFT JOIN weekly_task_instances ci ON ci.instance_id=di.child_instance_id AND ci.ended_at IS NULL
+        LEFT JOIN weekly_tasks c ON c.task_id=d.child_task_id AND c.task_id=ci.task_id AND c.animal_id=i.animal_id
+        WHERE i.animal_id=? AND (rs.stay_id=? OR rs.stay_id IS NULL) AND i.status='active'
         ORDER BY i.task_id,d.child_task_id
     ''',(animal_id,scope)).fetchall()
     verified={}
@@ -46,11 +45,26 @@ def current_edges(db, animal_id, *, include_schedule=False, unknown=None):
         return verified[key]
     result=[]
     for edge in candidates:
-        if not all(matches(edge[task],edge[instance]) for task,instance in
-                   (('parent_id','parent_instance_id'),('child_id','child_instance_id'),
-                    ('root_task_id','root_instance_id'))):
+        # Preserve the old verified-edge contract, but do not silently lose
+        # incomplete active rows through an inner join. Known earlier stays
+        # are excluded above. Exact clinical void compensation is not unknown.
+        if (edge['stay_id']==scope and edge['child_instance_id'] is None
+                and db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='weekly_clinical_void_cancelled_tasks'").fetchone()
+                and db.execute('''SELECT 1 FROM weekly_report_dependency_instances di
+                    JOIN weekly_clinical_void_cancelled_tasks v ON v.report_id=di.report_id
+                      AND v.instance_id=di.child_instance_id AND v.task_id=di.child_task_id
+                    WHERE di.report_id=? AND di.child_task_id=? AND di.root_task_id=?''',
+                    (edge['report_id'],edge['child_id'],edge['root_task_id'])).fetchone()):
+            continue
+        if (edge['stay_id']!=scope or edge['provenance']!='verified_submission'
+                or edge['parent_state']!='done' or edge['child_state'] is None
+                or not all(matches(edge[task],edge[instance]) for task,instance in
+                           (('parent_id','parent_instance_id'),('child_id','child_instance_id'),
+                            ('root_task_id','root_instance_id')))):
             if unknown is not None:
                 unknown['support']+=1
+            continue
+        if edge['child_state']=='cancelled':
             continue
         result.append(edge)
     return result
@@ -104,7 +118,7 @@ def current_projection(db, animal_id):
     scope=stay_scope.current(db,animal_id)
     nodes={}
     edges=[]
-    unknown={'task_scope':0,'report_scope':0,'clinical_origin':0,'support':0}
+    unknown={'task_scope':0,'report_scope':0,'clinical_origin':0,'support':0,'resource_conflict':0}
     def node(kind,key,source,**meta):
         nid=f'{kind}:{key}'
         # A conflict may encounter a task before or after its full projection.
@@ -122,7 +136,7 @@ def current_projection(db, animal_id):
     tasks={}
     for row in db.execute("""SELECT t.task_id,t.label,t.state,t.staff_id,t.day,t.start,t.quarters,
         i.instance_id,i.stay_id,i.provenance
-        FROM weekly_tasks t LEFT JOIN weekly_task_instances i ON i.task_id=t.task_id AND i.ended_at IS NULL
+        FROM weekly_tasks t LEFT JOIN weekly_task_instances i ON i.task_id=t.task_id AND i.animal_id=t.animal_id AND i.ended_at IS NULL
         WHERE t.animal_id=? ORDER BY t.task_id""",(animal_id,)):
         if row['stay_id']!=scope or not row['instance_id']:
             unknown['task_scope']+=1
@@ -140,11 +154,15 @@ def current_projection(db, animal_id):
                 edge('data_projection',shift,staff,'staff/staff_daily_shifts')
             for conflict in assignment_conflicts(row['task_id'],row['staff_id'],row['day'],row['start'],row['quarters'],
                     db.execute("SELECT task_id,animal_id,staff_id,day,start,quarters,state FROM weekly_tasks WHERE staff_id=? AND day=?",(row['staff_id'],row['day']))):
-                other=db.execute("SELECT instance_id,animal_id,stay_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL",(conflict['to_task_id'],)).fetchone()
+                other=db.execute('''SELECT i.instance_id,i.animal_id,i.stay_id FROM weekly_task_instances i
+                    JOIN weekly_tasks t ON t.task_id=i.task_id AND t.animal_id=i.animal_id
+                    WHERE i.task_id=? AND i.ended_at IS NULL''',(conflict['to_task_id'],)).fetchone()
                 if other and other['stay_id']==stay_scope.current(db,other['animal_id']) and other['stay_id']:
                     other_node=node('task_instance',other['instance_id'],'weekly_task_instances',task_id=conflict['to_task_id'],stay_id=other['stay_id'])
                     edge('resource_conflict',tid,other_node,'weekly_tasks',staff_id=row['staff_id'],day=row['day'],
                          proposed_interval=conflict['proposed_interval'],existing_interval=conflict['existing_interval'])
+                else:
+                    unknown['resource_conflict']+=1
     reports={}
     for r in db.execute("""SELECT r.report_id,r.task_id,r.status,r.provenance,s.stay_id,i.instance_id
         FROM weekly_report_instances r LEFT JOIN weekly_recovery_report_stays s ON s.report_id=r.report_id

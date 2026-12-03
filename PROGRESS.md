@@ -1,3 +1,7 @@
+## 2026-12-03 — Missing graph evidence candidate
+
+- T05 candidate: current_edges used inner joins that silently dropped missing active report/stay/incarnation bindings. Preserve verified current edges and known historical exclusions; count missing evidence as unknown support without inventing edges. Require actual weekly task animal match for resource-conflict incarnation and count unresolved conflict. New isolated HTTP missing binding (three families), prior stay exclusion, valid cross-animal conflict and contradictory identity rejection, full DB snapshots. No cancellation policy, schema, UI, external data or receipts changed. Graphify-first compare bde1b382..1f8fea1 (78 commits; stale); transaction-safety/workflow-graph leads, actual task_instance_graph, dependency_policy, care_recovery, weekly_schedule routes and tests inspected. Retrieval cumulative lines/tokens/elapsed null. Exact CI pending.
+
 ## 2026-12-03 — Event parser syntax repair
 
 - c098ef4 exact care/chat failed at compile/import: `backend/chat_extensions.py` line 17 SyntaxError, accidental JavaScript replacement-string `$'` expansion duplicated source tail and broke regex. Restore knowledge tail byte-for-byte from eceab95 and reconstruct only intended event parser delta using literal replacement, verify unique function/constant definitions. No test or gate relaxation; new exact CI pending.
