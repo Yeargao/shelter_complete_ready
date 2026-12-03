@@ -185,7 +185,8 @@ def current_projection(db, animal_id):
         LEFT JOIN weekly_report_task_instances i ON i.report_id=r.report_id
         WHERE r.animal_id=? AND r.status='active' ORDER BY r.report_id""",(animal_id,)):
         task=tasks.get(r['task_id'])
-        if not task or task[1]['instance_id']!=r['instance_id'] or r['stay_id']!=scope or r['provenance']!='verified_submission':
+        if (not task or task[1]['state']!='done' or task[1]['instance_id']!=r['instance_id']
+                or r['stay_id']!=scope or r['provenance']!='verified_submission'):
             unknown['report_scope']+=1
             continue
         rid=node('report',r['report_id'],'weekly_report_instances',stay_id=scope)

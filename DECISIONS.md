@@ -171,3 +171,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T08 adapter compatibility: use existing care.RULES as the bounded label authority for minimal evaluation adapters without TASK_CATALOG; production uses its unchanged full catalog. Retain all previous assertions and actual failure evidence.
+
+
+- T05: project active report identity only when the matching current task remains done; unknown on contradictory state. Retain attested vs verified clinical distinction and exact immutable origin observation. No new clinical policy.

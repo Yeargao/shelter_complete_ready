@@ -1063,6 +1063,81 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_GRAPH_RESOURCE_IDENTITY_DEV verified_cross_animal_conflict=1 contradictory_incarnation_omitted=1 unknown_conflict=1 read_only=1')
 
+    def test_graph_clinical_origin_and_conflicting_report_state(self):
+        """Literal report/clinical node oracle on the real HTTP transaction."""
+        from urllib.parse import urlencode
+        task='isolated-graph-clinical'
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start)
+                VALUES (?,1,'更新疫苗紀錄','admin:records',3,1,?,?,?,1,40)""",(task,MONDAY,MONDAY,MONDAY))
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/report',{'result':'done','administered_date':'2026-11-20'},self.staff)
+        fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
+        fact_url='/api/schedule/care-facts/'+fact['fact_id']
+        url='/api/schedule/animals/1/dependency-graph'
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            instance=db.execute("SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL",(task,)).fetchone()[0]
+            vaccine=dict(db.execute("SELECT * FROM vaccination_records WHERE animal_id=1").fetchone())
+            self.assertEqual(vaccine['administered_date'],'2026-11-20')
+        report_node='report:'+report
+        task_node='task_instance:'+instance
+        record_node='clinical_record:'+json.dumps(['vaccination_records',{'id':vaccine['id']}],sort_keys=True,separators=(',',':'),ensure_ascii=False)
+        expected={(task_node,report_node,'weekly_report_task_instances'),
+                  (report_node,record_node,'weekly_clinical_record_origins')}
+        def actual(g):
+            return {(e['from'],e['to'],e['source']) for e in g['edges']
+                    if e['edge_type']=='data_projection' and e['source'] in
+                    ('weekly_report_task_instances','weekly_clinical_record_origins')}
+        before=snapshot()
+        attested=self.request('GET',url).json()
+        self.assertEqual(actual(attested),expected)
+        self.assertFalse(next(n for n in attested['nodes'] if n['id']==record_node)['verified'])
+        self.assertEqual(snapshot(),before)
+        proof=self.request('GET',fact_url+'/preview').json()
+        self.request('POST',fact_url+'/review',{'decision':'verified_performed','reason':'核對實際日期',
+            'evidence_reference':'isolated graph fixture','fingerprint':proof['fingerprint'],'idempotency_key':'graph-clinical-fact'})
+        before=snapshot()
+        baseline=self.request('GET',url).json()
+        self.assertEqual(actual(baseline),expected)
+        self.assertTrue(next(n for n in baseline['nodes'] if n['id']==record_node)['verified'])
+        self.assertEqual(snapshot(),before)
+        # A contradictory imported task state must not project a verified report.
+        # Preserve the report row and exact instance binding in this disposable DB.
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='pending' WHERE task_id=?",(task,))
+        before=snapshot()
+        disputed=self.request('GET',url).json()
+        self.assertEqual(actual(disputed),set())
+        self.assertNotIn(report_node,{n['id'] for n in disputed['nodes']})
+        self.assertNotIn(record_node,{n['id'] for n in disputed['nodes']})
+        self.assertEqual(disputed['unknown']['report_scope'],baseline['unknown']['report_scope']+1)
+        self.assertEqual(snapshot(),before)
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='done' WHERE task_id=?",(task,))
+        self.assertEqual(actual(self.request('GET',url).json()),expected)
+        # Equal clinical values are insufficient after deleting/reinserting
+        # an isolated row: the immutable insertion sequence is different.
+        with self.main.connect() as db:
+            db.execute('DELETE FROM vaccination_records WHERE id=?',(vaccine['id'],))
+            db.execute('INSERT INTO vaccination_records ('+','.join(vaccine)+') VALUES ('+
+                       ','.join('?' for _ in vaccine)+')',tuple(vaccine.values()))
+            self.assertEqual(dict(db.execute('SELECT * FROM vaccination_records WHERE id=?',(vaccine['id'],)).fetchone()),vaccine)
+        before=snapshot()
+        replaced=self.request('GET',url).json()
+        self.assertEqual(actual(replaced),{(task_node,report_node,'weekly_report_task_instances')})
+        self.assertNotIn(record_node,{n['id'] for n in replaced['nodes']})
+        self.assertEqual(replaced['unknown']['clinical_origin'],baseline['unknown']['clinical_origin']+1)
+        walk=self.request('GET',url+'?'+urlencode({'node_id':report_node,'edge_type':'data_projection','direction':'downstream'})).json()
+        self.assertNotIn(record_node,{n['id'] for n in walk['nodes']})
+        self.assertFalse(walk['traversal']['is_cancellation_plan'])
+        self.request('GET',url,headers=self.staff,expected=403)
+        self.assertEqual(snapshot(),before)
+        print('CORE_GRAPH_CLINICAL_SCOPE_DEV observed_attestation=1 verified_fact=1 contradictory_report_omitted=1 identical_reinsert_unknown=1 false_edges=0 read_only=1')
+
     def test_graph_root_incarnation_scope_and_latest_report_version(self):
         """Only the matching current root is a verified projected dependency."""
         from urllib.parse import urlencode

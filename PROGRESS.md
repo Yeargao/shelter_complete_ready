@@ -1,3 +1,8 @@
+## 2026-12-03 — T05 clinical/report graph scope candidate
+
+- T08 repaired candidate 074c772bf8270e6f70a776e299088df390571c15 pushed normally; first failure and real 13-rejection marker retained; latest repaired CI pending. No independent acceptance.
+- T05 candidate: current graph report projection now requires the current task state done, consistent with current_edges and clinical correction scope. A contradictory imported pending task with active historical report is counted unknown, not a projected report/version/clinical edge. Real HTTP vaccination-record submission/manager verification plus independent literal node/edge identities, attestation vs verified flag, contradictory state, identical-value delete/reinsert (disposable test only) and traversal/RBAC/read-only snapshots. Reuse clinical origin sequence authority; no new business writer, no production deletion. Graphify stale bde1b382..074c772 ahead 100; workflow-graph/transaction-safety leads, actual graph, journal, clinical_record_correction, care_recovery, report_history and tests inspected; cumulative metrics null. Exact CI pending.
+
 ## 2026-12-03 — T08 evaluation adapter compatibility repair
 
 - Exact cd85316b6bdff5f52837876e4fddb693b12b693b Chat 47083228829/backend 144172352886 FAILED: regression fixture SimpleNamespace lacks TASK_CATALOG, causing 28 existing dialogue cases to fail; new real HTTP CORE_GENERATED_TASK_ID_DEV denied=13 identical_reason=1 owned_legacy=1 note_not_selector=1 ordinary_date_not_selector=1 model_calls=0 observed. Repair uses care.RULES only when evaluation adapter lacks TASK_CATALOG, production retains full catalog; no frozen data/test/threshold changes. Re-run all exact-source gates before acceptance.
