@@ -56,6 +56,7 @@ def binding(report):
 # pinned signer bytes, expected binding, clock and replay ledger snapshot.
 # This does not issue a receipt, consume a nonce or authorize release.
 OWNER_BOOTSTRAP_NAMESPACE = "p17-governance-bootstrap-v1"
+OWNER_SCOPE_NAMESPACE = "p17-owner-document-scope-v1"
 OWNER_BOOTSTRAP_FIELDS = {
     "kind", "repo", "pr", "base", "head", "policy_version", "policy_digest",
     "scope_digest", "evidence_digest", "nonce", "issued_at", "expires_at",
@@ -67,12 +68,14 @@ def owner_bootstrap_message(payload):
                        ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
 
 
-def owner_payload_errors(payload, now):
+def owner_payload_errors(payload, now, *, scope=False):
     """Shared structural validation at issue and consume."""
+    fields = OWNER_BOOTSTRAP_FIELDS | ({"group"} if scope else set())
+    kinds = ("owner-document-review",) if scope else ("owner-policy-migration", "owner-policy-rollback")
     if (
         not isinstance(payload, dict)
-        or set(payload) != OWNER_BOOTSTRAP_FIELDS
-        or payload.get("kind") not in ("owner-policy-migration", "owner-policy-rollback")
+        or set(payload) != fields
+        or payload.get("kind") not in kinds
         or payload.get("repo") != REPO
         or type(payload.get("pr")) is not int
         or payload["pr"] != PR
@@ -83,6 +86,9 @@ def owner_payload_errors(payload, now):
         value = payload[key]
         if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{%d}" % width, value):
             return ["OWNER_BINDING_INVALID"]
+    if scope and (not isinstance(payload["group"], str)
+                  or not re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", payload["group"])):
+        return ["OWNER_BINDING_INVALID"]
     version = payload["policy_version"]
     if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9./_-]{1,80}", version):
         return ["OWNER_BINDING_INVALID"]
@@ -96,13 +102,13 @@ def owner_payload_errors(payload, now):
     return []
 
 
-def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
-                           trusted_signers_sha256, now, consumed_nonces):
+def _owner_attestation_errors(payload, signature, *, expected, allowed_signers,
+                              trusted_signers_sha256, now, consumed_nonces, scope):
     """Shadow verification only; a successful result is not release authority."""
-    errors = owner_payload_errors(payload, now)
+    errors = owner_payload_errors(payload, now, scope=scope)
     if errors:
         return errors
-    if owner_payload_errors(expected, now) or payload != expected:
+    if owner_payload_errors(expected, now, scope=scope) or payload != expected:
         return ["OWNER_BINDING_INVALID"]
     if not isinstance(consumed_nonces, (set, frozenset)):
         return ["OWNER_REPLAY_LEDGER_UNAVAILABLE"]
@@ -126,13 +132,30 @@ def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
             sig.write_bytes(signature)
             result = subprocess.run(
                 ["ssh-keygen", "-Y", "verify", "-f", str(trust), "-I", "owner",
-                 "-n", OWNER_BOOTSTRAP_NAMESPACE, "-s", str(sig)],
+                 "-n", OWNER_SCOPE_NAMESPACE if scope else OWNER_BOOTSTRAP_NAMESPACE, "-s", str(sig)],
                 input=owner_bootstrap_message(payload), capture_output=True,
                 check=False, timeout=10,
             )
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return ["OWNER_VERIFIER_UNAVAILABLE"]
     return [] if result.returncode == 0 else ["OWNER_SIGNATURE_INVALID"]
+
+
+
+def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
+                           trusted_signers_sha256, now, consumed_nonces):
+    return _owner_attestation_errors(
+        payload, signature, expected=expected, allowed_signers=allowed_signers,
+        trusted_signers_sha256=trusted_signers_sha256, now=now,
+        consumed_nonces=consumed_nonces, scope=False)
+
+
+def owner_scope_errors(payload, signature, *, expected, allowed_signers,
+                       trusted_signers_sha256, now, consumed_nonces):
+    return _owner_attestation_errors(
+        payload, signature, expected=expected, allowed_signers=allowed_signers,
+        trusted_signers_sha256=trusted_signers_sha256, now=now,
+        consumed_nonces=consumed_nonces, scope=True)
 
 
 
@@ -163,6 +186,11 @@ def init_owner_shadow_ledger(db, *, policy_digest, signer_pin):
         db.execute("""CREATE TABLE owner_history (
             seq INTEGER PRIMARY KEY, event TEXT NOT NULL, nonce TEXT,
             occurred_at INTEGER, message BLOB, signature BLOB)""")
+        db.execute("""CREATE TABLE owner_scope_review (
+            seq INTEGER PRIMARY KEY, nonce TEXT UNIQUE NOT NULL, scope_group TEXT NOT NULL,
+            policy_version TEXT NOT NULL, policy_digest TEXT NOT NULL, scope_digest TEXT NOT NULL,
+            evidence_digest TEXT NOT NULL, epoch INTEGER NOT NULL,
+            status TEXT NOT NULL CHECK(status IN ('active','revoked')))""")
         db.execute("INSERT INTO owner_state VALUES (1, ?, NULL, ?, 0)",
                    (policy_digest, signer_pin))
         db.execute("INSERT INTO owner_history(event,message) VALUES ('enrolled',?)",
@@ -184,7 +212,11 @@ def _owner_state(db, pin):
 
 def _owner_target_allowed(payload, state):
     target, kind = payload.get("policy_digest"), payload.get("kind")
-    if not _hex_digest(target) or target == state[0]:
+    if not _hex_digest(target):
+        return False
+    if kind == "owner-document-review":
+        return target == state[0]
+    if target == state[0]:
         return False
     if kind == "owner-policy-migration":
         return True
@@ -215,7 +247,8 @@ def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
     """Store a trusted runner's exact challenge, not an approval."""
     def operation():
         state = _owner_state(db, signer_pin)
-        if owner_payload_errors(payload, now) or not _owner_target_allowed(payload, state):
+        scope = isinstance(payload, dict) and payload.get("kind") == "owner-document-review"
+        if owner_payload_errors(payload, now, scope=scope) or not _owner_target_allowed(payload, state):
             return ["OWNER_CHALLENGE_INVALID"]
         nonce, message = payload["nonce"], owner_bootstrap_message(payload)
         if db.execute("SELECT 1 FROM owner_challenge WHERE nonce=?", (nonce,)).fetchone():
@@ -251,7 +284,8 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
     """Atomic shadow transition only; does not alter real policy or GitHub."""
     def operation():
         state = _owner_state(db, signer_pin)
-        errors = owner_payload_errors(payload, now)
+        scope = isinstance(payload, dict) and payload.get("kind") == "owner-document-review"
+        errors = owner_payload_errors(payload, now, scope=scope)
         if errors:
             return errors
         nonce = payload["nonce"]
@@ -271,7 +305,8 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
             return ["OWNER_TRANSITION_INVALID"]
         if row[0] != owner_bootstrap_message(payload):
             return ["OWNER_BINDING_INVALID"]
-        errors = owner_bootstrap_errors(
+        verifier = owner_scope_errors if scope else owner_bootstrap_errors
+        errors = verifier(
             payload, signature, expected=expected, allowed_signers=allowed_signers,
             trusted_signers_sha256=signer_pin, now=now, consumed_nonces=frozenset(),
         )
@@ -283,6 +318,15 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
         ).rowcount
         if updated != 1:
             return ["OWNER_NONCE_REPLAY"]
+        if scope:
+            event = db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message,signature)
+                                  VALUES (?,?,?,?,?)""",
+                               (payload["kind"], nonce, now, row[0], signature))
+            db.execute("""INSERT INTO owner_scope_review VALUES (?,?,?,?,?,?,?,?,'active')""",
+                       (event.lastrowid, nonce, payload["group"], payload["policy_version"],
+                        payload["policy_digest"], payload["scope_digest"],
+                        payload["evidence_digest"], state[3]))
+            return []
         previous = state[0] if payload["kind"] == "owner-policy-migration" else None
         updated = db.execute(
             "UPDATE owner_state SET active=?,previous=?,epoch=epoch+1 WHERE id=1 AND epoch=?",
@@ -293,6 +337,50 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
         db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message,signature)
                       VALUES (?,?,?,?,?)""",
                    (payload["kind"], nonce, now, row[0], signature))
+        return []
+    return _owner_transaction(db, operation)
+
+
+
+def owner_scope_receipt_status(db, *, group, policy_version, policy_digest,
+                               scope_digest, evidence_digest, signer_pin):
+    """Read current scope review only; not a reusable release authorization."""
+    try:
+        state = _owner_state(db, signer_pin)
+        if policy_digest != state[0]:
+            return "OWNER_SCOPE_POLICY_STALE"
+        # Latest accepted receipt in this epoch wins even if revoked or stale.
+        # Never fall back to a superseded historical approval.
+        row = db.execute(
+            """SELECT policy_version,policy_digest,scope_digest,evidence_digest,status
+               FROM owner_scope_review WHERE scope_group=? AND epoch=?
+               ORDER BY seq DESC LIMIT 1""", (group, state[3]),
+        ).fetchone()
+        if row is None:
+            return "OWNER_SCOPE_REVIEW_REQUIRED"
+        if row[4] != "active":
+            return "OWNER_SCOPE_REVOKED"
+        if tuple(row[:4]) != (policy_version, policy_digest, scope_digest, evidence_digest):
+            return "OWNER_SCOPE_STALE"
+        return "OWNER_SCOPE_REVIEW_RECORDED"
+    except (sqlite3.Error, ValueError):
+        return "OWNER_LEDGER_UNAVAILABLE"
+
+
+def revoke_owner_scope_receipt(db, nonce, *, signer_pin, now):
+    """Trusted runner cancellation of an accepted scope, preserving evidence."""
+    def operation():
+        _owner_state(db, signer_pin)
+        if not _hex_digest(nonce) or type(now) is not int:
+            return ["OWNER_CHALLENGE_INVALID"]
+        changed = db.execute(
+            "UPDATE owner_scope_review SET status='revoked' WHERE nonce=? AND status='active'",
+            (nonce,),
+        ).rowcount
+        if changed != 1:
+            return ["OWNER_SCOPE_NOT_ACTIVE"]
+        db.execute("""INSERT INTO owner_history(event,nonce,occurred_at)
+                      VALUES ('scope-revoked',?,?)""", (nonce, now))
         return []
     return _owner_transaction(db, operation)
 

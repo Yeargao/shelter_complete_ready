@@ -550,3 +550,96 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertIn('.governance.graph_verified == true', publish)
         self.assertIn('test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"', publish)
 
+    def scope_payload(self, **overrides):
+        payload = dict(self.payload, kind="owner-document-review", group="care",
+                       policy_digest="0" * 64)
+        payload.update(overrides)
+        return payload
+
+    def scope_sign(self, payload, name, namespace=None):
+        message = self.root / name
+        message.write_bytes(review.owner_bootstrap_message(payload))
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(self.key),
+                        "-n", namespace or review.OWNER_SCOPE_NAMESPACE, str(message)],
+                       check=True, capture_output=True)
+        return message.with_suffix(".sig").read_bytes()
+
+    def scope_status(self, db, payload, **overrides):
+        args = {key: payload[key] for key in ("group", "policy_version", "policy_digest",
+                                              "scope_digest", "evidence_digest")}
+        args["signer_pin"] = self.pin
+        args.update(overrides)
+        return review.owner_scope_receipt_status(db, **args)
+
+    def test_owner_scope_receipt_bound_to_content_not_unrelated_head(self):
+        _, db = self.ledger()
+        scope = self.scope_payload()
+        self.assertEqual(self.issue(db, scope), [])
+        sig = self.scope_sign(scope, "scope")
+        self.assertEqual(self.consume(db, scope, sig), [])
+        self.assertEqual(self.consume(db, scope, sig), ["OWNER_NONCE_REPLAY"])
+        self.assertEqual(db.execute("SELECT active,epoch FROM owner_state").fetchone(),
+                         ("0" * 64, 0))
+        self.assertEqual(self.scope_status(db, scope), "OWNER_SCOPE_REVIEW_RECORDED")
+        self.assertEqual(self.scope_status(db, dict(scope, head="9" * 40)),
+                         "OWNER_SCOPE_REVIEW_RECORDED")
+        for key, value in [("scope_digest", "1" * 64), ("evidence_digest", "2" * 64),
+                           ("policy_version", "different")]:
+            self.assertEqual(self.scope_status(db, scope, **{key: value}), "OWNER_SCOPE_STALE")
+        self.assertEqual(self.scope_status(db, scope, group="n3"),
+                         "OWNER_SCOPE_REVIEW_REQUIRED")
+
+    def test_owner_scope_no_cross_domain_or_expired_ingestion(self):
+        _, db = self.ledger()
+        scope = self.scope_payload()
+        self.assertEqual(self.issue(db, scope), [])
+        wrong = self.scope_sign(scope, "wrong-domain", review.OWNER_BOOTSTRAP_NAMESPACE)
+        self.assertEqual(self.consume(db, scope, wrong), ["OWNER_SIGNATURE_INVALID"])
+        sig = self.scope_sign(scope, "valid-domain")
+        self.assertEqual(self.consume(db, scope, sig, now=200), ["OWNER_ATTESTATION_EXPIRED"])
+        self.assertEqual(self.scope_status(db, scope), "OWNER_SCOPE_REVIEW_REQUIRED")
+        self.assertEqual(review.owner_bootstrap_errors(
+            scope, sig, expected=scope, allowed_signers=self.trust,
+            trusted_signers_sha256=self.pin, now=150, consumed_nonces=frozenset()),
+            ["OWNER_BINDING_INVALID"])
+        self.assertEqual(self.consume(db, scope, sig, expected=dict(scope, group="n3")),
+                         ["OWNER_BINDING_INVALID"])
+        self.assertEqual(self.consume(db, scope, sig), [])
+
+    def test_owner_scope_revoked_latest_never_resurrects_old_receipt(self):
+        _, db = self.ledger()
+        first = self.scope_payload()
+        second = self.scope_payload(nonce="1" * 64, scope_digest="2" * 64)
+        for i, payload in enumerate([first, second]):
+            self.assertEqual(self.issue(db, payload), [])
+            self.assertEqual(self.consume(db, payload, self.scope_sign(payload, f"receipt-{i}")), [])
+        self.assertEqual(self.scope_status(db, first), "OWNER_SCOPE_STALE")
+        self.assertEqual(review.revoke_owner_scope_receipt(
+            db, second["nonce"], signer_pin=self.pin, now=150), [])
+        self.assertEqual(self.scope_status(db, first), "OWNER_SCOPE_REVOKED")
+        self.assertEqual(self.scope_status(db, second), "OWNER_SCOPE_REVOKED")
+        self.assertEqual(db.execute("SELECT count(*) FROM owner_scope_review").fetchone(), (2,))
+
+    def test_owner_scope_policy_epoch_and_atomic_failure(self):
+        _, db = self.ledger()
+        scope = self.scope_payload(nonce="1" * 64)
+        self.assertEqual(self.issue(db, scope), [])
+        sig = self.scope_sign(scope, "atomic")
+        db.execute("""CREATE TRIGGER fail_scope BEFORE INSERT ON owner_scope_review
+                      BEGIN SELECT RAISE(ABORT,'fixture'); END""")
+        db.commit()
+        self.assertEqual(self.consume(db, scope, sig), ["OWNER_LEDGER_UNAVAILABLE"])
+        self.assertEqual(self.scope_status(db, scope), "OWNER_SCOPE_REVIEW_REQUIRED")
+        self.assertEqual(db.execute("SELECT status FROM owner_challenge").fetchone(), ("pending",))
+        db.execute("DROP TRIGGER fail_scope")
+        db.commit()
+        self.assertEqual(self.consume(db, scope, sig), [])
+        self.assertEqual(self.issue(db), [])
+        self.assertEqual(self.consume(db), [])
+        self.assertEqual(self.scope_status(db, scope), "OWNER_SCOPE_POLICY_STALE")
+        rollback = dict(self.payload, kind="owner-policy-rollback",
+                        nonce="3" * 64, policy_digest="0" * 64)
+        self.assertEqual(self.issue(db, rollback), [])
+        self.assertEqual(self.consume(db, rollback, self.sign_payload(rollback, "back")), [])
+        self.assertEqual(self.scope_status(db, scope), "OWNER_SCOPE_REVIEW_REQUIRED")
+

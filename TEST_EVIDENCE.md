@@ -736,3 +736,8 @@ Exact 456a0e2a9e3b5f47d9e0a43ffc62f8556b4369bd document 47165651249/job 14446487
 ### P17-DG exact job evidence and publication hardening
 
 Candidate 3dcbfb86dce8b403e03c8078cc6b50b2a11ae1f2 document run 47166008158/job 144466162155 passed lifecycle tests (including exact branch workflow fixture), ordinary audit failed seven review groups, no unmapped sources or invalid references. Exact prior 24f6436 job inventory via Actions API: 37 jobs across 12 workflows, three expected skipped PR-only/paid/deployment jobs. Candidate adds fixed path+job+attempt+head checks and rechecks inventory, and verifies P17 publisher build base/audit and full historical Git checkout. All legacy gates unchanged; no approval, Graphify publication, branch protection mutation, paid call, deployment or merge. New exact CI pending. External trusted verifier and signed operational scope migration still incomplete.
+
+
+### P17-DG scoped review shadow increment
+
+Exact 150ecf5ceb2634d3ce3d8147972e6433ab593a8d Document 47166827654/job 144469099125: 44/44 lifecycle tests in 0.279s; ordinary audit still fails seven critical groups, no unmapped sources. Graphify 47166827768/job 144469101219: build, freshness/hash and 32-case comparison passed; ordinary audit failed, publish skipped; artifacts 15756835858 registry and 15754384391 graph. Implement separate signed owner-document-review namespace, atomic ledger ingestion, per-scope content/evidence/policy binding and historical revocation, distinct from policy migration and research. Add four real signature/transaction fixtures; candidate exact CI pending. No live receipts, no policy activation, no main/deploy. External trust and operational gate integration remain open.
