@@ -100,3 +100,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - Fixed pending earliest date: enforce the existing placement hard rule in weekly solve for current/future pending locks, including artificial local boundaries; retain historical/completed/started semantics and require authorized repair rather than silent unlock. Expansion failure regression uses the previous genuine fixture with increased competing work and compares against the existing global solver under opt-in urgent-first. No new priority policy.
+
+
+- T03 final commit compensation: explicit final commit only in photo-bearing report/amendment routes, inside the shared local compensation context; no additional writes after successful commit, outer connection scope remains intact. Real deferred FK commit failure test and injected lost acknowledgement test distinguish proven rollback from committed/unknown outcome. Remote deletion and crash reconciliation remain blocked by ownership/version and operational policy, not silently inferred from SQLite results.

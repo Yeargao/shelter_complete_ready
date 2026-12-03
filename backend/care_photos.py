@@ -65,13 +65,14 @@ def save(content, *, _local_created=None):
 
 
 @contextmanager
-def new_local_photo_writes(db):
+def new_local_photo_writes(db, *, commit_on_success=False):
     """Compensate only this operation's new local files after a proven rollback.
 
     Caller owns an already-open transaction; body must not commit or start
-    another transaction. Never delete remote objects or existing local files.
-    A failure at the outer connection's commit or process crash is outside this
-    synchronous compensation boundary.
+    another transaction. Photo-bearing routes opt in to the final commit here,
+    under the same compensation boundary. An exception after a completed or
+    ambiguous commit never authorizes deletion. Never delete remote objects or
+    existing local files. Process crash remains outside this synchronous scope.
     """
     if not db.in_transaction:
         raise ValueError('photo writer requires an active transaction')
@@ -83,6 +84,8 @@ def new_local_photo_writes(db):
         return save(content,_local_created=track)
     try:
         yield write
+        if commit_on_success:
+            db.commit()
     except BaseException:
         if created:
             if not db.in_transaction:

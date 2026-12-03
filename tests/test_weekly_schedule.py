@@ -1312,6 +1312,96 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchall(),[(key,)])
             self.assertEqual((upload/key).read_bytes(),b'committed fixture')
 
+
+    def test_photo_commit_constraint_failure_rolls_back_and_compensates_both_routes(self):
+        import os
+        import sqlite3
+        from contextlib import contextmanager
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        upload.mkdir()
+        (upload/'existing-fixture.txt').write_bytes(b'preserved')
+        def files():
+            return {p.name:p.read_bytes() for p in upload.iterdir() if p.is_file()}
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        image=BytesIO()
+        Image.new('RGB',(4,4),'blue').save(image,format='PNG')
+        photos=[base64.b64encode(image.getvalue()).decode()]
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        base='/api/schedule/tasks/'+task
+        report={'result':'sick','note':'commit fault fixture','photos':photos}
+        # A real deferred FK failure is raised only at COMMIT, after the
+        # writer has returned. No mocked SQL errors or production objects.
+        with self.main.connect() as db:
+            db.execute('CREATE TABLE isolated_commit_parent(id INTEGER PRIMARY KEY)')
+            db.execute("""CREATE TABLE isolated_commit_child(parent_id INTEGER NOT NULL
+                REFERENCES isolated_commit_parent(id) DEFERRABLE INITIALLY DEFERRED)""")
+        original_connect=self.main.connect
+        @contextmanager
+        def fk_connection():
+            with original_connect() as db:
+                db.execute('PRAGMA foreign_keys=ON')
+                self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0],1)
+                yield db
+        def fault(url,body,table,condition):
+            before_db=snapshot()
+            before_files=files()
+            with self.main.connect() as db:
+                db.execute(f"""CREATE TRIGGER isolated_commit_fault AFTER INSERT ON {table}
+                    WHEN {condition} BEGIN INSERT INTO isolated_commit_child VALUES (999); END""")
+            before_trigger=snapshot()
+            try:
+                with patch.object(self.main,'connect',new=fk_connection):
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,'FOREIGN KEY constraint failed'):
+                        self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(snapshot(),before_trigger)
+                self.assertEqual(files(),before_files)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_commit_fault')
+            self.assertEqual(snapshot(),before_db)
+        fault(base+'/report',report,'weekly_events',"NEW.event='task_report'")
+        self.request('POST',base+'/report',report,self.staff)
+        committed=files()
+        self.assertEqual(len(committed),2)
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        body={'report_id':options['report_id'],'proposed_result':'sick','proposed_note':'commit fault correction',
+              'reason':'commit fault fixture','photos':photos}
+        fault(base+'/amendments',body,'weekly_report_events',"NEW.event_type='AMENDMENT_REQUESTED'")
+        result=self.request('POST',base+'/amendments',body,self.staff).json()
+        after=files()
+        self.assertEqual(len(after),3)
+        self.assertEqual({key:after[key] for key in committed},committed)
+        state=snapshot()
+        self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json(),result)
+        self.assertEqual(snapshot(),state)
+        self.assertEqual(files(),after)
+        print('CORE_LOCAL_PHOTO_COMMIT_DEV deferred_fk_failures=2 rollback_verified=2 new_files_removed=2 committed_preserved=1 duplicate_uploads=0')
+
+    def test_photo_commit_exception_after_commit_preserves_committed_reference(self):
+        import os
+        import sqlite3
+        from contextlib import closing
+        from care_photos import new_local_photo_writes
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        class CommitThenError(sqlite3.Connection):
+            def commit(self):
+                super().commit()
+                raise sqlite3.OperationalError('injected lost commit acknowledgement')
+        with closing(sqlite3.connect(':memory:',factory=CommitThenError)) as db:
+            db.execute('CREATE TABLE evidence(storage_key TEXT)')
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(sqlite3.OperationalError,'lost commit acknowledgement'):
+                with new_local_photo_writes(db,commit_on_success=True) as write:
+                    key=write(b'committed fixture')
+                    db.execute('INSERT INTO evidence VALUES (?)',(key,))
+            self.assertFalse(db.in_transaction)
+            self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchone()[0],key)
+            self.assertEqual((upload/key).read_bytes(),b'committed fixture')
+        print('CORE_LOCAL_PHOTO_COMMIT_AMBIGUITY_DEV committed_reference_preserved=1')
+
     def test_quick_report_photo_permissions_summary_and_sync(self):
         self.request('GET','/api/tasks',headers=self.staff,expected=403)
         self.request('GET','/api/staff/assignments',headers=self.staff,expected=403)

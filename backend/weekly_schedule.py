@@ -1573,7 +1573,7 @@ def mount(legacy):
         with legacy.lock, legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             migrate(db)
-            with new_local_photo_writes(db) as save_photo:
+            with new_local_photo_writes(db,commit_on_success=bool(body.photos)) as save_photo:
                 return report_in_transaction(db,task_id,body,request,save_photo=save_photo)
 
     def report_in_transaction(db, task_id, body, request, *, save_photo=None):

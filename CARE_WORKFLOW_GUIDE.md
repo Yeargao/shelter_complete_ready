@@ -253,3 +253,8 @@ The opt-in local preview first uses the existing affected set and CP-SAT with ot
 ### 2026-12-03 — fixed pending earliest validation
 
 The weekly solver rejects current/future fixed pending tasks assigned before their earliest date, matching the existing manual placement hard rule. It does not auto-unlock or repair such an imported inconsistency. Historical/completed/started treatment is unchanged; authorized placement repair and revision checks remain in the existing writer. Development regression pending exact CI.
+
+
+### 2026-12-03 — Photo transaction final commit candidate
+
+Photo-bearing report and amendment submission routes opt in to final SQLite commit within the existing new-local-photo compensation context. A synchronous commit failure with an active transaction can now roll back and remove only exclusively created, still identity-matching operation files. A completed/unknown commit preserves files. Non-photo routes retain the existing connection commit behavior. S3 deletion, process crash recovery and remote ownership/version reconciliation are not addressed by this increment. No external object operations in tests. Exact CI pending.
