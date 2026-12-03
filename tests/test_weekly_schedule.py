@@ -2749,7 +2749,6 @@ os._exit(73)
         """Real HTTP previews with 32/33 occupied movable resource boundaries."""
         from collections import defaultdict
         from time import perf_counter
-        days=self.week()['days']
         loads=[8]*4 if size==32 else [7,7,7,6,6]
         capacity=8 if size==32 else 7
         with self.main.connect() as db:
@@ -2762,6 +2761,9 @@ os._exit(73)
                     (animal,'boundary fixture '+str(animal)))
             db.executemany("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
                 VALUES (?,'general','2026-11-01','2027-11-01')""",[(1,),(2,),(3,)])
+        # Populate only after the synthetic animals' vaccine/deworm evidence
+        # is set; otherwise the initial week read generates unrelated tasks.
+        days=self.week()['days']
         for i,day in enumerate(days):
             self.request('PUT',f'/api/schedule/shifts/1/{day}',{
                 'attending':i<len(loads),'shift_start':'09:00',

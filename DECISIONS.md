@@ -162,3 +162,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T03: exercise current remote put boundary with synthetic provider and real SQL/HTTP; unresolved new objects preserved even after proven SQL rollback, actual provider ownership/version reconciliation remains open.
+
+
+- T10: retain original literal fixture cardinality and boundary assertions; initialize authoritative synthetic vaccine/deworm data before the first population instead of loosening expected counts. No test removed or production behavior changed.

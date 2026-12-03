@@ -1,3 +1,7 @@
+## 2026-12-03 — T10 initial population fixture repair
+
+- Exact bbf6f66359a065127a496aa38b2c14616c16c251 Care 47080146712/backend 144161644264 FAILED: 106 weekly tests, two new T10 cap fixture failures (3,32,36) != (1,32,34), (3,33,37) != (1,33,35). Actual boundary counts 32/33, expansion 32/0, but first week read before vaccination/deworm fixture setup created unrelated tasks. Candidate moves the first population after health evidence initialization, preserves every original assertion, no runtime changes. Re-run exact CI; do not mark T10 passed. T03 synthetic remote photo candidate 6867a98 still pending at observation.
+
 ## 2026-12-03 — T03 synthetic remote photo failure boundary candidate
 
 - T10 candidate bbf6f66359a065127a496aa38b2c14616c16c251 Care 47080146712/backend 144161644264 still running at last observation; new boundary tests not accepted. T12/T13 development children passed at exact source as recorded.
