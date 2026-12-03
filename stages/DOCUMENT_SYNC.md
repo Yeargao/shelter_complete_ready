@@ -161,3 +161,8 @@ python scripts/document_review.py --registry /tmp/p17-final.json --output /tmp/p
 生成來源包括現有 runtime OpenAPI／Pydantic、靜態 Graphify 及 CI 報告。索引須核對來源 manifest、固定 extractor、graph checksum、模組與主題完整清單及頁面雜湊。由獨立 runner 建立並保存候選 SHA 的 artifact；分支可自行修改的 metadata 不能證明來源可信。生成失敗、工具執行錯誤及版本不一致應分別保留 log 及退出碼。CLI 的 impact-only 回傳 1 表示還需處理，2 表示無法完成分析。舊 `--check`、`--final` 照常執行。CHECK_EXECUTION_ERROR 需先修復工具；REVIEW_STALE 要送審文件與列出的依賴；GRAPH_INDEX_STALE 要重建核對；POLICY_MIGRATION_REQUIRED 要交由受保護的政策維護者。
 
 PR 檢查涵蓋純文件／純證據提交，各工作流程繼續使用原檢查名稱。release 預檢核對 12 個 PR workflow、精確 base/head、GitHub reviews 及舊 strict gate。真實執行的獨立治理 gate、可信 source 與授權名單必須由維護者依現行制度提供。若使用本候選介面，授權資料從 base 的 registry 取得，欄位 governance_review_authority 為 login 對群組 ID 的映射，治理變更另需要 governance 範圍；審查者只在核對全部個別範圍後才在 GitHub 決議中引用計算出的完整 P17-DG 標記。僅在候選分支新增此欄位不生效。預檢工具不具發布或簽核權。N2/N3 狀態、保護規則、PR、部署服務與正式 smoke 需另以受信證據核對。
+
+
+### P17-DG browser CI source mapping
+
+The exact `.github/workflows/chatbot-isolated-browser.yml` is an evidence dependency of semantic and N3 because it executes the shared browser acceptance suite and frontend build/unit checks against an isolated synthetic database with model access disabled. Both groups already include the browser test source. Map the workflow additively; the prior source audit identified it as unmapped after PR trigger changes. Keep legacy and shadow checks, source-bound receipt invalidation, and independent protected-policy review unchanged. No review approval is implied.
