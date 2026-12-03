@@ -51,8 +51,8 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
   <details><summary>候選待辦與可用資源（{candidates.length} 項）</summary>
    <p className="muted">只檢查指定候選日期內的個別任務、技能、剩餘容量及不衝突的時段。不是所有任務同時可安排的證明。</p>
    <ul className="space-y-2">{candidates.map(c=><li key={c.task_id}><strong>{c.animal_name} · {displayTaskLabel(c.label)} · {hours(c.quarters)}</strong><p>最早 {c.earliest} · 期限 {c.due??'未指定'}</p>
-    {!c.workers.some(w=>w.compatible_days.length>0)&&<p>候選範圍內未找到符合技能、容量、時段及期限的員工。</p>}
-    <ul>{c.workers.map(w=><li key={w.staff_id}>{w.staff_name}：{w.skill_qualified?'技能符合':'技能不符'}；符合期限日期中最大剩餘 {hours(w.max_remaining_quarters)}；{w.compatible_days.length?'有個別可用時段：'+w.compatible_days.join('、'):'未找到合適時段'}</li>)}</ul>
+    {!c.workers.some(w=>w.compatible_days.length>0)&&<p>{c.workers.some(w=>w.unknown_time_days?.length)?'部分既有指派時間不完整，尚無可確認的候選；請先核對。':'候選範圍內未找到符合技能、容量、時段及期限的員工。'}</p>}
+    <ul>{c.workers.map(w=><li key={w.staff_id}>{w.staff_name}：{w.skill_qualified?'技能符合':'技能不符'}；符合期限日期中最大剩餘 {hours(w.max_remaining_quarters)}；{w.compatible_days.length?'有個別可用時段：'+w.compatible_days.join('、'):w.unknown_time_days?.length?'合適時段尚未確認':'未找到合適時段'}{w.unknown_time_days?.length?'；既有指派時段未知：'+w.unknown_time_days.join('、'):''}</li>)}</ul>
    </li>)}</ul>
   </details>
   <details><summary>分析診斷</summary><p>檢查既有指派 {impact.checked_assignment_count}；候選檢查 {impact.candidate_checks}；求解器呼叫 {impact.solver_calls}；分析 {impact.elapsed_ms} ms。候選日期：{impact.candidate_days.join('、')||'無'}。</p></details>

@@ -2697,6 +2697,107 @@ os._exit(73)
             self.assertIsNone(db.execute('SELECT staff_id FROM weekly_tasks WHERE task_id=?',(urgent,)).fetchone()[0])
         print('P17_IMPACT_NEW_STAFF_DEV readonly=1 candidate=1 duplicate_create_denied=1 unassigned_preserved=1')
 
+    def test_p17_candidate_fragmentation_unknown_time_and_manual_repair(self):
+        self.week()
+        with self.main.connect() as db:
+            # Worker 1 has windows [36,38), [40,44), capacity five
+            # quarters. A one-quarter placement at 41 fragments the
+            # second window; four remaining quarters do not fit length 3.
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state)
+                VALUES ('p17-fragment',1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,41,'pending')""",(MONDAY,MONDAY,MONDAY))
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES ('p17-fragment-probe',1,'確認疫苗紀錄','admin:records',0,3,?,?)""",(MONDAY,MONDAY))
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state)
+                VALUES ('p17-other-conflict',1,'確認疫苗紀錄','admin:records',3,1,?,?,?,2,40,'pending')""",(TUESDAY,TUESDAY,TUESDAY))
+        def snapshot():
+            with self.main.connect() as db:return list(db.iterdump())
+        def projection():
+            before=snapshot()
+            result=self.request('GET','/api/schedule/resource-impact').json()
+            self.assertEqual(snapshot(),before)
+            self.assertEqual(result['solver_calls'],0)
+            candidate=next(t for t in result['candidates'] if t['task_id']=='p17-fragment-probe')
+            return result,{w['staff_id']:w for w in candidate['workers']}
+        with patch('ortools.sat.python.cp_model.CpSolver.solve',side_effect=AssertionError('impact invoked solver')):
+            _,options=projection()
+            self.assertEqual(options[1]['max_remaining_quarters'],4)
+            self.assertTrue(options[1]['skill_qualified'])
+            self.assertEqual(options[1]['compatible_days'],[])
+            self.assertEqual(options[1]['unknown_time_days'],[])
+            self.assertFalse(options[2]['skill_qualified'])
+            self.assertEqual(options[2]['compatible_days'],[])
+            # Imported/incomplete occupied interval is not a certified free slot.
+            with self.main.connect() as db:
+                db.execute("UPDATE weekly_tasks SET start=NULL WHERE task_id='p17-fragment'")
+            unknown,options=projection()
+            self.assertEqual(options[1]['max_remaining_quarters'],4)
+            self.assertEqual(options[1]['compatible_days'],[])
+            self.assertEqual(options[1]['unknown_time_days'],[MONDAY])
+            self.assertEqual({t['task_id'] for t in unknown['affected_tasks']},{'p17-fragment','p17-other-conflict'})
+            # Repair through existing authorized manual placement; only
+            # the repaired conflict disappears, including after a fresh GET.
+            self.place('p17-fragment',1,start='09:00',locked=False)
+            repaired,options=projection()
+            self.assertEqual({t['task_id'] for t in repaired['affected_tasks']},{'p17-other-conflict'})
+            self.assertEqual(options[1]['compatible_days'],[MONDAY])
+            self.assertEqual(options[1]['unknown_time_days'],[])
+            scoped=self.request('GET','/api/schedule/resource-impact?staff_id=2&day='+TUESDAY).json()
+            self.assertEqual(scoped['affected_tasks'],[t for t in repaired['affected_tasks'] if t['staff_id']==2 and t['day']==TUESDAY])
+        print('P17_IMPACT_CANDIDATE_DEV fragmented_rejected=1 unknown_not_certified=1 manual_repair=1 unrelated_conflict_retained=1 solver_calls=0')
+
+    def test_p17_staff_preview_preserves_daily_override_and_legacy_rejection(self):
+        self.week()
+        staff=self.request('GET','/api/resources/staff').json()[0]
+        self.shift(staff=1,day=TUESDAY,attending=True,hours=1.25)
+        proposed={**staff,'available_hours':0}
+        url='/api/schedule/staff/1/impact-preview'
+        p=self.request('POST',url,proposed).json()
+        daily={d['day']:d for d in p['impact']['daily']}
+        self.assertEqual(daily[MONDAY]['capacity_quarters'],0)
+        self.assertEqual(daily[TUESDAY]['capacity_quarters'],5)
+        self.assertEqual(next(d for d in p['before_daily'] if d['day']==MONDAY)['capacity_quarters'],5)
+        # Existing legacy hard protection is still evaluated and is not
+        # bypassed just because the new impact projection is read-only.
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO assignment_snapshot(task_id,animal_id,staff_id,label,date,hours)
+                VALUES ('p17-legacy',1,1,'確認驅蟲紀錄',?,.25)""",(self.main.WORK_DATE.isoformat(),))
+        def snap():
+            with self.main.connect() as db:return list(db.iterdump())
+        before=snap()
+        blocked=self.request('POST',url,{**proposed,'skills':[]}).json()
+        self.assertIn('請先重新指派',blocked['write_blocker'])
+        self.assertEqual(snap(),before)
+        self.request('PUT','/api/resources/staff/1?expected_preview='+blocked['preview_version'],
+                     {**proposed,'skills':[]},expected=409)
+        self.assertEqual(snap(),before)
+        print('P17_IMPACT_OVERRIDE_DEV default_zero=1 override_preserved=1 legacy_rejection=1 readonly=1')
+
+    def test_p17_concurrent_staff_confirmations_are_atomic(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.week()
+        workers=self.request('GET','/api/resources/staff').json()
+        proposals=[{**w,'available_hours':0} for w in workers]
+        previews=[self.request('POST',f"/api/schedule/staff/{w['id']}/impact-preview",w).json() for w in proposals]
+        with self.main.connect() as db:
+            before_tasks=[tuple(r) for r in db.execute('SELECT * FROM weekly_tasks ORDER BY task_id')]
+            before_events=[tuple(r) for r in db.execute('SELECT id,staff_id,event FROM weekly_events ORDER BY id')]
+        def write(pair):
+            w,p=pair
+            return self.client.put(f"/api/resources/staff/{w['id']}?expected_preview="+p['preview_version'],json=w,headers=self.manager).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results=list(pool.map(write,zip(proposals,previews)))
+        self.assertEqual(sorted(results),[200,409])
+        winner=proposals[results.index(200)]['id']
+        loser=proposals[results.index(409)]['id']
+        with self.main.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute('SELECT * FROM weekly_tasks ORDER BY task_id')],before_tasks)
+            events=[tuple(r) for r in db.execute('SELECT id,staff_id,event FROM weekly_events ORDER BY id')]
+            self.assertEqual(events[:-1],before_events)
+            self.assertEqual(events[-1][1:],(winner,'staff_change'))
+            self.assertEqual(db.execute('SELECT available_hours FROM staff WHERE id=?',(winner,)).fetchone()[0],0)
+            self.assertGreater(db.execute('SELECT available_hours FROM staff WHERE id=?',(loser,)).fetchone()[0],0)
+        print('P17_IMPACT_CONCURRENT_DEV one_commit=1 one_stale=1 event_once=1 assignments_preserved=1')
+
     def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)

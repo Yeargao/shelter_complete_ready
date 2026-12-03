@@ -1025,6 +1025,10 @@ def mount(legacy):
                     shift=shifts[sid,d]
                     assigned=by_shift[sid,d]
                     remaining=max(0,daily_limit(shift)-sum(a['quarters'] for a in assigned))
+                    # Incomplete occupied intervals still reserve their duration,
+                    # but cannot certify that a new placement has a free slot.
+                    unknown_time=any(a['start'] is None or a['quarters']<=0 or
+                                     a['start']<0 or a['start']+a['quarters']>96 for a in assigned)
                     occupied_intervals=sorted((a['start'],a['start']+a['quarters']) for a in assigned if a['start'] is not None)
                     longest=0
                     for lo,hi in windows(shift):
@@ -1037,7 +1041,7 @@ def mount(legacy):
                             longest=max(longest,min(a,hi)-cursor)
                             cursor=max(cursor,b)
                         longest=max(longest,hi-cursor)
-                    free[sid,d]=(remaining,longest)
+                    free[sid,d]=(remaining,None if unknown_time else longest)
             for t in tasks:
                 if t['state']!='pending' or not t['is_active'] or t['staff_id'] is not None or t['day'] is not None:
                     continue
@@ -1052,6 +1056,7 @@ def mount(legacy):
                     qualified=t['skill'] in w['skills']
                     max_remaining=None
                     compatible=[]
+                    unknown_days=[]
                     for d in opportunity_days:
                         if not earliest_allows(t,d) or (t['due'] and d>t['due']):
                             continue
@@ -1059,10 +1064,14 @@ def mount(legacy):
                         shift=shifts[sid,d]
                         remaining,longest=free[sid,d]
                         max_remaining=remaining if max_remaining is None else max(max_remaining,remaining)
-                        if qualified and eligible(t,shift,d) and min(remaining,longest)>=t['quarters']:
-                            compatible.append(d)
+                        if qualified and eligible(t,shift,d) and remaining>=t['quarters']:
+                            if longest is None:
+                                unknown_days.append(d)
+                            elif longest>=t['quarters']:
+                                compatible.append(d)
                     options.append({'staff_id':sid,'staff_name':w['name'],'skill_qualified':qualified,
-                                    'max_remaining_quarters':max_remaining,'compatible_days':compatible})
+                                    'max_remaining_quarters':max_remaining,'compatible_days':compatible,
+                                    'unknown_time_days':unknown_days})
                 candidates.append({'task_id':t['task_id'],'animal_id':t['animal_id'],'animal_name':t['animal_name'],
                                    'label':t['label'],'skill':t['skill'],'quarters':t['quarters'],'priority':t['priority'],
                                    'earliest':t['earliest'],'due':t['due'],'workers':options})
