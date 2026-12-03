@@ -1,3 +1,9 @@
+## 2026-12-03 — P17-B/C/D addendum implementation
+
+- Source attachment P17_Chatbot_Resource_Impact_Addendum.md SHA256 cdee756096e4f5bce8ae8fe52374176f86d2862a0c854572f1550873b27d49f9, same PR17. Pre-addendum 0a2715ff2d7208be88e34b46cec737352b783500 10/12 workflow success, 37 browser tests. A retained; B typed cards/confirmed state, C deterministic pre-save impacts/confirmed setting saves, D shared recomputed reminders.
+- Source c5ca0da, 540576b, 2af718e, 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73. Reuse existing staff-change trigger; new staff creates a single event, CAS protects previews, current future assignments and actual daily overrides, individual on-time candidate gaps, no automatic solver or placement. Added start eligibility guard via existing placement_diagnostics. No frozen data, clinical reports or release change.
+- Exact 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73: care 113/113 weekly, three added HTTP fixtures passed; frontend build passed, 8/12 workflow success, browser/N3 in progress at observation, Document/Graphify fail four source-bound reviews. Graph fresh 178 files, 3175 nodes/7535 edges, 32/32 and 7/10 related unchanged. Docs reconciled, receipts unchanged due prior restriction. Matrix records partial scope; no final acceptance or deployment.
+
 ## 2026-12-03 — P17 continuation and exact CI evidence
 
 - Exact b12e23068b6b786f5e418eb91178da409dd8a399: 10/12 workflows success. Browser 36/36 in 110.795s including new real local GUI preview/cancel. N3 98 pairs with zero candidate observed overflow/small targets/axe violations/page errors, 592 incomplete nodes; no manual certification. Document and Graphify failed only semantic/n3/amendment source-bound reviews; actual active branch and PR now match.

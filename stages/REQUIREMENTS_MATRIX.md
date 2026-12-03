@@ -155,3 +155,26 @@ All PARTIAL. Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest r
 T01 locator scoring and neighbor selection, T05/T10 occupied-quarter checks and affected-shift lookup, T06 typed read fan-out, T07/T08 schedule clarification receipts, T11 estimation-policy input validation, T12 relative date handling and T13 role denial have development evidence. The T02–T13 partial candidates still require independent full-scope evaluation. T14 remains blocked by prerequisite gates.
 
 T02–T04 / T07 follow-up: an applied administrative correction replay previously advanced session_version and invalidated a different pending preview. Two replays now keep the second preview usable and produce one persisted correction per confirmed action. This regression supplements the preview, transaction and trace requirements.
+
+
+## PR #17 supplement — operational feature scope (2026-12-03)
+
+Source attachments: Shelter_Local_Rescheduling_GUI_Spec_P17.md SHA256 0a75abac0f7d033b53b3c0a32de2346786e244dcd5998d90f5196ea0830c192c; P17_Chatbot_Resource_Impact_Addendum.md SHA256 cdee756096e4f5bce8ae8fe52374176f86d2862a0c854572f1550873b27d49f9. P17-A and GUI-01..15 preserved; P17-B/C/D new. This is a scoped operational development matrix, not a replacement or weakening of the frozen research requirements.
+
+| IDs | Current candidate and evidence | State |
+|---|---|---|
+| GUI-01–15 | Original real local/global preview, policy, apply, revision, duplicate and no-chat coverage; pre-addendum 0a2715ff2d7208be88e34b46cec737352b783500 browser 37/37; new integration CI required | PARTIAL |
+| B-01 | Plain text wrapping and safe React rendering; full long-message layout checks pending | PARTIAL |
+| B-02 | Typed schedule dates/strategy/scope/quality/status, localized fallback; existing real local/global CP-SAT coverage and modified browser handoff test | PARTIAL |
+| B-03–04 | Confirmed local feedback vs unknown, handoff and cancellation; exact new browser pending | PARTIAL |
+| C-01 | Real HTTP future and current skill loss, exact scoped projection, preserved assignment | Development test PASS at 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73; full GUI pending |
+| C-02 | Real HTTP proposed new staff, no write before confirm, candidate/duplicate create and no assignment | Development test PASS; full UI pending |
+| C-03–05 | Daily override/quarter capacity, leave/zero, completed occupancy, deduplicated related task reasons; real shift fixture 5→0 capacity, 3 occupied | Development test PASS for fixture; additional capacity/time combinations pending |
+| C-06–08 | Read-only snapshots, stale CAS, legacy rejection preserved, one event, no solver/placement write, denied invalid start and manual placement; addendum browser skill cancel/save case pending | PARTIAL |
+| D-01–02 | Query-only current projection; reload/manual/save refresh and repair test, scoped/full comparison verified in one HTTP fixture; GUI pending | PARTIAL |
+| D-03 | Individual skill/capacity/free-window/deadline candidate projection, no joint feasibility claim; additional fragmented-time and unknown cases pending | PARTIAL |
+| X-01–02 | RBAC, CAS, duplicate create and real existing regression passed care 47141938109 and amendment 47141938159; all exact workflows required | PARTIAL |
+| X-03 | Existing 7-width N3 captures; current responsive job pending and explicit new-state/manual assistive tests unverified | PARTIAL |
+| X-04 | One staff-scoped vs full projection equality; actual elapsed/check counts, solver_calls=0; wider independent workload/equivalence benchmark pending | PARTIAL |
+
+Source 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73; no full PR17 or research acceptance. No automatic dispatch, paid model or release authorization. See [N3 UX](N3_UX.md), [care authority](../CARE_WORKFLOW_GUIDE.md), [evidence](../TEST_EVIDENCE.md), [blockers](../BLOCKERS.md).
