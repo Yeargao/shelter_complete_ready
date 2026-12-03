@@ -34,7 +34,7 @@ def receipt_ref(value):
     return hashlib.sha256(value.encode()).hexdigest() if isinstance(value,str) and re.fullmatch(r'[a-f0-9]{32}',value) else None
 
 
-def decision_endpoint(function_name, id_parameter):
+def decision_endpoint(function_name, id_parameter, *, success_status=None):
     """Receipt for the actual returned transaction result, after handler exit."""
     def decorate(handler):
         @wraps(handler)
@@ -51,6 +51,8 @@ def decision_endpoint(function_name, id_parameter):
                 raise
             identifier=signature(handler).bind(*args,**kwargs).arguments.get(id_parameter)
             status=result.get('status')
+            if success_status is not None and result.get('ok') is True:
+                status=success_status
             outcome=('idempotent_replay' if result.get('duplicate') else 'applied') if status=='applied' else 'cancelled' if status=='cancelled' else 'unknown'
             trace.update(outcome=outcome,receipt_ref=receipt_ref(identifier),
                          transaction_result='committed' if outcome=='applied' else 'no_new_business_write' if outcome in ('idempotent_replay','cancelled') else 'unknown')
@@ -115,6 +117,9 @@ def decision_trace(result):
             if scope in ('local','global','global_fallback'):
                 extension_status=scope
                 transaction_result='plan_metadata_only'
+        reference=receipt_ref(command.get('draft_id') or command.get('action_id')) if stage=='draft_prepared' else None
+        if spec and spec.name=='preview_dynamic_schedule' and stage=='draft_prepared':
+            reference=receipt_ref((turn.get('schedule_preview') or {}).get('plan',{}).get('plan_id'))
         steps.append({
             'step_id': f'{trace_id}:{index}',
             'intent': intent if intent in OPERATION_INTENTS else 'unknown',
@@ -125,7 +130,7 @@ def decision_trace(result):
             'command_type': command_type if command_type in _COMMAND_TYPES else None,
             'confirmation_required': spec.confirmation if spec and stage != 'unknown' else None,
             'outcome': outcome,
-            'receipt_ref':receipt_ref(command.get('draft_id') or command.get('action_id')) if stage=='draft_prepared' else None,
+            'receipt_ref':reference,
             # Actual transaction/rule identifiers are not supplied by every branch.
             # Unknown must not be treated as a successful validation or commit.
             'transaction_result': transaction_result,

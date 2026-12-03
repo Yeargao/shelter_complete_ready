@@ -111,6 +111,46 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
 
+    def test_admin_correction_last_write_failure_is_atomic_and_retryable(self):
+        import chat_agent
+        cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+        url='/api/agent/actions/'+cmd['action_id']
+        body={'session_id':self.session}
+        self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+        preview=self.request('POST',url+'/preview',body,self.manager)
+        confirm={**body,'decision':'confirm','expected_preview':preview['preview_version']}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_events','deworming_events','vaccination_records',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        before=snapshot()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_admin_rollback BEFORE UPDATE ON ai_action_history
+                WHEN NEW.status='applied' BEGIN SELECT RAISE(ABORT,'isolated admin rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                failed=client.post(url,json=confirm,headers=self.manager)
+            self.assertEqual(failed.status_code,500)
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_admin_rollback')
+        gate=Barrier(2,timeout=15)
+        def submit():
+            with TestClient(self.main.app) as client:
+                gate.wait()
+                return client.post(url,json=confirm,headers=self.manager)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a,b=[pool.submit(submit) for _ in range(2)]
+            results=[a.result(timeout=30),b.result(timeout=30)]
+        self.assertEqual([res.status_code for res in results],[200,200])
+        self.assertEqual(sorted(res.json()['duplicate'] for res in results),[False,True])
+        self.assertEqual({res.json()['decision_trace']['outcome'] for res in results},{'applied','idempotent_replay'})
+        with self.main.connect() as db:
+            self.assertEqual(chat_agent.admin_action_projection(chat_agent.snapshot(db,self.ids[0])),preview['after'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
+
     def test_amendment_notification_scope_and_independent_read(self):
         self.action(self.make('受傷'))
         url,body=self.amendment_preview()

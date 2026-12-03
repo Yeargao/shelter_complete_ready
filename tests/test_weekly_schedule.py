@@ -1418,12 +1418,18 @@ class WeeklyTests(unittest.TestCase):
                              {k:v for k,v in before.items() if k!='weekly_plans'})
             self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
             url='/api/schedule/apply/'+plan['plan_id']
+            ref=result['decision_trace']['steps'][0]['receipt_ref']
+            self.assertEqual(len(ref),64)
+            self.assertNotIn(plan['plan_id'],json.dumps(result['decision_trace']))
             self.request('POST',url,headers=self.staff,expected=403)
             with self.main.connect() as db:
                 origin=json.loads(db.execute('SELECT body FROM weekly_plans WHERE plan_id=?',(plan['plan_id'],)).fetchone()[0])['chat_origin']
                 self.assertNotEqual(origin['auth_context'],self.manager['Authorization'])
-            self.request('POST',url)
-            self.request('POST',url,expected=409)
+            applied=self.request('POST',url).json()
+            self.assertEqual(applied['decision_trace']['receipt_ref'],ref)
+            self.assertEqual(applied['decision_trace']['transaction_result'],'committed')
+            rejected=self.request('POST',url,expected=409)
+            self.assertNotIn('receipt_ref',json.loads(rejected.headers['X-Decision-Trace']))
             with self.main.connect() as db:
                 self.assertNotIn('chat_origin',json.loads(db.execute('SELECT body FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone()[0]))
 
@@ -1558,6 +1564,31 @@ class WeeklyTests(unittest.TestCase):
             with self.main.connect() as db:
                 row=db.execute('SELECT quarters FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()
                 self.assertEqual(row['quarters'],duration)
+
+    def test_schedule_apply_final_write_failure_preserves_plan_and_business_data(self):
+        self.add('確認驅蟲紀錄')
+        self.week()
+        p=self.request('POST',PREVIEW).json()
+        self.assertTrue(p['changes'])
+        url='/api/schedule/apply/'+p['plan_id']
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports','weekly_plans',
+                                      'weekly_applied','ai_task_versions','consistency_dirty')}
+        before=snapshot()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_schedule_rollback BEFORE INSERT ON weekly_applied
+                BEGIN SELECT RAISE(ABORT,'isolated schedule rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                self.assertEqual(client.post(url,headers=self.manager).status_code,500)
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_schedule_rollback')
+        self.assertTrue(self.request('POST',url).json()['ok'])
+        self.request('POST',url,expected=409)
 
     def test_placement_preflight_is_scoped_versioned_and_atomic(self):
         tid=self.add('確認驅蟲紀錄')

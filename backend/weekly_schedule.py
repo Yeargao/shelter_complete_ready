@@ -16,6 +16,7 @@ from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from report_notes import OptionalNote
 import llm_service
+import chat_telemetry
 import care_workflow as care
 import report_reversal as reversal
 from weekly_schema import migrate_schema
@@ -1151,6 +1152,7 @@ def mount(legacy):
             raise HTTPException(409,'聊天對話已變動，請重新預覽')
 
     @router.post('/cancel-preview/{plan_id}')
+    @chat_telemetry.decision_endpoint('cancel_schedule_preview','plan_id',success_status='cancelled')
     def cancel_chat_preview(plan_id:str,request:Request):
         if request.state.user_id!=1:
             raise HTTPException(403,'僅管理者可取消排程預覽')
@@ -1183,6 +1185,7 @@ def mount(legacy):
 
 
     @router.post('/apply/{plan_id}')
+    @chat_telemetry.decision_endpoint('apply_schedule_preview','plan_id',success_status='applied')
     def apply(plan_id: str,request:Request):
         if request.state.user_id!=1:
             raise HTTPException(403,'僅管理者可套用排程')
