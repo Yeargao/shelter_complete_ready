@@ -120,3 +120,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T02/T04 earliest transition: preserve delayed old placement, but reject start before earliest so it cannot freeze an invalid assignment; reuse the existing date comparison, not a new clinical reporting policy. Historical direct reports unchanged.
+
+
+- T04 independent report journal replay: generate development-only mixed valid/invalid/fault sequences against literal state and event-count oracle, fresh isolated transaction fixture for each replay. Retain original and bounded reduced sequence on actual invariant failure; artificial reducer demonstration is not application failure evidence. No frozen evaluation changes.

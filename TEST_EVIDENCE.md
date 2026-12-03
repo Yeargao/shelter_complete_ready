@@ -467,3 +467,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — exact 28219c2 duration inventory
 - Care [47067126379/job 144116892008](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47067126379/job/144116892008) PASS, 94/94 weekly in 39.318s, 291 aggregate executions. `CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1`. Actual isolated HTTP writers and CLI read-only byte preservation. No measured real labor, no solver policy change. Earliest start child pending exact CI.
+
+
+## 2026-12-03 — exact 0e4c42b earliest start
+- Care [47067547146/job 144118319945](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47067547146/job/144118319945) PASS; 95 weekly (40.409s), 292 total executions. `CORE_START_EARLIEST_DEV early_start_rejected=2 early_report_rejected=1 unchanged=2 legal_reschedule_complete=1 imported_repair=1`. Exact HTTP writer/solver/recovery regression. New mixed sequence oracle pending CI.
