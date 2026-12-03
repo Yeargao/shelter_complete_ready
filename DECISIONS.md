@@ -156,3 +156,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T13: preserve the distinction between answer passage digest and observed bytes of the fixed current runtime source files. No arbitrary path lookup, external knowledge, Git-version inference or role expansion.
+
+
+- T10: use real paired HTTP previews and literal occupied-quarter oracle at boundary cap 32/33. Preserve all locks, out-window state and original fallback policy, do not make nondeterministic elapsed time or full optimality a test expectation.

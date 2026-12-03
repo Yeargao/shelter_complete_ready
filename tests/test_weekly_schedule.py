@@ -2654,6 +2654,133 @@ os._exit(73)
                                               (c,)).fetchone()),(2,MONDAY,40,1))
         print('CORE_LOCAL_EXPANSION_SKIP_DEV full_movable_scope=1 locked_preserved=1 preview_read_only=1')
 
+    def _assert_real_local_boundary_cap(self, size):
+        """Real HTTP previews with 32/33 occupied movable resource boundaries."""
+        from collections import defaultdict
+        from time import perf_counter
+        days=self.week()['days']
+        loads=[8]*4 if size==32 else [7,7,7,6,6]
+        capacity=8 if size==32 else 7
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET weekly_hours=40 WHERE id=1")
+            db.execute("UPDATE staff SET weekly_hours=10 WHERE id=2")
+            for animal in (2,3):
+                db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                    VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",
+                    (animal,'boundary fixture '+str(animal)))
+            db.executemany("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (?,'general','2026-11-01','2027-11-01')""",[(1,),(2,),(3,)])
+        for i,day in enumerate(days):
+            self.request('PUT',f'/api/schedule/shifts/1/{day}',{
+                'attending':i<len(loads),'shift_start':'09:00',
+                'shift_end':'11:00' if capacity==8 else '10:45',
+                'break_start':None,'break_end':None,'available_hours':capacity/4,'scheduled_hours':0})
+        ids=[]
+        with self.main.connect() as db:
+            for day,load in zip(days,loads):
+                for tick in range(36,36+load):
+                    tid=f'cap-boundary-{len(ids):02d}'
+                    ids.append(tid)
+                    db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                        earliest,due,staff_id,day,start,locked)
+                        VALUES (?,2,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,?,1)""",
+                        (tid,MONDAY,days[len(loads)-1],day,tick))
+            for tid,tick,day in [('cap-other',40,MONDAY),('cap-fixed',41,MONDAY),
+                                 ('cap-outside',40,'2026-12-07')]:
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                    earliest,due,staff_id,day,start,locked)
+                    VALUES (?,3,'優先確認健康狀況','health:veterinary',3,1,?,?,2,?,?,1)""",
+                    (tid,day,day,day,tick))
+        self.assertEqual(len(ids),size)
+        baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=9').json()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
+        # Synthetic fixture unlock, as in the smaller expansion fixture. The
+        # urgent task below is the real post-watermark scheduling event.
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET locked=0 WHERE task_id LIKE 'cap-boundary-%' OR task_id='cap-other'")
+        urgent=self.request('POST','/api/schedule/tasks',{'label':'健康狀態待確認',
+            'animal_id':1,'earliest':MONDAY,'due':days[len(loads)-1],'priority':0}).json()['task_id']
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET quarters=3 WHERE task_id=?',(urgent,))
+            events=[tuple(row) for row in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
+                WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
+            self.assertEqual(events,[(1,None,'urgent_task')])
+            preserved={row['task_id']:tuple(row) for row in db.execute(
+                "SELECT * FROM weekly_tasks WHERE task_id IN ('cap-fixed','cap-outside')")}
+        def business():
+            with self.main.connect() as db:
+                return tuple(line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"'))
+        before=business()
+        plans={}
+        for strategy in ('global','local'):
+            started=perf_counter()
+            plan=self.request('POST',PREVIEW+f'&strategy={strategy}&priority_policy=urgent_first&solver_budget_seconds=9').json()
+            plans[strategy]=(plan,round((perf_counter()-started)*1000,2))
+            self.assertEqual(business(),before)
+        g,l=(plans[k][0]['rescheduling'] for k in ('global','local'))
+        self.assertEqual(l['scope'],'global_fallback',l)
+        self.assertEqual((l['initial_affected_count'],l['candidate_boundary_count'],l['movable_count']),
+                         (1,size,size+2),l)
+        if size==32:
+            self.assertIsNone(l['expansion_skip_reason'],l)
+            self.assertEqual(l['expanded_count'],32)
+            self.assertEqual([a['scope'] for a in l['solver_attempts']],['local','local_expanded','global'])
+        else:
+            self.assertEqual(l['expansion_skip_reason'],'boundary_cap_exceeded')
+            self.assertEqual(l['expanded_count'],0)
+            self.assertEqual([a['scope'] for a in l['solver_attempts']],['local','global'])
+        self.assertEqual(g['quality']['pending_count'],l['quality']['pending_count'])
+        self.assertEqual(l['quality']['pending_count'],size+3)
+        for plan,_ in plans.values():
+            self.assertFalse(set(preserved).intersection(c['task_id'] for c in plan['changes']))
+        self.request('POST','/api/schedule/apply/'+plans['local'][0]['plan_id'])
+        # Independent occupied-quarter and capacity check of the committed
+        # selected-window placements, not an assumption of global optimality.
+        occupied=defaultdict(set)
+        assigned=0
+        with self.main.connect() as db:
+            for row in db.execute("""SELECT task_id,staff_id,day,start,quarters FROM weekly_tasks
+                WHERE task_id LIKE 'cap-boundary-%' OR task_id IN ('cap-other','cap-fixed',?)""",(urgent,)):
+                tid,sid,day,start,length=tuple(row)
+                if sid is None:
+                    self.assertIsNone(day)
+                    self.assertIsNone(start)
+                    continue
+                if tid in ids or tid==urgent:
+                    self.assertEqual(sid,1)
+                    self.assertIn(day,days[:len(loads)])
+                    self.assertTrue(36<=start and start+length<=36+capacity)
+                else:
+                    self.assertEqual(sid,2)
+                ticks=set(range(start,start+length))
+                self.assertTrue(occupied[sid,day].isdisjoint(ticks))
+                occupied[sid,day].update(ticks)
+                assigned+=1
+            self.assertEqual({row['task_id']:tuple(row) for row in db.execute(
+                "SELECT * FROM weekly_tasks WHERE task_id IN ('cap-fixed','cap-outside')")},preserved)
+        self.assertEqual(assigned,l['quality']['assigned_count'])
+        committed=business()
+        self.request('POST','/api/schedule/apply/'+plans['global'][0]['plan_id'],expected=409)
+        self.assertEqual(business(),committed)
+        print('CORE_LOCAL_REAL_BOUNDARY_DEV '+json.dumps({'boundary':size,
+            'initial':l['initial_affected_count'],'expanded':l['expanded_count'],
+            'skip':l['expansion_skip_reason'],'attempts':[a['scope'] for a in l['solver_attempts']],
+            'global_vector':g['quality']['observable_primary_vector'],
+            'local_vector':l['quality']['observable_primary_vector'],
+            'global_status':plans['global'][0]['solver_status'],'local_status':plans['local'][0]['solver_status'],
+            'global_http_ms':plans['global'][1],'local_http_ms':plans['local'][1],
+            'global_solver_ms':g['elapsed_ms'],'local_solver_ms':l['elapsed_ms'],
+            'global_changes':g['quality']['changed_placement_count'],
+            'local_changes':l['quality']['changed_placement_count'],
+            'assigned':assigned,'fixed_preserved':1,'outside_preserved':1,'stale_rejected':1}))
+
+    def test_local_real_boundary_32(self):
+        self._assert_real_local_boundary_cap(32)
+
+    def test_local_real_boundary_33(self):
+        self._assert_real_local_boundary_cap(33)
+
     def test_solver_rejects_locked_pending_before_earliest_without_mutation(self):
         with self.main.connect() as db:
             db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
