@@ -42,7 +42,7 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
     <small>已完成占用 {hours(r.completed_quarters)} · 進行中占用 {hours(r.in_progress_quarters)}</small>
    </li>})}</ul>
   </details>
-  {visible.length>0&&<ul className="space-y-2">{visible.map(t=><li className="weekly-task amendment-task-card" key={t.task_id}><strong>{t.day} · {t.animal_name} #{t.animal_id} · {displayTaskLabel(t.label)}</strong>
+  {visible.length>0&&<ul className="space-y-2">{visible.map(t=><li className="weekly-task amendment-task-card" key={t.task_id} data-impact-task-id={t.task_id}><strong>{t.day} · {t.animal_name} #{t.animal_id} · {displayTaskLabel(t.label)}</strong>
    <p>{t.staff_name??'員工 #'+t.staff_id} · {skills.find(([key])=>key===t.skill)?.[1]??t.skill} · {hours(t.quarters)} · {t.start_time??'未提供'}–{t.end_time??'未提供'}</p>
    <p>{t.state==='in_progress'?'進行中':'未開始'}{t.locked?' · 已鎖定':''}{t.fixed?' · 不可自動移動':''}</p><p>{rules(t).join('；')}</p>
    {onTask&&<button type="button" className="secondary" onClick={()=>onTask(t)}>查看此受影響任務</button>}
