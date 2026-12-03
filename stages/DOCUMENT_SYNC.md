@@ -134,3 +134,30 @@ Map the shared modal isolation hook to N3 and the amendment UI, and CameraCaptur
 ## 2026-12-03 — PR #16 operational release authorization
 
 Owner expressly directs “不用實機驗收了 直接推上main” at 22:16 Asia/Taipei. Add only PR #16 to the existing production-release marker allowlist; the exact active CHECKPOINT marker and production-release label remain required. Ordinary document/Graphify audit and all operational CI remain mandatory. The research --final command, thresholds, independent review requirements and protected evidence remain unchanged. Physical-device and screen-reader speech acceptance are not prerequisites for this operational release but remain unverified for research; N2/N3/NF are not certified. The 6089904 candidate completed 12/12 PR workflows and published Graphify; regenerate the index and verify the new exact-head CI because the authorization workflow source changed.
+
+## P17-DG 候選治理規格（shadow，待獨立核可）
+
+本節對應 P17 文件治理補充規格 v1.0，來源 SHA-256 為 `79ecf458c66821f30f8a53140e262dd2c8990d6c56bbdcda3ab1ab9d5ecedbe1`。A–D 與 GUI-01–15 的權威驗收索引仍在 [需求矩陣](REQUIREMENTS_MATRIX.md)。DG-01 的比較基線是 main `ec7dfe5154e844772f82be68978fc4851645ad58` 與 PR #17 `ca3193e9e6b927864c02118d4fc03b50986dd7d3`。普通文件 gate 報 semantic、care、n3、amendment 四組需要審查。舊憑證綁定整組匹配檔案的 Git blob 以及文件 blob；任何匹配檔案的內容變更都會改變結果。這四組的實際變更包含業務功能，不能據此宣稱四次誤報。已提交索引記錄 bb45bd1。既有 CI 同時在新建的索引上執行文件驗收，因此同一憑證失效可以令兩條 workflow 變紅。Graphify 產物及審查核可是兩種不同證據。
+
+**DG-02 與 DG-03**　沿用 [registry](DOCUMENT_SYNC.json) 的 groups、authorities、references、sources 和 tests。governance_shadow.contracts 為 P17 A–D 提供固定 ID、唯一 authority_group、程式定位及 requires 邊。安全及 RBAC 連結 care、amendment，介面連結 n3，語意契約連結 semantic；研究、治理、上線及索引各自保留原有 authority。檔案分類和收錄範圍在報告的 file_classes、files 及 groups。交付進度必須對應實際版本；混有現行條款的需求矩陣維持作用；既有歷史、不可改與 append-only 規則繼續執行。變更分類或替代來源需獨立核可。未登記的規則保守使用現有檔案級契約或 UNKNOWN。
+
+Git tree 差異同時保留刪除及新增路徑。Python AST 用於找出有實證的符號變更，requires 的反向遍歷列出可重現的傳遞路徑。每組提供來源、靜態圖線索、scope_digest、舊狀態及 required_actions。可證明是現有裝飾性品牌圖示的單一圓角變更時，shadow 可維持無關群組的範圍指紋；此證明綁定前端樹、整份樣式及唯一宣告，適用半徑 0–20px。仍檢查 UI。新增消費者、改變警告可視性、改名、不明動態來源及過期索引均無法使用此證明。它是待獨立審查的窄範圍提案。
+
+**DG-04 遷移與回復**　預設使用舊 gate；shadow 與其使用相同的 base/head，讀取歷史憑證，比較舊結果與新範圍，不寫回。scope_digest 涵蓋版本、治理程式與規則、文件、直接及傳遞來源。ILLEGAL 或 UNKNOWN 證據不得放行。正式切換由既有授權者在受保護環境核可，先保存舊政策、已核可的範圍與驗證器版本。讀取 GitHub 審查時逐項核對使用者、現行權限、最後決議、提交、時間和整個範圍標記。缺少受保護授權來源時回報 REVIEW_UNTRUSTED。重算或撤回舊版本時使用版本控制恢復經批准的設定，繼續執行舊 gate，保留每筆歷史。禁止以更新 receipt hash、pending 或 shadow 結果替代核可。
+
+**DG-05 至 DG-07 操作**　下列命令自專案根目錄執行。Graphify 需要 workflow 鎖定的版本及尚不存在的輸出目錄。GitHub Actions 使用該次 PR 事件 base 與 checkout 的 head；本機需傳入同一對 SHA。提議但尚未提交的變更可以用 `--impact-only --proposed-path PATH` 做預檢，回傳 UNKNOWN。完整報告包含 legacy gate 與 shadow 的結果。各命令保留個別 exit code。
+
+```bash
+base=$(git rev-parse origin/main)
+python -m unittest discover -s tests -p 'test_document_*.py' -v
+python scripts/build_graphify_index.py --output /tmp/p17-fresh-graph
+python scripts/graphify_retrieval.py --index /tmp/p17-fresh-graph verify
+python scripts/document_sync.py --base "$base" --index /tmp/p17-fresh-graph --impact-only --output /tmp/p17-impact.json
+python scripts/document_sync.py --base "$base" --index /tmp/p17-fresh-graph --expected-branch p17/gui-local-rescheduling --expected-pr 17 --output /tmp/p17-registry.json --check
+python scripts/document_sync.py --base "$base" --index /tmp/p17-fresh-graph --expected-branch p17/gui-local-rescheduling --expected-pr 17 --output /tmp/p17-final.json --final
+python scripts/document_review.py --registry /tmp/p17-final.json --output /tmp/p17-review.json
+```
+
+生成來源包括現有 runtime OpenAPI／Pydantic、靜態 Graphify 及 CI 報告。索引須核對來源 manifest、固定 extractor、graph checksum、模組與主題完整清單及頁面雜湊。由獨立 runner 建立並保存候選 SHA 的 artifact；分支可自行修改的 metadata 不能證明來源可信。生成失敗、工具執行錯誤及版本不一致應分別保留 log 及退出碼。CLI 的 impact-only 回傳 1 表示還需處理，2 表示無法完成分析。舊 `--check`、`--final` 照常執行。CHECK_EXECUTION_ERROR 需先修復工具；REVIEW_STALE 要送審文件與列出的依賴；GRAPH_INDEX_STALE 要重建核對；POLICY_MIGRATION_REQUIRED 要交由受保護的政策維護者。
+
+PR 檢查涵蓋純文件／純證據提交，各工作流程繼續使用原檢查名稱。release 預檢核對 12 個 PR workflow、精確 base/head、GitHub reviews 及舊 strict gate。真實執行的獨立治理 gate、可信 source 與授權名單必須由維護者依現行制度提供。若使用本候選介面，授權資料從 base 的 registry 取得，欄位 governance_review_authority 為 login 對群組 ID 的映射，治理變更另需要 governance 範圍；審查者只在核對全部個別範圍後才在 GitHub 決議中引用計算出的完整 P17-DG 標記。僅在候選分支新增此欄位不生效。預檢工具不具發布或簽核權。N2/N3 狀態、保護規則、PR、部署服務與正式 smoke 需另以受信證據核對。

@@ -980,6 +980,49 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.goto(ORIGIN + '/ai-tools')
         expect(manager.get_by_text('Chatbot 回歸測試', exact=True)).not_to_be_visible()
 
+    def test_p17_chat_cancel_unknown_result_never_confirms_or_retries(self):
+        manager = self.page('01', mobile=True)
+        turn, card = self.send(manager, '預覽重新排程 今天 局部')
+        plan_id = turn['schedule_preview']['plan']['plan_id']
+        cancel = card.get_by_role('button', name='取消本次預覽')
+        calls = []
+        def disconnect(route):
+            calls.append(route.request.method)
+            route.abort()
+        manager.route('**/api/schedule/cancel-preview/' + plan_id, disconnect)
+        cancel.click()
+        expect(card).to_contain_text('尚未確認操作結果')
+        expect(cancel).to_have_count(0)
+        self.assertEqual(calls, ['POST'])
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?', plan_id), [(plan_id,)])
+
+    def test_p17_new_employee_gui_preview_then_confirm(self):
+        manager = self.page('01', mobile=True)
+        manager.goto(ORIGIN + '/resources')
+        settings = manager.locator('details.panel').filter(has=manager.get_by_text('每日班表與員工設定', exact=True))
+        settings.locator('summary').first.click()
+        settings.get_by_role('button', name='新增員工', exact=True).click()
+        name = self.name + 'New'
+        settings.get_by_label('員工姓名').fill(name)
+        settings.get_by_label('健康觀察', exact=True).check()
+        settings.get_by_role('button', name='預覽員工設定影響').click()
+        preview = settings.get_by_role('region', name='設定變更影響預覽')
+        expect(preview).to_contain_text('尚未儲存')
+        self.assertEqual(self.query_db('SELECT id FROM staff WHERE name=?', name), [])
+        sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
+        before = self.query_db(sql, self.task_id)
+        with manager.expect_response(lambda r: '/api/resources/staff?' in r.url and r.request.method == 'POST') as created:
+            preview.get_by_role('button', name='儲存員工設定').click()
+        self.assertTrue(created.value.ok, created.value.status)
+        new_id = created.value.json()['id']
+        def cleanup():
+            with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+                db.execute('DELETE FROM staff WHERE id=? AND name=?', (new_id, name))
+        self.addCleanup(cleanup)
+        expect(settings.get_by_role('region', name='已儲存設定影響')).to_contain_text('員工已新增')
+        self.assertEqual(self.query_db('SELECT id FROM staff WHERE name=?', name), [(new_id,)])
+        self.assertEqual(self.query_db(sql, self.task_id), before)
+
     def test_p17_resource_impact_preview_cancel_save_and_reload(self):
         manager=self.page('01',mobile=True)
         manager.goto(ORIGIN+'/resources')

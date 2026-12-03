@@ -36,7 +36,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Lifecycle contract tests
-        run: python -m unittest discover -s tests -p test_document_sync.py -v
+        run: python -m unittest discover -s tests -p 'test_document_*.py' -v
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: document-registry-${{ github.sha }}
+          name: document-registry-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             ${{ runner.temp }}/document-registry.json
             ${{ runner.temp }}/document-impact.md

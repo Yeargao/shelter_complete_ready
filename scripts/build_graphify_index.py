@@ -247,6 +247,13 @@ def module_indexes(graph, output, revision, selected, root=None):
     (output / "INDEX.md").write_text("\n".join(topics), encoding="utf-8")
 
 
+def page_hashes(index):
+    names = ["INDEX.md", "MODULES.md", "GRAPH_REPORT.md"]
+    for folder in ("queries", "modules"):
+        names.extend(p.relative_to(index).as_posix() for p in (index / folder).glob("*.md"))
+    return {name: hashlib.sha256((index / name).read_bytes()).hexdigest() for name in sorted(names)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", default="graphify-out")
@@ -285,6 +292,7 @@ def main():
         module_indexes(graph, output, revision, selected, root)
         write_json(output / "metadata.json", {
             "source_sha": revision, "source_fingerprint": fingerprint(source_manifest),
+            "derived_pages_sha256": fingerprint(page_hashes(output)),
             "manifest_version": 1, "graphify_upstream_sha": UPSTREAM_SHA,
             "graphify_version": importlib.metadata.version("graphifyy"),
             "scope": "committed allowlisted source only; offline tree-sitter; no LLM",

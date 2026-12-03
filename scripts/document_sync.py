@@ -10,6 +10,7 @@ import subprocess
 from pathlib import Path
 from urllib.parse import unquote
 
+import document_governance as governance
 import graphify_retrieval as graphify
 
 POLICY = "stages/DOCUMENT_SYNC.json"
@@ -412,6 +413,17 @@ def audit(revision, base, index=None, allow_prior_index=False, expected_branch=N
             entry["state"] = state
             entry["replacement"] = replacement
             entry["lifecycle_review"] = receipt
+    if "governance_shadow" in policy:
+        verified = governance.graph_integrity(index, revision, report["graphify"]["status"])
+        try:
+            report["governance"] = governance.report_for(
+                report, policy, rows, comparison,
+                lambda rev, path: blob(rev, path, rows if rev == revision else comparison),
+                graph_verified=verified)
+        except (KeyError, ValueError, TypeError) as exc:
+            report["errors"].append("DEPENDENCY_MAPPING_INVALID: " + str(exc))
+        if report["graphify"]["status"] == "fresh" and not verified:
+            report["errors"].append("GRAPH_INDEX_STALE: derived pages or pinned extractor do not match")
     return report
 
 
@@ -430,6 +442,8 @@ def render_summary(report):
                   "- Confirmed reference/link errors: " + str(len(report["invalid_references"]) + len(report["invalid_links"])),
                   "- Gate errors: " + str(len(report["errors"]))])
     lines.extend("- " + error for error in report["errors"])
+    for group in report.get("governance", {}).get("groups", []):
+        lines.append("- " + group["group"] + " " + group["impact"] + " " + ", ".join(group["reason_codes"]))
     return "\n".join(lines) + "\n"
 
 
@@ -442,11 +456,33 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--summary", type=Path)
     parser.add_argument("--check", action="store_true")
+    parser.add_argument("--impact-only", action="store_true", help="emit shadow impact for committed base/head; excludes uncommitted files")
+    parser.add_argument("--proposed-path", action="append", default=[], help="unimplemented change; impact-only planning report, always unresolved")
     parser.add_argument("--final", action="store_true", help="strict final documentation gate")
     parser.add_argument("--expected-branch")
     parser.add_argument("--expected-pr")
     args = parser.parse_args()
-    report = audit(args.revision, args.base, args.index, args.allow_prior_index, args.expected_branch, args.expected_pr)
+    if args.impact_only and (args.final or args.check) or args.proposed_path and not args.impact_only:
+        parser.error("planning and release/check modes must run separately")
+    try:
+        report = audit(args.revision, args.base, args.index, args.allow_prior_index, args.expected_branch, args.expected_pr)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+        error = {"reason_code":"CHECK_EXECUTION_ERROR", "base":args.base, "head":args.revision,
+                 "reason":str(exc), "required_action":governance.ACTIONS["CHECK_EXECUTION_ERROR"]}
+        args.output.write_text(json.dumps(error, indent=2) + "\n")
+        print(json.dumps(error))
+        return 2
+    if args.impact_only:
+        impact = report.get("governance", {"errors": report["errors"] or ["POLICY_MIGRATION_REQUIRED"]})
+        if args.proposed_path:
+            impact["proposed_paths"] = sorted(set(args.proposed_path))
+            impact["planning_status"] = "IMPACT_UNKNOWN"
+            for group in impact.get("groups", []):
+                group.update(impact="UNKNOWN", authorized_reviewer_required=True)
+                group["reason_codes"] = sorted(set(group["reason_codes"]) | {"IMPACT_UNKNOWN"})
+        args.output.write_text(json.dumps(impact, indent=2, sort_keys=True) + "\n")
+        return 2 if "errors" in impact else int(bool(args.proposed_path or report["errors"] or
+            any(g["impact"] == "UNKNOWN" or g["authorized_reviewer_required"] for g in impact["groups"])))
     if args.final:
         report["errors"].extend(final_errors(report))
     args.output.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
