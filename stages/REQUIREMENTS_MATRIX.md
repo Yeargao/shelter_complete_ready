@@ -231,3 +231,6 @@ P17 exact cfa4fff evidence: 12/12 workflows terminal, 10 success and 2 failures 
 
 
 DG-T09/T11/T13/T21/T22/T24 continuation: exact e7fcfff unsigned owner-review packet generated (54/54 lifecycle tests), no approval. Add guarded external rollback-anchor and signer disable fixtures, actual new CI pending. External independent storage/authority, recovery/rotation, live cutover, and strict research acceptance remain BLOCKED; do not mark parent DG acceptance VERIFIED.
+
+
+DG-T20/T25 candidate: exact c59c290 59/59 lifecycle tests, guarded anchor/revocation development fixtures verified. Add packet recomputation from exact Git objects and supplied fresh index with entire packet comparison; existing Graphify workflow integration and nine paired development workload measurements pending exact new CI. No positive real Owner approval, independently annotated workload, actual live migration or release claim. All existing parent acceptance states preserved.

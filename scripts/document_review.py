@@ -700,6 +700,32 @@ def owner_review_packet(report, *, expected_base, expected_head):
 
 
 
+def recompute_owner_review_packet(*, expected_base, expected_head, index, candidate_packet=None):
+    """Re-run the same audit on Git objects using an independently built index.
+
+    Run this from an owner-reviewed, separately pinned verifier installation.
+    This function cannot establish that its own code, Git store, or index is
+    independently controlled. Equality is evidence consistency, not approval.
+    """
+    if (
+        not all(isinstance(x, str) and re.fullmatch(r"[0-9a-f]{40}", x)
+                for x in (expected_base, expected_head))
+        or expected_base == expected_head
+    ):
+        raise ValueError("OWNER_PACKET_CANDIDATE_MISMATCH")
+    from document_sync import audit
+
+    actual = audit(expected_head, expected_base, index=index,
+                   expected_branch=BRANCH, expected_pr=PR)
+    if actual["graphify"].get("source_sha") != expected_head:
+        raise ValueError("OWNER_PACKET_GRAPH_UNVERIFIED")
+    packet = owner_review_packet(actual, expected_base=expected_base, expected_head=expected_head)
+    if candidate_packet is not None and candidate_packet != packet:
+        raise ValueError("OWNER_PACKET_RECOMPUTATION_MISMATCH")
+    return packet
+
+
+
 def review_errors(reviews, permissions, authority, author, head, marker, groups):
     """Evaluate the last substantive decision per reviewer, including dismissals."""
     decisions = {}
@@ -969,24 +995,41 @@ def collect(report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--registry", required=True, type=Path)
+    parser.add_argument("--registry", type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--prepare-owner-packet", action="store_true",
-                        help="export unsigned review material; never authorizes")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--prepare-owner-packet", action="store_true",
+                       help="export unsigned review material; never authorizes")
+    modes.add_argument("--recompute-owner-packet", action="store_true",
+                       help="recompute unsigned material from exact Git objects and fresh index")
+    parser.add_argument("--index", type=Path)
+    parser.add_argument("--compare-owner-packet", type=Path)
     parser.add_argument("--expected-base")
     parser.add_argument("--expected-head")
     args = parser.parse_args()
-    if args.prepare_owner_packet:
+    if args.prepare_owner_packet or args.recompute_owner_packet:
         if not args.expected_base or not args.expected_head:
             parser.error("owner packet requires explicit expected base and head")
+        if args.recompute_owner_packet:
+            if args.registry or not args.index:
+                parser.error("recompute requires --index, not a candidate registry")
+        elif not args.registry or args.index or args.compare_owner_packet:
+            parser.error("prepare requires --registry; index/comparison require recompute")
         try:
-            packet = owner_review_packet(json.loads(args.registry.read_text()),
-                                         expected_base=args.expected_base,
-                                         expected_head=args.expected_head)
+            if args.recompute_owner_packet:
+                candidate = (json.loads(args.compare_owner_packet.read_text(encoding="utf-8"))
+                             if args.compare_owner_packet else None)
+                packet = recompute_owner_review_packet(
+                    expected_base=args.expected_base, expected_head=args.expected_head,
+                    index=args.index, candidate_packet=candidate)
+            else:
+                packet = owner_review_packet(json.loads(args.registry.read_text()),
+                                             expected_base=args.expected_base,
+                                             expected_head=args.expected_head)
             # No overwrite: do not accidentally replace a prior packet or receipt.
             with args.output.open("x", encoding="utf-8") as output:
                 output.write(json.dumps(packet, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
+        except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
             print(json.dumps({"errors": ["CHECK_EXECUTION_ERROR: " + str(exc)],
                               "release_authorized": False}))
             return 2
@@ -994,8 +1037,10 @@ def main():
                           "packet_digest": packet["packet_digest"],
                           "review_accepted": False, "release_authorized": False}))
         return 0
-    if args.expected_base or args.expected_head:
-        parser.error("expected base/head are only used for unsigned packet mode")
+    if args.expected_base or args.expected_head or args.index or args.compare_owner_packet:
+        parser.error("expected base/head and index/comparison are only used for unsigned packet modes")
+    if not args.registry:
+        parser.error("--registry is required for preflight")
     try:
         report = collect(json.loads(args.registry.read_text()))
     except (

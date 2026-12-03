@@ -7,9 +7,13 @@ import json
 import sqlite3
 import subprocess
 import threading
+import statistics
+import time
+import tracemalloc
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -291,6 +295,126 @@ class GovernanceTest(unittest.TestCase):
         result = dg.dependency_paths(contracts, ["0"])
         self.assertEqual(len(result), 750)
         self.assertEqual(result, dg.dependency_paths(contracts, ["0"]))
+
+
+    def test_dg_paired_development_workloads_and_large_diff_cost(self):
+        # Source-informed fixture oracle; not a blind or independent review.
+        # Compare the identical input through the legacy metadata evaluator and
+        # legacy+shadow, including validation and deterministic report material.
+        measurements = []
+        def measure(call):
+            reference = call()  # one untimed warm-up
+            wall, cpu = [], []
+            for _ in range(3):
+                begin, cpu_begin = time.perf_counter(), time.process_time()
+                result = call()
+                wall.append((time.perf_counter() - begin) * 1000)
+                cpu.append((time.process_time() - cpu_begin) * 1000)
+                self.assertEqual(result, reference)
+            tracemalloc.start()
+            try:
+                result = call()
+                _, peak = tracemalloc.get_traced_memory()
+            finally:
+                tracemalloc.stop()
+            self.assertEqual(result, reference)
+            return reference, {"wall_median_ms": round(statistics.median(wall), 3),
+                               "cpu_median_ms": round(statistics.median(cpu), 3),
+                               "python_peak_bytes": peak}
+
+        scenarios = [
+            ("no_change", set()), ("decorative_radius", {"ui"}),
+            ("progress_only", set()), ("business_rule", {"care", "ui"}),
+            ("hide_warning", {"care", "ui"}), ("unknown_dynamic", {"care", "ui"}),
+            ("protected_history", {"care", "ui"}), ("governance_change", {"care", "ui"}),
+            ("large_cyclic_diff", {"care", "ui"}),
+        ]
+        for name, expected in scenarios:
+            with self.subTest(case=name):
+                self.setUp()
+                self.groups[1]["tests"] = ["ui.ts"]
+                if name == "decorative_radius":
+                    self.after[STYLE] = self.before[STYLE].replace("12px", "13px")
+                elif name == "progress_only":
+                    self.after["PROGRESS.md"] += "\nnew evidence"
+                elif name == "business_rule":
+                    self.after["safe.py"] = self.before["safe.py"].replace("True", "False")
+                elif name == "hide_warning":
+                    self.after[STYLE] += "button{display:none}"
+                elif name == "unknown_dynamic":
+                    self.after["dynamic.py"] = "dynamic()"
+                elif name == "protected_history":
+                    self.after["old.md"] += "\nrewrite"
+                elif name == "governance_change":
+                    self.after["CODEOWNERS"] = "new owners"
+                elif name == "large_cyclic_diff":
+                    # 256 contract cycle; 128 actual source modifications.
+                    # One existing UI contract consumes the cycle transitively.
+                    for i in range(256):
+                        path = f"module_{i:03d}.py"
+                        self.before[path] = "def work():\n    return 0\n"
+                        self.after[path] = ("def work():\n    return 1\n" if i < 128
+                                            else self.before[path])
+                        self.groups[0]["sources"].append(path)
+                        self.spec["contracts"].append({
+                            "id": f"CHAIN.{i:03d}", "groups": ["care"], "authority_group": "care",
+                            "source": path, "symbol": "work",
+                            "requires": [f"CHAIN.{(i-1) % 256:03d}"],
+                        })
+                    self.spec["contracts"][1]["requires"].append("CHAIN.255")
+                old, new = tree(self.before), tree(self.after)
+                # Recompute only fixture baseline receipts, never actual project receipts.
+                receipts = {g["id"]: {"reason": "fixture only", "document_blob": old[g["document"]][2],
+                    "source_fingerprint": sync.digest(sync.source_rows(old, g["sources"]))}
+                    for g in self.groups}
+
+                def legacy():
+                    return sync.evaluate("head", "base", self.policy, receipts, new, old, old)
+
+                def candidate():
+                    dg.symbol_names.cache_clear()
+                    raw = legacy()
+                    return dg.report_for(raw, self.policy, new, old,
+                        lambda rev, path: (self.after if rev == "head" else self.before)[path],
+                        graph_verified=True)
+
+                before, baseline_cost = measure(legacy)
+                after, candidate_cost = measure(candidate)
+                old_required = {g["id"] for g in before["pending"]}
+                nonreview = set(before["errors"]) - {
+                    "critical document requires review: " + g["id"] for g in before["groups"]}
+                if nonreview:
+                    old_required = {g["id"] for g in before["groups"]}
+                new_required = {g["group"] for g in after["operational_shadow"]["requirements"]
+                                if g["route"] != "REUSE_SCOPE_REVIEW_CANDIDATE"}
+                self.assertEqual(new_required, expected)
+                self.assertEqual(after["legacy_errors"], before["errors"])
+                self.assertFalse(after["release_authorized"])
+                if name == "large_cyclic_diff":
+                    self.assertEqual(len(before["changed"]), 128)
+                    self.assertIn("UI", after["groups"][1]["affected_contracts"])
+                measurements.append({
+                    "case": name, "changed_paths": len(before["changed"]),
+                    "contracts": len(self.spec["contracts"]),
+                    "expected_nonreuse": sorted(expected),
+                    "legacy_nonreuse": sorted(old_required),
+                    "shadow_nonreuse": sorted(new_required),
+                    "legacy_unsafe_reuse": len(expected - old_required),
+                    "shadow_unsafe_reuse": len(expected - new_required),
+                    "legacy_unrelated_review": len(old_required - expected),
+                    "shadow_unrelated_review": len(new_required - expected),
+                    "unknown_groups": sum(g["impact"] == "UNKNOWN" or
+                                          "IMPACT_UNKNOWN" in g["reason_codes"] for g in after["groups"]),
+                    "legacy": baseline_cost, "legacy_plus_shadow": candidate_cost,
+                })
+        self.assertEqual(sum(x["shadow_unsafe_reuse"] for x in measurements), 0)
+        self.assertEqual(next(x["legacy_unrelated_review"] for x in measurements
+                              if x["case"] == "decorative_radius"), 1)
+        print("P17_DG_PAIRED_DEV " + json.dumps({
+            "cases": len(measurements), "repeats": 3, "model_calls": 0, "gpu_calls": 0,
+            "scope": "synthetic source-informed; not independent or historical false-positive proof",
+            "measurements": measurements}, sort_keys=True))
+
 
 class OwnerBootstrapShadowTest(unittest.TestCase):
     """Real OpenSSH signatures with disposable fixture keys, never owner keys."""
@@ -937,4 +1061,29 @@ class OwnerReviewPacketTest(unittest.TestCase):
             self.assertEqual(rerun.returncode, 2)
             self.assertEqual(output.read_bytes(), saved)
             self.assertEqual(registry.read_bytes(), original)
+
+    def test_independent_recompute_uses_exact_git_objects_and_rejects_modified_packet(self):
+        packet = self.packet()
+        with patch.object(sync, "audit", return_value=self.report) as audit:
+            result = review.recompute_owner_review_packet(
+                expected_base=self.base, expected_head=self.head, index=Path("separate-index"),
+                candidate_packet=packet)
+            self.assertEqual(result, packet)
+            audit.assert_called_once_with(self.head, self.base, index=Path("separate-index"),
+                                          expected_branch=review.BRANCH, expected_pr=review.PR)
+            changed = copy.deepcopy(packet)
+            changed["ordinary_errors"] = []
+            # Even a candidate-supplied recomputed hash is not trusted.
+            changed["packet_digest"] = review.fingerprint(
+                {k: v for k, v in changed.items() if k != "packet_digest"})
+            with self.assertRaisesRegex(ValueError, "RECOMPUTATION_MISMATCH"):
+                review.recompute_owner_review_packet(
+                    expected_base=self.base, expected_head=self.head, index=Path("separate-index"),
+                    candidate_packet=changed)
+        changed = copy.deepcopy(self.report)
+        changed["graphify"]["source_sha"] = "f" * 40
+        with patch.object(sync, "audit", return_value=changed):
+            with self.assertRaisesRegex(ValueError, "GRAPH_UNVERIFIED"):
+                review.recompute_owner_review_packet(
+                    expected_base=self.base, expected_head=self.head, index=Path("separate-index"))
 

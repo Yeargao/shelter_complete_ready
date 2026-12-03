@@ -85,6 +85,8 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/document_review.py --prepare-owner-packet --registry "$RUNNER_TEMP/document-fresh/registry.json" --expected-base "$OWNER_PACKET_BASE" --expected-head "$OWNER_PACKET_HEAD" --output "$RUNNER_TEMP/document-fresh/owner-review-packet.json"
+          # Same-run recomputation tests consistency only, not independent trust.
+          python scripts/document_review.py --recompute-owner-packet --index "$RUNNER_TEMP/graphify-out" --expected-base "$OWNER_PACKET_BASE" --expected-head "$OWNER_PACKET_HEAD" --compare-owner-packet "$RUNNER_TEMP/document-fresh/owner-review-packet.json" --output "$RUNNER_TEMP/owner-review-recomputed.json"
       - uses: actions/upload-artifact@v4
         if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
         with:
