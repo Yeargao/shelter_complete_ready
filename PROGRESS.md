@@ -470,3 +470,5 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 ## PR #16 independent development checks, 2026-12-03
 
 PR #16 continuation: rechecked ce2a3af5 (10/12 PR workflows successful, N3 complete). Reproduced the Graphify scoring and related-file retrieval limitations. Added deterministic numbered read dependencies and bounded scheduling/knowledge refinements with isolated regressions. Cross-task development follows the owner's request to switch tasks when blocked. Formal acceptance order and the six required maintainer reviews remain in force.
+
+Administrative replay fix: on source 0011bf7a the next pending preview became stale after replay of a prior committed action. Isolated regression now preserves the original session version and verifies two exactly-once correction rows across both actions.

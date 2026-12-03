@@ -1489,11 +1489,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 if row['status']!='applied' and expected_preview!=version:
                     raise HTTPException(409,'預覽已失效，請重新核對')
             outcome=apply_action(db,uid,body.session_id,action_id,legacy.month_after,current)
+            if outcome.get('duplicate'):
+                return outcome
             phase=session['dialogue_state']
-            if phase==dst.Phase.CONFIRMING:
-                status=outcome.get('status')
-                if status=='applied' and not outcome.get('duplicate'):
-                    phase=dst.draft_decision(phase,status)
+            if phase==dst.Phase.CONFIRMING and outcome.get('status')=='applied':
+                phase=dst.draft_decision(phase,'applied')
             db.execute('UPDATE ai_chat_sessions SET dialogue_state=?,session_version=session_version+1 WHERE user_id=? AND session_id=?',(phase,uid,body.session_id))
             return outcome
 

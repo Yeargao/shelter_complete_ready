@@ -73,3 +73,5 @@ Weekly objective conflict: existing regression requires maximizing assigned quar
 ## PR #16 independent development checks, 2026-12-03
 
 On request to continue independent tasks while blocked, develop and test them without advancing the formal acceptance sequence. Keep all core experiments local/offline, solver defaults intact, document receipts owner-controlled and the existing Graphify publisher gate active. A typed fan-out uses verified outputs from specified earlier steps; partial reads may be returned but a failed read prevents creation of a dependent correction draft.
+
+An idempotent replay of an administrative correction returns the existing receipt before advancing dialogue state. A separate pending preview stays valid unless its own bound state changes.

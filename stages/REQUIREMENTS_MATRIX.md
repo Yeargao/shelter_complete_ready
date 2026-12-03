@@ -153,3 +153,5 @@ All PARTIAL. Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest r
 ## PR #16 independent development checks, 2026-12-03
 
 T01 locator scoring and neighbor selection, T05/T10 occupied-quarter checks and affected-shift lookup, T06 typed read fan-out, T07/T08 schedule clarification receipts, T11 estimation-policy input validation, T12 relative date handling and T13 role denial have development evidence. The T02–T13 partial candidates still require independent full-scope evaluation. T14 remains blocked by prerequisite gates.
+
+T02–T04 / T07 follow-up: an applied administrative correction replay previously advanced session_version and invalidated a different pending preview. Two replays now keep the second preview usable and produce one persisted correction per confirmed action. This regression supplements the preview, transaction and trace requirements.

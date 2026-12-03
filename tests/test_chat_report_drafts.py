@@ -158,6 +158,29 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
 
+    def test_applied_action_replay_preserves_a_later_pending_preview(self):
+        body={'session_id':self.session}
+        def prepare(index):
+            cmd=self.send(self.names[index]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+            url='/api/agent/actions/'+cmd['action_id']
+            preview=self.request('POST',url+'/preview',body,self.manager)
+            return url,{**body,'decision':'confirm','expected_preview':preview['preview_version']}
+        original,first=prepare(0)
+        self.assertEqual(self.request('POST',original,first,self.manager)['status'],'applied')
+        next_action,second=prepare(1)
+        for _ in range(2):
+            retry=self.request('POST',original,first,self.manager)
+            self.assertTrue(retry['duplicate'])
+            self.assertEqual(retry['decision_trace']['outcome'],'idempotent_replay')
+        self.assertEqual(self.request('POST',next_action+'/preview',body,self.manager)['preview_version'],
+                         second['expected_preview'])
+        self.assertEqual(self.request('POST',next_action,second,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            for url in (original,next_action):
+                count=db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',
+                                 (url.rsplit('/',1)[1],)).fetchone()[0]
+                self.assertEqual(count,1)
+
     def test_admin_correction_last_write_failure_is_atomic_and_retryable(self):
         import chat_agent
         cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']

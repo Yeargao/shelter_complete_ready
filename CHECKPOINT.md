@@ -17,6 +17,8 @@
 
 - Active continuation: ce2a3af5 concluded 10 success / 2 failure in the PR event set. Six maintainer review groups still block publication. Independent development work on locator ranking, typed dependencies, schedule clarification and interval diagnostics is described in PROGRESS and TEST_EVIDENCE. Verify this candidate's own SHA and CI separately. Formal T01 and T14 remain blocked.
 
+- Follow-up: isolated red/green regression for administrative action replay and a second still-pending preview; both distinct actions must yield one correction row each.
+
 ---
 
 # Active Checkpoint (2026-12-03 twelve architecture requirements)

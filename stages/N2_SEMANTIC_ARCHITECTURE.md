@@ -130,3 +130,5 @@ The earlier two-step read-only example is historical. Current `chat_intent.typed
 ## PR #16 independent development checks, 2026-12-03
 
 The 2–6 step typed animal query accepts an explicit earlier step (第1步 through 第5步 when earlier) or 上一步. Each dependency consumes only that numbered step's locally verified signed read result within the same authenticated request. Independent read branches may continue after a sibling read fails. A final correction draft requires all preceding reads to succeed and the existing manager, session, version and snapshot checks. Invalid forward or self references prompt clarification. Schedule previews also accept 後天; rejected modifier combinations return a bounded schedule_options clarification. Knowledge lookup admits only the two authenticated application roles.
+
+An authenticated retry of an already applied administrative correction returns the idempotent receipt and preserves the session version used by other pending previews.
