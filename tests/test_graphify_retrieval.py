@@ -87,6 +87,71 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(gr.verify(self.index, check_graph=True)["status"], "corrupt_graph")
         (self.index/"metadata.json").write_text(json.dumps({"source_sha":self.sha}), encoding="utf-8")
         self.assertEqual(gr.verify(self.index)["status"], "legacy_rebuild_required")
+    def test_method_and_module_query_preserves_cross_module_call(self):
+        graph = {"nodes": [
+            {"id": "module", "label": "service.py", "source_file": "service.py"},
+            {"id": "method", "label": ".refresh()", "source_file": "service.py"},
+            {"id": "peer", "label": "helper()", "source_file": "service.py"},
+            {"id": "external", "label": "write()", "source_file": "storage.py"}],
+            "links": [{"source": "method", "target": target, "relation": "calls"}
+                      for target in ("peer", "external")]}
+        (self.index / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
+        result = gr.query(self.index, "service.py refresh", limit=2)
+        self.assertIn(".refresh() — service.py", result)
+        self.assertIn("write() — storage.py", result)
+
+    def test_module_navigation_local_import_locations_are_not_graph_edges(self):
+        selected = ["backend/entry.py", "backend/store.py", "backend/rules.py",
+                    "backend/duplicate.py", "tests/duplicate.py", "tests/broken.py"]
+        sources = {"backend/entry.py": "def run():\n    import store as data\n    from rules import check\n    import duplicate\n    import missing\n    from . import rules\n",
+                   "backend/store.py": "", "backend/rules.py": "",
+                   "backend/duplicate.py": "", "tests/duplicate.py": "",
+                   "tests/broken.py": "def invalid("}
+        for path, source in sources.items():
+            p = self.root/path
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(source, encoding="utf-8")
+        original = json.dumps(self.graph, sort_keys=True)
+        builder.module_indexes(self.graph, self.index, self.sha, selected, self.root)
+        def module(path):
+            key = hashlib.sha256(path.encode()).hexdigest()[:16]+".md"
+            return (self.index/"modules"/key).read_text(encoding="utf-8")
+        entry = module("backend/entry.py")
+        self.assertIn("Supplemental Python import locations (source leads, not graph edges)", entry)
+        self.assertIn("out: `backend/store.py` — import at `backend/entry.py:L2`", entry)
+        self.assertIn("out: `backend/rules.py` — import at `backend/entry.py:L3`", entry)
+        self.assertNotIn("duplicate.py", entry)
+        self.assertNotIn("missing", entry)
+        self.assertNotIn("entry.py:L6", entry)
+        self.assertIn("in: `backend/entry.py` — import at `backend/entry.py:L2`", module("backend/store.py"))
+        self.assertEqual(json.dumps(self.graph, sort_keys=True), original)
+
+    def test_supplemental_import_output_is_bounded_and_deterministic(self):
+        selected = ["backend/entry.py", "backend/store.py"]
+        (self.root/"backend/entry.py").write_text(
+            "def run():\n" + "    import store\n"*40 +
+            "    import package.store\n    from .store import item\n", encoding="utf-8")
+        (self.root/"backend/store.py").write_text("", encoding="utf-8")
+        original = json.dumps(self.graph, sort_keys=True)
+        results = []
+        for index, paths in enumerate((selected, list(reversed(selected)))):
+            output = self.root/f"repeat-{index}"
+            output.mkdir()
+            builder.module_indexes(self.graph, output, self.sha, paths, self.root)
+            results.append({p.relative_to(output).as_posix():p.read_bytes()
+                            for p in output.rglob("*.md")})
+        self.assertEqual(results[0], results[1])
+        for path, direction in (("backend/entry.py", "out"), ("backend/store.py", "in")):
+            key = hashlib.sha256(path.encode()).hexdigest()[:16]+".md"
+            page = results[0]["modules/"+key].decode("utf-8")
+            self.assertIn("Showing 32 of 40 candidate locations.", page)
+            lines = [line for line in page.splitlines() if "— import at" in line]
+            self.assertEqual(len(lines), 32)
+            self.assertTrue(all(line.startswith("- "+direction+":") for line in lines))
+            self.assertIn("backend/entry.py:L2", lines[0])
+            self.assertIn("backend/entry.py:L33", lines[-1])
+        self.assertEqual(json.dumps(self.graph, sort_keys=True), original)
+
     def test_query_bounded_and_module_navigation(self):
         result = gr.query(self.index, "entry", limit=2, byte_limit=1000)
         self.assertIn("backend/a.py:L1", result)

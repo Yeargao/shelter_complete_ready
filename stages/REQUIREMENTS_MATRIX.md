@@ -97,3 +97,61 @@ E2E 逐項真實結果以 [第二輪 log](https://github.com/Yeargao/shelter_com
 | F-02 | IN_PROGRESS：37 節報告和重現命令已更新，保留未實測限制 |
 | PM-04/05/06/07 | 已保存持久化索引、快照及台帳；原始 29 章／歷史對帳仍缺，不改成全部 VERIFIED |
 
+
+
+## 2026-12-03 — 四大核心架構增量（Draft PR #16）
+
+原始十項執行規格與基準 main e204bed72d4729ed1b3a18a987824302b275f6ec；既有歷史矩陣不變。以下均為 PARTIAL，沒有整條 VERIFIED。
+
+| ID | 已完成候選／證據 | 尚缺整條驗收 |
+|---|---|---|
+| S-A | 120-step 原模型及 4 seeds/720 次獨立健康 review oracle 全一致、12 個 ID、1245 次增量實體檢查；c92abd89 care 通過 | 全跨服務交易規則、各入口/嚴重度/dirty-scope 對照 |
+| S-B | 更正、排程、指派、入離所、班表、直接回報與管理者行政更正候選 preview；476ebb0d 新行政更正 HTTP 回歸通過 | 所有操作的完整影響契約、跨操作篡改/並行/故障 diff |
+| S-C | 雙 HTTP barrier、snapshot、120-step state reference、既有 recovery/care rollback regression 通過中間 SHA | 全流程生成、可縮減反例、規則覆蓋與完整指標 |
+| G-A | 原 typed projection、版本/來源、雙方向角色隔離；3be77581 修正重疊節點 metadata 並通過 HTTP regression | 完整跨域上下游、獨立 gold labels 與 Precision/Recall、未知率 |
+| H-A | bounded 兩步 typed read plan，授權服務結果傳遞，未知依賴 fail-closed；既有 Registry/DST/草案，chat CI 成功 | 完整計畫/失敗/跨步寫入語意及配對評估 |
+| H-C | 原遙測 + request-local trace、SHA256 receipt reference、確認/拒絕/重複、保留原 HTTPException；chat CI 成功 | 完整規則/依賴/交易事件關聯、角色抽樣、覆蓋與額外成本 |
+| H-D | 具來源的 task 澄清、明確 subject/備註隔離、原 DST/授權；chat CI 成功 | 完整 slot 信任層級與獨立家族切分凍結、paired metrics |
+| O-A | 原 CP-SAT priority 反例，舊預設保留；c92abd89 六 primary + 六 soft vector、phase incumbent/bound/gap；配對案例兩策略 OPTIMAL，care CI 通過 | 核准政策、各規模與超時/不可行評估 |
+| O-B | 局部 affected closure、固定邊界、fallback、revision；c92abd89 真 local 56.82 ms vs global 140.03 ms，另一例 fallback 106.95 ms vs 105.70 ms，同案例品質 | 多尺度、多分布配對與擴張/跨窗/品質驗證 |
+| O-D | 固定種子 synthetic 100+100、quantile/minimum/fallback、隔離 solver reservation 測試成功 | 真實來源與可信工時缺失；多情境 paired simulation、實際覆蓋/逾期/衝突/利用率等指標 |
+
+Source 476ebb0d1881cc22d72ae802c0d94986672f6a94; exact-source care and chat regression passed, other gates see TEST_EVIDENCE. Index publication blocked by real review receipt requirements. No new frozen corpus edits, paid calls, production release, schema rewrites or UI layout changes.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+User added two requirements; existing ten remain unchanged. All 12 are PARTIAL, zero full-scope VERIFIED. New rows are provisional acceptance scope, not final research results.
+
+| ID | Current candidate / evidence | Remaining acceptance |
+|---|---|---|
+| O-E | Local grammar with explicit date/scope/priority; registered preview; existing CP-SAT and resource-page confirmation; auth/session/expiry/revision binding, server cancellation, clear/publication race and exact-population tests; 39c5a154 care 65 passed, 3ee423c5 browser 33 passed | Independent language/event families, wider multi-constraint semantics, paired quality/latency across workloads, all exact-head gates, policy/review |
+| H-E | Current rule/guidance sources only; role scope, conditional answers, unknown rejection, actual passage/source SHA256 receipt; eeddb3c8 and 3ee423c5 current chat/browser successful | Approved additional knowledge sources if required, independent relevance/citation/abstention/role gold evaluation, all exact-head gates and actual review |
+
+Source 39c5a154a0dbbb6e24711d55bc75292c28274c89: care workflow regression succeeded (65 weekly HTTP/real-solver tests, 260 tests across nine suites); current source CI: N3 responsive UX: in_progress (46971031820); Document consistency: failure (46971031735); Amendment operational acceptance: success (46971031966); Reversible care workflow regression: success (46971032444); Chatbot semantic router pilot: success (46971031806); Chatbot research validation: in_progress (46971032486); Chat agent regression: success (46971032442); Graphify code index: failure (46971032410); Vercel deployment gate: success (46971032382); Hybrid workflow scenario acceptance: success (46971032034); Chatbot isolated browser acceptance: success (46971031898); Chatbot natural-language development baseline: success (46971032451). Previous eeddb3c8 all 12 workflows ended 10 success / 2 failed (document and Graphify); 3ee423c5 care, chat and browser passed. New O-E and H-E operational candidates implemented, all twelve full-scope items PARTIAL; no formal acceptance, paid calls or production release.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+| ID | Additional evidence this round | Remaining full scope |
+|---|---|---|
+| S-A | Current invariant ownership map in CARE_WORKFLOW_GUIDE.md; existing review oracle unchanged | Complete executable stable IDs and transaction/dirty scope coverage |
+| S-B | SQL last-write rollback and parallel admin confirmation passed | Remaining per-operation preflight/tamper/fault combinations |
+| S-C | Six seeded lifecycle scenarios added, initial five passed, final fixture lunch corrected pending CI | Independent generated negative sequences, shrinking and cross-service rule coverage |
+| G-A | Typed causal/support edges 2 TP/0 FP/0 FN; OR and AND verified | Larger independently annotated multi-domain set and unknown-rate evaluation |
+| H-A | 2–6 step verified read chain, final explicit manager draft with CAS | General typed DAG, cross-domain execution/independent failure evaluation |
+| H-C | Opaque schedule receipts, no-op distinction, typed-plan transaction classification | Full rule/transaction/latency correlation and independent coverage |
+| H-D | Existing task reasons plus outcome/date reason metadata, pending current CI | Full slot trust tiers and independent family metrics |
+| O-A | Nine real solver phase results, existing priority behavior unchanged | Policy approval, broad timeout/infeasible and objective comparisons |
+| O-B | Actual 4/8/12-task paired local/global, 1 affected, future rows preserved | Larger and diverse multi-event disruption/fallback workloads |
+| O-D | Nine OPTIMAL synthetic duration cases with actual CP-SAT and replay | Trusted duration source, broader scenarios and independent evaluation |
+| O-E | Schedule receipt links and local paired development workloads | Wider event language/constraints, independent evaluation |
+| H-E | 12 hand-authored expected outcome/source cases passed, zero model calls | Independent relevance/citation/abstention benchmark and approved wider sources |
+
+All PARTIAL. Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest runs queued at capture (care 47034396463, chat 47034396488, document 47034396462, Graphify 47034396519). Do not equate earlier passing tests with current-head acceptance. All twelve full-scope requirements remain PARTIAL; production release remains unauthorized.
+
+## PR #16 independent development checks, 2026-12-03
+
+T01 locator scoring and neighbor selection, T05/T10 occupied-quarter checks and affected-shift lookup, T06 typed read fan-out, T07/T08 schedule clarification receipts, T11 estimation-policy input validation, T12 relative date handling and T13 role denial have development evidence. The T02–T13 partial candidates still require independent full-scope evaluation. T14 remains blocked by prerequisite gates.
+
+T02–T04 / T07 follow-up: an applied administrative correction replay previously advanced session_version and invalidated a different pending preview. Two replays now keep the second preview usable and produce one persisted correction per confirmed action. This regression supplements the preview, transaction and trace requirements.

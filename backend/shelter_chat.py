@@ -354,7 +354,7 @@ def mount(legacy, staff_identity, today, week_days, shifts_for, daily_limit, tas
                 if semantic_query is not None:
                     local=semantic_query
                     routed_by='gemini_function'
-                elif not blocked and (ci.agent_mode()=='llm_first' or (ci.agent_mode()=='hybrid' and local['intent']=='unknown')):
+                elif not blocked and not ci.TYPED_PLAN_READ.get() and (ci.agent_mode()=='llm_first' or (ci.agent_mode()=='hybrid' and local['intent']=='unknown')):
                     parsed,error=llm.generate_tool(legacy.connect,ci.PROMPT,
                         {'question':redacted,'role':'manager' if sid is None else 'caregiver',
                          'previous_intent':prior['intent'] if prior else None},ci.TOOL_SCHEMA,ci.validate_tool)

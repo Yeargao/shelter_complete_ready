@@ -7,6 +7,32 @@ from pathlib import Path
 from PIL import Image, ImageChops
 
 
+def incomplete_inventory(records):
+    """Locate manual checks without interpreting them as violations or passes.
+
+    The isolated fixture only supplies axe selector targets, not node HTML,
+    text or user records. Old count-only captures remain explicitly unlocated.
+    Repeated observations across widths are retained, not called unique defects.
+    """
+    rows=[]
+    for (page,width),record in sorted(records.items()):
+        for rule in record['axe']['incomplete']:
+            count=rule['nodes']
+            targets=rule.get('targets')
+            if targets is None:
+                targets=[None]*count
+            assert len(targets)==count, (page,width,rule['id'],'incomplete count mismatch')
+            located=[target for target in targets if target]
+            if count:
+                rows.append({'page':page,'width':width,'rule_id':rule['id'],
+                             'observed_nodes':count,'targets':located,
+                             'unlocated_nodes':count-len(located)})
+    return {'observed_nodes':sum(row['observed_nodes'] for row in rows),
+            'located_nodes':sum(len(row['targets']) for row in rows),
+            'unlocated_nodes':sum(row['unlocated_nodes'] for row in rows),
+            'rows':rows}
+
+
 def compare(root):
     def load(name):
         records = json.loads((root/name/'metrics.json').read_text(encoding='utf-8'))
@@ -65,6 +91,15 @@ def compare(root):
             'after_navigation_median_ms':statistics.median(r['after_navigation_ms'] for r in rows),
             'scope':'initial page/overlay captures; axe automated WCAG tags are not full conformance, repeated observations not unique defects; navigation timing is diagnostic',
             'rows':rows}
+    inventory={'scope':'isolated browser axe incomplete observations; manual review required; not violations or conformance',
+               'before':incomplete_inventory(before),'after':incomplete_inventory(after)}
+    for side in ('before','after'):
+        counts=inventory[side]
+        assert counts['observed_nodes']==report[side+'_axe']['incomplete_nodes']
+        assert counts['located_nodes']+counts['unlocated_nodes']==counts['observed_nodes']
+    (out/'manual-review-inventory.json').write_text(json.dumps(inventory,ensure_ascii=False,indent=2),encoding='utf-8')
+    report['manual_review_inventory']={side:{k:v for k,v in inventory[side].items() if k!='rows'}
+                                       for side in ('before','after')}
     (out/'summary.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({k:v for k,v in report.items() if k!='rows'}))
     if any(r['after_overflow'] and not r['before_overflow'] for r in rows):

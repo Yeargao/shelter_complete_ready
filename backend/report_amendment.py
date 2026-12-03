@@ -159,7 +159,7 @@ def options(db, task_id, staff_id):
 
 
 def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
-           proposed_note=None, proposed_date=None, evidence_reference='', base_version_id=None, photos=None):
+           proposed_note=None, proposed_date=None, evidence_reference='', base_version_id=None, photos=None, *, save_photo=None):
     if staff_id is None:
         raise PermissionError('只有員工可提出本人異常申請')
     original=options(db,task_id,staff_id)
@@ -207,7 +207,7 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
          original['original_result'],proposed_result,original['original_note'],proposed_note,proposed_date,
          evidence_reference,reason,uid,staff_id,recovery.stamp(),original['base_version_id']))
     for position,(image,digest) in enumerate(zip(images,digests)):
-        db.execute('INSERT INTO weekly_amendment_photos VALUES (?,?,?,?,?)',(uuid4().hex,request_id,save(image),digest,position))
+        db.execute('INSERT INTO weekly_amendment_photos VALUES (?,?,?,?,?)',(uuid4().hex,request_id,(save_photo or save)(image),digest,position))
     history._event(db,report_id,'AMENDMENT_REQUESTED',uid,'employee',reason,{'request_id':request_id,'proposed_result':proposed_result})
     return _row(db,request_id)
 

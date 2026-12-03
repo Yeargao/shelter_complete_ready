@@ -59,3 +59,133 @@ Decision: reuse bounded Graphify module leads; prior snapshots are explicitly la
 
 
 - N3 residual target decision (2026-11-30): verified all 12 exact-source workflows succeeded and downloaded N3 metrics. Fix only quota link and resource pool skill checkbox, which account for 21 small-target observations across seven widths. Preserve fixed baseline, all existing tests, workflow logic, task palette and schedule geometry; add explicit per-width candidate-only checks. No unrelated dependency upgrades, main merge, real Gemini or deployment.
+
+
+## 2026-12-03 — PR #16 continuation
+
+Weekly objective conflict: existing regression requires maximizing assigned quarters before urgent coverage. Preserve coverage_first as default, introduce explicitly opt-in urgent_first and prove the counterexample in same fixture rather than modifying original test or inventing clinical policy. No live production priority switch. Local solver opt-in with strict primary quality certificate and global fallback; synthetic duration estimates not treated as measured labor. Manager previews additive/optional for compatibility, direct routes continue original validators. Independent owner clinical policy and all-ten acceptance outstanding.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+- Explicit bounded dependent manager correction is a draft only; actual write uses existing confirmation transaction. Clarification receipts use closed reason/slot/source tuples, not raw user text or candidate identities. Synthetic P90 reduces conflicts in selected traces but sacrifices coverage; no change to nominal durations or priority default. Local pair timing is runner/workload-specific, no global-optimality or performance guarantee. No review receipt, frozen evaluation, protected settings or release authority changed.
+
+## PR #16 independent development checks, 2026-12-03
+
+On request to continue independent tasks while blocked, develop and test them without advancing the formal acceptance sequence. Keep all core experiments local/offline, solver defaults intact, document receipts owner-controlled and the existing Graphify publisher gate active. A typed fan-out uses verified outputs from specified earlier steps; partial reads may be returned but a failed read prevents creation of a dependent correction draft.
+
+An idempotent replay of an administrative correction returns the existing receipt before advancing dialogue state. A separate pending preview stays valid unless its own bound state changes.
+
+
+- 2026-12-03 — Schedule session reservation: use existing ai_chat_sessions as the ownership authority; reserve authenticated fingerprint in the initial preview transaction before releasing lock for CP-SAT, preserve version and existing dialogue data, never persist bearer token. Recheck existing expiry with version/owner at publication and apply. No new table, automatic business write or policy change. This closes a source-confirmed cross-login session-clear invalidation path; new exact-head HTTP verification pending. Session reservation is plan-associated authorization metadata, not a completed task or care transaction.
+
+
+- 2026-12-03 — T05 projection root: root incarnation is evidence, not an arbitrary identifier. Match against the already scoped current task map before exposing the edge; unknown root increments support uncertainty. This narrow read-side fix does not change shared mutation policy or claim that filtering a graph is a safe cancellation decision. Broader provenance checks in current_edges and dependency authorities remain independent work.
+
+
+- 2026-12-03 — T07 database failure trace: SQLite errors escaping decorated endpoint handlers receive HTTP 500 with masked closed error metadata. Preserve unknown transaction outcome rather than infer rollback from exception; logs at this boundary omit exception message, SQL and object identifiers. Non-SQL unexpected exceptions retain previous propagation. No new write or retry policy.
+
+
+- 2026-12-03 — T05 shared provenance: exact current instance matching verifies live task identity, animal and noncontradictory stay; preserve explicit report/edge binding semantics for previously observed NULL stay rather than fabricating a migration. Both group write and evaluation must reject any invalid active source and compare the existing task-level projection. Downstream uncertainty is not permission to cancel; scoped graph diagnostics remain read-only. Additional SQL lookups cached per graph read; no performance acceptance claim.
+
+
+- 2026-12-03 — T03 local photo compensation: explicit caller-owned active transaction rollback proof before removing only operation-created local files with matching filesystem identity. Pass callback to existing two writers; no second business writer, no global storage cleanup, no remote deletion. Conservative retention for uncertain rollback/identity and outer commit/process crash; no claim of cross-resource atomicity. Document remaining S3 ownership/version and reconciliation requirements.
+
+
+- 2026-12-03 — T08 clarification binding: use existing ai_task_versions tombstone CAS rather than a new revision store. Bind current task identity and version in server-owned menu state, reject previous unversioned state, validate under final draft transaction and strip internal reference from returned command. This changes stale menu behavior only; no UI or new confirmation authority.
+
+
+## PR #16 T10 bounded expansion (2026-12-03)
+- One resource-boundary expansion, max 32 added movable tasks and strictly less than all movable work, derived from unresolved tasks' legal candidate shifts. No transitive clinical movement, actual locks or state/policy changes. Use the same solver/certificate; retain global fallback and explicit budget remainder. Additional local solve capped at 3s and at most a third of an explicit budget (within the first two thirds of elapsed local allocation). This conservative candidate is not a complete disruption engine; no claim of global optimality. Exact CI pending.
+
+
+- Fixed pending earliest date: enforce the existing placement hard rule in weekly solve for current/future pending locks, including artificial local boundaries; retain historical/completed/started semantics and require authorized repair rather than silent unlock. Expansion failure regression uses the previous genuine fixture with increased competing work and compares against the existing global solver under opt-in urgent-first. No new priority policy.
+
+
+- T03 final commit compensation: explicit final commit only in photo-bearing report/amendment routes, inside the shared local compensation context; no additional writes after successful commit, outer connection scope remains intact. Real deferred FK commit failure test and injected lost acknowledgement test distinguish proven rollback from committed/unknown outcome. Remote deletion and crash reconciliation remain blocked by ownership/version and operational policy, not silently inferred from SQLite results.
+
+
+- T06/T07 bounded diamond: allow only explicit numbered backward references with fixed join vocabulary inside the existing single-root grammar, require all verified identities equal the authorized root, and keep conservative all-reads guard for final draft. Expose local step numbers only in decision trace; do not infer dependencies from model text or unsupported candidate plans. No new business authorization or general DAG claim.
+
+
+- T12 explicit event assertions require the selected start day's last applied event watermark and actual recorded event families, not inferred leave dates or hypothetical events. Retain all existing solver constraints and normal fallback; expose aggregate counts and explicit evidence limitation. Reject missing baseline/events, no automatic writes or expansion to arbitrary filtering. Existing non-assertive grammar preserved.
+
+- Bind event evidence to the selected applied watermark in addition to normal revision, because weekly_applied metadata is outside the existing business fingerprint. Reject consumed event assertions even if another apply made no placement change.
+
+
+- T05 unknown graph support: use left joins to retain incomplete active evidence for diagnostic counting, preserve strict verified-edge eligibility; known historical stay and exact verified void compensation excluded. Require actual task/instance animal identity for resource conflict projection; unknown count, no automatic repair or cancellation. No independent gold acceptance claim.
+
+
+- T11 evidence quality: aggregate only from append-only observations; classify missing and contradictory evidence, never convert SQL-observed elapsed time or nominal slot to active labor. Real measurements and policy approval remain blocked; no automated buffer or production query.
+
+
+- T02/T04 earliest transition: preserve delayed old placement, but reject start before earliest so it cannot freeze an invalid assignment; reuse the existing date comparison, not a new clinical reporting policy. Historical direct reports unchanged.
+
+
+- T04 independent report journal replay: generate development-only mixed valid/invalid/fault sequences against literal state and event-count oracle, fresh isolated transaction fixture for each replay. Retain original and bounded reduced sequence on actual invariant failure; artificial reducer demonstration is not application failure evidence. No frozen evaluation changes.
+
+
+- T07 trace distinguishes declared dependency failure from the stronger final correction all-prior guard; public reason enums/ordinals are non-authorizing. Failed read remains unknown; skipped handler only is no_business_write. No changes to operation or authorization policy.
+
+
+- T10: keep primary fallback reason and add separate expansion skip reason/count; deterministic precedence empty, cap, full scope, budget. No changed threshold or release criteria.
+
+
+- T02: explicit supplied dose date validation follows the pre-existing chat draft scope/future-date policy in the direct new report writer and preview. Stable rule IDs, no changes to missing-date clinical policy, prior idempotent replay, amendment, medical fact or defaults.
+
+
+- T11: unsupported lifecycle event version and partial schema never authorize an observation classification; check monotonic recorded sequence/times and keep all SQL evidence ineligible for active labor. No migration or production access.
+
+
+- T05: distinguish unresolved legacy-only support from absent dependencies, count coarse parent/root keys without reconstructing missing causal provenance. Preserve compensation and existing read-only role boundary.
+
+
+- T07: copy only allowlisted rule evidence emitted by actual report confirmation 422, keep generic rejection transaction_result unknown rather than claiming rollback.
+
+
+- T03: keep crash evidence and synchronous exception compensation separate; a file without a visible committed SQLite reference is not sufficient deletion proof. Real child-process fixture only, no runtime change or new cleanup API.
+
+
+- T04: test reassignment and stay transition with real HTTP and literal expected state/ownership; reuse the production preview writer and isolated fixture, not a separate runtime service. No production data or authorization change.
+
+
+- T09: observe actual solver phases on paired equal-budget workload without injecting status or requiring a machine-specific status. Preserve default coverage-first; compare actual selected schedules, not hypothetical optimality. Distinguish elapsed HTTP time, elapsed solver work and requested phase budget.
+
+
+- T12: record actual daily shift date on the existing weekly event within the same writer transaction. Nullable additive migration, no backfill or new policy; aggregate source-backed date evidence is diagnostic, not a date filter or write authorization.
+
+
+- T13: preserve the distinction between answer passage digest and observed bytes of the fixed current runtime source files. No arbitrary path lookup, external knowledge, Git-version inference or role expansion.
+
+
+- T10: use real paired HTTP previews and literal occupied-quarter oracle at boundary cap 32/33. Preserve all locks, out-window state and original fallback policy, do not make nondeterministic elapsed time or full optimality a test expectation.
+
+
+- T03: exercise current remote put boundary with synthetic provider and real SQL/HTTP; unresolved new objects preserved even after proven SQL rollback, actual provider ownership/version reconciliation remains open.
+
+
+- T10: retain original literal fixture cardinality and boundary assertions; initialize authoritative synthetic vaccine/deworm data before the first population instead of loosening expected counts. No test removed or production behavior changed.
+
+
+- T08: match only source-proven generated ID syntax in report subject, never query unauthorized rows to resolve it, and reject unresolved IDs as a whole. No note/date selectors or authorization expansion.
+
+
+- T08 adapter compatibility: use existing care.RULES as the bounded label authority for minimal evaluation adapters without TASK_CATALOG; production uses its unchanged full catalog. Retain all previous assertions and actual failure evidence.
+
+
+- T05: project active report identity only when the matching current task remains done; unknown on contradictory state. Retain attested vs verified clinical distinction and exact immutable origin observation. No new clinical policy.
+
+
+- T02/T07: expose only stable IDs from existing actual admin writer 422 checks, with function-specific trace allowlist; no reason/status/authority change. T06: verify actual signed read to expiration race without changing the already implemented session contract.
+
+
+- T02/T07: distinguish auth middleware rejection (no handler trace) from authenticated wrong-session rejection (masked handler trace). Do not modify production middleware to satisfy an incorrect test assumption. Require counted completed subtests before diagnostic success markers.
+
+
+- T12: explicit affected date is a distinct opt-in event assertion; do not reinterpret old prompts or use missing dates as evidence. Date condition does not narrow solver constraints. Reject mixed urgent/date grammar until a distinct task-date source exists.
+
+
+- T04: accept only actual linearizable HTTP outcome pairs and a literal DB state oracle. Preserve all prior assertions; no requirement on race winner frequency.
+
+
+- Content review: add direct previously unmapped photo/duration sources to existing managed authority groups; no change to any existing source pattern, immutable/protected/historical rules or approval mechanism. Distinguish metadata writes in amendment preview from no effective care write. Keep historical statements explicitly historical; exact CI not independent certification. No receipt write or scope waiver.

@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
+import {useModalIsolation} from './modalIsolation';
 
 // Re-encode on the client to limit transfer size and remove EXIF metadata.
 export async function preparePhoto(file:File):Promise<string>{
@@ -35,10 +36,12 @@ function cameraError(e:unknown):string{
 export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,label='手機拍照',albumLimit=1}:{onPhoto:(photo:string)=>void;disabled?:boolean;cameraOnly?:boolean;label?:string;albumLimit?:number}){
  const camera=useRef<HTMLInputElement>(null),album=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null);
  const cameraDialog=useRef<HTMLElement>(null),cameraTrigger=useRef<HTMLElement|null>(null);
+ const cameraOverlay=useRef<HTMLDivElement>(null);
  const stream=useRef<MediaStream|null>(null),generation=useRef(0),alive=useRef(true);
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const [open,setOpen]=useState(false),[starting,setStarting]=useState(false),[ready,setReady]=useState(false);
  const [activeStream,setActiveStream]=useState<MediaStream|null>(null),[cameraMessage,setCameraMessage]=useState('');
+ useModalIsolation(open,cameraOverlay);
  function stopTracks(){generation.current++;stream.current?.getTracks().forEach(track=>track.stop());stream.current=null;}
  function close(){stopTracks();setActiveStream(null);setOpen(false);setStarting(false);setReady(false);setCameraMessage('');const trigger=cameraTrigger.current;cameraTrigger.current=null;requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true})});}
  useEffect(()=>{alive.current=true;const pagehide=()=>{stopTracks();setActiveStream(null);setOpen(false);setStarting(false);setReady(false);};
@@ -97,7 +100,7 @@ export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,l
    {!cameraOnly&&<button type="button" className="secondary" disabled={disabled||busy||open} onClick={()=>album.current?.click()}>選擇相簿</button>}
   </div>
   {error&&<p role="alert" className="text-red-700">{error}</p>}
-  {open&&createPortal(<div role="presentation" style={{position:'fixed',inset:0,zIndex:2000,background:'rgba(0,0,0,.72)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
+  {open&&createPortal(<div ref={cameraOverlay} role="presentation" style={{position:'fixed',inset:0,zIndex:2000,background:'rgba(0,0,0,.72)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>
    <section ref={cameraDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="手機相機" className="panel space-y-3 ux-camera-dialog" style={{width:'min(100%,520px)',maxHeight:'92dvh',overflowY:'auto'}}>
     <h2>手機相機</h2>
     {starting&&<p role="status">正在開啟相機，請允許相機權限…</p>}

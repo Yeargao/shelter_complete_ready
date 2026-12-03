@@ -2,27 +2,27 @@
   "documents": {
     "retrieval": {
       "status": "pending",
-      "source_fingerprint": "ca11a567439e4bb00aaddfd8f7127cbcb5d08b0d323baaa738346db338df3ed2",
-      "document_blob": "df45b0c163182c67466a01a42ecdba9cdda375ef",
-      "reason": "Actual static paired run 31/32 before/after, 4 related hits each, no regressions. Add deterministic source inventory and aggregate diagnostic metrics, no query or gate changes. Real AI evaluation not measured; independent review pending."
+      "source_fingerprint": "b56b14c4645b19f07cb418cef0712b51ecef21470b0d18b170078c7e3a687e4f",
+      "document_blob": "8b8b9516b98afe328a0c88a0036e104cb86387a1",
+      "reason": "Fresh Graphify build verified 176 indexed files, 3093 nodes and 7350 edges. Static retrieval achieved 32/32 symbol hits and 7/10 related-file hits. Independent retrieval evaluation remains pending."
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "e029acadaec042597d5176eede0cdad7105eeca36687c385b8e6a627be24dfd7",
-      "document_blob": "883047a632ff6d9ec2daf9606b29ded7d76b9324",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "source_fingerprint": "36d4da7b640397fbfde1463cb85cf720c750a9f6938db248bb9b4a210846035c",
+      "document_blob": "dda97ce6af1e04dbbdbf58659e57748f3b3f4562",
+      "reason": "Explicit owner PR16 operational release authorization 2026-12-03 22:16; only extend existing exact PR-number/marker allowlist. Ordinary checks, protected evidence and independent strict research --final acceptance unchanged. Manual-device and screen-reader speech not verified. New exact CI required."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "7df6477c1e44c3d90ba862359325c2a808cd24ee29a5b5864201b99676b3d124",
-      "document_blob": "40130c905a4308bd49de7db54e9a03babaae8144",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "source_fingerprint": "51496c1ae4df06f659a8844c7ab07a6bebcd02e86f1bca9328259e4fdb60fbd1",
+      "document_blob": "686966aa489ae2a9a8ab6a77cedc207b767056c8",
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "b6b07cbfae4cef02c087a65af829255b7337de19ef5cdd76ab7981ef216e4a12",
-      "document_blob": "4ea38b6c02c1eae3ad8881f4d493cc50ce587e6e",
-      "reason": "PR #14 scoped documentation updated for owner-authorized retired model asset deletion and source-pinned history; exact source fingerprints from CI 46557448267. Current core contracts and final acceptance unchanged; independent review and new CI pending."
+      "source_fingerprint": "0882e26c4103626d031b80621caf5af488b9720845b4e45654f68370745e45a0",
+      "document_blob": "4dbdba1475c910e71541d8b694b8de29595741f1",
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     },
     "deployment": {
       "status": "pending",
@@ -32,21 +32,21 @@
     },
     "care": {
       "status": "pending",
-      "source_fingerprint": "e13998bcd898732a4990b4c55b65db98ae76ea72e92e09e645184b9092fd876a",
-      "document_blob": "4bc1d0f89df5be51095d7d2d59d932e2a74cf0c8",
-      "reason": "Scoped PR14 staff undo guidance fix and explicit production-only release authorization; independent research review not claimed; exact CI pending."
+      "source_fingerprint": "04035baaf8c7a78169432e2035c125a8d06a9914deaf98f4ccc6d480612e408a",
+      "document_blob": "11e4ec680ca3e16b223c62c4df960c18fd1ad0d0",
+      "reason": "Reversible care workflow regression passed. Full cross-service invariant coverage and independent acceptance remain pending."
     },
     "research": {
       "status": "pending",
-      "source_fingerprint": "2bb02a44466941e0ff9b7914789d3e7460e99aecf7a17fe20894af35e88032eb",
+      "source_fingerprint": "26fd1983c253818e98f6978bcc886b3c24563208d116bd67cc8f68b247a8c758",
       "document_blob": "6e5bf434d4c06a868f4841307f1f73ddbbc2b761",
-      "reason": "Reviewed original frozen contract and new separate runner, source-pinned historical replay, current operational tests and 100% gate. New separation CI not yet complete; independent research review pending."
+      "reason": "Preserve frozen research contract; explicitly map two development diagnostic dependencies. Exact offline diagnostic evidence in N2 document; formal per-turn metrics and independent dataset review remain pending."
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "422e939b14915706941db9551b8ef04f7d17d7eae4f0d4289d357b993eaa1c40",
-      "document_blob": "7d56e2ea6671ea6440c19df238e6dc4bea2a85f7",
-      "reason": "Scoped PR #14 retirement and safety-contract impact; no independent acceptance claim. Latest CI and document review pending."
+      "source_fingerprint": "a62b6d2ed40ff426ed73c4fccfd88c1c36dc3645f407560e85f46c4195ffbde9",
+      "document_blob": "74248b9698548a8139fca10491859006150ab645",
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     }
   },
   "coverage": {},

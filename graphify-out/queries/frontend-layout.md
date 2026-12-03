@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
 
-Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 90 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,11 +10,11 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L21`
 - timelineLayout.ts — `frontend/src/components/common/timelineLayout.ts:L1`
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
-- Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L31`
+- Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L626`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L655`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L751`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L780`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
@@ -98,7 +98,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
-- frontend/src/components/common/CameraCapture.tsx — L92, L95, L96, L97 (10 matches)
+- frontend/src/components/common/CameraCapture.tsx — L95, L98, L99, L100 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)

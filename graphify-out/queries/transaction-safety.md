@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
 
-Matched 96 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 102 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -11,6 +11,7 @@ Static extraction only; verify all edges against source.
 - care_workflow_cases.py — `backend/care_workflow_cases.py:L1`
 - cascade_compensation.py — `backend/cascade_compensation.py:L1`
 - chat_drafts.py — `backend/chat_drafts.py:L1`
+- Server-only clarification binding; task version is a tombstone CAS. — `backend/chat_drafts.py:L77`
 - report_reversal.py — `backend/report_reversal.py:L1`
 - weekly_schema.py — `backend/weekly_schema.py:L1`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
@@ -18,10 +19,11 @@ Static extraction only; verify all edges against source.
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
-- ensure_weekly_schema() — `backend/weekly_schedule.py:L1267`
+- ensure_weekly_schema() — `backend/weekly_schedule.py:L1918`
+- Compare only annotated case-level keys. Role denial has a separate scope. — `tests/nl_development_metrics.py:L101`
 - run_case() — `tests/run_hybrid_scenarios.py:L306`
-- run_case() — `tests/run_natural_language_candidate.py:L84`
-- setup_case() — `tests/run_natural_language_candidate.py:L48`
+- run_case() — `tests/run_natural_language_candidate.py:L85`
+- setup_case() — `tests/run_natural_language_candidate.py:L49`
 - .test_stay_migration_idempotent_and_rollback() — `tests/test_recovery_v3.py:L48`
 - .test_cascade_and_requires_every_source() — `tests/test_recovery_v4.py:L208`
 - .test_cascade_cross_animal_rejected() — `tests/test_recovery_v4.py:L217`
@@ -39,11 +41,8 @@ Static extraction only; verify all edges against source.
 - .test_migration_rollback() — `tests/test_report_history.py:L100`
 - .test_migration_upgrades_legacy_vaccination_table() — `tests/test_schedule.py:L45`
 - .test_amendment_cascade_retained_intermediate_protects_descendant() — `tests/test_weekly_schedule.py:L318`
-- .test_generation_independent_completion_and_migration() — `tests/test_weekly_schedule.py:L428`
-- Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 
 ## Edges
-- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
 - SharedMigrationTests → .test_fresh_and_repeated_migration_preserve_data() (method; EXTRACTED)
 - SharedMigrationTests → .test_legacy_agent_migration_is_atomic_and_retryable() (method; EXTRACTED)
@@ -52,6 +51,7 @@ Static extraction only; verify all edges against source.
 - run_case() → setup_case() (calls; EXTRACTED)
 - agent_evaluation.py → weekly_schema.py (imports_from; EXTRACTED)
 - Optional AI tools; no dependency on the shelter's forecasting models. → ai_tools.py (rationale_for; EXTRACTED)
+- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - care_recovery.py → cascade_compensation.py (imports; EXTRACTED)
 - cascade_compensation.py → _availability() (contains; EXTRACTED)
 - cascade_compensation.py → _current() (contains; EXTRACTED)
@@ -82,4 +82,4 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → now() (contains; EXTRACTED)
 - chat_drafts.py → Payload (contains; EXTRACTED)
 - chat_drafts.py → prepare() (contains; EXTRACTED)
-- chat_drafts.py → statuses() (contains; EXTRACTED)
+- chat_drafts.py → selected_task() (contains; EXTRACTED)

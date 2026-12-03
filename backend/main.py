@@ -74,7 +74,7 @@ async def auth_guard(request:Request,call_next):
  if uid!=1 and (path=='/api/tasks' or path.startswith('/api/staff/assignments')):
   return JSONResponse(status_code=403,content={'detail':'請在個人工作台查看與回報任務'})
  task_action=path.removeprefix('/api/schedule/tasks/').split('/') if path.startswith('/api/schedule/tasks/') else []
- own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','summary','withdraw-report','photo-analysis','corrections','amendments'}
+ own_task_action=request.method=='POST' and len(task_action)==2 and task_action[1] in {'report','report-preview','summary','withdraw-report','photo-analysis','corrections','amendments'}
  recovery_action=path.split('/')
  own_recovery_action=request.method=='POST' and len(recovery_action)==6 and recovery_action[:3]==['','api','schedule'] and bool(recovery_action[4]) and ((recovery_action[3]=='corrections' and recovery_action[5]=='decision') or (recovery_action[3] in ('reversal-notifications','amendment-notifications') and recovery_action[5]=='read'))
  draft_action=request.method=='POST' and (path=='/api/agent/report-drafts' or (path.startswith('/api/agent/report-drafts/') and len(path.split('/'))==5))
@@ -85,7 +85,7 @@ async def auth_guard(request:Request,call_next):
  if path.startswith(('/api/smart/rules','/api/smart/workflows','/api/smart/inbox')) or path in ('/api/smart/monitor','/api/smart/handover'):
   return JSONResponse(status_code=410,content={'detail':'此功能已移除'})
  response=await call_next(request)
- if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
+ if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments','-preview')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
  return response
 
@@ -200,9 +200,11 @@ class AnimalInput(BaseModel):
 class AnimalExitInput(BaseModel):
  exit_date:date
  exit_reason:str=Field(min_length=1,max_length=500)
+ expected_preview:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
 class AnimalReadmitInput(BaseModel):
  intake_date:date
+ expected_preview:str|None=Field(default=None,pattern=r'^[a-f0-9]{64}$')
 
 class ProfileInput(BaseModel):
  name:str=Field(min_length=1)
@@ -249,21 +251,88 @@ def animal_stays(id:int):
   animal=c.execute('SELECT intake_date,exit_date,exit_reason,is_active FROM animals WHERE id=?',(id,)).fetchone()
  return history+[{'intake_date':animal['intake_date'],'exit_date':animal['exit_date'],'exit_reason':animal['exit_reason']}]
 
+def stay_snapshot(c,id):
+ """Bound a preview to exact scoped rows, not just the animal's display ID."""
+ animal=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
+ if not animal:raise HTTPException(404,'動物不存在')
+ result={'animal':dict(animal)}
+ for table in ('animal_stay_history','weekly_tasks','weekly_recovery_stays','weekly_task_instances','weekly_report_instances','vaccination_records','deworming_events'):
+  if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",(table,)).fetchone():
+   result[table]=[dict(r) for r in c.execute(f'SELECT * FROM {table} WHERE animal_id=? ORDER BY rowid',(id,))]
+ # Bind generated stay-history IDs as well; unrelated readmissions may change them.
+ result['history_max']=c.execute('SELECT COALESCE(MAX(id),0) FROM animal_stay_history').fetchone()[0]
+ return result
+
+def stay_preview_version(c,id,operation,payload):
+ material={'scope':stay_snapshot(c,id),'operation':operation,'payload':payload.model_dump(mode='json',exclude={'expected_preview'})}
+ return hashlib.sha256(json.dumps(material,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+
+def check_stay_preview(c,id,operation,payload):
+ if payload.expected_preview and payload.expected_preview!=stay_preview_version(c,id,operation,payload):
+  raise HTTPException(409,'入離所資料已變動，請重新預覽')
+
+def readmit_in_transaction(c,id,payload):
+ animal=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
+ if not animal:raise HTTPException(404,'動物不存在')
+ if animal['is_active']:raise HTTPException(409,'動物目前已在所內')
+ if not animal['exit_date']:raise HTTPException(409,'缺少離所日期，無法重新入所')
+ if payload.intake_date<date.fromisoformat(animal['exit_date']):raise HTTPException(422,'重新入所日期不能早於離所日期')
+ c.execute('INSERT INTO animal_stay_history(animal_id,intake_date,exit_date,exit_reason) VALUES (?,?,?,?)',(id,animal['intake_date'],animal['exit_date'],animal['exit_reason']))
+ c.execute('UPDATE animals SET is_active=1,intake_date=?,exit_date=NULL,exit_reason=NULL WHERE id=?',(payload.intake_date.isoformat(),id))
+ stay=c.execute('SELECT MAX(id) FROM animal_stay_history WHERE animal_id=?',(id,)).fetchone()[0]
+ if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='weekly_tasks'").fetchone():
+  c.execute("UPDATE weekly_tasks SET state='cancelled',reason='重新入所：舊驅蟲任務結束' WHERE animal_id=? AND label IN ('確認驅蟲紀錄','基礎驅蟲','更新驅蟲紀錄','更新驅蟲狀態') AND state IN ('pending','in_progress')",(id,))
+  c.execute("""INSERT OR IGNORE INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+    VALUES (?,?,'基礎驅蟲','health:observation',3,2,?,?)""",(f'readmit:{stay}',id,payload.intake_date.isoformat(),payload.intake_date.isoformat()))
+
+def exit_in_transaction(c,id,payload):
+ animal=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
+ if not animal:raise HTTPException(404,'動物不存在')
+ if not animal['is_active']:raise HTTPException(409,'動物已離所')
+ if payload.exit_reason not in ('adoption','transfer','return_to_owner','other_exit','death_euthanasia'):raise HTTPException(422,'離所原因須選擇資料集中的實際離所類別')
+ if payload.exit_date<date.fromisoformat(animal['intake_date']):raise HTTPException(422,'離所日期不能早於入所日期')
+ today=payload.exit_date.isoformat()
+ c.execute('UPDATE animals SET is_active=0,exit_date=?,exit_reason=? WHERE id=?',(today,payload.exit_reason.strip(),id))
+ # Keep clinical reports and assignment snapshots for auditing; exclude exited animals from active schedules.
+ return {'exited':True,'animal_id':id,'exit_date':today,'exit_reason':payload.exit_reason.strip()}
+
+def preview_stay_transition(id,operation,payload,writer):
+ # Same writer and SQLite triggers as apply. Only SQL, no external effect.
+ with lock,connect() as c:
+  c.execute('BEGIN IMMEDIATE')
+  version=stay_preview_version(c,id,operation,payload)
+  before=stay_snapshot(c,id)
+  c.execute('SAVEPOINT stay_preview')
+  try:
+   writer(c,id,payload)
+   after=stay_snapshot(c,id)
+  finally:
+   c.execute('ROLLBACK TO stay_preview')
+   c.execute('RELEASE stay_preview')
+  old={t['task_id']:t for t in before.get('weekly_tasks',[])}
+  new={t['task_id']:t for t in after.get('weekly_tasks',[])}
+  changes=[{'task_id':tid,'before':old.get(tid),'after':new.get(tid)}
+           for tid in sorted(old.keys()|new.keys()) if old.get(tid)!=new.get(tid)]
+  fields=('is_active','intake_date','exit_date','exit_reason')
+  return {'operation':operation,'animal_id':id,'preview_version':version,'confirmation_required':True,
+          'before':{k:before['animal'][k] for k in fields},'after':{k:after['animal'][k] for k in fields},
+          'task_changes':changes,'history_rows_added':len(after['animal_stay_history'])-len(before['animal_stay_history']),
+          'preserved':['completed_reports','clinical_records'],'external_side_effects':False}
+
+@app.post('/api/animals/{id}/readmit-preview')
+def readmit_preview(id:int,payload:AnimalReadmitInput):
+ return preview_stay_transition(id,'readmit',payload,readmit_in_transaction)
+
+@app.post('/api/animals/{id}/exit-preview')
+def exit_preview(id:int,payload:AnimalExitInput):
+ return preview_stay_transition(id,'exit',payload,exit_in_transaction)
+
 @app.post('/api/animals/{id}/readmit')
 def readmit_animal(id:int,payload:AnimalReadmitInput):
  with lock,connect() as c:
-  animal=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
-  if not animal:raise HTTPException(404,'動物不存在')
-  if animal['is_active']:raise HTTPException(409,'動物目前已在所內')
-  if not animal['exit_date']:raise HTTPException(409,'缺少離所日期，無法重新入所')
-  if payload.intake_date<date.fromisoformat(animal['exit_date']):raise HTTPException(422,'重新入所日期不能早於離所日期')
-  c.execute('INSERT INTO animal_stay_history(animal_id,intake_date,exit_date,exit_reason) VALUES (?,?,?,?)',(id,animal['intake_date'],animal['exit_date'],animal['exit_reason']))
-  c.execute('UPDATE animals SET is_active=1,intake_date=?,exit_date=NULL,exit_reason=NULL WHERE id=?',(payload.intake_date.isoformat(),id))
-  stay=c.execute('SELECT MAX(id) FROM animal_stay_history WHERE animal_id=?',(id,)).fetchone()[0]
-  if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='weekly_tasks'").fetchone():
-   c.execute("UPDATE weekly_tasks SET state='cancelled',reason='重新入所：舊驅蟲任務結束' WHERE animal_id=? AND label IN ('確認驅蟲紀錄','基礎驅蟲','更新驅蟲紀錄','更新驅蟲狀態') AND state IN ('pending','in_progress')",(id,))
-   c.execute("""INSERT OR IGNORE INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
-     VALUES (?,?,'基礎驅蟲','health:observation',3,2,?,?)""",(f'readmit:{stay}',id,payload.intake_date.isoformat(),payload.intake_date.isoformat()))
+  c.execute('BEGIN IMMEDIATE')
+  check_stay_preview(c,id,'readmit',payload)
+  readmit_in_transaction(c,id,payload)
  return get_animal(id)
 
 @app.get('/api/animals/{id}')
@@ -284,15 +353,9 @@ def update_animal(id:int,a:AnimalInput):
 @app.post('/api/animals/{id}/exit')
 def exit_animal(id:int,payload:AnimalExitInput):
  with lock,connect() as c:
-  animal=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
-  if not animal:raise HTTPException(404,'動物不存在')
-  if not animal['is_active']:raise HTTPException(409,'動物已離所')
-  if payload.exit_reason not in ('adoption','transfer','return_to_owner','other_exit','death_euthanasia'):raise HTTPException(422,'離所原因須選擇資料集中的實際離所類別')
-  if payload.exit_date<date.fromisoformat(animal['intake_date']):raise HTTPException(422,'離所日期不能早於入所日期')
-  today=payload.exit_date.isoformat()
-  c.execute('UPDATE animals SET is_active=0,exit_date=?,exit_reason=? WHERE id=?',(today,payload.exit_reason.strip(),id))
-  # Keep clinical reports and assignment snapshots for auditing; exclude exited animals from active schedules.
- return {'exited':True,'animal_id':id,'exit_date':today,'exit_reason':payload.exit_reason.strip()}
+  c.execute('BEGIN IMMEDIATE')
+  check_stay_preview(c,id,'exit',payload)
+  return exit_in_transaction(c,id,payload)
 @app.get('/api/stats/summary')
 def summary():
  with connect() as c:

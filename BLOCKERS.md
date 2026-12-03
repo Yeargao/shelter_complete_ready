@@ -1,5 +1,63 @@
 
 
+## 2026-12-03 — PR16 gate-only continuation
+
+- Exact afc2b15685e24da0d7586cee11e4d104646a3db2: 12/12 PR workflows ended 10 success/2 failure. Chat 47099410971/backend 144228902317 success (123 tests in 11.922s; CORE_KNOWLEDGE_TRANSITIONS_DEV public_outcomes=28 matched=58 abstained=8 slash_equivalents=2 roles=2 model_calls=0 db_unchanged=1). N3 47099410812/responsive 144228901951 success: 98 pairs, zero candidate overflow/small-target/axe violations/page errors; manual-review inventory 563/563 baseline and 613/613 candidate located, zero unlocated; no manual conformance. Research 47099411047 success. Document 47099410931/job 144228918689 and Graphify 47099410926/job 144228903009 actually report six source-bound review errors AND duplicate active checkpoint field: Active branch. Fix only the duplicate prose label (preserve its content and canonical active fields); no receipt, gate, workflow, runtime, corpus or acceptance change. User requests only these two gates next. Fresh build fingerprint db11f491ef13b54d92e771f824ba33542e502f35734216eddbce6d11902bec8f, 176 files/3093 nodes/7350 edges, 32/32 symbol and 7/10 related both before/after; publish skipped. Committed graph still bde1b382; compare to afc2b15 ahead 108, 248 changed paths including generated/doc files; stale workflow-graph topic as navigation, actual active_state validator and both workflows inspected. Retrieval cumulative lines/tokens/time null. Six formal reviews still require authorized maintainer; no override of earlier receipt-write restriction. No main merge or new provider deployment.
+
+
+## 2026-12-03 — T01 diagnostic recovery and extraction correction
+
+- New retrieval group requires review after workflow change, so current ordinary critical errors are semantic, care, retrieval, sync, n3, amendment (9a510ab3). Re-read the latest artifacts after any further source change; older fingerprint/blob pairs are not current. Full strict research remains blocked by other pending groups, coverage, independent labels, policies, budget and duration evidence. The 32-case locator benchmark still misses case 31 and hits only 4/10 related-file leads; no new regression, not a proof of perfect indexing. Actual graph publication requires ordinary gate success. No receipt writes or bypass.
+
+
+## 2026-12-03 — T01 content reconciliation and remaining external review
+
+Actual source review found a stale skip-CI claim in DOCUMENT_SYNC.md and incomplete descriptions of typed plans, API previews and UI handoff. Corrected these descriptions in the authoritative documents, without modifying the review file or any gate. GitHub connector reports repository admin/push rights, which do not override the previously recorded tool restriction on writing receipts. The authorized maintainer must complete source-bound review using the *new* audit fingerprints/document blobs and dispatch the branch Graphify workflow if no push run occurs. Direct local git ls-remote returned `Could not resolve host: github.com`; gh not installed. No formal independent certification or T02 advancement.
+
+
+## 2026-12-03 — sequential T01 blocker (PR #16)
+
+- Latest exact source d769959b1686823696ae1f6ec98197bb8d6295fa: document 47034613914 / job 144007570852 and Graphify 47034614082 / job 144007576763 fail with critical document requires review: semantic, care, sync, n3, amendment. Graphify build/freshness succeeded; publish skipped. Prior supplied recovery specification records an earlier receipt-write security restriction; do not bypass via another route or claim a completed content/independent review. Authorized maintainer must inspect actual code and document scope, record matching receipts, then check new CI and graph publication. Registry artifacts 15685432896 and 15684919198. Local git DNS failed; gh absent. No new receipt or waiver written. All twelve requirements still PARTIAL; final gate and PR16 release remain open.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+- Full-scope completion is not established: independent blind labels and family split, full cross-service stable rule/dirty scope registry, broader typed dependency DAG, full trace/slot coverage, scalable disruption/fallback/timeout and uncertainty workloads, trusted actual clinical durations and clinical priority authorization remain missing. O-E remains bounded grammar and H-E remains approved runtime guidance, not an arbitrary external corpus. No real-model budget authorization or reconciled ledger; no paid calls. Five critical source-bound reviews require actual authorized review; index publication and final exact-head CI not accepted. PR #16 remains draft; release authorization absent.
+- Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest runs queued at capture (care 47034396463, chat 47034396488, document 47034396462, Graphify 47034396519). Do not equate earlier passing tests with current-head acceptance. All twelve full-scope requirements remain PARTIAL; production release remains unauthorized.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+- O-E bounded literal parser and live solver preview/apply/cancel implemented; independent natural-language event families, broad multi-constraint semantics, measured multi-scale local/global quality and policy approval remain open. Current explicit default is coverage-first/local with global fallback; no automatic shift or placement edits. H-E retrieves runtime authority only; no approved external SOP/document corpus or independent question/answer relevance and citation gold set; not a general RAG or clinical advisor. Both remain PARTIAL at full-scope acceptance.
+- Original ten remain PARTIAL: full invariant/preflight/fault coverage, cross-domain gold graph, typed multi-step writes, independent clarification/trace coverage, paired optimization/actual duration source remain incomplete. Five critical document groups (semantic, care, sync, n3, amendment) required actual review on 3ee423c5. No fabricated receipt or waiver. Current Graphify build evidence does not equal published fresh index. Draft, no PR16 production authorization or paid model run.
+
+
+## 2026-12-03 — remaining PR #16 acceptance
+
+- Administrative correction preview regression passed on 476ebb0d; still need full cross-operation preflight and fault/concurrency coverage. No change to existing authority or legacy medical semantics. Broader typed dependent writes, trace fidelity, complete slot provenance, independent gold/held-out families and measured real duration/large paired experiments remain incomplete. Document/Graphify remain failed; actual reviewer action needed, no fabricated receipt or waiver. No PR16 release authorization.
+
+
+## 2026-12-03 — PR #16 measured continuation
+
+- S-A independent incremental/full oracle verified all 12 existing health-review IDs, not all cross-service transaction invariants. G-A collision regression verified, but no independently annotated cross-domain graph set. O-A exact vectors verified; default urgent policy remains unapproved, need larger paired experiments. O-B one true local pair and one all-affected fallback observed; no generalized speed claim. O-D duration data still unavailable; S-B/S-C require remaining administrative preview/fault/generated transition coverage; H-A/H-C/H-D require broader typed planning, trace fidelity, independent slot and clarification evaluation.
+- Exact-source c92abd89 document and Graphify workflows failed; previous b66b96a fresh graph audit required actual semantic/care/sync/amendment review. No forged review receipts, no gate bypass. Independent blind labels, real-model budget/authority, clinical policy and PR16 production-release authorization absent. PR remains draft, no main change or deployment.
+
+
+## 2026-12-03 — PR #16 continuation
+
+- All ten new requirements remain PARTIAL; current operational regression successes are not whole-scope research acceptance. Need full cross-service invariant map and generated transition coverage/shrinking, direct report/admin preflight coverage, annotated graph gold labels and upstream/downstream cross-domain query, dependent execution and slot provenance, trace completeness/redaction/latency, independent family-split paired clarification evaluation, solver vector/bounds/multi-scale results, measured local acceptance/quality and uncertainty experiments.
+- Original weekly coverage-first regression conflicts with urgent-first policy. Preserve existing default; expose explicit opt-in; clinical policy decision not invented. Actual clinical time samples unavailable: synthetic evidence only, no production reservation changes.
+- Local GitHub clone DNS/gh/OR-Tools unavailable; remote connector + Actions used. Document/Graphify failures on c32915a6 are stale receipt synchronization, not waived. Independent blind data, live model authority, and PR16 release authorization absent. No main merge or provider release.
+
+
+
+## 2026-12-03 — Draft PR #16 core architecture candidate
+
+- Ten-item implementation is incomplete (matrix: S-B/S-C/G-A/H-C/O-A partial; S-A/H-A/H-D/O-B/O-D not started). No new requirement accepted. Remaining cross-service invariant/preflight work, model-based/fault coverage, cross-domain dependency coverage, typed planner, clarification policy, local solver and uncertainty assessment remain open.
+- Four new tests have no verified execution result; baseline main 12/12 is historical for this candidate. Need current exact-head Actions results, refreshed Graphify and scope-specific document review receipts. Local clone failed DNS, gh and OR-Tools unavailable. New review receipts cannot be fabricated. Independent ground truth, paired baselines and research metrics not measured; real model remains outside current budget authorization.
+- PR #16 remains Draft; no PR-specific production-release authorization, and prior PR #14 authority does not transfer. PR #15 independent and untouched. No production DB, external notification, deployment, force push or CI bypass initiated by this work.
+
+
 ## 2026-12-01 — PR #14 operational release boundary
 
 - Current source Graphify and staff undo regression passed; exact release head CI still required. User authorized operational merge; independent N2/N3 research acceptance not authorized as passed.
@@ -238,3 +296,80 @@ The four care graphs are generated from backend RULES/GROUPS/next_task, with exp
 ## PR #12 exact-head verification and consistency diagnostics
 
 Graphify still builds and audits on CI; the publisher now keeps an intact committed index when the indexed source fingerprint is unchanged. The generated-only commit message no longer requests skip CI. A separate non-source verification manifest can trigger all existing PR workflows on the final tree without a bot-generated moving HEAD. No acceptance criteria are relaxed. Added publication guard regression on evidence-only commit, corrupted graph and modified source. Read-only diagnostic --include-evidence now compares live and cached findings, emits limited source records without notes/photos, and fingerprints the evidence. It never repairs production or makes medical conclusions. Resource pool counts follow the same search and skill predicates as the list; daily totals derive from backend capacity/availability and assigned tasks. Latest source CI pending.
+
+## PR #16 independent development checks, 2026-12-03
+
+PR #16: the API confirms the two original artifacts are present and unexpired. Download redirects to the Actions blob host returned HTTP 403 in this environment. Rebuilt the same source fingerprint locally for diagnosis. Six critical document groups need an authorized maintainer. Independent annotated families, actual duration data, daily/weekly priority policy, research budget ledger and PR-specific release approval remain external requirements. No receipt status changed.
+
+
+## 2026-12-03 — T03 external side-effect boundary (source inspection)
+
+`weekly_schedule.report_in_transaction` calls `care_photos.save` before the SQL transaction commits; `care_photos.save` writes a new local/S3 object and returns its key. Existing SQL-only preview correctly excludes photos. SQL rollback alone does not remove an uploaded object if a later SQL write fails. Source-backed gap, not a measured production failure. Design/test compensating only newly created objects with exact ownership and explicit commit/rollback outcome; do not delete existing clinical photos, do not assume remote storage access or ambiguous commit outcome, and do not claim zero external side effects before isolated tests. No production storage touched. SQL-only fault tests can continue independently.
+
+
+## 2026-12-03 — Photo storage compensation scope
+
+Local compensation candidate is limited to known active transaction rollback and exclusive new files with unchanged identity; existing files, replaced files, unknown/ended transaction and remote objects are not removed. S3-compatible conditional create/version-specific compensation capability, outer commit failure, crash recovery and durable reconciliation still need proof. No provider operations, credentials or production object deletion. Do not claim cross-resource atomicity from local tests.
+
+
+- T03: synchronous local compensation does not prove hard-process-crash recovery. New isolated subprocess candidate measures reference/object state without deleting anything; authorized remote manifest, ownership/version and reconciliation evidence remain missing. No cleanup authorization.
+
+
+## 2026-12-03 — T04/T03 follow-up
+
+- Exact 02375369c055bbffcd244efae5c6441b8f68a805 Care 47076043191/backend 144147421879 success: 101 weekly tests in 37.401s; CORE_LOCAL_PHOTO_CRASH_DEV phases=3 unreferenced_after_precommit_exit=1 committed_reference_preserved=1 integrity_ok=3 cleanup_attempts=0. T03 local crash child PASS; remote reconciliation remains PARTIAL. Latest observed 9 success/2 failure/1 in progress (N3); exact main unchanged. T04 candidate remains unverified; six document reviews, Graphify publication, independent evaluation and other external prerequisites remain blocked. Conditional authorization only after all requirements pass.
+
+
+## 2026-12-03 — T09/T04 follow-up
+
+- Exact d08dcfb3560929e16a5e1cd7071cc4c414d71096 Care 47077269613/backend 144151663833 success: 102 weekly tests in 49.745s, 300 aggregate executions; CORE_REPORT_REASSIGN_STAY_DEV rejected=5 read_only_previews=3 idempotent_replays=1 committed_reports=2 stay_transitions=1. T04 reassignment/stay child PASS, full parent PARTIAL. Exact observed 6 success/2 failure/4 in progress; Document 47077269806 actual log still six required reviews. T09 candidate pending; formal repeated representative paired workload, genuine timeout attribution and policy approval remain open. Other parent and external acceptance gates unchanged.
+
+
+## 2026-12-03 — T12/T09 continuation
+
+- Exact 422fb8ea579df5b93205cbbac1503a72b123d24c: 12 workflows terminated, 10 success/2 failure (document 47077730445, Graphify 47077730421). Care 47077730428/backend 144153250699 success, 103 weekly in 35.442s, 301 aggregate executions. CORE_REAL_SOLVER_BUDGET_PAIRS_DEV six real previews, two FEASIBLE with actual UNKNOWN rest phase at 0.1s, four OPTIMAL at 0.5/1s; 4 urgent assigned each, 24 fixture reserved quarters including fixed, no overlap; solver ms 103.11/103.10/180.83/225.71/171.44/226.40. T09 child PASS, parent PARTIAL; not representative or timeout attribution. T12 candidate pending. No historical shift date inference or date-filtered solver claim; wider date-scoped language, independently evaluated families and external reviews remain outstanding.
+
+
+## 2026-12-03 — T13 continuation
+
+- T13 candidate: supplement found knowledge receipts with observed SHA256 bytes of actually cited allowlisted runtime source files (care_workflow.py/chat_workflows.py), keep original passage hash and role filtering; missing/packaged file null, unknown paths ignored, denied/unknown receipt unchanged. Four real HTTP cases, alias equivalence, absent source, denial/unknown and untrusted path tests; full isolated SQL snapshot and zero model calls. File hash is not Git SHA, proof of loaded code or independent approved historical SOP. No additional corpus or write permissions. Graphify stale bde1b382..38dea45 ahead 94; function-registry/workflow-graph leads, actual chat_extensions, chat_workflows, care_workflow, telemetry, tests and guide inspected; cumulative retrieval metrics null. Exact CI pending. Approved additional external SOPs, independent citation/role/relevance gold and historical source evidence remain outstanding. T13 full parent PARTIAL.
+
+
+## 2026-12-03 — T10/T12/T13 continuation
+
+- Exact 38dea45a043c130b7f955f50b7619472db9641c3 Care 47079267319/backend 144158567296 success: 104 weekly in 49.238s, 302 aggregate executions. CORE_SHIFT_DATE_PROVENANCE_DEV legacy_unknown=1 inside=2 outside=1 missing=1 migration_repeats=2 rollback=1 model_calls=0. T12 date child PASS; one old browser run cancelled after newer source, other gates not all accepted. Exact d75451a400d50550da277781f5db3507ae383335 Chat 47079587350/backend 144159689136 success: 119 drafts in 7.284s, CORE_KNOWLEDGE_SOURCE_VERSION_DEV known_cases=4 alias_stable=1 unavailable=1 denied_or_unknown=2 untrusted_path_ignored=1 model_calls=0; real Gemini skipped. T13 source child PASS; external SOP and independent acceptance absent. Current d75451a last observation 5 success/2 failure/5 in progress. T10 candidate: two actual HTTP local/global paired synthetic workloads with precisely 32 or 33 occupied movable boundary tasks across four/five daily shifts, one unassigned urgent task with genuine post-baseline event, separate movable veterinarian task, fixed task and out-of-window task. Both cases must fall back when full on-time coverage is impossible; 32 allows one bounded expansion; 33 exceeds cap. Check SQL preview snapshot, committed occupancy, fixed/outside rows, stale alternate apply; log actual vector/status/latency/movement without requiring timing-independent optimum equivalence or claiming a speedup. No runtime, policy or frozen changes. Graphify stale bde1b382..d75451a ahead 95; workflow-graph/transaction-safety leads and actual weekly_schedule solver/local expansion/task/shift/test code inspected; retrieval totals null. Exact CI pending. Formal larger representative paired workloads, cross-disruption statistics and independent evaluation still outstanding; twelve parents PARTIAL and T01/T14 BLOCKED.
+
+
+## 2026-12-03 — remote photo boundary follow-up
+
+- T03 candidate: actual report/amendment HTTP and SQLite rollback paths with isolated in-memory synthetic versioned object provider; pre-put rejection, persisted put/lost acknowledgement, actual post-put SQL failure on each writer, committed references, duplicate replays and unrelated-object preservation. All unreferenced keys are unresolved, not authorized deletions. Actual provider version persistence, ownership and authorized offline reconciliation manifest still missing. No real network/store/DB, no runtime change or cleanup. Graphify stale bde1b382..bbf6f66 ahead 96; transaction-safety leads and actual care_photos/weekly_schedule/report_amendment/test code inspected; retrieval totals null. Exact CI pending. No inference from synthetic provider versions to actual storage ownership or reconciliation eligibility; no delete authority.
+
+
+## 2026-12-03 — T08 continuation
+
+- T08 candidate: recognize actual rule (animal:catalog label optionally @date), readmit, health-event, UUID, recursively wrapped carry/followup and UUID collision suffix IDs in report subject only. Compare entire recognized ID set to today's authenticated own candidates, not global lookup; maintain same generic rejection and existing exact imported-ID matching. Add 13 denied known/unknown imported ID shapes, owned legacy and note/date distinction tests. No new writer, no model or production data. Graphify stale bde1b382..c78a9ec ahead 98, 34 source paths; dialogue-state/semantic-parser leads and actual main.build_tasks, weekly_schedule.populate, report_reversal.child_id, chat_agent, chat_intent, fixtures inspected. Cumulative line/token/elapsed null. Exact CI pending. Independent semantic families, clarification quality and other entrypoints remain open. Six formal review receipts still required.
+
+
+## 2026-12-03 — T05 continuation
+
+- T05 candidate: current graph report projection now requires the current task state done, consistent with current_edges and clinical correction scope. A contradictory imported pending task with active historical report is counted unknown, not a projected report/version/clinical edge. Real HTTP vaccination-record submission/manager verification plus independent literal node/edge identities, attestation vs verified flag, contradictory state, identical-value delete/reinsert (disposable test only) and traversal/RBAC/read-only snapshots. Reuse clinical origin sequence authority; no new business writer, no production deletion. Graphify stale bde1b382..074c772 ahead 100; workflow-graph/transaction-safety leads, actual graph, journal, clinical_record_correction, care_recovery, report_history and tests inspected; cumulative metrics null. Exact CI pending. Independent larger gold across graph families, provenance/unknown coverage, other domain edges and policy approval remain outstanding.
+
+
+## 2026-12-03 — T02/T06/T07 continuation
+
+- T02/T07 candidate: preserve existing admin apply_action validation behavior and add four stable rule headers (field set, field value, deworm date scope, future vaccine date); trace allowlist scoped by actual function/status, no arbitrary rule or unauthorized correlation. Real HTTP preview/confirm using five deliberately invalid disposable stored candidate cases, full business snapshot unchanged, masked unauthorized/rejected receipts and correlated cancellation. T06 candidate: two real signed-read concurrent barriers (read-only plan and final correction), independently commit session expiry without version change, reject late publication/replay and create zero drafts. No new business rules, writers, data, policies, model calls or frozen edits. Graphify stale bde1b382..d318af5 ahead 101; function-registry/dialogue-state/transaction-safety leads; actual chat_agent, chat_telemetry, chat_intent and draft test sources inspected; cumulative metrics null. Exact CI pending. Broader cross-writer rule registry, all plan families, independent gold/latency distribution and official review remain outstanding.
+
+
+- T12: T12 candidate: opt-in explicit 班表日期 condition for leave/shift only, distinct from rolling start, exact known ISO date within selected seven days, require all event kinds after selected baseline for that date; null legacy and other days cannot satisfy. Reject urgent/date combination and unsupported modifiers. Preserve original unqualified event presence semantics, same solver all current constraints, no model or auto-apply. Date-specific publication rechecks captured revision or exact resource population revision; apply uses existing revision/baseline/session checks. Real HTTP test missing baseline, role, invalid grammar, date-equivalence, other-day/null rejection, precise counts, read-only business snapshot, stale apply and consumed baseline. Graphify stale bde1b382..b1eef23 ahead 103; function-registry/workflow-graph leads, actual chat_extensions, weekly_schedule, chat_agent, chat_intent, tests; retrieval totals null. Exact CI pending. Wider language families, employee/event identity restrictions and independent evaluation remain open; six formal reviews still blocked.
+
+
+- T04 candidate: four seeded actual HTTP report-vs-reassignment races, independent finite endpoint-pair oracle; injected last-event SQL failure with full DB dump equality; verified receipt ownership/retry/idempotency, one active report/event and child state. Nondeterministic winner, no claim both winners occurred. No runtime, schema, policy, frozen data or CI changes. Graphify stale bde1b382..1c4413d ahead 104, transaction-safety index and actual weekly_schedule placement/report writers and tests verified. Retrieval totals null. Exact CI pending. External review restriction remains; no receipt writes or bypass. Larger independent sequence/negative workload and reducer remain outstanding.
+
+
+## 2026-12-03 — Substantive review findings
+
+- Scoped substantive review at exact 59c82f3; read six managed docs, compare actual registry, selectors, date grammar, telemetry, care graph/writers, photo and duration authority, UI handoff, amendment submit/preview/apply, document_sync evaluate/final_errors, workflows and exact CI logs. Correct historical event date/final-commit wording and clarify amendment preview metadata write. Add current metrics and limits to six managed docs. Actual fresh audit unmapped care_photos and duration diagnostic; map only additive real dependencies to care/amendment and existing tests. No receipts, gates, workflows, business code, protected corpus, data or independent certification changed. Stale committed Graphify bde1b382..59c82f3 ahead 105; function-registry and transaction-safety leads only, exact sources checked. Cumulative retrieval counts/time/tokens null. New candidate CI pending; actual formal review/coverage/protected reviews and research remain open. The fresh 59c82f3 registry has unreviewed protected changes weekly_schema.py and stages/07_EXPERIMENT.md, coverage_reviewed false, eight managed groups pending (research/deployment acknowledged but not reviewed), six ordinary critical failures; correction requires new matching hashes and authorized formal review. No claim of full review or N2/N3 acceptance. Independent NLU, accessibility, actual labor data and clinical policy evidence remain open.
+
+## 2026-12-03 — PR16 operational release conditions
+
+Graphify publication resolved at 8364680; actual device and assistive-technology speech evidence unavailable in connector environment, and exact final CI required. Do not treat AX tree or synthetic touch as real-device acceptance. Scope conditional on owner evidence; PR16 remains draft. N2 deferred, strict research gate unchanged.

@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {MessageCircle, X} from 'lucide-react';
-import {type ChatAnswer} from '../../services/api';
+import {type ChatAnswer,type Plan} from '../../services/api';
 import {useQueryClient} from '@tanstack/react-query';
 import {Link,useLocation} from 'react-router-dom';
 import {useStored,executeCommand,type Command,type Report,type Check} from './smartState';
@@ -11,12 +11,12 @@ import {displayTaskLabel,taskChoices} from './taskPresentation';
 
 
 const managerQuestions = [
- '第一次使用','健康照護流程','疫苗流程','驅蟲流程','絕育流程','待指派照護任務',
+ '第一次使用','健康照護流程','疫苗流程','驅蟲流程','絕育流程','待指派照護任務','預覽重新排程 今天 局部','知識庫：疫苗',
  '某動物生病了之後要怎麼做？', '飼料庫存還剩多少？', '員工請假後如何調整排程？', '今天有哪些緊急任務？', '哪些員工還有剩餘工時？', '這週有哪些任務尚未安排？',
  '目前收容所還能容納多少動物？', '統計這週各員工的任務完成率', '查詢今天已完成哪些任務', '開啟健康行政核對',
 ];
 const staffQuestions = [
- '第一次使用','我的照護任務回報選項','健康照護流程','疫苗流程','驅蟲流程','絕育流程',
+ '第一次使用','我的照護任務回報選項','健康照護流程','疫苗流程','驅蟲流程','絕育流程','知識庫：傷病治療',
  '某動物生病了之後要怎麼做？', '怎麼回報照護任務？', '如何提出異常回報？', '我今天有哪些任務？', '我的下一項任務是什麼？', '這隻動物最近的健康狀況？',
  '哪些動物需要特別注意？', '這隻動物是否有驅蟲紀錄？', '本週我還有哪些工作未完成？',
 ];
@@ -24,7 +24,7 @@ const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'Gemi
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
-type Turn={links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
+type Turn={schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 async function agentRequest<T>(path:string,body?:object,signal?:AbortSignal):Promise<T>{
  const res=await fetch((import.meta.env.VITE_API_URL||'').replace(/\/+$/,'')+'/api/agent'+path,{method:body?'POST':'GET',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('shelter_token')},...(body?{body:JSON.stringify(body)}:{})});
@@ -41,6 +41,8 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [sourceOpen,setSourceOpen]=useStored<Record<string,boolean>>('chat-sources',{});
  const dialog = useRef<HTMLDialogElement>(null);
  const launcher = useRef<HTMLButtonElement>(null);
+ const clearTrigger=useRef<HTMLButtonElement>(null),keepClear=useRef<HTMLButtonElement>(null);
+ const restoreClearFocus=useRef(false);
  const scroll = useRef<HTMLDivElement>(null);
  const active = useRef<AbortController>();
  const composer=useRef<HTMLInputElement>(null),pendingQuestion=useRef('');
@@ -52,9 +54,22 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [error, setError] = useState('');
  const [turns, setTurns] = useStored<Turn[]>('chat-turns',[]);
  const [sessionId,setSessionId]=useStored('agent-session',newId());
+ const [,setResourceDay]=useStored('resource-day','');
+ const [,setResourcePlans]=useStored<Record<string,Plan>>('resource-plans',{});
  const version=useRef<{session:string;value:number}>();
  useEffect(()=>()=>active.current?.abort(), []);
  useEffect(()=>{if(open&&keepAtEnd.current&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight}, [turns,pending,error,open]);
+ // Keep the non-destructive choice focused when the inline confirmation
+ // replaces the trigger; return focus on dismissal, not on successful clear.
+ useEffect(()=>{
+  if(!open||!dialog.current?.open)return;
+  if(askClear&&!clearing)keepClear.current?.focus({preventScroll:true});
+  else if(!askClear&&restoreClearFocus.current){
+   restoreClearFocus.current=false;
+   clearTrigger.current?.focus({preventScroll:true});
+  }
+ },[askClear,clearing,open]);
+ function dismissClear(){restoreClearFocus.current=true;setAskClear(false);}
  function bottom(){keepAtEnd.current=true;setAway(false);if(scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight;}
  function restoreQuestion(question:string){setInput(current=>current.trim()?current:question);}
  const busy=pending||clearing||Object.values(actions).some(Boolean);
@@ -132,7 +147,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  async function clearConversation(){
   if(clearingLock.current||active.current||confirming.current.size)return;
   clearingLock.current=true;setClearing(true);setError('');
-  try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});setTurns([]);setSourceOpen({});setInput('');setSessionId(newId());setAskClear(false);bottom();composer.current?.focus({preventScroll:true});}
+  try{if(!manager)await agentRequest('/report-drafts',{session_id:sessionId,decision:'cancel'});else{await agentRequest('/schedule-previews/cancel',{session_id:sessionId});const ids=new Set(turns.map(t=>t.schedule_preview?.plan.plan_id).filter(Boolean));setResourcePlans(p=>Object.fromEntries(Object.entries(p).filter(([,plan])=>!ids.has(plan.plan_id))));}setTurns([]);setSourceOpen({});setInput('');setSessionId(newId());setAskClear(false);bottom();composer.current?.focus({preventScroll:true});}
   catch(e){setError(e instanceof Error?e.message:String(e));}
   finally{clearingLock.current=false;setClearing(false);}
  }
@@ -140,7 +155,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
   <button ref={launcher} type="button" className="chat-launcher" aria-haspopup="dialog" aria-expanded={open} aria-controls="shelter-chat-dialog" onClick={()=>{dialog.current?.showModal();setOpen(true);bottom();}}>
    <MessageCircle aria-hidden="true" size={20}/> 收容所助理
   </button>
-  <dialog ref={dialog} id="shelter-chat-dialog" aria-labelledby="shelter-chat-title" className="chat-dialog" onClose={()=>{setOpen(false);setAskClear(false);launcher.current?.focus();}} onCancel={e=>{if(clearing){e.preventDefault();}else if(askClear){e.preventDefault();setAskClear(false);}}}>
+  <dialog ref={dialog} id="shelter-chat-dialog" aria-labelledby="shelter-chat-title" className="chat-dialog" onClose={()=>{restoreClearFocus.current=false;setOpen(false);setAskClear(false);launcher.current?.focus();}} onCancel={e=>{if(clearing){e.preventDefault();}else if(askClear){e.preventDefault();dismissClear();}}}>
    <div className="chat-panel">
     <header><div className="chat-heading"><MessageCircle size={21} aria-hidden="true"/><h2 id="shelter-chat-title">收容所助理</h2></div>
      <button type="button" className="secondary" disabled={clearing} onClick={()=>dialog.current?.close()} aria-label="關閉聊天"><X size={20}/></button>
@@ -153,6 +168,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
       {t.answer&&<article className="chat-answer">
        <p><span className="sr-only">助理：</span>{t.answer.answer}</p>
        {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:null}
+       {manager&&t.schedule_preview?.plan.plan_id&&<div className="smart-inline"><Link to="/resources" onClick={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}}>到資源配置核對此預覽（取代同日預覽）</Link></div>}
        <small>{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
@@ -184,7 +200,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
      <span id="chat-input-hint" className="chat-input-hint">{input.length}/500</span>
      {away&&<button type="button" className="secondary" onClick={bottom}>返回最新訊息</button>}
      {pending&&<button type="button" className="secondary" onClick={()=>{stop();setError('已停止等待，問題已保留。請先確認草案狀態，再決定是否重新送出。');}}>停止等待</button>}
-     {!askClear?<button type="button" className="secondary" disabled={busy||(!turns.length&&!input.trim())} onClick={()=>setAskClear(true)}>清除對話</button>:<div className="chat-clear-confirm" role="group" aria-label="確認清除對話"><p>清除本次對話及輸入內容。已確認的業務紀錄不會復原。{manager?'未確認的管理者草案不會在此執行。':'未送出的照護草案將取消。'}</p><button type="button" disabled={busy} onClick={()=>void clearConversation()}>{clearing?'清除中…':'確認清除'}</button><button type="button" className="secondary" disabled={clearing} onClick={()=>setAskClear(false)}>保留對話</button></div>}
+     {!askClear?<button ref={clearTrigger} type="button" className="secondary" disabled={busy||(!turns.length&&!input.trim())} onClick={()=>setAskClear(true)}>清除對話</button>:<div className="chat-clear-confirm" role="group" aria-label="確認清除對話"><p>清除本次對話及輸入內容。已確認的業務紀錄不會復原。{manager?'未確認的管理者草案不會在此執行；本對話的未套用聊天排程預覽會取消。':'未送出的照護草案將取消。'}</p><button type="button" disabled={busy} onClick={()=>void clearConversation()}>{clearing?'清除中…':'確認清除'}</button><button ref={keepClear} type="button" className="secondary" disabled={clearing} onClick={dismissClear}>保留對話</button></div>}
     </footer>
    </div>
   </dialog>

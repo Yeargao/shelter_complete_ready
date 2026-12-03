@@ -1,6 +1,6 @@
 # tests/test_recovery_v4.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
 
 ## Purpose
 Regression or research test code.
@@ -64,6 +64,21 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - out: `tests/test_care_recovery.py` (imports)
 - out: `tests/test_recovery_v3.py` (calls)
 - out: `tests/test_recovery_v3.py` (imports)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 12 of 12 candidate locations. Verify runtime resolution.
+- in: `tests/test_recovery_acceptance_tools.py` — import at `tests/test_recovery_acceptance_tools.py:L2`
+- in: `tests/test_recovery_v5.py` — import at `tests/test_recovery_v5.py:L15`
+- in: `tests/test_recovery_v6.py` — import at `tests/test_recovery_v6.py:L3`
+- in: `tests/test_recovery_v9.py` — import at `tests/test_recovery_v9.py:L8`
+- out: `backend/care_recovery.py` — import at `tests/test_recovery_v4.py:L10`
+- out: `backend/cascade_compensation.py` — import at `tests/test_recovery_v4.py:L14`
+- out: `backend/clinical_record_correction.py` — import at `tests/test_recovery_v4.py:L12`
+- out: `backend/recovery_projection.py` — import at `tests/test_recovery_v4.py:L13`
+- out: `backend/report_history.py` — import at `tests/test_recovery_v4.py:L11`
+- out: `backend/task_journal.py` — import at `tests/test_recovery_v4.py:L15`
+- out: `tests/test_care_recovery.py` — import at `tests/test_recovery_v4.py:L16`
+- out: `tests/test_recovery_v3.py` — import at `tests/test_recovery_v4.py:L17`
 
 ## Test leads (verify actual coverage)
 - `tests/test_care_recovery.py`

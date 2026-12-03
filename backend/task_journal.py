@@ -95,6 +95,21 @@ def current(db, task_id):
     return row[0] if row else None
 
 
+def matches_instance(db, task_id, instance_id, animal_id, stay_id):
+    """Exact current identity, rejecting contradictory animal/stay evidence.
+
+    Preserve the existing explicit report/edge binding contract for observed
+    legacy incarnations with NULL stay; this does not infer a missing stay.
+    """
+    if not instance_id or not stay_id:
+        return False
+    return db.execute('''SELECT 1 FROM weekly_task_instances i
+        JOIN weekly_tasks t ON t.task_id=i.task_id AND t.animal_id=i.animal_id
+        WHERE i.instance_id=? AND i.task_id=? AND i.animal_id=?
+          AND i.ended_at IS NULL AND (i.stay_id IS NULL OR i.stay_id=?)''',
+        (instance_id,task_id,animal_id,stay_id)).fetchone() is not None
+
+
 def bind_report(db, report_id, task_id):
     instance=current(db,task_id)
     if not instance: raise ValueError('missing task incarnation')

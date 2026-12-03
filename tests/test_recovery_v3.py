@@ -63,6 +63,29 @@ class V3Tests(unittest.TestCase):
         history.record_dependency(self.db,'b','c','c',False)
         return a,b
 
+    def test_typed_report_edges_use_exact_instances_and_do_not_invent_precedence(self):
+        from task_instance_graph import current_edges
+        with self.db:
+            a,b=self.sources()
+            before=list(self.db.iterdump())
+            edges=[dict(e) for e in current_edges(self.db,1)]
+            self.assertEqual({(e['parent_id'],e['child_id'],e['edge_type']) for e in edges},
+                             {('a','c','causal'),('b','c','existence_support')})
+            by_parent={e['parent_id']:e for e in edges}
+            for tid,rid,kind in [('a',a,'created'),('b',b,'supports_existing')]:
+                edge=by_parent[tid]
+                self.assertEqual(edge['report_id'],rid)
+                self.assertEqual(edge['edge_kind'],kind)
+                self.assertEqual(edge['parent_instance_id'],task_journal.current(self.db,tid))
+                self.assertEqual(edge['child_instance_id'],task_journal.current(self.db,'c'))
+                self.assertEqual(edge['root_instance_id'],task_journal.current(self.db,'c'))
+                self.assertEqual(edge['stay_id'],stay_scope.current(self.db,1))
+                self.assertEqual(edge['provenance'],'verified_submission')
+            self.assertEqual(list(self.db.iterdump()),before)
+            self.assertEqual(current_edges(self.db,2),[])
+            self.db.execute("UPDATE animals SET intake_date='2026-11-30' WHERE id=1")
+            self.assertEqual(current_edges(self.db,1),[])
+
     def test_default_or_keeps_other_source(self):
         with self.db:
             a,b=self.sources()
@@ -90,6 +113,48 @@ class V3Tests(unittest.TestCase):
             self.assertTrue(policy.evaluate(self.db,a,'c')['supported'])
             self.assertTrue(policy.evaluate(self.db,e,'c')['supported'])
             self.assertFalse(policy.evaluate(self.db,a,'c',excluded=[a,e])['supported'])
+
+    def test_mixed_invalid_source_blocks_group_writes_and_evaluation(self):
+        from task_instance_graph import current_edges
+        with self.db:
+            a,b=self.sources()
+            root=task_journal.current(self.db,'c')
+            foreign=task_journal.current(self.db,'x')
+            wrong=task_journal.current(self.db,'a')
+            for column,invalid in (('root_instance_id',wrong),('root_instance_id',foreign),
+                                   ('child_instance_id',foreign)):
+                with self.subTest(column=column,invalid=invalid):
+                    self.db.execute(f'UPDATE weekly_report_dependency_instances SET {column}=? WHERE report_id=?',(invalid,b))
+                    before=list(self.db.iterdump())
+                    self.assertEqual({e['report_id'] for e in current_edges(self.db,1)},{a})
+                    self.assertFalse(policy.evaluate(self.db,a,'c')['known'])
+                    self.assertTrue(service.downstream(self.db,a)['uncertain'])
+                    for groups in ([[a]],[[a,b]]):
+                        with self.assertRaises(ValueError):
+                            policy.set_groups(self.db,'c',a,groups)
+                    self.assertEqual(list(self.db.iterdump()),before)
+                    self.db.execute(f'UPDATE weekly_report_dependency_instances SET {column}=? WHERE report_id=?',(root,b))
+            self.assertEqual(policy.set_groups(self.db,'c',a,[[a,b]]),1)
+            self.assertTrue(policy.evaluate(self.db,a,'c')['known'])
+            self.assertFalse(policy.evaluate(self.db,a,'c')['supported'])
+        print('CORE_SUPPORT_SCOPE_DEV mixed_invalid_sources=3 rejected_rule_writes=6 valid_rule_revision=1')
+
+    def test_indirect_invalid_root_is_uncertain_not_a_reachable_edge(self):
+        with self.db:
+            a=self.submit('a','injured')
+            history.record_dependency(self.db,'a','c','c',True)
+            c=self.submit('c','improving',field=None)
+            history.record_dependency(self.db,'c','d','d',True)
+            self.assertEqual([e['child_id'] for e in reachable(self.db,{'task_id':'a','animal_id':1})[1]],['c','d'])
+            self.assertFalse(service.downstream(self.db,a)['uncertain'])
+            self.db.execute('UPDATE weekly_report_dependency_instances SET root_instance_id=? WHERE report_id=?',
+                            (task_journal.current(self.db,'x'),c))
+            before=list(self.db.iterdump())
+            self.assertEqual([e['child_id'] for e in reachable(self.db,{'task_id':'a','animal_id':1})[1]],['c'])
+            impact=service.downstream(self.db,a)
+            self.assertTrue(impact['uncertain'])
+            self.assertNotIn('d',{t['task_id'] for t in impact['tasks']})
+            self.assertEqual(list(self.db.iterdump()),before)
 
     def test_unknown_new_support_not_silently_ignored(self):
         with self.db:

@@ -182,6 +182,132 @@ class ReportHistoryTests(unittest.TestCase):
             self.assertEqual(set(x[0] for x in self.db.execute('SELECT task_id FROM weekly_reports')),set(model))
             self.assertEqual(self.db.execute("SELECT count(*) FROM weekly_report_events WHERE event_type='REPORT_WITHDRAWN'").fetchone()[0],len(retired))
 
+
+    def test_mixed_valid_invalid_fault_sequences_against_independent_model(self):
+        from collections import Counter
+        from contextlib import closing
+
+        class InjectedFault(RuntimeError):
+            pass
+
+        def replay(sequence):
+            """Fresh disposable DB per replay; independent report state oracle."""
+            counts=Counter()
+            with closing(sqlite3.connect(':memory:')) as db:
+                setup(db)
+                with db:
+                    history.migrate(db)
+                active={}
+                retired=set()
+                submitted=0
+                for index,(op,task) in enumerate(sequence):
+                    action=op.removeprefix('fault_')
+                    fault=op.startswith('fault_')
+                    valid=(task not in active if action=='submit' else task in active)
+                    before=list(db.iterdump())
+                    error=None
+                    result=None
+                    try:
+                        with db:
+                            db.execute('BEGIN IMMEDIATE')
+                            result=(submit(db,task,'healthy',2 if task=='x' else 1)
+                                    if action=='submit' else withdraw(db,task))
+                            if fault:
+                                raise InjectedFault('after actual journal mutation')
+                    except (sqlite3.IntegrityError,ValueError,InjectedFault) as exc:
+                        error=type(exc)
+                    expected=(sqlite3.IntegrityError if action=='submit' else ValueError) if not valid else (InjectedFault if fault else None)
+                    self.assertEqual(error,expected,('outcome',op,index))
+                    if error is not None:
+                        self.assertEqual(list(db.iterdump()),before,('rollback',op,index))
+                        counts['injected_rollback' if valid and fault else 'rejected']+=1
+                    elif action=='submit':
+                        self.assertNotIn(result,retired,('identity_reuse',op,index))
+                        self.assertNotIn(result,active.values(),('duplicate_identity',op,index))
+                        active[task]=result
+                        submitted+=1
+                        counts['submitted']+=1
+                    else:
+                        self.assertEqual(result,active.pop(task),('withdrawal_identity',op,index))
+                        retired.add(result)
+                        counts['withdrawn']+=1
+                    self.assertEqual(dict(db.execute("SELECT task_id,report_id FROM weekly_report_instances WHERE status='active'")),
+                                     active,('active_projection',op,index))
+                    self.assertEqual(set(r[0] for r in db.execute('SELECT task_id FROM weekly_reports')),
+                                     set(active),('weekly_projection',op,index))
+                    self.assertEqual(set(r[0] for r in db.execute("SELECT report_id FROM weekly_report_instances WHERE status='withdrawn'")),
+                                     retired,('retired_projection',op,index))
+                    journal=Counter(r[0] for r in db.execute('SELECT event_type FROM weekly_report_events'))
+                    self.assertEqual(journal,Counter({k:v for k,v in
+                        [('REPORT_OBSERVED',submitted),('REPORT_SUBMITTED',submitted),
+                         ('REPORT_WITHDRAWN',len(retired))] if v}),('journal_counts',op,index))
+                    counts['steps']+=1
+            return counts
+
+        def minimize(sequence,fails,max_checks=100):
+            # Deterministic deletion-based reduction. The predicate must
+            # reproduce the same invariant failure; never discard a failing case.
+            current=list(sequence)
+            checks=0
+            index=0
+            while index<len(current) and checks<max_checks:
+                candidate=current[:index]+current[index+1:]
+                checks+=1
+                if fails(candidate):
+                    current=candidate
+                    index=0
+                else:
+                    index+=1
+            return current,checks
+
+        # A deliberately artificial predicate tests the reducer itself; it is
+        # not evidence of a production failure or an executed regression.
+        example=[('withdraw','x'),('submit','t'),('fault_submit','c'),
+                 ('withdraw','t'),('submit','d')]
+        def artificial_failure(seq):
+            steps=[item for item in seq if item[1]=='t']
+            return steps==[('submit','t'),('withdraw','t')]
+        reduced,checks=minimize(example,artificial_failure)
+        self.assertEqual(reduced,[('submit','t'),('withdraw','t')])
+        self.assertTrue(artificial_failure(reduced))
+        self.assertTrue(all(not artificial_failure(reduced[:i]+reduced[i+1:]) for i in range(len(reduced))))
+
+        totals=Counter()
+        seeds=(7,29,101,20261203)
+        for seed in seeds:
+            rng=random.Random(seed)
+            seq=[(rng.choice(('submit','withdraw','fault_submit','fault_withdraw')),
+                  rng.choice(('t','c','d','x'))) for _ in range(72)]
+            try:
+                totals.update(replay(seq))
+            except AssertionError as original:
+                # Preserve the failing invariant and operation, not unstable IDs
+                # or the position that changes after deletion. Keep full seed.
+                def signature(exc):
+                    text=str(exc)
+                    return next((rule for rule in ('outcome','rollback','identity_reuse','duplicate_identity',
+                        'withdrawal_identity','active_projection','weekly_projection','retired_projection','journal_counts')
+                        if "('"+rule+"'," in text),None)
+                code=signature(original)
+                if code is None:
+                    raise
+                def fails(candidate):
+                    try:
+                        replay(candidate)
+                    except AssertionError as exc:
+                        return signature(exc)==code
+                    return False
+                minimized,attempts=minimize(seq,fails)
+                self.fail(json.dumps({'seed':seed,'rule':code,'original_sequence':seq,
+                                      'reduced_sequence':minimized,'reduction_checks':attempts})+'\\n'+str(original))
+        self.assertEqual(totals['steps'],288)
+        for key in ('submitted','withdrawn','rejected','injected_rollback'):
+            self.assertGreater(totals[key],0,key)
+        self.assertEqual(sum(totals[k] for k in ('submitted','withdrawn','rejected','injected_rollback')),totals['steps'])
+        print('CORE_REPORT_SEQUENCE_DEV '+json.dumps({'seeds':list(seeds),'length':72,
+              **totals,'reducer_artificial_original':len(example),'reducer_artificial_reduced':len(reduced),
+              'reducer_checks':checks,'actual_invariant_failures':0},sort_keys=True))
+
     def test_two_connections_unique_active_identity(self):
         with tempfile.TemporaryDirectory() as d:
             p=str(Path(d)/'test.sqlite')

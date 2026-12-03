@@ -60,7 +60,7 @@ export type Placement = [number|null,string|null,number|null];
 export type WeeklyShift = Staff & {day:string;assignable_hours?:number;daily_capacity_hours?:number;break_windows?:[string,string][]};
 export type Week = {days:string[]; event_id:number; workers:Staff[]; shifts:WeeklyShift[]; tasks:WeeklyTask[];
  schedule_status:string|null;overdue:Pick<WeeklyTask,'task_id'|'label'|'due'|'day'|'animal_name'>[]};
-export type Plan = {plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
+export type Plan = {origin?:'chat';plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
 export type AuditFinding={animal_id:number;name:string;kind:string;detail:string;source:string};
 export type PhotoMatch={animal_id:number;name:string;is_active:number;source:string;task_id:string|null;photo_id:string|null;score:number};
 export type PhotoObservation={species:'dog'|'cat'|'other'|'unknown';breed:string;coat_color:string;visible_features:string[];observation:string;image_quality:'clear'|'limited'|'unusable'};
@@ -116,6 +116,7 @@ export const api = {
   week:(week:string)=>request<Week>(`/api/schedule/week?week=${week}&rolling=true`),
   previewWeek:(week:string)=>request<Plan>(`/api/schedule/preview?week=${week}&rolling=true`,{method:'POST'}),
   applyWeek:(id:string)=>request<object>(`/api/schedule/apply/${id}`,{method:'POST'}),
+  cancelChatPreview:(id:string)=>request<{ok:boolean}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
   place:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean})=>request<object>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement`,{method:'PATCH',body:JSON.stringify(body)}),
   createWeeklyTask:(body:object)=>request<object>('/api/schedule/tasks',{method:'POST',body:JSON.stringify(body)}),
   saveShift:(s:WeeklyShift)=>request<object>(`/api/schedule/shifts/${s.id}/${s.day}`,{method:'PUT',body:JSON.stringify(s)}),

@@ -27,6 +27,526 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_n2_development_diagnostics_keep_unknown_values(self):
+        from nl_development_metrics import compare_parameters,final_parameters,summarize_diagnostics
+        observed=final_parameters([{"values":{"query_intent":"pending_tasks","date_offset":0}},
+                                   {"values":{"query_intent":"completed_tasks","date_offset":0}}])
+        compared=compare_parameters({"query_intents":["completed_tasks","pending_tasks"],"animal":"primary",
+                                     "date_offset":1},observed,"2026-12-03")
+        self.assertEqual(compared["query_intents"]["status"],"match")
+        self.assertEqual(compared["animal"]["status"],"unobserved")
+        self.assertEqual(compared["date_offset"]["status"],"mismatch")
+        self.assertEqual(compare_parameters({"animal":"other"}, {"animal":"other"},"2026-12-03",True),{})
+        self.assertEqual(compare_parameters({"date":"today"},{"date":"2026-12-03"},"2026-12-03")["date"]["status"],"match")
+        row={"category":"compound","family":"test","intent_exact":True,"execution_error":None,
+             "turns":[],"parameter_comparison":compared}
+        metric=summarize_diagnostics([row])
+        self.assertEqual(metric["slot_value_diagnostic"]["annotated"],3)
+        self.assertEqual(metric["slot_value_diagnostic"]["unobserved"],1)
+        self.assertEqual(metric["slot_value_diagnostic"]["observed_value_f1"],0.5)
+        self.assertEqual(metric["slot_value_diagnostic"]["missing_as_error_value_f1"],0.4)
+        self.assertIsNone(metric["joint_annotated_parameter_match"]["observed_accuracy"])
+        self.assertEqual(metric["joint_annotated_parameter_match"]["all_annotated_exact_fraction"],0)
+        self.assertIsNone(metric["model_usage"]["model_calls"])
+
+    def test_n2_asserted_current_event_scope_and_no_draft(self):
+        import care_dialogue as dialogue
+        for text,expected in (
+            ('經獸醫確認患病',('健康狀態待確認','sick',())),
+            ('本次接種失敗了',('疫苗施打','failed',())),
+            ('基礎除蟲已處理完',('基礎驅蟲','done',())),
+            ('疫苗已成功施打，後續日期還不確定',('疫苗施打','done',('future_duration',))),
+        ):
+            self.assertEqual(dialogue.asserted_execution(text),expected,text)
+        for text in ('可能患病','疫苗可能成功','接種失敗了，但其實不確定',
+                     '如果疫苗成功','疫苗成功了，幫我刪除任務','還沒確認患病',
+                     '疫苗成功了嗎？','疫苗成功了；可能再安排'):
+            self.assertIsNone(dialogue.asserted_execution(text),text)
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='疫苗施打' WHERE task_id=?",(self.tids[0],))
+        question=self.names[0]+' 疫苗已成功施打，後續日期還不確定'
+        response=self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session},self.staff)
+        item=response['turns'][-1]
+        self.assertEqual(item['intent'],'REPORT')
+        self.assertEqual(item['function'],'report_care_task')
+        self.assertEqual(item['function_stage'],'suggested')
+        self.assertEqual(item['command']['type'],'clarify')
+        self.assertEqual(item['semantic_candidate']['uncertain_slots'],['future_duration'])
+        self.assertTrue(any(self.tids[0] in s['question'] for s in item['suggestions']))
+        self.assertEqual(response['semantic_usage']['model_calls'],0)
+        denied=self.request('POST','/api/agent/chat',{'question':question,'session_id':uuid4().hex},self.other)['turns'][-1]
+        self.assertFalse(denied.get('suggestions'))
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+
+    def test_knowledge_current_rules_and_role_scope_no_business_writes(self):
+        import care_workflow as care
+        import chat_workflows as guidance
+        def send(question,headers):
+            return self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session},headers)
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snapshot()
+        for group in care.GROUPS:
+            result=send('知識庫：'+group,self.staff)
+            item=result['turns'][0]
+            self.assertEqual(item['answer']['answer'],'\n'.join(care.workflow_lines(group)))
+            self.assertIn('backend/care_workflow.py::workflow_lines / '+group,item['answer']['sources'])
+            self.assertEqual(result['decision_trace']['steps'][0]['function'],'query_shelter_knowledge')
+            self.assertNotIn('command',item)
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+        item=send('知識庫：傷病治療',self.staff)['turns'][0]
+        self.assertEqual(item['answer']['answer'],'\n'.join(guidance.care_task_steps('優先確認健康狀況')))
+        result=send('知識庫：傷病治療尚未康復的下一步',self.staff)
+        item=result['turns'][0]
+        self.assertIn('健康問題追蹤',item['answer']['answer'])
+        self.assertIn('不代表已完成',item['answer']['answer'])
+        receipt=item['knowledge_receipt']
+        self.assertEqual(receipt['status'],'found')
+        self.assertRegex(receipt['content_sha256'],r'^[a-f0-9]{64}$')
+        self.assertEqual(receipt,send('知識庫：傷病治療尚未康復的下一步',self.staff)['turns'][0]['knowledge_receipt'])
+        self.assertEqual(result['decision_trace']['steps'][0]['transaction_result'],'no_business_write')
+        self.assertEqual(result['decision_trace']['steps'][0]['extension_status'],'found')
+        self.assertEqual(send('知識庫：回報錯了怎麼辦',self.staff)['turns'][0]['answer']['answer'],
+                         '\n'.join(guidance.AMENDMENT_GUIDE[:2]))
+        self.assertEqual(send('知識庫：員工請假怎麼辦',self.staff)['turns'][0]['answer']['answer'],guidance.STAFF_LEAVE_GUIDE)
+        self.assertEqual(send('知識庫：員工請假怎麼辦',self.manager)['turns'][0]['answer']['answer'],guidance.LEAVE_GUIDE)
+        self.assertEqual(send('知識庫：動物突然受傷怎麼辦',self.staff)['turns'][0]['answer']['answer'],guidance.EMERGENCY_GUIDE)
+        for q in ('知識庫：排程','知識庫：重新入所'):
+            self.assertEqual(send(q,self.staff)['turns'][0]['answer']['sources'],[])
+        self.assertEqual(send('知識庫：排程',self.manager)['turns'][0]['answer']['answer'],guidance.ASSIGN_STEPS)
+        for q in ('知識庫：不存在的規則','知識庫：幫我修改健康狀態','知識庫：開藥'):
+            item=send(q,self.staff)['turns'][0]
+            self.assertEqual(item['answer']['sources'],[])
+            self.assertNotIn('command',item)
+        self.assertEqual(snapshot(),before)
+
+    def test_knowledge_literal_development_expectations(self):
+        # Hand-authored expected answer fragments and sources, not generated by the lookup.
+        # These development cases are not an independent held-out research set.
+        cases=[
+            ('如何回報',self.staff,'found','確認工作已實際完成才回報','backend/chat_workflows.py::STAFF_STEPS'),
+            ('如何指派',self.manager,'found','七天最佳化派工','backend/chat_workflows.py::ASSIGN_STEPS'),
+            ('重新入所流程',self.manager,'found','保留原有編號及入離所歷史','backend/chat_workflows.py::READMIT_STEPS'),
+            ('緊急異常',self.staff,'found','先通知主管及獸醫','backend/chat_workflows.py::EMERGENCY_GUIDE'),
+            ('回報錯了怎麼辦',self.staff,'found','須管理者審核異常回報','backend/chat_workflows.py::AMENDMENT_GUIDE'),
+            ('異常回報流程',self.manager,'found','核對前後差異及衍生任務','backend/chat_workflows.py::AMENDMENT_GUIDE'),
+            ('員工請假怎麼辦',self.staff,'found','員工不能自行更動派工或班表','backend/chat_workflows.py::STAFF_LEAVE_GUIDE'),
+            ('請假後如何調整排程',self.manager,'found','已完成任務保留','backend/chat_workflows.py::LEAVE_GUIDE'),
+            ('派工',self.staff,'denied','不在你的權限內',None),
+            ('重新入所',self.staff,'denied','不在你的權限內',None),
+            ('某隻動物的實際施打日期',self.staff,'not_found','沒有可核對的對應條目',None),
+            ('如何開藥',self.manager,'not_found','不提供診斷、用藥',None),
+        ]
+        with self.main.connect() as db:
+            before=list(db.iterdump())
+        for q,headers,status,fragment,source in cases:
+            with self.subTest(question=q,status=status):
+                result=self.request('POST','/api/agent/chat',{'question':'知識庫：'+q,'session_id':self.session},headers)
+                turn=result['turns'][0]
+                self.assertEqual(turn['knowledge_receipt']['status'],status)
+                self.assertIn(fragment,turn['answer']['answer'])
+                self.assertEqual(turn['answer']['sources'],[source] if source else [])
+                self.assertNotIn('command',turn)
+                self.assertEqual(result['semantic_usage']['model_calls'],0)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_KNOWLEDGE_DEV cases=12 found=8 denied=2 not_found=2 matched=12 model_calls=0')
+
+
+    def test_knowledge_condition_matrix_literal_citations_and_abstention(self):
+        # Literal development oracle for public outcomes; deliberately do not
+        # compute expected transitions with RULES, next_task or describe_next.
+        # This is source-informed regression, not independent blind evaluation.
+        import hashlib
+        import json
+        cases=(
+            ('健康狀態待確認','健康','healthy','任務結束'),
+            ('健康狀態待確認','生病','sick','傷病治療'),
+            ('健康狀態待確認','受傷','injured','傷病治療'),
+            ('傷病治療','已康復','recovered','任務結束'),
+            ('傷病治療','尚未康復','not_recovered','健康問題追蹤'),
+            ('健康問題追蹤','已康復','recovered','任務結束'),
+            ('健康問題追蹤','狀況改善但未康復','improving','健康問題追蹤'),
+            ('健康問題追蹤','狀況未改善／惡化','worsening','傷病治療'),
+            ('確認疫苗紀錄','已施打','yes','更新疫苗紀錄'),
+            ('確認疫苗紀錄','未施打','no','疫苗施打'),
+            ('疫苗施打','成功','done','更新疫苗紀錄'),
+            ('疫苗施打','失敗','failed','疫苗施打'),
+            ('更新疫苗紀錄','已更新','done','到達下次施打日期 → 疫苗施打'),
+            ('確認驅蟲紀錄','已驅蟲','yes','更新驅蟲狀態'),
+            ('確認驅蟲紀錄','未驅蟲','no','基礎驅蟲'),
+            ('基礎驅蟲','成功','done','更新驅蟲紀錄'),
+            ('基礎驅蟲','失敗','failed','基礎驅蟲'),
+            ('更新驅蟲狀態','已更新','done','任務結束'),
+            ('更新驅蟲紀錄','已更新','done','任務結束'),
+            ('評估絕育安排','已絕育','already','更新絕育狀態'),
+            ('評估絕育安排','適合絕育','suitable','絕育手術'),
+            ('評估絕育安排','暫不適合絕育','defer','評估絕育安排'),
+            ('絕育手術','成功','done','更新絕育狀態'),
+            ('絕育手術','未完成','incomplete','評估絕育安排'),
+            ('更新絕育狀態','已更新','done','手術成功來源 → 術後健康追蹤；已絕育核對來源 → 任務結束'),
+            ('術後健康追蹤','已康復','recovered','任務結束'),
+            ('術後健康追蹤','尚未康復','not_recovered','術後健康追蹤'),
+            ('術後健康追蹤','出現異常','abnormal','傷病治療'),
+        )
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snapshot()
+        def read(question,headers,status):
+            result=self.request('POST','/api/agent/chat',{'question':'知識庫：'+question,
+                'session_id':self.session},headers)
+            self.assertEqual(len(result['turns']),1,question)
+            item=result['turns'][0]
+            self.assertNotIn('command',item,question)
+            self.assertEqual(item['knowledge_receipt']['status'],status,question)
+            trace=result['decision_trace']['steps'][0]
+            self.assertEqual(trace['function'],'query_shelter_knowledge',question)
+            self.assertEqual(trace['transaction_result'],'no_business_write',question)
+            self.assertEqual(trace['extension_status'],status,question)
+            self.assertEqual(result['semantic_usage']['model_calls'],0,question)
+            return item
+        matched=0
+        abstained=0
+        for label,title,code,target in cases:
+            authority='優先確認健康狀況' if label=='傷病治療' else label
+            sources=['backend/care_workflow.py::describe_next / '+authority+' / '+code]
+            lines=[f'{label} →（{title}）→ {target}','這是條件式流程，不代表已完成任何回報。']
+            expected_hash=hashlib.sha256(json.dumps({'sources':sources,'lines':lines},
+                ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            questions=[(label+title+'的下一步',self.staff),
+                       (label+' '+title+' 下一步',self.manager)]
+            if code=='worsening':
+                halfwidth=title.replace('／','/')
+                questions.extend(((label+halfwidth+'的下一步',self.staff),
+                                  (label+' '+halfwidth+' 下一步',self.manager)))
+            for question,headers in questions:
+                item=read(question,headers,'found')
+                self.assertEqual(item['answer']['sources'],sources,question)
+                self.assertEqual(item['answer']['answer'],'\n'.join(lines),question)
+                self.assertEqual(item['knowledge_receipt']['source_count'],1,question)
+                self.assertEqual(item['knowledge_receipt']['content_sha256'],expected_hash,question)
+                matched+=1
+        for question in ('疫苗施打已康復的下一步','絕育手術未施打的下一步',
+                         '健康問題追蹤已更新的下一步','更新絕育狀態已更新的下一步並幫我修改健康狀態'):
+            for headers in (self.staff,self.manager):
+                item=read(question,headers,'not_found')
+                self.assertEqual(item['answer']['sources'],[],question)
+                self.assertEqual(item['knowledge_receipt'],
+                    {'status':'not_found','source_count':0,'content_sha256':None},question)
+                abstained+=1
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(matched,58)
+        self.assertEqual(abstained,8)
+        print('CORE_KNOWLEDGE_TRANSITIONS_DEV public_outcomes=28 matched=58 abstained=8 slash_equivalents=2 roles=2 model_calls=0 db_unchanged=1')
+
+    def test_knowledge_receipts_preserve_pending_admin_preview_and_role_scope(self):
+        import hashlib
+        import json
+        cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+        url='/api/agent/actions/'+cmd['action_id']
+        body={'session_id':self.session}
+        self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+        preview=self.request('POST',url+'/preview',body,self.manager)
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snapshot()
+        def lookup(topic,headers,expected_version=None,expected=200):
+            payload={**body,'question':'知識庫：'+topic}
+            if expected_version is not None:
+                payload['expected_session_version']=expected_version
+            return self.request('POST','/api/agent/chat',payload,headers,expected)
+        manager=lookup('異常回報',self.manager)
+        version=manager['session_version']
+        staff=lookup('異常回報',self.staff)
+        hashes=[]
+        for result in (manager,staff):
+            item=result['turns'][0]
+            answer=item['answer']
+            receipt=item['knowledge_receipt']
+            self.assertEqual(receipt['status'],'found')
+            self.assertEqual(answer['sources'],['backend/chat_workflows.py::AMENDMENT_GUIDE'])
+            # This policy returns one passage even when it contains newlines.
+            data={'sources':answer['sources'],'lines':[answer['answer']]}
+            encoded=json.dumps(data,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()
+            self.assertEqual(receipt['content_sha256'],hashlib.sha256(encoded).hexdigest())
+            self.assertEqual(result['decision_trace']['steps'][0]['transaction_result'],'no_business_write')
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            self.assertNotIn('command',item)
+            hashes.append(receipt['content_sha256'])
+        self.assertNotEqual(hashes[0],hashes[1])
+        self.assertNotIn('核對前後差異及衍生任務',staff['turns'][0]['answer']['answer'])
+        denied=lookup('派工',self.staff)['turns'][0]
+        self.assertEqual(denied['knowledge_receipt'],{'status':'denied','source_count':0,'content_sha256':None})
+        unknown=lookup('未知的個別動物醫療資料',self.manager,version)['turns'][0]
+        self.assertEqual(unknown['knowledge_receipt'],{'status':'not_found','source_count':0,'content_sha256':None})
+        lookup('異常回報',self.manager,version+1,expected=409)
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(self.request('POST',url+'/preview',body,self.manager)['preview_version'],
+                         preview['preview_version'])
+        confirm={**body,'decision':'confirm','expected_preview':preview['preview_version']}
+        self.assertEqual(self.request('POST',url,confirm,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',
+                                        (cmd['action_id'],)).fetchone()[0],1)
+
+    def test_knowledge_source_file_hashes_are_allowlisted_and_observed(self):
+        import hashlib
+        from pathlib import Path
+        import care_workflow as care
+        import chat_workflows as guidance
+        import chat_extensions
+        expected={'backend/care_workflow.py':hashlib.sha256(Path(care.__file__).read_bytes()).hexdigest(),
+                  'backend/chat_workflows.py':hashlib.sha256(Path(guidance.__file__).read_bytes()).hexdigest()}
+        with self.main.connect() as db:
+            before=list(db.iterdump())
+        def lookup(topic,headers):
+            return self.request('POST','/api/agent/chat',{'question':'知識庫：'+topic,
+                'session_id':self.session},headers)
+        cases=[('傷病治療',self.staff,set(expected)),
+               ('健康照護',self.staff,{'backend/care_workflow.py'}),
+               ('請假',self.staff,{'backend/chat_workflows.py'}),
+               ('排程',self.manager,{'backend/chat_workflows.py'})]
+        for topic,headers,paths in cases:
+            with self.subTest(topic=topic):
+                result=lookup(topic,headers)
+                item=result['turns'][0]
+                self.assertEqual(item['knowledge_receipt']['source_file_sha256'],
+                                 {path:expected[path] for path in paths})
+                self.assertNotIn('command',item)
+                self.assertEqual(result['semantic_usage']['model_calls'],0)
+        first=lookup('請假',self.staff)['turns'][0]['knowledge_receipt']
+        alias=lookup('員工請假怎麼辦',self.staff)['turns'][0]['knowledge_receipt']
+        self.assertEqual(first,alias)
+        self.assertNotIn('source_file_sha256',lookup('排程',self.staff)['turns'][0]['knowledge_receipt'])
+        self.assertNotIn('source_file_sha256',lookup('未知的歷史SOP',self.manager)['turns'][0]['knowledge_receipt'])
+        hit=chat_extensions.knowledge_lookup('知識庫：請假','caregiver')
+        with patch.object(guidance,'__file__',None):
+            unavailable=chat_extensions.knowledge_receipt(hit)
+        self.assertEqual(unavailable['source_file_sha256'],{'backend/chat_workflows.py':None})
+        self.assertEqual(unavailable['content_sha256'],first['content_sha256'])
+        self.assertEqual(chat_extensions.knowledge_source_file_hashes(['../../private.txt::test']),{})
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_KNOWLEDGE_SOURCE_VERSION_DEV known_cases=4 alias_stable=1 unavailable=1 denied_or_unknown=2 untrusted_path_ignored=1 model_calls=0')
+
+    def test_unknown_knowledge_role_and_ambiguous_schedule_never_prepare_an_action(self):
+        import chat_extensions
+        for role in ('guest',None,''):
+            hit=chat_extensions.knowledge_lookup('知識庫：健康照護',role)
+            self.assertEqual(chat_extensions.knowledge_receipt(hit),{'status':'denied','source_count':0,'content_sha256':None})
+        with self.main.connect() as db:
+            before=list(db.iterdump())
+        response=self.request('POST','/api/agent/chat',{'question':'預覽重新排程 明天 全域 局部','session_id':self.session},self.manager)
+        self.assertEqual(response['turns'][0]['command']['type'],'clarify')
+        self.assertEqual(response['decision_trace']['steps'][0]['clarification'],{
+            'code':'SCHEDULE_OPTIONS_REQUIRED','slot':'schedule_options','source':'schedule_parser'})
+        self.assertEqual(response['semantic_usage']['model_calls'],0)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+
+    def test_admin_correction_preview_scope_rollback_version_and_replay(self):
+        import chat_agent
+        cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+        url='/api/agent/actions/'+cmd['action_id']
+        body={'session_id':self.session}
+        def state():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_events','deworming_events','vaccination_records',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        # Settle the pre-existing dirty queue before testing rollback; the normal
+        # request middleware may refresh unrelated outstanding review findings.
+        self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+        before=state()
+        self.request('POST',url+'/preview',body,self.staff,403)
+        self.request('POST',url+'/preview',{'session_id':uuid4().hex},self.manager,409)
+        preview=self.request('POST',url+'/preview',body,self.manager)
+        self.assertEqual(state(),before)
+        self.assertEqual(self.request('POST',url+'/preview',body,self.manager),preview)
+        self.assertEqual(preview['before']['health_status'],'unknown')
+        self.assertEqual(preview['after']['health_status'],'healthy')
+        self.assertEqual(preview['after']['deworming'][-1]['completed_date'],self.day)
+        self.assertTrue(preview['would_record_event'])
+        self.request('POST',url,{**body,'decision':'confirm','expected_preview':'0'*64},self.manager,409)
+        self.assertEqual(state(),before)
+        with self.main.connect() as db:
+            db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1 WHERE user_id=1 AND session_id=?',(self.session,))
+        stale=state()
+        self.request('POST',url,{**body,'decision':'confirm','expected_preview':preview['preview_version']},self.manager,409)
+        self.assertEqual(state(),stale)
+        new=self.request('POST',url+'/preview',body,self.manager)
+        self.assertNotEqual(new['preview_version'],preview['preview_version'])
+        confirm={**body,'decision':'confirm','expected_preview':new['preview_version']}
+        self.assertEqual(self.request('POST',url,confirm,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(chat_agent.admin_action_projection(chat_agent.snapshot(db,self.ids[0])),new['after'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
+        self.assertTrue(self.request('POST',url,confirm,self.manager)['duplicate'])
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
+
+    def test_applied_action_replay_preserves_a_later_pending_preview(self):
+        body={'session_id':self.session}
+        def prepare(index):
+            cmd=self.send(self.names[index]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+            url='/api/agent/actions/'+cmd['action_id']
+            preview=self.request('POST',url+'/preview',body,self.manager)
+            return url,{**body,'decision':'confirm','expected_preview':preview['preview_version']}
+        original,first=prepare(0)
+        self.assertEqual(self.request('POST',original,first,self.manager)['status'],'applied')
+        next_action,second=prepare(1)
+        for _ in range(2):
+            retry=self.request('POST',original,first,self.manager)
+            self.assertTrue(retry['duplicate'])
+            self.assertEqual(retry['decision_trace']['outcome'],'idempotent_replay')
+        self.assertEqual(self.request('POST',next_action+'/preview',body,self.manager)['preview_version'],
+                         second['expected_preview'])
+        self.assertEqual(self.request('POST',next_action,second,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            for url in (original,next_action):
+                count=db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',
+                                 (url.rsplit('/',1)[1],)).fetchone()[0]
+                self.assertEqual(count,1)
+
+    def test_admin_rule_receipts_share_preview_and_confirmation_validators(self):
+        import json
+        import hashlib
+        future=(date.fromisoformat(self.day)+timedelta(days=1)).isoformat()
+        cases=[
+            ('ADMIN.CORRECTION.FIELD_SET',{'changes':{'unregistered_field':'healthy'},'dates':{}}),
+            ('ADMIN.CORRECTION.FIELD_VALUE',{'changes':{'health_status':'invalid'},'dates':{}}),
+            ('ADMIN.CORRECTION.DEWORM_DATE_SCOPE',{'changes':{'health_status':'healthy','dewormed':'yes'},'dates':{'deworming_date':'2019-12-31'}}),
+            ('ADMIN.CORRECTION.DEWORM_DATE_SCOPE',{'changes':{'health_status':'healthy','dewormed':'yes'},'dates':{'deworming_date':future}}),
+            ('ADMIN.CORRECTION.VACCINE_DATE_FUTURE',{'changes':{'health_status':'healthy','vaccinated':'yes'},'dates':{'vaccination_date':future}}),
+        ]
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_events','vaccination_records','deworming_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        passed_cases=0
+        for rule,mutation in cases:
+            with self.subTest(rule=rule,mutation=mutation):
+                session=uuid4().hex
+                result=self.request('POST','/api/agent/chat',{'question':self.names[0]+' 健康：健康',
+                    'session_id':session},self.manager)
+                cmd=result['turns'][-1]['command']
+                self.assertEqual(cmd['type'],'animal_action')
+                ref=hashlib.sha256(cmd['action_id'].encode()).hexdigest()
+                self.assertEqual(result['decision_trace']['steps'][-1]['receipt_ref'],ref)
+                url='/api/agent/actions/'+cmd['action_id']
+                body={'session_id':session}
+                self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+                # Corrupt only the disposable persisted candidate, after
+                # normal drafting. Exercise the actual SQL writer's guards.
+                with self.main.connect() as db:
+                    old=db.execute('SELECT payload FROM ai_action_history WHERE action_id=?',(cmd['action_id'],)).fetchone()[0]
+                    payload=json.loads(old)
+                    db.execute('UPDATE ai_action_history SET payload=? WHERE action_id=?',(json.dumps({**payload,**mutation}),cmd['action_id']))
+                before=snapshot()
+                denied=self.client.post(url,json={**body,'decision':'confirm'},headers=self.staff)
+                self.assertEqual(denied.status_code,403)
+                # Middleware rejects before the transaction handler. No receipt
+                # or rule metadata may be emitted at that boundary.
+                self.assertNotIn('X-Decision-Trace',denied.headers)
+                self.assertNotIn('X-Rule-ID',denied.headers)
+                self.assertEqual(denied.json(),{'detail':'此操作僅管理者可執行'})
+                self.assertEqual(snapshot(),before)
+                # A manager with the wrong session reaches the handler but must
+                # receive only a generic rejection, without correlation.
+                wrong=self.client.post(url,json={'session_id':uuid4().hex,'decision':'confirm'},headers=self.manager)
+                self.assertEqual(wrong.status_code,409)
+                wrong_trace=json.loads(wrong.headers['X-Decision-Trace'])
+                self.assertEqual(wrong_trace['outcome'],'rejected')
+                self.assertEqual(wrong_trace['transaction_result'],'unknown')
+                self.assertNotIn('rule_ids',wrong_trace)
+                self.assertNotIn('receipt_ref',wrong_trace)
+                self.assertNotIn('X-Rule-ID',wrong.headers)
+                self.assertEqual(snapshot(),before)
+                preview=self.client.post(url+'/preview',json=body,headers=self.manager)
+                self.assertEqual(preview.status_code,422)
+                self.assertEqual(preview.headers['X-Rule-ID'],rule)
+                self.assertEqual(snapshot(),before)
+                failed=self.client.post(url,json={**body,'decision':'confirm'},headers=self.manager)
+                self.assertEqual(failed.status_code,422)
+                self.assertEqual(failed.headers['X-Rule-ID'],rule)
+                trace=json.loads(failed.headers['X-Decision-Trace'])
+                self.assertEqual(trace['rule_ids'],[rule])
+                self.assertEqual(trace['transaction_result'],'unknown')
+                self.assertEqual(trace['outcome'],'rejected')
+                self.assertNotIn('receipt_ref',trace)
+                for private in (cmd['action_id'],self.names[0],session,self.manager['Authorization'],future,'2019-12-31'):
+                    self.assertNotIn(private,failed.headers['X-Decision-Trace'])
+                self.assertEqual(snapshot(),before)
+                # Restore the original fixture payload and cancel; never
+                # confirm these intentionally invalid candidates.
+                with self.main.connect() as db:
+                    db.execute('UPDATE ai_action_history SET payload=? WHERE action_id=?',(old,cmd['action_id']))
+                cancelled=self.request('POST',url,{**body,'decision':'cancel'},self.manager)
+                self.assertEqual(cancelled['decision_trace']['receipt_ref'],ref)
+                self.assertEqual(cancelled['decision_trace']['transaction_result'],'no_new_business_write')
+                passed_cases+=1
+        self.assertEqual(passed_cases,len(cases))
+        self.no_report()
+        print(f'CORE_ADMIN_RULE_RECEIPT_DEV cases={passed_cases} stable_rules={len({rule for rule,_ in cases})} preview_rejected={passed_cases} confirmation_rejected={passed_cases} middleware_masked={passed_cases} wrong_session_masked={passed_cases} rollback_unchanged={passed_cases} correlated_cancellations={passed_cases}')
+
+    def test_admin_correction_last_write_failure_is_atomic_and_retryable(self):
+        import chat_agent
+        import hashlib
+        import json
+        cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
+        url='/api/agent/actions/'+cmd['action_id']
+        body={'session_id':self.session}
+        self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+        preview=self.request('POST',url+'/preview',body,self.manager)
+        confirm={**body,'decision':'confirm','expected_preview':preview['preview_version']}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_events','deworming_events','vaccination_records',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        before=snapshot()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_admin_rollback BEFORE UPDATE ON ai_action_history
+                WHEN NEW.status='applied' BEGIN SELECT RAISE(ABORT,'isolated admin rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                failed=client.post(url,json=confirm,headers=self.manager)
+            self.assertEqual(failed.status_code,500)
+            trace=json.loads(failed.headers['X-Decision-Trace'])
+            self.assertEqual({k:v for k,v in trace.items() if k!='trace_id'},
+                {'function':'correct_animal_record','transaction_result':'unknown','outcome':'error','http_status':500})
+            self.assertRegex(trace['trace_id'],r'^[a-f0-9]{32}$')
+            for private in (cmd['action_id'],self.names[0],self.manager['Authorization'],'isolated admin rollback'):
+                self.assertNotIn(private,failed.text+failed.headers['X-Decision-Trace'])
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_admin_rollback')
+        gate=Barrier(2,timeout=15)
+        def submit():
+            with TestClient(self.main.app) as client:
+                gate.wait()
+                return client.post(url,json=confirm,headers=self.manager)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a,b=[pool.submit(submit) for _ in range(2)]
+            results=[a.result(timeout=30),b.result(timeout=30)]
+        self.assertEqual([res.status_code for res in results],[200,200])
+        self.assertEqual(sorted(res.json()['duplicate'] for res in results),[False,True])
+        self.assertEqual({res.json()['decision_trace']['outcome'] for res in results},{'applied','idempotent_replay'})
+        receipts=[res.json()['decision_trace'] for res in results]
+        self.assertEqual({x['transaction_result'] for x in receipts},{'committed','no_new_business_write'})
+        self.assertEqual({x['receipt_ref'] for x in receipts},{hashlib.sha256(cmd['action_id'].encode()).hexdigest()})
+        self.assertEqual(len({trace['trace_id'],*(x['trace_id'] for x in receipts)}),3)
+        with self.main.connect() as db:
+            self.assertEqual(chat_agent.admin_action_projection(chat_agent.snapshot(db,self.ids[0])),preview['after'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',(cmd['action_id'],)).fetchone()[0],1)
+
     def test_amendment_notification_scope_and_independent_read(self):
         self.action(self.make('受傷'))
         url,body=self.amendment_preview()
@@ -283,6 +803,7 @@ class DraftTests(fixture.DialogueTests):
     def test_selected_task_short_outcome(self):
         first=self.send('回報 '+self.tids[0],self.staff)
         self.assertTrue(first.get('suggestions'))
+        self.assertEqual(first['clarification'],{'code':'OUTCOME_REQUIRED','slot':'result','source':'legal_outcomes','candidate_count':len(first['suggestions'])})
         reply=self.send('健康',self.staff)
         cmd=reply['command']
         self.assertEqual(cmd['task_id'],self.tids[0])
@@ -319,6 +840,7 @@ class DraftTests(fixture.DialogueTests):
         menu = reply('回報 ' + self.tids[0] + ' ' + self.tids[1])
         self.assertEqual(menu['dialogue_state'], 'RESOLVING')
         self.assertEqual(len(menu['turns'][-1]['suggestions']), 2)
+        self.assertEqual(menu['decision_trace']['steps'][-1]['clarification'],{'code':'TASK_AMBIGUOUS','slot':'task','source':'authorized_candidates','candidate_count':2})
         reply('今天已完成哪些任務？')
         selection = reply('2')
         self.assertEqual(selection['dialogue_state'], 'COLLECTING')
@@ -326,6 +848,222 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual((draft['type'], draft['animal_id'], draft['task_id']),
                          ('staff_report', self.ids[1], self.tids[1]))
         self.assertEqual(self.query_business_reports(), 0)
+
+    def test_explicit_task_set_never_drops_unresolved_id(self):
+        import json
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_events','weekly_report_dependencies',
+                                      'vaccination_records','deworming_events','ai_report_drafts')}
+        before=snapshot()
+        unknown=uuid4().hex
+        denied=[]
+        for target in (self.tids[1],unknown,self.tids[2]):
+            for prefix in ('','carry:'):
+                response=self.request('POST','/api/agent/chat',{
+                    'question':'回報 '+self.tids[0]+' '+prefix+target+' 結果：健康',
+                    'session_id':uuid4().hex},self.staff)
+                item=response['turns'][-1]
+                self.assertEqual(item['command']['type'],'clarify')
+                self.assertEqual(item['clarification']['code'],'TASK_UNRESOLVED')
+                self.assertFalse(item.get('suggestions'))
+                self.assertNotIn(self.names[1],json.dumps(item,ensure_ascii=False))
+                self.assertEqual(response['semantic_usage']['model_calls'],0)
+                denied.append(item['command']['message'])
+                self.assertEqual(snapshot(),before)
+        self.assertEqual(len(set(denied)),1)
+        # IDs in free-text notes are not subject selectors.
+        session=uuid4().hex
+        cmd=self.send('回報 '+self.tids[0]+' 結果：健康 備註：'+unknown,self.staff,session)['command']
+        self.assertEqual(cmd['task_id'],self.tids[0])
+        self.action(cmd,'cancel',session=session)
+        self.no_report()
+        print('CORE_EXPLICIT_TASK_SET_DEV denied=6 identical_reason=1 note_not_selector=1 model_calls=0')
+
+
+    def test_explicit_generated_task_families_never_drop_unresolved_selectors(self):
+        from chat_agent import explicit_report_task_ids
+        other=self.tids[1]
+        known=[
+            'health-event:987654321','readmit:987654321',
+            f'{self.ids[1]}:健康狀態待確認',f'{self.ids[1]}:疫苗施打@2026-12-31',
+            'followup:'+other,'carry:followup:'+other+':'+uuid4().hex,
+            'followup:carry:readmit:987654321','carry:'+str(self.ids[1])+':基礎驅蟲@2026-11-01',
+        ]
+        # Import supported ID shapes into the disposable fixture, not production.
+        with self.main.connect() as db:
+            for index,task in enumerate(known):
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state)
+                    VALUES (?,?,'健康狀態待確認','health:observation',1,1,?,?,?,?,?,'pending')""",
+                    (task,self.ids[1],self.day,self.day,self.day,self.other_sid,40+index))
+            owned=f'{self.ids[0]}:健康狀態待確認'
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state)
+                VALUES (?,?,'健康狀態待確認','health:observation',1,1,?,?,?,?,?,'pending')""",
+                (owned,self.ids[0],self.day,self.day,self.day,self.sid,42))
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_events','weekly_report_dependencies','ai_report_drafts')}
+        before=snapshot()
+        missing=['health-event:999999999','readmit:999999999',owned+'@2026-11-01',
+                 'followup:'+uuid4().hex,'carry:followup:'+owned+':'+uuid4().hex]
+        reasons=[]
+        for task in known+missing:
+            with self.subTest(task=task):
+                result=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' '+task+' 結果：健康',
+                    'session_id':uuid4().hex},self.staff)
+                item=result['turns'][-1]
+                self.assertEqual(item['command']['type'],'clarify')
+                self.assertEqual(item['clarification']['code'],'TASK_UNRESOLVED')
+                self.assertFalse(item.get('suggestions'))
+                self.assertEqual(result['semantic_usage']['model_calls'],0)
+                self.assertEqual(snapshot(),before)
+                reasons.append(item['command']['message'])
+        self.assertEqual(len(set(reasons)),1)
+        self.assertEqual(explicit_report_task_ids('動物 #123 2026-12-31 10:30 健康狀態待確認',self.main.TASK_CATALOG),set())
+        for task in known+missing:
+            self.assertEqual(explicit_report_task_ids(task,self.main.TASK_CATALOG),{task})
+        # Supported owned legacy ID remains selectable; unknown IDs in notes
+        # do not participate in the authorization decision.
+        session=uuid4().hex
+        cmd=self.send('回報 '+owned+' 結果：健康 備註：'+known[0],self.staff,session)['command']
+        self.assertEqual((cmd['type'],cmd['task_id']),('staff_report',owned))
+        self.action(cmd,'cancel',session=session)
+        self.no_report()
+        print('CORE_GENERATED_TASK_ID_DEV denied=13 identical_reason=1 owned_legacy=1 note_not_selector=1 ordinary_date_not_selector=1 model_calls=0')
+
+    def test_clarification_development_turn_matrix(self):
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_events','weekly_report_dependencies',
+                                      'vaccination_records','deworming_events')}
+        turns=[]
+        necessary=[]
+        def scenario(questions,codes,target):
+            session=uuid4().hex
+            baseline=snapshot()
+            for question,code in zip(questions,codes):
+                response=self.request('POST','/api/agent/chat',{
+                    'question':question,'session_id':session},self.staff)
+                item=response['turns'][-1]
+                self.assertEqual((item.get('clarification') or {}).get('code'),code)
+                self.assertEqual(response['semantic_usage']['model_calls'],0)
+                self.assertEqual(snapshot(),baseline)
+                if code:
+                    self.assertNotEqual(item.get('command',{}).get('type'),'staff_report')
+            cmd=item['command']
+            self.assertEqual((cmd['type'],cmd['task_id']),('staff_report',target))
+            self.assertEqual(self.status(cmd),'pending')
+            self.action(cmd,'cancel',session=session)
+            self.assertEqual(snapshot(),baseline)
+            turns.append(len(questions))
+            necessary.append(sum(code is not None for code in codes))
+        scenario(['回報 '+self.tids[0]+' 結果：健康'],[None],self.tids[0])
+        scenario(['回報 '+self.tids[0],'健康'],['OUTCOME_REQUIRED',None],self.tids[0])
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[1]))
+        scenario(['回報 '+self.tids[0]+' '+self.tids[1],'2','1'],
+                 ['TASK_AMBIGUOUS','OUTCOME_REQUIRED',None],self.tids[1])
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?",(self.tids[0],))
+        scenario(['回報 '+self.tids[0]+' 結果：已更新',self.day],
+                 ['DOSE_DATE_REQUIRED',None],self.tids[0])
+        with self.main.connect() as db:
+            db.execute("INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (?,'general',?,?)",
+                       (self.ids[0],self.day,(date.fromisoformat(self.day)+timedelta(days=365)).isoformat()))
+        scenario(['回報 '+self.tids[0]+' 結果：已更新'],[None],self.tids[0])
+        self.assertEqual(turns,[1,2,3,2,1])
+        self.assertEqual(necessary,[0,1,2,1,0])
+        print('CORE_CLARIFICATION_DEV cases=5 ready=5 turns=9 necessary=4 unnecessary=0 preconfirm_writes=0 model_calls=0')
+
+    def test_versioned_task_menu_refuses_recreated_identity(self):
+        import json
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[1]))
+        def reply(question):
+            return self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session},self.staff)
+        menu=reply('回報 '+self.tids[0]+' '+self.tids[1])
+        ordinal=next(x['ordinal'] for x in menu['turns'][-1]['suggestions'] if x['question']=='回報 '+self.tids[0])
+        with self.main.connect() as db:
+            original=dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone())
+            version=db.execute('SELECT version FROM ai_task_versions WHERE task_id=?',(self.tids[0],)).fetchone()[0]
+            db.execute('DELETE FROM weekly_tasks WHERE task_id=?',(self.tids[0],))
+            db.execute('INSERT INTO weekly_tasks('+','.join(original)+') VALUES ('+','.join('?' for _ in original)+')',tuple(original.values()))
+            self.assertEqual(dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()),original)
+            self.assertGreater(db.execute('SELECT version FROM ai_task_versions WHERE task_id=?',(self.tids[0],)).fetchone()[0],version)
+        result=reply(str(ordinal))
+        self.assertEqual(result['turns'][-1]['command']['type'],'clarify')
+        self.assertFalse(any(x.get('command',{}).get('draft_id') for x in result['turns']))
+        self.assertEqual(self.query_business_reports(),0)
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+            state=db.execute('SELECT missing_json FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()
+            self.assertNotIn('task_candidates',json.loads(state[0]) if state[0] else {})
+        fresh=reply('回報 '+self.tids[0]+' 結果：健康')['turns'][-1]['command']
+        self.assertEqual(fresh['task_id'],self.tids[0])
+        self.assertIn('draft_id',fresh)
+        self.assertNotIn('_selection_ref',fresh)
+        self.no_report()
+
+    def test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu(self):
+        import json
+        self.send('回報 '+self.tids[0],self.staff)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.other_sid,self.tids[0]))
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[0]))
+        result=self.send('1',self.staff)
+        self.assertEqual(result['command']['type'],'clarify')
+        self.assertNotIn('draft_id',result['command'])
+        self.no_report()
+        # Simulate a session created by the previous schema, not a client slot.
+        self.send('回報 '+self.tids[0],self.staff)
+        with self.main.connect() as db:
+            old={'task_choice':{'task_id':self.tids[0],'animal_id':self.ids[0],'label':'健康狀態待確認'}}
+            db.execute('UPDATE ai_chat_sessions SET missing_json=? WHERE user_id=2 AND session_id=?',(json.dumps(old),self.session))
+        result=self.send('健康',self.staff)
+        self.assertEqual(result['command']['type'],'clarify')
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+
+    def test_outcome_selection_version_rechecked_at_actual_draft_writer(self):
+        from threading import Event
+        import care_workflow as care
+        self.send('回報 '+self.tids[0],self.staff)
+        reached,release=Event(),Event()
+        original=care.describe_next
+        def pause(label,result):
+            answer=original(label,result)
+            if label=='健康狀態待確認' and result=='healthy' and not reached.is_set():
+                reached.set()
+                if not release.wait(20):
+                    raise RuntimeError('clarification race barrier timeout')
+            return answer
+        def propose():
+            with TestClient(self.main.app) as client:
+                return client.post('/api/agent/chat',json={'question':'1','session_id':self.session},headers=self.staff)
+        with patch.object(care,'describe_next',side_effect=pause):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending=pool.submit(propose)
+                try:
+                    self.assertTrue(reached.wait(20),'actual outcome did not reach barrier')
+                    with self.main.connect() as db:
+                        db.execute('BEGIN IMMEDIATE')
+                        db.execute('UPDATE weekly_tasks SET start=start WHERE task_id=?',(self.tids[0],))
+                finally:
+                    release.set()
+                response=pending.result(timeout=30)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(response.json()['turns'][-1]['command']['type'],'clarify')
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+        print('CORE_CLARIFICATION_VERSION_DEV final_writer_race_rejected=1')
 
     def query_business_reports(self):
         with self.main.connect() as db:
@@ -489,11 +1227,58 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_dependencies WHERE parent_id=?',(self.tids[0],)).fetchone()[0],0)
         self.action(cmd)
 
+    def test_report_sql_failure_receipt_is_masked_and_retry_is_exact(self):
+        import hashlib
+        import json
+        cmd=self.make('受傷')
+        url='/api/agent/report-drafts/'+cmd['draft_id']
+        body={'session_id':self.session,'decision':'confirm'}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events','weekly_report_events',
+                                      'weekly_report_dependencies','ai_report_drafts','ai_chat_sessions','consistency_dirty')}
+        baseline=snapshot()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_report_receipt_fault BEFORE UPDATE ON ai_report_drafts
+                WHEN NEW.status='applied' BEGIN SELECT RAISE(ABORT,'private injected report fault'); END""")
+        try:
+            failed=self.client.post(url,json=body,headers=self.staff)
+            self.assertEqual(failed.status_code,500)
+            trace=json.loads(failed.headers['X-Decision-Trace'])
+            self.assertEqual({k:v for k,v in trace.items() if k!='trace_id'},
+                {'function':'report_care_task','transaction_result':'unknown','outcome':'error','http_status':500})
+            self.assertRegex(trace['trace_id'],r'^[a-f0-9]{32}$')
+            for private in (cmd['draft_id'],self.tids[0],self.names[0],self.session,
+                            self.staff['Authorization'],'private injected report fault'):
+                self.assertNotIn(private,failed.text+failed.headers['X-Decision-Trace'])
+            self.assertEqual(snapshot(),baseline)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_report_receipt_fault')
+        result=self.action(cmd)
+        self.assertEqual(result['status'],'applied')
+        receipt=result['decision_trace']
+        self.assertEqual(receipt['receipt_ref'],hashlib.sha256(cmd['draft_id'].encode()).hexdigest())
+        self.assertEqual(receipt['transaction_result'],'committed')
+        self.assertEqual(receipt['outcome'],'applied')
+        committed=snapshot()
+        replay=self.action(cmd)['decision_trace']
+        self.assertEqual(replay['receipt_ref'],receipt['receipt_ref'])
+        self.assertEqual(replay['outcome'],'idempotent_replay')
+        self.assertEqual(replay['transaction_result'],'no_new_business_write')
+        self.assertEqual(len({trace['trace_id'],receipt['trace_id'],replay['trace_id']}),3)
+        self.assertEqual(snapshot(),committed)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],1)
+        print('CORE_DECISION_RECEIPT_DEV sql_failure=1 masked_error=1 retry_committed=1 replay_unchanged=1')
+
     def test_collecting_then_pending_date(self):
         with self.main.connect() as db:
             db.execute("UPDATE weekly_tasks SET label='更新疫苗紀錄' WHERE task_id=?",(self.tids[0],))
         first=self.send('回報 '+self.tids[0]+' 結果：已更新',self.staff)
         self.assertEqual(first['command']['type'],'clarify')
+        self.assertEqual(first['clarification'],{'code':'DOSE_DATE_REQUIRED','slot':'administered_date','source':'verified_record_missing'})
         with self.main.connect() as db:
             row=db.execute('SELECT draft_id,status FROM ai_report_drafts WHERE task_id=?',(self.tids[0],)).fetchone()
             self.assertEqual(row['status'],'collecting')
@@ -788,7 +1573,7 @@ class DraftTests(fixture.DialogueTests):
             'report_care_task','query_shelter','guide_care_workflow','explain_hypothetical',
             'guide_report_amendment','submit_report_amendment','query_report_amendment','correct_animal_record',
             'cancel_draft','list_correction_requests','query_amendment_capability',
-            'verify_legacy_recovery',
+            'verify_legacy_recovery','preview_dynamic_schedule','query_shelter_knowledge',
         })
         for name in ('list_correction_requests','query_amendment_capability','verify_legacy_recovery'):
             spec=semantic.resolve_function(name,'manager','QUERY')
@@ -802,6 +1587,13 @@ class DraftTests(fixture.DialogueTests):
             self.assertFalse(semantic.resolve_function(name,'caregiver','QUERY').writes)
         with self.assertRaises(ValueError):
             semantic.resolve_function('verify_legacy_recovery','caregiver')
+        self.assertTrue(semantic.resolve_function('preview_dynamic_schedule','manager','GUIDE').confirmation)
+        self.assertFalse(semantic.resolve_function('query_shelter_knowledge','caregiver','QUERY').writes)
+        for name in ('preview_dynamic_schedule','query_shelter_knowledge'):
+            with self.assertRaises(ValueError):
+                semantic.resolve_function(name,'manager',model_schema='QueryTimeSelection')
+        with self.assertRaises(ValueError):
+            semantic.resolve_function('preview_dynamic_schedule','caregiver')
         self.assertTrue(semantic.resolve_function('report_care_task','caregiver','REPORT','SemanticSelection').confirmation)
         self.assertFalse(semantic.resolve_function('cancel_draft','caregiver').writes)
         self.assertTrue(semantic.resolve_function('cancel_draft','manager').session_mutation)
@@ -1013,6 +1805,498 @@ class DraftTests(fixture.DialogueTests):
                         self.assertTrue(turn['suggestions'])
                         self.assertEqual(len({label for label,_ in model.call_args.args[2]}), 1)
                     self.no_report()
+
+    def test_decision_trace_is_evidence_limited_and_does_not_claim_a_draft_committed(self):
+        import json
+        response = self.request('POST','/api/agent/chat',{
+            'question':'回報 '+self.tids[0]+' 結果：健康 備註：private-trace-test',
+            'session_id':self.session,
+        },self.staff)
+        trace = response['decision_trace']
+        self.assertEqual(trace['session_version'],response['session_version'])
+        self.assertEqual(len(trace['steps']),len(response['turns']))
+        step = trace['steps'][-1]
+        self.assertEqual(step['function'],'report_care_task',response)
+        self.assertEqual(step['function_stage'],'draft_prepared')
+        self.assertEqual(step['outcome'],'draft_only')
+        self.assertTrue(step['confirmation_required'])
+        self.assertEqual(step['transaction_result'],'unknown')
+        self.assertIsNone(step['rule_ids'])
+        self.assertNotIn(self.tids[0],json.dumps(trace))
+        self.assertNotIn(self.names[0],json.dumps(trace))
+        self.assertNotIn('private-trace-test',json.dumps(trace))
+        self.assertNotIn(response['turns'][-1]['command']['draft_id'],json.dumps(trace))
+        self.no_report()
+        refused = self.request('POST','/api/agent/chat',{
+            'question':'回報 '+self.tids[0]+' 結果：健康',
+            'session_id':uuid4().hex,
+        },self.other)
+        self.assertNotEqual(refused['decision_trace']['trace_id'],trace['trace_id'])
+        self.assertNotEqual(refused['decision_trace']['steps'][-1]['outcome'],'draft_only')
+        self.assertEqual(refused['decision_trace']['steps'][-1]['transaction_result'],'unknown')
+        self.no_report()
+
+    def test_dependent_compound_does_not_prepare_or_commit(self):
+        for q in ('回報 '+self.tids[0]+' 結果：健康；根據上一步結果更新紀錄',
+                  '回報 '+self.tids[0]+' 結果：健康；如果可能再回報'):
+            response=self.request('POST','/api/agent/chat',{'question':q,'session_id':uuid4().hex},self.staff)
+            self.assertFalse(any(t.get('command',{}).get('draft_id') for t in response['turns']))
+            self.no_report()
+
+    def test_bounded_typed_read_dependencies_require_authorized_actual_output(self):
+        question=f'查詢動物 #{self.ids[0]} 資料；根據上一步查詢牠的疫苗紀錄'
+        payload={'question':question,'session_id':self.session,'expected_session_version':0}
+        import json
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'llm_first'}):
+            answer=self.request('POST','/api/agent/chat',payload,self.staff)
+        self.assertEqual(answer['plan_status'],'completed_read_plan',answer)
+        self.assertEqual(answer['session_version'],0)
+        self.assertEqual(answer['semantic_usage']['model_calls'],0)
+        self.assertEqual([x['plan_step_status'] for x in answer['turns']],['verified_read','verified_read'])
+        self.assertEqual(answer['candidate_plan'][1]['input_type'],'authorized_animal')
+        self.assertEqual(answer['candidate_plan'][1]['depends_on'],[1])
+        self.assertEqual(answer['turns'][1]['answer']['intent'],'vaccination')
+        self.assertIn(self.names[0],answer['turns'][1]['answer']['answer'])
+        self.assertNotIn(self.names[0],json.dumps(answer['decision_trace']))
+        denied=self.request('POST','/api/agent/chat',payload,self.other)
+        self.assertEqual(denied['plan_status'],'blocked_dependency',denied)
+        self.assertEqual([x['plan_step_status'] for x in denied['turns']],['read_not_verified','blocked_dependency'])
+        self.assertNotIn(self.names[0],json.dumps(denied))
+        self.assertIsNone(denied['decision_trace']['steps'][1]['function'])
+        root_trace, blocked_trace=denied['decision_trace']['steps']
+        self.assertEqual(root_trace['plan_failure_reason'],'read_output_not_verified')
+        self.assertEqual(root_trace['rule_ids'],['TYPED_PLAN_VERIFIED_READ'])
+        self.assertEqual(root_trace['transaction_result'],'unknown')
+        self.assertIsNone(root_trace['failed_dependency_steps'])
+        self.assertEqual(blocked_trace['failed_dependency_steps'],[1])
+        self.assertEqual(blocked_trace['rule_ids'],['TYPED_PLAN_DECLARED_PARENT'])
+        self.assertEqual(blocked_trace['transaction_result'],'no_business_write')
+        self.request('POST','/api/agent/chat',{**payload,'expected_session_version':99},self.staff,expected=409)
+        self.no_report()
+
+    def test_numbered_dependencies_fan_out_only_from_verified_earlier_reads(self):
+        root=f'查詢動物 #{self.ids[0]} 資料'
+        query=root+'；根據第1步查詢牠的疫苗紀錄；依照第1步查詢牠的驅蟲紀錄'
+        def snapshot():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "llm_events"')]
+        before=snapshot()
+        result=self.request('POST','/api/agent/chat',{'question':query,'session_id':self.session},self.staff)
+        self.assertEqual([step['depends_on'] for step in result['candidate_plan']],[[],[1],[1]])
+        self.assertEqual([turn['plan_step_status'] for turn in result['turns']],['verified_read']*3)
+        for ref in (0,2,3,7):
+            result=self.request('POST','/api/agent/chat',{'session_id':self.session,
+                'question':root+f'；依照第{ref}步更正牠的健康登錄：健康'},self.manager)
+            self.assertEqual(result['plan_status'],'dependency_requires_separate_confirmation')
+            self.assertEqual([turn['command']['type'] for turn in result['turns']],['clarify'])
+        self.assertEqual(snapshot(),before)
+
+    def test_typed_independent_roots_bind_only_their_own_verified_outputs(self):
+        import json
+        root0=f'查詢動物 #{self.ids[0]} 資料'
+        root1=f'查詢動物 #{self.ids[1]} 資料'
+        query=root0+'；'+root1+'；根據第1步查詢牠的疫苗紀錄；依照第2步查詢牠的疫苗紀錄'
+        def snapshot():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "llm_events"')]
+        before=snapshot()
+        for headers,expected in ((self.manager,['verified_read']*4),
+            (self.staff,['verified_read','read_not_verified','verified_read','blocked_dependency']),
+            (self.other,['read_not_verified','verified_read','blocked_dependency','verified_read'])):
+            result=self.request('POST','/api/agent/chat',{'question':query,
+                'session_id':uuid4().hex,'expected_session_version':0},headers)
+            self.assertEqual([s['depends_on'] for s in result['candidate_plan']],[[],[],[1],[2]])
+            self.assertEqual([t['plan_step_status'] for t in result['turns']],expected)
+            self.assertEqual(result['session_version'],0)
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            for index,animal in ((0,0),(1,1),(2,0),(3,1)):
+                turn=result['turns'][index]
+                if expected[index]=='verified_read':
+                    self.assertIn(self.names[animal],json.dumps(turn.get('answer'),ensure_ascii=False))
+                else:
+                    self.assertFalse(turn.get('answer'))
+                    self.assertEqual(turn['command']['type'],'clarify')
+                    self.assertNotIn(self.names[animal],json.dumps(turn,ensure_ascii=False))
+                self.assertFalse(turn.get('command',{}).get('action_id'))
+            self.assertEqual(snapshot(),before)
+        # No cross-animal pronoun binding, and no correction from multiple roots.
+        for question in (root0+'；'+root1+'；根據第1步與第2步查詢牠的資料',
+                         root0+'；'+root1+'；根據第1步更正牠的健康登錄：健康',
+                         root0+'；'+root0+'；根據第2步更正牠的健康登錄：健康'):
+            rejected=self.request('POST','/api/agent/chat',{'question':question,
+                'session_id':uuid4().hex},self.manager)
+            self.assertEqual(rejected['plan_status'],'dependency_requires_separate_confirmation')
+            self.assertFalse(any(t.get('command',{}).get('action_id') for t in rejected['turns']))
+            self.assertEqual(snapshot(),before)
+        print('CORE_TYPED_ROOTS_DEV role_cases=3 verified_reads=8 blocked_dependents=2 rejected_plans=3 model_calls=0')
+
+    def test_typed_chain_reads_and_explicit_dependent_admin_draft(self):
+        import json
+        question=f'查詢動物 #{self.ids[0]} 資料；根據上一步查詢牠的疫苗紀錄；根據上一步查詢牠的驅蟲紀錄'
+        payload={'question':question,'session_id':self.session,'expected_session_version':0}
+        denied=self.request('POST','/api/agent/chat',payload,self.other)
+        self.assertEqual([x['plan_step_status'] for x in denied['turns']],
+                         ['read_not_verified','blocked_dependency','blocked_dependency'])
+        self.assertNotIn(self.names[0],json.dumps(denied))
+        # Verify every actual successful read with an independently populated
+        # current-stay record. No plan or draft is generated for missing evidence.
+        with self.main.connect() as db:
+            db.execute("INSERT INTO deworming_events(animal_id,intake_date,completed_date) VALUES (?,'2020-01-01',?)",
+                       (self.ids[0],self.day))
+        query=self.request('POST','/api/agent/chat',payload,self.manager)
+        self.assertEqual([x['plan_step_status'] for x in query['turns']],['verified_read']*3)
+        self.assertEqual(query['semantic_usage']['model_calls'],0)
+        self.assertEqual(query['session_version'],0)
+        correction=f'查詢動物 #{self.ids[0]} 資料；根據上一步更正牠的健康登錄：健康'
+        body={**payload,'question':correction}
+        def business():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events','ai_medical_corrections')}
+        before=business()
+        self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+        result=self.request('POST','/api/agent/chat',body,self.manager)
+        self.assertEqual(result['plan_status'],'awaiting_confirmation')
+        self.assertEqual(result['session_version'],1)
+        self.assertEqual([x['plan_step_status'] for x in result['turns']],['verified_read','awaiting_confirmation'])
+        self.assertEqual(result['decision_trace']['steps'][-1]['outcome'],'draft_only')
+        self.assertEqual(result['decision_trace']['steps'][-1]['plan_step_status'],'awaiting_confirmation')
+        self.assertEqual(result['decision_trace']['steps'][-1]['transaction_result'],'draft_metadata_only')
+        self.assertEqual([step['transaction_result'] for step in query['decision_trace']['steps']],['no_business_write']*3)
+        cmd=result['turns'][-1]['command']
+        self.assertEqual(cmd['animal_id'],self.ids[0])
+        self.assertEqual(business(),before)
+        self.request('POST','/api/agent/chat',body,self.manager,expected=409)
+        self.request('POST','/api/agent/chat',{**body,'expected_session_version':1},self.manager,expected=409)
+        self.assertEqual(business(),before)
+        url='/api/agent/actions/'+cmd['action_id']
+        preview=self.request('POST',url+'/preview',{'session_id':self.session},self.manager)
+        confirm={'session_id':self.session,'decision':'confirm','expected_preview':preview['preview_version']}
+        self.assertEqual(self.request('POST',url,confirm,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[1],)).fetchone()[0],'unknown')
+        self.assertTrue(self.request('POST',url,confirm,self.manager)['duplicate'])
+
+
+    def test_typed_correction_rechecks_snapshot_and_session_after_verified_read(self):
+        from threading import Event
+        import chat_intent as ci
+        original=ci.decode_context
+        question=f'查詢動物 #{self.ids[0]} 資料；根據上一步更正牠的健康登錄：健康'
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        for race,expected in (('animal','動物資料已變動'),('session','對話版本已更新')):
+            with self.subTest(race=race):
+                session=uuid4().hex
+                reached,release=Event(),Event()
+                def paused_decode(secret,authorization,token):
+                    decoded=original(secret,authorization,token)
+                    if (decoded and decoded.get('animal_id')==self.ids[0]
+                            and decoded.get('intent')=='animal_health' and not reached.is_set()):
+                        reached.set()
+                        if not release.wait(20):
+                            raise RuntimeError('typed-plan race barrier timed out')
+                    return decoded
+                def propose():
+                    with TestClient(self.main.app) as client:
+                        return client.post('/api/agent/chat',json={'question':question,
+                            'session_id':session,'expected_session_version':0},headers=self.manager)
+                with patch.object(ci,'decode_context',side_effect=paused_decode):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        pending=pool.submit(propose)
+                        try:
+                            self.assertTrue(reached.wait(20),'actual signed read did not reach barrier')
+                            if race=='animal':
+                                # Independent committed connection; no uncommitted fixture mutation.
+                                with self.main.connect() as db:
+                                    db.execute('BEGIN IMMEDIATE')
+                                    db.execute("UPDATE animals SET health_status='sick' WHERE id=?",(self.ids[0],))
+                            else:
+                                self.request('POST','/api/agent/schedule-previews/cancel',
+                                             {'session_id':session},self.manager)
+                            expected_snapshot=snapshot()
+                        finally:
+                            release.set()
+                        response=pending.result(timeout=30)
+                self.assertEqual(response.status_code,409,response.text)
+                self.assertIn(expected,response.json()['detail'])
+                self.assertEqual(snapshot(),expected_snapshot)
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_action_history WHERE session_id=?',(session,)).fetchone()[0],0)
+        self.no_report()
+
+    def test_typed_plan_expiry_during_verified_read_blocks_publication(self):
+        from threading import Event
+        import chat_intent as ci
+        original=ci.decode_context
+        root=f'查詢動物 #{self.ids[0]} 資料'
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        for tail in ('根據上一步查詢牠的健康狀況','根據上一步更正牠的健康登錄：健康'):
+            with self.subTest(tail=tail):
+                session=uuid4().hex
+                setup=self.request('POST','/api/agent/chat',{'question':root,'session_id':session},self.manager)
+                version=setup['session_version']
+                with self.main.connect() as db:
+                    self.assertTrue(db.execute('SELECT expires_at FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',
+                                               (session,)).fetchone()[0])
+                reached,release=Event(),Event()
+                def paused_decode(secret,authorization,token):
+                    decoded=original(secret,authorization,token)
+                    if (decoded and decoded.get('animal_id')==self.ids[0]
+                            and decoded.get('intent')=='animal_health' and not reached.is_set()):
+                        reached.set()
+                        if not release.wait(20):
+                            raise RuntimeError('typed-plan expiry barrier timed out')
+                    return decoded
+                body={'question':root+'；'+tail,'session_id':session,'expected_session_version':version}
+                def propose():
+                    with TestClient(self.main.app) as client:
+                        return client.post('/api/agent/chat',json=body,headers=self.manager)
+                with patch.object(ci,'decode_context',side_effect=paused_decode):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        pending=pool.submit(propose)
+                        try:
+                            self.assertTrue(reached.wait(20),'actual signed read did not reach barrier')
+                            # The independent committed expiration changes no
+                            # version, so version equality alone is insufficient.
+                            with self.main.connect() as db:
+                                db.execute('BEGIN IMMEDIATE')
+                                db.execute("UPDATE ai_chat_sessions SET expires_at='2020-01-01T00:00:00+08:00' WHERE user_id=1 AND session_id=?",(session,))
+                                self.assertEqual(db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(session,)).fetchone()[0],version)
+                            expired=snapshot()
+                        finally:
+                            release.set()
+                            response=pending.result(timeout=30)
+                self.assertEqual(response.status_code,409,response.text)
+                self.assertIn('對話已過期',response.json()['detail'])
+                self.assertEqual(snapshot(),expired)
+                self.request('POST','/api/agent/chat',body,self.manager,409)
+                self.assertEqual(snapshot(),expired)
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_action_history WHERE session_id=?',(session,)).fetchone()[0],0)
+        self.no_report()
+        print('CORE_TYPED_EXPIRY_DEV signed_read_barriers=2 independent_expirations=2 late_publications_rejected=2 expired_replays_rejected=2 drafts_created=0')
+
+    def test_typed_plan_tampered_sibling_read_blocks_final_draft_but_not_independent_read(self):
+        import chat_intent as ci
+        original=ci.decode_context
+        with self.main.connect() as db:
+            db.execute("INSERT INTO deworming_events(animal_id,intake_date,completed_date) VALUES (?,'2020-01-01',?)",
+                       (self.ids[0],self.day))
+        question=(f'查詢動物 #{self.ids[0]} 資料；根據第1步查詢牠的疫苗紀錄；'
+                  '根據第1步查詢牠的驅蟲紀錄；根據第3步更正牠的健康登錄：健康')
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        before=snapshot()
+        tampered=[]
+        def corrupt_sibling(secret,authorization,token):
+            decoded=original(secret,authorization,token)
+            if decoded and decoded.get('animal_id')==self.ids[0] and decoded.get('intent')=='vaccination':
+                prefix,signature=token.rsplit('.',1)
+                wrong=prefix+'.'+('0' if signature[0]!='0' else '1')+signature[1:]
+                rejected=original(secret,authorization,wrong)
+                self.assertIsNone(rejected)
+                tampered.append(True)
+                return rejected
+            return decoded
+        with patch.object(ci,'decode_context',side_effect=corrupt_sibling):
+            result=self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session,
+                'expected_session_version':0},self.manager)
+        self.assertEqual(len(tampered),1)
+        self.assertEqual([step['depends_on'] for step in result['candidate_plan']],[[],[1],[1],[3]])
+        self.assertEqual([turn['plan_step_status'] for turn in result['turns']],
+                         ['verified_read','read_not_verified','verified_read','blocked_dependency'])
+        self.assertEqual(result['plan_status'],'blocked_dependency')
+        self.assertEqual(result['session_version'],0)
+        self.assertEqual(result['semantic_usage']['model_calls'],0)
+        self.assertEqual(result['decision_trace']['steps'][2]['transaction_result'],'no_business_write')
+        self.assertIsNone(result['decision_trace']['steps'][3]['function'])
+        skipped=result['decision_trace']['steps'][3]
+        self.assertEqual(skipped['depends_on_steps'],[3])
+        self.assertEqual(skipped['failed_dependency_steps'],[2])
+        self.assertEqual(skipped['plan_failure_reason'],'prior_read_not_verified')
+        self.assertEqual(skipped['rule_ids'],['TYPED_PLAN_ALL_PRIOR_READS'])
+        self.assertEqual(skipped['transaction_result'],'no_business_write')
+        self.assertFalse(any(turn.get('command',{}).get('action_id') for turn in result['turns']))
+        self.assertEqual(snapshot(),before)
+        self.no_report()
+        print('CORE_TYPED_PLAN_DEV tampered_sibling=1 independent_read_verified=1 blocked_final_draft=1')
+
+
+    def test_typed_multi_parent_diamond_requires_all_verified_outputs(self):
+        import json
+        import chat_intent as ci
+        original=ci.decode_context
+        with self.main.connect() as db:
+            db.execute("INSERT INTO deworming_events(animal_id,intake_date,completed_date) VALUES (?,'2020-01-01',?)",
+                       (self.ids[0],self.day))
+        root=f'查詢動物 #{self.ids[0]} 資料'
+        question=(root+'；根據第1步查詢牠的疫苗紀錄；根據第1步查詢牠的驅蟲紀錄；'
+                  '根據第2步與第3步查詢牠的健康狀況；根據第1步查詢牠的資料；'
+                  '依照第4步及第5步更正牠的健康登錄：健康')
+        expected=[[],[1],[1],[2,3],[1],[4,5]]
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        before=snapshot()
+        # Duplicate, self, forward and out-of-range references fail closed.
+        for references in ('第1步及第1步','第1步與第2步','第1步和第6步','第1步及第7步','第0步與第1步'):
+            with self.subTest(references=references):
+                rejected=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                    'question':root+f'；根據{references}更正牠的健康登錄：健康'},self.manager)
+                self.assertEqual(rejected['plan_status'],'dependency_requires_separate_confirmation')
+                self.assertFalse(any(t.get('command',{}).get('action_id') for t in rejected['turns']))
+        self.request('POST','/api/agent/chat',{'question':question,'session_id':uuid4().hex},
+                     self.staff,expected=403)
+        self.assertEqual(snapshot(),before)
+        corruptions=[]
+        def corrupt_one(secret,authorization,token):
+            decoded=original(secret,authorization,token)
+            if decoded and decoded.get('intent')=='vaccination':
+                prefix,signature=token.rsplit('.',1)
+                wrong=prefix+'.'+('0' if signature[0]!='0' else '1')+signature[1:]
+                corruptions.append(True)
+                self.assertIsNone(original(secret,authorization,wrong))
+                return None
+            return decoded
+        with patch.object(ci,'decode_context',side_effect=corrupt_one):
+            failed=self.request('POST','/api/agent/chat',{'question':question,'session_id':uuid4().hex,
+                'expected_session_version':0},self.manager)
+        self.assertEqual(len(corruptions),1)
+        self.assertEqual([x['depends_on'] for x in failed['candidate_plan']],expected)
+        self.assertEqual([x['depends_on_steps'] for x in failed['decision_trace']['steps']],expected)
+        self.assertEqual([x['plan_step_status'] for x in failed['turns']],
+                         ['verified_read','read_not_verified','verified_read','blocked_dependency','verified_read','blocked_dependency'])
+        self.assertEqual(failed['plan_status'],'blocked_dependency')
+        self.assertIsNone(failed['decision_trace']['steps'][3]['function'])
+        self.assertIsNone(failed['decision_trace']['steps'][5]['function'])
+        for index,parents in ((3,[2]),(5,[4])):
+            receipt=failed['decision_trace']['steps'][index]
+            self.assertEqual(receipt['failed_dependency_steps'],parents)
+            self.assertEqual(receipt['plan_failure_reason'],'declared_parent_not_verified')
+            self.assertEqual(receipt['rule_ids'],['TYPED_PLAN_DECLARED_PARENT'])
+            self.assertEqual(receipt['transaction_result'],'no_business_write')
+        self.assertNotIn(self.names[0],json.dumps(failed['decision_trace'],ensure_ascii=False))
+        self.assertEqual(failed['semantic_usage']['model_calls'],0)
+        self.assertEqual(snapshot(),before)
+        # Genuine successful diamond may only prepare the existing draft.
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'llm_first'}):
+            result=self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session,
+                'expected_session_version':0},self.manager)
+        self.assertEqual(result['plan_status'],'awaiting_confirmation')
+        self.assertEqual([x['depends_on'] for x in result['candidate_plan']],expected)
+        self.assertEqual([x['depends_on_steps'] for x in result['decision_trace']['steps']],expected)
+        self.assertEqual([x['plan_step_status'] for x in result['turns']],
+                         ['verified_read']*5+['awaiting_confirmation'])
+        self.assertEqual(result['semantic_usage']['model_calls'],0)
+        self.assertEqual(result['session_version'],1)
+        self.assertNotIn(self.names[0],json.dumps(result['decision_trace'],ensure_ascii=False))
+        self.assertTrue(all(x['plan_failure_reason'] is None and x['failed_dependency_steps'] is None
+                            for x in result['decision_trace']['steps']))
+        cmd=result['turns'][-1]['command']
+        self.assertEqual(cmd['animal_id'],self.ids[0])
+        self.assertNotIn(cmd['action_id'],json.dumps(result['decision_trace']))
+        after=snapshot()
+        for table in ('animals','weekly_tasks','weekly_reports','weekly_events','ai_medical_corrections'):
+            self.assertEqual(after[table],before[table])
+        url='/api/agent/actions/'+cmd['action_id']
+        preview=self.request('POST',url+'/preview',{'session_id':self.session},self.manager)
+        body={'session_id':self.session,'decision':'confirm','expected_preview':preview['preview_version']}
+        self.assertEqual(self.request('POST',url,body,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[1],)).fetchone()[0],'unknown')
+        self.assertTrue(self.request('POST',url,body,self.manager)['duplicate'])
+        print('CORE_TYPED_DIAMOND_DEV valid_steps=6 invalid_references=5 tampered_parent=1 blocked_dependents=2 independent_read=1 confirmed_once=1 model_calls=0')
+
+    def test_confirmation_receipt_correlates_without_raw_identifier(self):
+        response=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' 結果：健康','session_id':self.session},self.staff)
+        cmd=response['turns'][-1]['command']
+        reference=response['decision_trace']['steps'][-1]['receipt_ref']
+        self.assertEqual(len(reference),64)
+        import json
+        denied=self.client.post('/api/agent/report-drafts/'+cmd['draft_id'],
+            json={'session_id':self.session,'decision':'confirm'},headers=self.other)
+        self.assertEqual(denied.status_code,404)
+        rejection=json.loads(denied.headers['X-Decision-Trace'])
+        self.assertNotIn('receipt_ref',rejection)
+        self.assertEqual(rejection['outcome'],'rejected')
+        applied=self.action(cmd)
+        self.assertEqual(applied['decision_trace']['receipt_ref'],reference)
+        self.assertEqual(applied['decision_trace']['transaction_result'],'committed')
+        replay=self.action(cmd)
+        self.assertEqual(replay['decision_trace']['outcome'],'idempotent_replay')
+
+    def test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers(self):
+        import json
+        import chat_drafts
+        from fastapi import HTTPException
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        future=(date.fromisoformat(self.day)+timedelta(days=1)).isoformat()
+        # Corrupt only the isolated draft payload to exercise the actual
+        # confirmation validator, not a simulated HTTP rejection.
+        cases=[('健康狀態待確認','健康','REPORT.DOSE_DATE_LABEL'),
+               ('確認疫苗紀錄','已施打','REPORT.DOSE_DATE_FUTURE')]
+        for label,result,rule in cases:
+            with self.subTest(rule=rule):
+                session=uuid4().hex
+                with self.main.connect() as db:
+                    db.execute('UPDATE weekly_tasks SET label=? WHERE task_id=?',(label,self.tids[0]))
+                cmd=self.send('回報 '+self.tids[0]+' 結果：'+result,self.staff,session)['command']
+                self.assertEqual(cmd['type'],'staff_report')
+                with self.main.connect() as db:
+                    raw=db.execute('SELECT payload FROM ai_report_drafts WHERE draft_id=?',(cmd['draft_id'],)).fetchone()[0]
+                    payload=json.loads(raw)
+                    payload['administered_date']=future
+                    db.execute('UPDATE ai_report_drafts SET payload=? WHERE draft_id=?',(json.dumps(payload),cmd['draft_id']))
+                before=snapshot()
+                url='/api/agent/report-drafts/'+cmd['draft_id']
+                body={'session_id':session,'decision':'confirm'}
+                denied=self.client.post(url,json=body,headers=self.other)
+                self.assertEqual(denied.status_code,404)
+                self.assertNotIn('rule_ids',json.loads(denied.headers['X-Decision-Trace']))
+                failed=self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(failed.status_code,422)
+                self.assertEqual(failed.headers['X-Rule-ID'],rule)
+                trace=json.loads(failed.headers['X-Decision-Trace'])
+                self.assertEqual(trace['rule_ids'],[rule])
+                self.assertEqual(trace['outcome'],'rejected')
+                self.assertEqual(trace['transaction_result'],'unknown')
+                self.assertNotIn('receipt_ref',trace)
+                for value in (cmd['draft_id'],self.tids[0],self.names[0],future):
+                    self.assertNotIn(value,failed.headers['X-Decision-Trace'])
+                self.assertEqual(snapshot(),before)
+                self.action(cmd,'cancel',session=session)
+        # An unrecognized header must not be treated as a verified rule.
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='健康狀態待確認' WHERE task_id=?",(self.tids[0],))
+        cmd=self.make()
+        before=snapshot()
+        with patch.object(chat_drafts,'validate_payload',side_effect=HTTPException(
+                422,'synthetic validation failure',headers={'X-Rule-ID':'unregistered-private-rule'})):
+            failed=self.client.post('/api/agent/report-drafts/'+cmd['draft_id'],
+                json={'session_id':self.session,'decision':'confirm'},headers=self.staff)
+        self.assertEqual(failed.status_code,422)
+        self.assertNotIn('rule_ids',json.loads(failed.headers['X-Decision-Trace']))
+        self.assertNotIn('unregistered-private-rule',failed.headers['X-Decision-Trace'])
+        self.assertEqual(snapshot(),before)
+        self.no_report()
+        print('CORE_REPORT_RULE_RECEIPT_DEV real_rule_rejections=2 unauthorized_masked=2 unknown_rule_omitted=1 business_writes=0')
 
     def test_semantic_usage_distinguishes_local_mock_and_fallback(self):
         import os

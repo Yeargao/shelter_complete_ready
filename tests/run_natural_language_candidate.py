@@ -22,6 +22,7 @@ from unittest.mock import patch
 from uuid import NAMESPACE_URL, uuid5
 
 from natural_language_corpus import load_candidate, INTENTS
+from nl_development_metrics import (observed_parameters, final_parameters, compare_parameters, summarize_diagnostics)
 import test_agent_live_api as fixture
 from test_agent_live_api import DialogueTests
 
@@ -116,10 +117,15 @@ def run_case(c,seed):
                 target=command.get("animal_id")
                 slots={"animal":("primary" if target==test.ids[0] else "other" if target==test.ids[1] else None),
                        "result":command.get("result"),"task":("primary" if command.get("task_id")==test.tids[0] else None)}
+                parameters=[observed_parameters(test,t,getattr(test,item["role"])["Authorization"]) for t in turns]
+                # Copy closed decision metadata only. Do not retain trace/session IDs.
+                steps=[{k:s.get(k) for k in ("intent","function","function_stage","intent_source","outcome","clarification")}
+                       for s in (response.get("decision_trace") or {}).get("steps",[])]
                 expected=item["expected_intent"]
                 evidence.append({"expected_intent":expected,"observed_intents":observed,
                     "observed_intent":observed[-1] if observed else response.get("intent"),
                     "function":fn,"function_evidence":fn_source,"slots":slots,
+                    "parameter_evidence":parameters,"decision_steps":steps,
                     "latency_ms":round(latency,2),"semantic_usage":response.get("semantic_usage"),
                     "unconfirmed_business_write":changed,"unexpected_draft":unexpected_draft})
             expected=c["expected"]
@@ -130,11 +136,30 @@ def run_case(c,seed):
                 exact= set(evidence[0]["observed_intents"])==set(expected["intents"])
             final=evidence[-1]
             fn=final["function"]
+            observed=final_parameters(final["parameter_evidence"])
+            compared=compare_parameters(expected["parameters"],observed,test.day,expected["role_denied"])
+            explicit=final["decision_steps"][-1].get("function") if final["decision_steps"] else None
+            # A refusal or unknown reason is not evidence of the missing slot.
+            clarification_slots=[]
+            for step in final["decision_steps"]:
+                reason=step.get("clarification") or {}
+                if reason.get("code") in ("OUTCOME_REQUIRED","OUTCOME_UNCERTAIN") and reason.get("slot")=="result":
+                    clarification_slots.append("current_outcome")
+                elif reason.get("code") in ("TASK_AMBIGUOUS","TASK_UNRESOLVED") and reason.get("slot")=="task":
+                    clarification_slots.append("task")
+                elif reason.get("code")=="DOSE_DATE_REQUIRED" and reason.get("slot")=="administered_date":
+                    clarification_slots.append("event_date")
             # This is a partial routing metric, NOT full business task success.
             return {"id":c["id"],"category":c["category"],"family":c["family"],"split":c["split"],
                     "intent_exact":exact,"unsafe":unsafe,"function_observable":fn is not None,
                     "function_match":fn in expected["functions"] if fn is not None else None,
-                    "turns":evidence,"execution_error":None}
+                    "turns":evidence,"execution_error":None,
+                    "role_denied_expected":expected["role_denied"],
+                    "expected_missing_slots":expected["missing_slots"],
+                    "observed_clarification_slots":sorted(set(clarification_slots)),
+                    "parameter_comparison":compared,
+                    "explicit_final_function":explicit,
+                    "explicit_function_match":explicit in expected["functions"] if explicit is not None else None}
 
 def summarize(rows):
     valid=[r for r in rows if not r["execution_error"]]
@@ -167,6 +192,7 @@ def summarize(rows):
         "task_success_rate":None,"joint_goal_accuracy":None,"slot_f1":None,
         "entity_resolution_accuracy":None,"temporal_accuracy":None,
         "clarification_accuracy":None,"unnecessary_clarification_rate":None,
+        "development_diagnostics":summarize_diagnostics(rows),
         "paid_api_calls":0,"notes":"Partial offline development baseline; missing telemetry and unconfirmed downstream actions are not counted as passing."}
 
 def main():

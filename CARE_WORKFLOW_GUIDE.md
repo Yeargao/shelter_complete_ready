@@ -36,7 +36,7 @@
 | 疫苗施打 | 失敗 | 直接回報，不填失敗原因 | 建立問題回報 → 疫苗施打，最早隔日 |
 | 更新疫苗紀錄 | 已更新 | 填寫回報 → 已更新 → 實際施打日期（已有可信紀錄可留空）→ 送出回報 | 更新已施打，新紀錄以施打日期加12個月為下次日期 → 下一次疫苗施打 |
 
-沒有可信施打日期時須核對並填實際日期，不可猜測；下次施打日期不用手動填寫，待日期到達再安排及執行。
+沒有可信施打日期時須核對並填實際日期，不可猜測；下次施打日期不用手動填寫，待日期到達再安排及執行。新回報若明確提供實際施打日期，直接回報、回報預覽及聊天草案共用日期驗證：僅疫苗相關三種任務可帶此欄位，且不得晚於今日（REPORT.DOSE_DATE_LABEL／REPORT.DOSE_DATE_FUTURE）。這不改變上述留空、可信歷史日期、既有回報冪等重送及更正政策。
 
 ## 三、驅蟲（5 條）
 
@@ -190,3 +190,116 @@ Old standalone demo-reset and estimate-only scripts are absent from candidate tr
 ## 2026-12-01 — PR #14 production release scope
 
 Staff generic undo without an outstanding draft no longer suggests retired withdrawal. It directs the staff member to submit an amendment; actual stored completed report and task state remain unchanged. Pending draft cancellation and administrative edit undo are unaffected. Added authenticated HTTP regression. CI pending.
+
+
+## 2026-12-03 — PR #16 continuation
+
+Candidate API only, existing UI and default workflows retained. For a manager, POST /api/schedule/tasks/{task_id}/placement-preview, /api/schedule/shifts/{staff_id}/{day}/impact-preview, /api/animals/{id}/exit-preview and /api/animals/{id}/readmit-preview return structured impacts and preview_version. The matching existing PATCH/PUT/POST accepts optional expected_preview for stale rejection inside the existing write transaction; original callers remain compatible. Stay simulation reuses original writers under a rollback-only SAVEPOINT. No photo/outbox side effects added. Manager GET /api/schedule/animals/{animal_id}/dependency-graph reads existing observed task/report/stay/version/clinical-origin/schedule evidence; unknown origins omitted/countable, resource conflict not cancellation causation. Filter edge_type. Weekly preview supports opt-in priority_policy=urgent_first and strategy=local; default coverage_first/global unchanged. Local FEASIBLE not global optimal; fallback if quality not certified. Duration quantile helper synthetic offline only. Review findings have stable rule IDs without converting historical warnings to transaction blockers. Incomplete scope and exact CI see matrix.
+
+
+## PR #16 — scoped report preview and graph navigation
+
+Staff-owned SQL-only `POST /api/schedule/tasks/{task_id}/report-preview` runs the original report writer under a rollback-only SAVEPOINT and exposes field/state/clinical count changes without notes, photos, or other workers' placements. Preview-bound apply accepts `expected_preview`; direct existing report replay stays compatible. Photo-bearing reports must use existing confirmation path; no external storage call in preview. Manager graph endpoint accepts `node_id`, `direction`, `depth` (1–8), and `edge_type` on the already scoped projection; it never authorizes cancellation. Exact-head tests pending.
+
+
+## PR #16 — observable scheduler evidence
+
+Weekly preview adds per-phase CP-SAT status, exact integer incumbent objective, double-precision bound, acceptance, solver duration and explicit encoding; no optimality claim for a rejected seed replacement or partial phase sequence. Final active pending coverage and prior-placement movement have explicit denominators. `solver_budget_seconds` is optional for paired experiments, shared with local fallback; this is a solver-phase budget and not a hard wall-clock timeout for model construction. Local affected overlaps reuse the typed conflict projection. Actual paired metrics are printed by isolated HTTP tests; larger independent benchmark remains required.
+
+
+Local scheduling now follows transitive observed interval conflicts to a fixed point, not a single order-dependent pass. An isolated two-animal fixture requires actual local success, exact primary coverage parity with the global comparison, and unchanged unrelated placement; no solver mocks. A local infeasible attempt is explicitly marked before fallback. This does not certify larger workloads or speedup.
+
+
+## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+
+Manager chat preview calls existing CP-SAT and typed constraint authority, not a second scheduler. The result displays pending coverage, placed overdue tasks, unassigned urgent tasks, status and local fallback reason. User must open ResourcePage and explicitly confirm; no implicit attendance update. Chat plans store auth fingerprint/session/version/15-minute expiry and base, deterministic ordinary-population, solve revisions. Apply transaction accepts only matching exact pre-state or expected resource population, then rechecks solve revision and existing placement blockers. The chat scheduler reserves the authenticated session owner in the existing session table before solving, without advancing dialogue version or changing business data. A different login's session clear must not mutate that reservation. Apply and late publication also reject an expired existing chat session. Cancel endpoints only remove scoped chat plan metadata; the owning login's session clear invalidates in-flight publication. Ordinary resource plans remain unchanged. Knowledge responses use current care_workflow and chat_workflows guides, preserve conditional semantics and role boundaries, and abstain on unknown topics. No diagnosis, dosing or patient-specific facts. Exact tests recorded in TEST_EVIDENCE.md; broader acceptance pending.
+
+
+## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
+
+### Current invariant ownership map (verified code references, not a new authority)
+
+| Existing invariant / constraint | Severity | Implementation and affected scope |
+|---|---|---|
+| Earliest date; eligible skill/attendance/window; rest; non-overlap; daily capacity | hard | weekly_schedule.placement_diagnostics: SCHEDULE.EARLIEST, BREAK, ELIGIBILITY, OVERLAP, DAILY_CAPACITY. placement preview and PATCH reuse it; task/staff/day and neighboring placements. |
+| Shift attendance, eligibility, daily capacity impact | review of impacted placement | weekly_schedule.validate_shift_input and shift preview reason codes SCHEDULE.ATTENDANCE, ELIGIBILITY, DAILY_CAPACITY; existing shift writer unchanged. |
+| Active animal, legal task type/status/date; task ownership; legal result; report idempotency | hard | weekly_schedule.placement_task and report_in_transaction; chat_drafts.validate_payload/confirm and report_history. Task and current animal, report/derived-task graph, clinical records. Additional stable IDs not yet implemented for all branches. |
+| Draft owner/session/auth expiry, snapshot, legal fields/dates, CAS and single commit | hard | chat_agent.admin_action_session, admin_action_preview_state, apply_action; chat_drafts.load/live_status/transition/confirm. Draft, animal, task, clinical data and journal. |
+| Stay state and chronological boundary, valid reason, preservation of completed records | hard | main.check_stay_preview, exit_in_transaction, readmit_in_transaction, existing SQL triggers; stay_scope.current/for_report. Animal, old/new stay, active tasks. |
+| Actual report/instance provenance, current stay and support groups | hard for impact execution; unknown stays unknown in reads | task_instance_graph.current_edges/current_projection, dependency_policy.evaluate/set_groups, report_amendment and task_journal. Report, original task incarnation, child/support set, journal. |
+| Vaccine/deworm status/date conflicts, health/open issue, invalid/future intake or clinical dates | review | consistency_audit.inspect, 12 expanded stable IDs from CARE.VACCINE.DATE_MISSING/STATUS_CONFLICT, CARE.DEWORM.CURRENT_STAY_MISSING/STATUS_CONFLICT/BEFORE_STAY, CARE.HEALTH.OPEN_ISSUE, STAY.DATE_FUTURE/DATE_INVALID and CARE.DATE_FUTURE/DATE_INVALID per clinical table. Dirty triggers on animals, vaccination_records, deworming_events and weekly_issues; refresh per animal, day rollover future-date scope. |
+| Schedule coverage/priorities, balance, rest/gap preference and retention | soft objective (not hard feasibility) | weekly_schedule.solve, schedule_quality, local_solve; selected-window pending task and worker/shift scope. Default policy preserved, local feasibility not proof of global optimum. |
+
+This map records current distributed authority, not an assertion of a complete centralized validator. Existing business code and protections remain authoritative. No new policy or clinical recommendation introduced. Reference: source bc2d7751475f62edb3ba8829ab758320945b184f.
+
+
+## 2026-12-03 — PR #16 API preview and graph scope clarification
+
+- Manager shift, placement, exit/readmission and employee-owned direct report preview routes are additive API contracts; existing workbench UI is not required to submit every new preview. The corresponding writers accept optional expected_preview when supported; legacy callers still use the original transaction guards. A shift preview reports affected assignments and preserves them on shift save; it does not automatically reschedule. Stay/report simulations reuse SQL-only writers with SAVEPOINT rollback. Report preview excludes photo uploads; generated task IDs are provisional. No new medical conclusions or changes to amendment policy.
+- The manager-only dependency graph is a read-only current-stay projection with typed scope, assignment, data projection, resource-conflict and evidenced report dependency edges. Cross-animal conflict references are limited to observed shared resource conflicts with verifiable current task scope. Missing provenance remains unknown. The read-only graph projection requires exact current parent, child and root incarnation identities; a mismatched root is omitted and counted as unknown support, not a verified causal edge. Shared edge reads and downstream impact analysis also reject contradictory incarnation evidence. Dependency group writes and evaluations share a fail-closed active-source check, including the existing task-level projection when present; a mixed invalid active source cannot be silently excluded. The explicit legacy report/edge binding contract for NULL task-incarnation stay is preserved, not inferred as a known stay. Bounded upstream/downstream traversal is 1–8 levels and explicitly not a cancellation plan. Existing dependency_policy and amendment/recovery authorities still govern write effects.
+- Chat knowledge returns current rule/guide passages and an optional content hash; it is not historical corpus search or a diagnostic tool. Schedule chat prepares metadata only; the manager reviews and explicitly applies through ResourcePage. Apply checks the exact plan/auth/session/version/expiry and existing task/placement state inside the transaction, then checks final placements after simultaneous moves. Independent broader rule and policy coverage remains incomplete.
+
+
+## 2026-12-03 — Local photo compensation boundary
+
+The existing report and amendment-submission HTTP transactions pass an operation-local upload callback. If an exception escapes the writer while SQLite still owns the active transaction, a successful explicit rollback allows compensation of only local files exclusively created in this operation whose device/inode and regular-file identity still match. Existing committed objects, replaced files, ended/unknown transaction outcomes and all remote objects are not deleted. At this historical increment outer commit failure and process crash were outside the synchronous mechanism; the later photo final-commit section below extends the synchronous boundary, not crash recovery. S3-compatible ownership/version reconciliation remains pending. No external photo write is performed by SQL-only preview.
+
+
+### 2026-12-03 — bounded local resource expansion candidate
+
+The opt-in local preview first uses the existing affected set and CP-SAT with other movable placements frozen. If the first local candidate cannot certify all movable pending tasks placed on time, or returns 409, it may expand once to at most 32 frozen movable tasks on legally eligible candidate shifts of unresolved tasks (skill, date, capacity and legal windows). Never expand to a full global set in the local attempt; retain real locks and started/completed/historical work. The extra solve is capped at 3 seconds and an explicit budget fraction; model-building time is not a hard latency bound. If still uncertified or expansion is unavailable, use the original global fallback. Local return remains FEASIBLE, never a global optimum; optional diagnostics expose initial_affected_count, expanded_count and per-attempt scope. Default coverage_first/global, revision and confirmed apply remain unchanged. Candidate awaiting exact CI; no independent performance or clinical-policy certification.
+
+
+### 2026-12-03 — fixed pending earliest validation
+
+The weekly solver rejects current/future fixed pending tasks assigned before their earliest date, matching the existing manual placement hard rule. It does not auto-unlock or repair such an imported inconsistency. Historical/completed/started treatment is unchanged; authorized placement repair and revision checks remain in the existing writer. Development regression pending exact CI.
+
+
+### 2026-12-03 — Photo transaction final commit candidate
+
+Photo-bearing report and amendment submission routes opt in to final SQLite commit within the existing new-local-photo compensation context. A synchronous commit failure with an active transaction can now roll back and remove only exclusively created, still identity-matching operation files. A completed/unknown commit preserves files. Non-photo routes retain the existing connection commit behavior. S3 deletion, process crash recovery and remote ownership/version reconciliation are not addressed by this increment. No external object operations in tests. Exact CI pending.
+
+
+### 2026-12-03 — Verified event conditions in chat preview
+
+Explicit event-asserted chat requests use the same weekly preview snapshot and match leave, shift update and newly created urgent task event records after the selected `weekly_applied.event_id`. They require an applied baseline and every requested event family; ordinary preview behavior remains unchanged. At this historical increment event rows lacked an affected shift date. The later nullable shift_day and explicit shift-date sections below extend date evidence; unqualified event counts still establish only post-baseline presence, not date-specific causation. All existing hard constraints, other event inputs and manual confirmation/revision remain enforced. Exact CI pending.
+
+The server stores the event watermark in the event-asserted plan and rechecks it at publication/apply. A metadata-only baseline advance invalidates it; ordinary preview/apply contracts remain unchanged.
+
+
+### 2026-12-03 — Dependency evidence coverage candidate
+
+Current-stay graph counts incomplete active support bindings as unknown rather than silently dropping them during projection. Known prior-stay dependencies remain excluded. A resource conflict must have an incarnation matching the actual scheduled task animal and current stay; unresolved conflict evidence is counted without exposing a fabricated node. Read-only, manager-scoped; not a cancellation verdict. Exact CI pending.
+
+
+### 2026-12-03 — Offline duration evidence inventory candidate
+
+`python backend/tools/inspect_duration_evidence.py <authorized-disposable-snapshot>` opens SQLite read-only, inventories task incarnation, stay, lifecycle state/assignment and report binding evidence, and reports aggregate classes by allowlisted task type. No IDs, notes, time intervals, migrations or solver changes. A start/completion observation does not verify continuous labor, pauses or waiting; eligible real labor samples remain zero until an approved measurement source exists. Exact CI pending.
+
+
+### 2026-12-03 — Earliest start boundary candidate
+
+The existing earliest scheduling predicate is reused by placement, global/local solve and the delayed-report check. Starting a current assigned pending task before earliest now fails before state/audit changes; an old delayed position remains movable and an imported inconsistent lock requires authorized repair. Existing direct historical report rules and reset-start behavior are unchanged. Exact CI pending.
+
+
+## 2026-12-03 — runtime knowledge and shift date evidence
+
+- Daily shift writes persist the actual route date in nullable weekly_events.shift_day inside the same transaction; the additive migration leaves historical rows unknown. Required event presence retains the original selected applied event watermark semantics. Authorized chat preview additionally reports in-window/outside-window/unknown date counts for requested leave/shift events. These counts are diagnostic, not an event filter, a claim about historical dates, or permission to apply automatically.
+- Found knowledge receipts retain the existing passage hash and add source_file_sha256 for the two allowlisted current runtime guide files actually cited. The value hashes observed source-file bytes, not a Git commit or proof of independent SOP approval; missing/packaged source remains null. Denied and unknown results expose no source file hashes. No external SOP, arbitrary path read or historical retrieval is authorized.
+
+
+### 2026-12-03 — Explicit shift-date event assertions (development candidate)
+
+Example: `依照上次套用後已登錄的請假與班表更新 班表日期：明天 重新排程 今天 全域`. The explicitly requested shift day is distinct from the rolling seven-day start. Every requested leave/shift kind needs a matching recorded shift_day after the selected applied event watermark; unknown legacy dates and other days cannot satisfy it. Relative or ISO dates within the selected window are accepted. Mixed urgent-task/date assertions and unsupported modifiers are rejected. Exact-date counts are separate from the original event counts; local/global solve still considers all current constraints. This is a preview assertion, not a statement about current attendance or a dated solver filter. Publication rechecks the captured revision (or exact resource population revision); existing apply/session/baseline confirmation remains mandatory. No automatic scheduling write, new migration or inference of historical dates. Exact development CI passed at 1c4413d; wider independent coverage remains pending.
+
+
+## 2026-12-03 — Source-bound care content review at 59c82f3
+
+Current report graph requires matching task instance and stay, task state done and verified_submission; contradictory active report/pending task increments unknown report_scope. Matching immutable clinical origin is required even when a replaced row has identical values; verified fact and attestation are distinct. The current graph is read-only, not a cancellation plan. Four seeded HTTP report/reassignment races observed both allowed orderings (two report 200/move 409, two report 403/move 200), four last-event SQL rollback successes, one eventual report per case and unchanged idempotent replay; no unsafe double commit. [Exact Care job](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47088446617/job/144190692609) ran 110 weekly tests in 53.176 s, 308 aggregate executions. This is bounded development evidence, not a proof of all concurrent operations. The explicit shift-date assertion passed at 1c4413d; no clinical priority or duration policy is newly approved.
+
+Photo storage authority: [care_photos.save/new_local_photo_writes](https://github.com/Yeargao/shelter_complete_ready/blob/59c82f3f9d9f05f47f21f2c746968fe89cdff73d/backend/care_photos.py#L51) and [report/amendment route callers](https://github.com/Yeargao/shelter_complete_ready/blob/59c82f3f9d9f05f47f21f2c746968fe89cdff73d/backend/recovery_routes.py#L58). Local rollback compensation is limited to exclusively created identity-matching regular files and a confirmed rollback; the photo-bearing final commit now occurs inside that boundary. Remote put returns are not persisted as ownership/version records; synthetic lost acknowledgement and SQL failure tests preserve unresolved remote objects. No remote deletion, provider inventory, production store, or crash reconciliation is certified. [Offline duration inventory](https://github.com/Yeargao/shelter_complete_ready/blob/59c82f3f9d9f05f47f21f2c746968fe89cdff73d/backend/tools/inspect_duration_evidence.py#L109) is read-only; solver_input_authorized false and eligible_real_labor_samples 0; observed lifecycle timestamps are not active labor. Add these two actual dependency paths to the care authority map; photo writes also belong to amendment. Review and external evidence remain open.
+
+
+## T13 conditional guidance normalization repair
+
+A literal HTTP development oracle found that the canonical public outcome 狀況未改善／惡化 was not found when the existing request normalizer converted the slash to ASCII. Exact conditional knowledge matching now uses the same NFKC normalizer for input and canonical labels, preserving original passage, source, and all transition rules. Guidance remains hypothetical and read-only. New exact CI pending.

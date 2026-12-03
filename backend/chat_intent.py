@@ -250,16 +250,75 @@ def decode_context(secret, authorization, token):
         return None
 
 
+def operation_parts(text):
+    return [s.strip() for s in re.split(r'[；;\n]+|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',normalize(text)) if s.strip()]
+
+
 def non_assertive_compound(text):
-    """Do not split a conditional/uncertain preamble into write-capable clauses."""
-    q=normalize(text)
-    if not re.search(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q):
-        return False
-    first=re.split(r'[；;\n]|(?:，|,)\s*(?=並|再|另外)|(?:並且|並)(?=幫|安排|新增|建立|統計|開啟)',q,maxsplit=1)[0]
-    return bool(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',first))
+    """Conservatively reject uncertainty in any compound clause."""
+    parts=operation_parts(text)
+    return len(parts)>1 and any(re.search(r'如果|假如|假設|萬一|不確定|不清楚|不知道|可能|好像|似乎',p) for p in parts)
+
+
+def operation_plan(parts):
+    """Bounded candidate plan; classification is not authorization."""
+    return [{'step':n, 'intent':operation_intent(p),
+             'depends_on':[n-1] if n>1 and re.search(r'上一步|前一步|第[0-9]+步|確認成功後|完成後|依照前項|根據前項',p) else []}
+            for n,p in enumerate(parts,1)]
+
+
+def typed_read_plan(parts):
+    """Bounded animal reads with explicit backward dependencies, optionally ending in an explicit manager draft.
+
+    The last step may propose a narrowly typed health registration correction,
+    never an actual medical conclusion or confirmed write. No caller-selected function.
+    """
+    if not 2<=len(parts)<=6:
+        return None
+    root_pattern=r'查詢\s*(?:動物\s*)?#\s*([0-9]{1,18})\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?'
+    first=re.fullmatch(root_pattern,parts[0])
+    if not first:
+        return None
+    fields={'資料':'animal_health','健康狀況':'animal_health','疫苗紀錄':'vaccination',
+            '驅蟲紀錄':'deworming','照護回報':'care_reports'}
+    steps=[{'step':1,'field':first[2],'query_intent':fields[first[2]],'depends_on':[],'animal_id':int(first[1])}]
+    root_count=1
+    for i,part in enumerate(parts[1:],2):
+        root=re.fullmatch(root_pattern,part)
+        if root:
+            root_count+=1
+            steps.append({'step':i,'field':root[2],'query_intent':fields[root[2]],
+                          'depends_on':[],'animal_id':int(root[1])})
+            continue
+        reference=re.match(r'(?:再)?(?:根據|依照)(上一步|第[1-6]步(?:(?:與|及|和)第[1-6]步)*)(?:的?結果)?\s*',part)
+        if not reference:
+            return None
+        parents=([i-1] if reference[1]=='上一步' else
+                 [int(n) for n in re.findall(r'第([1-6])步',reference[1])])
+        if not parents or len(parents)!=len(set(parents)) or any(parent>=i for parent in parents):
+            return None
+        targets={steps[parent-1]['animal_id'] for parent in parents}
+        # A pronoun can consume several verified parents only for one animal.
+        if len(targets)!=1:
+            return None
+        target=next(iter(targets))
+        operation=part[reference.end():]
+        read=re.fullmatch(r'查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',operation)
+        if read:
+            steps.append({'step':i,'field':read[1],'query_intent':fields[read[1]],
+                          'depends_on':parents,'animal_id':target})
+            continue
+        correction=re.fullmatch(r'更正\s*(?:牠|它|該動物|這隻動物)(?:的)?健康登錄\s*[:：]\s*(健康|生病|受傷|未確認)[。！!]?',operation)
+        # Keep the existing single-root correction and confirmation contract.
+        # Multi-root plans are read-only even if all roots name the same animal.
+        if i!=len(parts) or not correction or root_count!=1:
+            return None
+        steps.append({'step':i,'correction_health':correction[1],'depends_on':parents,'animal_id':target})
+    return {'animal_id':int(first[1]),'steps':steps}
 
 
 AGENT_READ=ContextVar('agent_read',default=False)
+TYPED_PLAN_READ=ContextVar('typed_plan_read',default=False)
 def agent_mode():
     mode=os.environ.get('CHATBOT_AGENT_MODE','hybrid').lower()
     return mode if mode in ('rule_based','llm_first','hybrid') else 'rule_based'

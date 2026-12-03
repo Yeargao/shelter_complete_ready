@@ -212,6 +212,17 @@ def allowed(label):
            '健康問題追蹤':('reported',),'評估絕育安排':('done',)}
     return tuple(row[0] for row in RULES.get(label,(('done','完成',None),)))+extra.get(label,())
 
+def report_date_rule(label, administered_date, current):
+    """Validate only explicitly supplied dose dates, never infer a medical fact."""
+    if administered_date is None:
+        return None
+    if label not in ('更新疫苗紀錄','確認疫苗紀錄','疫苗施打'):
+        return 'REPORT.DOSE_DATE_LABEL'
+    if administered_date > current:
+        return 'REPORT.DOSE_DATE_FUTURE'
+    return None
+
+
 def outcomes(label):
     return '／'.join(row[1] for row in RULES.get(label,(('done','完成',None),)))
 

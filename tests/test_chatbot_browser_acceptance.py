@@ -152,6 +152,31 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.reports(), 1)
         return applied
 
+    def test_extension_knowledge_sources_and_schedule_handoff(self):
+        employee=self.page('02',mobile=True)
+        knowledge,card=self.send(employee,'知識庫：傷病治療尚未康復的下一步')
+        expect(card).to_contain_text('健康問題追蹤')
+        expect(card).to_contain_text('不代表已完成')
+        card.get_by_text('資料來源',exact=True).click()
+        expect(card.get_by_text('backend/care_workflow.py::describe_next / 優先確認健康狀況 / not_recovered',exact=True)).to_be_visible()
+        self.assertEqual(knowledge['knowledge_receipt']['status'],'found')
+        self.assertEqual(self.reports(),0)
+        manager=self.page('01')
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        plan,card=self.send(manager,'預覽重新排程 今天 局部')
+        self.assertIn('尚未套用',plan['answer']['answer'])
+        self.assertTrue(plan['schedule_preview']['plan']['plan_id'])
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）').click()
+        expect(manager).to_have_url(re.compile(r'/resources$'))
+        section=manager.locator('.weekly-plan')
+        expect(section.get_by_role('button',name='確認儲存')).to_be_visible(timeout=30000)
+        section.get_by_role('button',name='取消',exact=True).click()
+        expect(section).to_have_count(0)
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',plan['schedule_preview']['plan']['plan_id']),[])
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        self.assertEqual(self.reports(),0)
+
     def test_e2e_01_manager_login_and_authorization(self):
         manager = self.page('01')
         self.api(manager, 'GET', '/api/schedule/overview')
@@ -255,13 +280,51 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 self.send(page,question)
                 page.get_by_role('button',name='清除對話',exact=True).click()
                 expect(page.get_by_role('group',name='確認清除對話')).to_be_visible()
+                expect(page.get_by_role('button',name='保留對話')).to_be_focused()
+                page.keyboard.press('Escape')
+                expect(page.get_by_role('group',name='確認清除對話')).to_have_count(0)
+                expect(page.get_by_role('dialog',name='收容所助理')).to_be_visible()
+                expect(page.get_by_role('button',name='清除對話',exact=True)).to_be_focused()
+                page.keyboard.press('Enter')
+                expect(page.get_by_role('button',name='保留對話')).to_be_focused()
                 page.get_by_role('button',name='保留對話').click()
+                expect(page.get_by_role('button',name='清除對話',exact=True)).to_be_focused()
                 expect(page.locator('.chat-turn')).not_to_have_count(0)
                 page.get_by_role('button',name='清除對話',exact=True).click()
                 page.get_by_role('button',name='確認清除').click()
                 expect(page.locator('.chat-turn')).to_have_count(0)
+                expect(field).to_be_focused()
                 page.keyboard.press('Escape')
                 expect(page.get_by_role('button',name='收容所助理')).to_be_focused()
+                self.assertEqual(self.reports(),0)
+
+    def test_n3_named_control_groups_and_pressed_states(self):
+        for mobile in (False,True):
+            with self.subTest(mobile=mobile):
+                manager=self.page('01',mobile=mobile)
+                manager.keyboard.press('Escape')
+                manager.goto(ORIGIN+'/resources')
+                pool=manager.get_by_role('group',name='任務類別')
+                expect(pool).to_be_visible()
+                pending=pool.get_by_role('button',name=re.compile('未指派'))
+                derived=pool.get_by_role('button',name=re.compile('衍生任務'))
+                expect(pending).to_have_attribute('aria-pressed','true')
+                derived.focus()
+                manager.keyboard.press('Enter')
+                expect(derived).to_have_attribute('aria-pressed','true')
+                expect(pending).to_have_attribute('aria-pressed','false')
+                expect(manager.get_by_role('group',name='全員資源概況')).to_be_visible()
+                employee=self.page('02',mobile=mobile)
+                employee.keyboard.press('Escape')
+                filters=employee.get_by_role('group',name='篩選照護任務')
+                expect(filters).to_be_visible()
+                all_tasks=filters.get_by_role('button',name='全部',exact=True)
+                done=filters.get_by_role('button',name='已完成',exact=True)
+                expect(all_tasks).to_have_attribute('aria-pressed','true')
+                done.focus()
+                employee.keyboard.press('Enter')
+                expect(done).to_have_attribute('aria-pressed','true')
+                expect(all_tasks).to_have_attribute('aria-pressed','false')
                 self.assertEqual(self.reports(),0)
 
     def test_n3_animal_form_localized_and_camera_cancel(self):
@@ -376,6 +439,68 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(dialog).to_have_count(0)
         expect(trigger).to_be_focused()
         self.assertEqual(self.reports(), 0)
+
+    def test_n3_accessibility_tree_modal_isolation(self):
+        """Inspect Chromium's actual accessibility tree, not screen reader speech."""
+        def snapshot(page):
+            session=page.context.new_cdp_session(page)
+            try:
+                session.send('Accessibility.enable')
+                return [(n.get('role',{}).get('value'),n.get('name',{}).get('value'),
+                         {p['name']:p['value'].get('value') for p in n.get('properties',[])})
+                        for n in session.send('Accessibility.getFullAXTree')['nodes']
+                        if not n.get('ignored')]
+            finally:
+                session.detach()
+
+        def find(nodes,role,name):
+            return [properties for r,n,properties in nodes if r==role and n==name]
+
+        employee=self.page('02',mobile=True)
+        chat=employee.get_by_role('dialog',name='收容所助理')
+        field=chat.get_by_role('textbox',name='輸入問題')
+        field.focus()
+        expect(field).to_be_focused()
+        tree=snapshot(employee)
+        self.assertTrue(find(tree,'dialog','收容所助理')[0]['modal'])
+        self.assertTrue(find(tree,'textbox','輸入問題')[0]['focused'])
+        self.assertTrue(find(tree,'button','送出')[0]['disabled'])
+        self.assertEqual(find(tree,'log','對話訊息')[0]['live'],'polite')
+        self.assertFalse(find(tree,'navigation','主要導覽'))
+        employee.keyboard.press('Escape')
+        expect(employee.get_by_role('button',name='收容所助理')).to_be_focused()
+        self.assertTrue(find(snapshot(employee),'navigation','主要導覽'))
+
+        card=employee.locator('.mobile-task-list .staff-care-card').filter(has_text=self.name)
+        trigger=card.get_by_role('button',name='填寫回報',exact=True)
+        trigger.click()
+        report=employee.get_by_role('dialog',name='任務回報')
+        expect(report).to_be_focused()
+        tree=snapshot(employee)
+        self.assertTrue(find(tree,'dialog','任務回報')[0]['modal'])
+        self.assertFalse(find(tree,'navigation','主要導覽'))
+        self.assertTrue(employee.locator('#root').evaluate('(el)=>el.inert'))
+        self.assertTrue(find(tree,'button','送出回報')[0]['disabled'])
+
+        camera_trigger=report.get_by_role('button',name='手機拍照',exact=True)
+        camera_trigger.click()
+        camera=employee.get_by_role('dialog',name='手機相機')
+        expect(camera).to_be_focused()
+        tree=snapshot(employee)
+        self.assertTrue(find(tree,'dialog','手機相機')[0]['modal'])
+        self.assertFalse(find(tree,'dialog','任務回報'))
+        self.assertFalse(find(tree,'navigation','主要導覽'))
+        employee.keyboard.press('Escape')
+        expect(camera).to_have_count(0)
+        expect(camera_trigger).to_be_focused()
+        tree=snapshot(employee)
+        self.assertTrue(find(tree,'dialog','任務回報'))
+        self.assertFalse(find(tree,'navigation','主要導覽'))
+        employee.keyboard.press('Escape')
+        expect(trigger).to_be_focused()
+        self.assertFalse(employee.locator('#root').evaluate('(el)=>el.inert'))
+        self.assertTrue(find(snapshot(employee),'navigation','主要導覽'))
+        self.assertEqual(self.reports(),0)
 
     def test_e2e_10_assigned_followup_visible_to_caregiver(self):
         employee, manager = self.page('02'), self.page('01')

@@ -4,6 +4,10 @@ import base64
 from binascii import Error
 from io import BytesIO
 import os
+import logging
+import sqlite3
+import stat
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
@@ -45,16 +49,71 @@ def backend():
     return Path(os.getenv('SHELTER_UPLOAD_DIR') or Path(__file__).parent / 'uploads'), None
 
 
-def save(content):
+def save(content, *, _local_created=None):
     key = f'{uuid4().hex}.jpg'
     store, bucket = backend()
     if bucket:
         store.put_object(Bucket=bucket, Key=key, Body=content, ContentType='image/jpeg')
     else:
         store.mkdir(parents=True, exist_ok=True)
-        with (store / key).open('xb') as destination:
+        path=(store / key).absolute()
+        with path.open('xb') as destination:
+            if _local_created is not None:
+                _local_created(path,os.fstat(destination.fileno()))
             destination.write(content)
     return key
+
+
+@contextmanager
+def new_local_photo_writes(db, *, commit_on_success=False):
+    """Compensate only this operation's new local files after a proven rollback.
+
+    Caller owns an already-open transaction; body must not commit or start
+    another transaction. Photo-bearing routes opt in to the final commit here,
+    under the same compensation boundary. An exception after a completed or
+    ambiguous commit never authorizes deletion. Never delete remote objects or
+    existing local files. Process crash remains outside this synchronous scope.
+    """
+    if not db.in_transaction:
+        raise ValueError('photo writer requires an active transaction')
+    created=[]
+    log=logging.getLogger(__name__)
+    def track(path,identity):
+        created.append((path,identity.st_dev,identity.st_ino))
+    def write(content):
+        return save(content,_local_created=track)
+    try:
+        yield write
+        if commit_on_success:
+            db.commit()
+    except BaseException:
+        if created:
+            if not db.in_transaction:
+                log.warning('Local photo compensation skipped: transaction outcome unknown; count=%d',len(created))
+                raise
+            try:
+                db.rollback()
+            except sqlite3.Error:
+                log.warning('Local photo compensation skipped: rollback not confirmed; count=%d',len(created))
+                raise
+            if db.in_transaction:
+                log.warning('Local photo compensation skipped: transaction still active; count=%d',len(created))
+                raise
+            # No cleanup of arbitrary storage keys: exclusive creation and
+            # original file identity must both be established.
+            for path,device,inode in reversed(created):
+                try:
+                    identity=path.lstat()
+                    if (inode and stat.S_ISREG(identity.st_mode)
+                            and (identity.st_dev,identity.st_ino)==(device,inode)):
+                        path.unlink()
+                    else:
+                        log.warning('Local photo compensation skipped: file identity changed or unavailable')
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    log.warning('Local photo compensation incomplete: filesystem error')
+        raise
 
 
 def read(key):

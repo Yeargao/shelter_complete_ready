@@ -113,3 +113,41 @@ def injury_observation(text):
     if qualifier in ('沒有','沒','未'):return 'negative'
     if qualifier:return 'uncertain'
     return 'recovered' if match['tail'] in ('好了','已康復','已痊癒') else 'injured'
+
+
+# An explicit event assertion is distinct from a historical record query, a
+# proposed treatment and uncertainty about the current outcome.  This narrow
+# grammar produces a candidate only, never an entity, task ID or authorization.
+def asserted_execution(text):
+    q=re.sub(r'\s+','',text).strip('，,。！!')
+    if len(q)>120 or re.search(r'[?？;；:：=]|如果|假如|假設|萬一|不要|先別|診斷|用藥|劑量|備註|照片|明天',q):
+        return None
+    clauses=re.split(r'[,，]|只是|不過|但是|但',q,maxsplit=1)
+    current=clauses[0].strip('，,。！!')
+    future=False
+    if len(clauses)==2:
+        tail=clauses[1].strip('，,。！!')
+        if re.fullmatch(r'(?:只是|不過|但是|但)?(?:(?:還)?(?:不知道|不確定|不清楚)(?:下次|未來|後續)(?:幾時|何時|什麼時候|日期|時間|安排|排程)(?:要再打)?|(?:下次|未來|後續)(?:補打)?(?:日期|時間|安排|排程)(?:我)?(?:還)?(?:不確定|不清楚|沒決定|未定)|可能(?:之後|後續)(?:還)?會有安排)',tail):
+            future=True
+        elif re.fullmatch(r'(?:我)?(?:本次|這次)(?:檢查|觀察)的結果|(?:這項|本次|這次)(?:檢查|觀察)(?:已經|已)?(?:做完|完成)(?:了)?',tail):
+            pass
+        else:
+            return None
+    if re.search(r'可能|好像|似乎|不確定|不清楚|不知道|疑似|不是|並非|尚未確認|還沒確認',current):
+        return None
+    patterns=(
+        ('健康狀態待確認','sick',r'(?:今天|今日)?(?:我)?(?:經獸醫確認|獸醫確認|已確認|確認)(?:生病|患病|身體不適|不舒服)(?:了)?'),
+        ('基礎驅蟲','done',r'(?:今天|今日|剛才|剛剛)?(?:排的)?(?:的)?(?:基礎)?(?:除蟲|驅蟲)(?:我)?(?:剛剛|已經|已|順利|照規定)*(?:成功|完成|做完|做好|處理完)(?:了)?'),
+        ('基礎驅蟲','done',r'(?:我)?(?:剛|剛才|剛剛|已經|已)(?:照規定)?(?:完成|做完)(?:本次|這次)?(?:基礎)?(?:除蟲|驅蟲)(?:了)?'),
+        ('疫苗施打','done',r'(?:今天|今日|剛才|剛剛)?(?:這次|本次)?(?:的)?(?:疫苗|打針|接種|施打|針)(?:我)?(?:已經|已|順利)*(?:成功|完成|施打成功|成功施打|接種成功|接種完成|打成功|打好了|打完)(?:了)?'),
+        ('疫苗施打','done',r'(?:今天|今日)?(?:我)?(?:確認|確實)?(?:已經|已)?(?:成功施打|成功接種|接種成功|接種完成|打完疫苗)(?:了)?'),
+        ('疫苗施打','failed',r'(?:今天|今日|剛才|剛剛)?(?:這次|本次)?(?:的)?(?:疫苗|打針|接種|施打|那針|這針)(?:已經|已)?(?:失敗|沒成功|未成功|沒有成功|未能成功|沒打成|沒有打成|未打成)(?:了)?'),
+        ('疫苗施打','failed',r'(?:今天|今日|剛才|剛剛)(?:沒有|沒|未)打成(?:那劑|這劑|本次)?疫苗'),
+    )
+    matches={(label,code) for label,code,pattern in patterns if re.fullmatch(pattern,current)}
+    if len(matches)!=1:
+        return None
+    label,code=next(iter(matches))
+    if future and label!='疫苗施打':
+        return None
+    return label,code,('future_duration',) if future else ()

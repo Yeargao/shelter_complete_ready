@@ -1,8 +1,8 @@
 # semantic-parser
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
 
-Matched 58 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,7 +10,8 @@ Static extraction only; verify all edges against source.
 - care_dialogue_cases.py — `backend/care_dialogue_cases.py:L1`
 - chat_intent.py — `backend/chat_intent.py:L1`
 - chat_semantic.py — `backend/chat_semantic.py:L1`
-- SemanticSelection — `backend/chat_semantic.py:L140`
+- SemanticSelection — `backend/chat_semantic.py:L151`
+- asserted_execution() — `backend/care_dialogue.py:L121`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
 - injury_observation() — `backend/care_dialogue.py:L108`
@@ -21,28 +22,28 @@ Static extraction only; verify all edges against source.
 - Return all plausible (task label, outcome) pairs; never choose by list order. — `backend/care_dialogue.py:L46`
 - SemanticClassification — `backend/care_dialogue.py:L63`
 - validate_classification() — `backend/care_dialogue.py:L69`
-- agent_mode() — `backend/chat_intent.py:L263`
+- agent_mode() — `backend/chat_intent.py:L322`
 - blocked() — `backend/chat_intent.py:L163`
 - dates() — `backend/chat_intent.py:L91`
 - decode_context() — `backend/chat_intent.py:L233`
 - encode_context() — `backend/chat_intent.py:L227`
 - followup() — `backend/chat_intent.py:L224`
 - has() — `backend/chat_intent.py:L78`
-- injection() — `backend/chat_intent.py:L267`
+- injection() — `backend/chat_intent.py:L326`
 - local_intent() — `backend/chat_intent.py:L166`
 - match_named_entities() — `backend/chat_intent.py:L66`
 - matches_name() — `backend/chat_intent.py:L68`
-- non_assertive_compound() — `backend/chat_intent.py:L253`
+- non_assertive_compound() — `backend/chat_intent.py:L257`
 - normalize() — `backend/chat_intent.py:L63`
 - number() — `backend/chat_intent.py:L81`
-- operation_event() — `backend/chat_intent.py:L289`
-- operation_intent() — `backend/chat_intent.py:L293`
-- OperationEvent — `backend/chat_intent.py:L278`
-- .may_use_read_model() — `backend/chat_intent.py:L285`
-- Read-only chat intent parsing, dates and authenticated conversation state. — `backend/chat_intent.py:L1`
-- High precision local routing; unknown queries may use the model. — `backend/chat_intent.py:L167`
+- operation_event() — `backend/chat_intent.py:L348`
+- operation_intent() — `backend/chat_intent.py:L352`
+- operation_parts() — `backend/chat_intent.py:L253`
+- operation_plan() — `backend/chat_intent.py:L263`
+- OperationEvent — `backend/chat_intent.py:L337`
 
 ## Edges
+- care_dialogue.py → asserted_execution() (contains; EXTRACTED)
 - care_dialogue.py → choices() (contains; EXTRACTED)
 - care_dialogue.py → injury_observation() (contains; EXTRACTED)
 - care_dialogue.py → matching_labels() (contains; EXTRACTED)
@@ -71,6 +72,8 @@ Static extraction only; verify all edges against source.
 - chat_intent.py → number() (contains; EXTRACTED)
 - chat_intent.py → operation_event() (contains; EXTRACTED)
 - chat_intent.py → operation_intent() (contains; EXTRACTED)
+- chat_intent.py → operation_parts() (contains; EXTRACTED)
+- chat_intent.py → operation_plan() (contains; EXTRACTED)
 - chat_intent.py → OperationEvent (contains; EXTRACTED)
 - blocked() → has() (calls; EXTRACTED)
 - dates() → has() (calls; EXTRACTED)
@@ -80,6 +83,3 @@ Static extraction only; verify all edges against source.
 - injection() → normalize() (calls; EXTRACTED)
 - local_intent() → blocked() (calls; EXTRACTED)
 - local_intent() → has() (calls; EXTRACTED)
-- local_intent() → normalize() (calls; EXTRACTED)
-- match_named_entities() → matches_name() (contains; EXTRACTED)
-- match_named_entities() → normalize() (calls; EXTRACTED)

@@ -14,6 +14,7 @@ import TaskPhotos from '../components/common/TaskPhotos';
 import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import AmendmentCard from '../components/common/AmendmentCard';
 import CameraCapture,{preparePhoto,photoFile} from '../components/common/CameraCapture';
+import {useModalIsolation} from '../components/common/modalIsolation';
 import './StaffHome.css';
 
 const directChoices:Record<string,[string,string][]>=Object.fromEntries(Object.entries(taskChoices).filter(([label])=>['確認驅蟲紀錄','基礎驅蟲','確認疫苗紀錄','疫苗施打','評估絕育安排','更新驅蟲狀態','更新驅蟲紀錄','更新絕育狀態','絕育手術'].includes(label)));
@@ -31,6 +32,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
  const qc=useQueryClient();
  const [reportOpen,setReportOpen]=useState(false);
  const reportDialog=useRef<HTMLFormElement>(null);
+ const reportOverlay=useRef<HTMLDivElement>(null);
  const reportTrigger=useRef<HTMLElement|null>(null);
  const [choice,setChoice]=useState('');
  const [note,setNote]=useState('');
@@ -65,7 +67,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
   if(!options.data)throw Error('請先載入目前回報版本');
   return api.submitAmendment(t.task_id,{report_id:options.data.report_id,base_version_id:options.data.base_version_id,proposed_result:choice,proposed_note:note,proposed_date:dose&&dose!==options.data.effective_date?dose:null,reason:amendReason,evidence_reference:evidence,photos:await Promise.all(files.map(encodePhoto))});
  },onSuccess:async()=>{setAmendNotice('異常回報已送出，待管理員審核；原回報仍有效。');cancelReport();await qc.invalidateQueries({queryKey:['report-amendments']});}});
- const openAmendment=(e:React.MouseEvent<HTMLButtonElement>)=>{reportTrigger.current=e.currentTarget;setAmending(true);setReportOpen(true);setChoice('');setNote('');setDose('');setAmendReason('');setEvidence('');options.reset();amendment.reset();options.mutate();};
+ const openAmendment=(e:React.MouseEvent<HTMLButtonElement>)=>{if(!reportOpen)reportTrigger.current=e.currentTarget;setAmending(true);setReportOpen(true);setChoice('');setNote('');setDose('');setAmendReason('');setEvidence('');options.reset();amendment.reset();options.mutate();};
  const report=useMutation({
   mutationFn:async(value:string)=>{
    setUpload(undefined);
@@ -80,8 +82,10 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
  });
  const cancelReport=()=>{setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');setUpload(undefined);report.reset();amendment.reset();options.reset();setAmending(false);const trigger=reportTrigger.current;reportTrigger.current=null;requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true});});};
  const openReport=(e:React.MouseEvent<HTMLButtonElement>)=>{reportTrigger.current=e.currentTarget;resetPhoto();setAmending(false);setChoice(follow?'reported':'');setReportOpen(true);};
- useEffect(()=>{if(reportOpen)reportDialog.current?.focus({preventScroll:true});},[reportOpen]);
  const canReport=Boolean(t.day&&t.day<=taipeiToday()&&t.is_active&&['pending','in_progress'].includes(t.state));
+ const reportVisible=reportOpen&&Boolean(t.report||canReport);
+ useModalIsolation(reportVisible,reportOverlay);
+ useEffect(()=>{if(reportVisible)reportDialog.current?.focus({preventScroll:true});},[reportVisible,amending]);
  return <><article className="staff-care-card weekly-task" data-priority={displayPriority} data-done={t.state==='done'}>
   <div className="staff-care-copy">
   <div className="staff-care-identity">
@@ -129,8 +133,8 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
   {report.error&&<ErrorView error={report.error}/>}
   {report.isPending&&<p role="status">{upload===undefined?'正在準備回報…':`照片上傳 ${upload}%`}</p>}
  </form>}
- {reportOpen&&(t.report||canReport)&&createPortal(
-  <div role="presentation" style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(0,0,0,.48)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+ {reportVisible&&createPortal(
+  <div ref={reportOverlay} role="presentation" style={{position:'fixed',inset:0,zIndex:1000,background:'rgba(0,0,0,.48)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
    <form ref={reportDialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label={amending?"異常回報":"任務回報"} className="panel space-y-3 staff-report-dialog" style={{width:'min(100%,480px)',maxHeight:'90dvh',overflowY:'auto'}} onKeyDown={e=>{if(!e.currentTarget.contains(e.target as Node)||document.querySelector('[role="dialog"][aria-label="手機相機"]'))return;if(e.key==='Escape'&&!report.isPending&&!amendment.isPending&&!options.isPending){e.preventDefault();cancelReport();}if(e.key==='Tab'){const controls=Array.from(e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled):not([type="hidden"]),textarea:not(:disabled),select:not(:disabled),a[href],summary,[tabindex="0"]')).filter(el=>el.getClientRects().length>0);const first=controls[0],last=controls[controls.length-1];if(first&&last&&((e.shiftKey&&(document.activeElement===first||document.activeElement===e.currentTarget))||(!e.shiftKey&&document.activeElement===last))){e.preventDefault();(e.shiftKey?last:first).focus();}}}} onSubmit={e=>{e.preventDefault();if(amending&&options.data&&result&&amendReason.trim()&&!amendment.isPending)amendment.mutate();else if(!t.report&&result&&!report.isPending)report.mutate(result);}}>
     <h2>{amending?'異常回報':'任務回報'}：{t.animal_name} #{t.animal_id}</h2>
     <p>{displayTaskLabel(t.label)}</p>
@@ -211,7 +215,7 @@ export default function StaffHome({userId}:{userId:number}) {
     <progress aria-label="任務完成進度" value={doneCount} max={periodTasks.length||1}/>
     <div className="ux-stats"><span>全部 <b>{periodTasks.length}</b></span><span className="ux-success">已完成 <b>{doneCount}</b></span><span className="ux-warning">待完成 <b>{periodTasks.length-doneCount}</b></span></div>
     {nextTask&&<p><strong>今日最早未完成：</strong>{nextTask.start_time} · {nextTask.animal_name} · {displayTaskLabel(nextTask.label)}</p>}
-    <div className="ux-tabs" aria-label="篩選照護任務">{([['all','全部'],['pending','待完成'],['done','已完成']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={taskFilter===value} className={taskFilter===value?'':'secondary'} onClick={()=>{setTaskFilter(value);setSelectedId(undefined)}}>{label}</button>)}</div>
+    <div className="ux-tabs" role="group" aria-label="篩選照護任務">{([['all','全部'],['pending','待完成'],['done','已完成']] as const).map(([value,label])=><button type="button" key={value} aria-pressed={taskFilter===value} className={taskFilter===value?'':'secondary'} onClick={()=>{setTaskFilter(value);setSelectedId(undefined)}}>{label}</button>)}</div>
    </div>}
    <div className="weekly-toolbar">
     <button type="button" className="secondary" onClick={()=>go(addDays(day,weekly?-7:-1))}>{weekly?'上一週':'前一天'}</button>

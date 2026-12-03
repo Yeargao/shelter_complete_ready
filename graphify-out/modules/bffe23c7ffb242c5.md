@@ -1,6 +1,6 @@
 # backend/recovery_projection.py
 
-Source SHA: `bde1b382aa460c8754d93e41d299446dfb3c0277`
+Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -33,6 +33,15 @@ Verify permissions, database effects, compatibility and existing tests.
 - in: `tests/test_recovery_v5.py` (imports)
 - in: `tests/test_recovery_v6.py` (imports)
 - out: `backend/stay_scope.py` (imports)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 6 of 6 candidate locations. Verify runtime resolution.
+- in: `backend/care_recovery.py` — import at `backend/care_recovery.py:L18`
+- in: `tests/test_recovery_acceptance_tools.py` — import at `tests/test_recovery_acceptance_tools.py:L4`
+- in: `tests/test_recovery_v4.py` — import at `tests/test_recovery_v4.py:L13`
+- in: `tests/test_recovery_v5.py` — import at `tests/test_recovery_v5.py:L13`
+- in: `tests/test_recovery_v6.py` — import at `tests/test_recovery_v6.py:L8`
+- out: `backend/stay_scope.py` — import at `backend/recovery_projection.py:L9`
 
 ## Test leads (verify actual coverage)
 - `tests/test_recovery_acceptance_tools.py`

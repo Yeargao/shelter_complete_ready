@@ -100,7 +100,10 @@ def query(index, terms, depth=1, limit=24, edge_limit=36, byte_limit=12000):
     def rank(n):
         label = str(n.get("label", "")).casefold()
         path = str(n.get("source_file", "")).casefold()
-        return sum(12 * (w == label) + 5 * (w in label) + 3 * (w in path) for w in words)
+        # Extracted callable labels use name() or .method(). A symbol plus
+        # its path should outrank the file node that only matches the path.
+        symbol = label.removeprefix(".").removesuffix("()")
+        return sum(12 * (w == label) + 15 * (w == symbol and symbol != label) + 5 * (w in label) + 3 * (w in path) for w in words)
     seeds = sorted((i for i, n in nodes.items() if rank(n)), key=lambda i: (-rank(nodes[i]), i))
     selected = seeds[:max(1, limit // 2)]
     adjacency = {}
@@ -115,7 +118,14 @@ def query(index, terms, depth=1, limit=24, edge_limit=36, byte_limit=12000):
     for _ in range(depth):
         next_frontier = []
         for i in frontier:
-            for other, e in sorted(adjacency.get(i, []), key=lambda p: (-rank(nodes[p[0]]), p[0])):
+            def neighbor_order(pair):
+                other, _ = pair
+                # Preserve links to other source modules before filling the
+                # bounded result with same-file peers and sourceless imports.
+                target = nodes[other]
+                cross_file = bool(target.get("source_file")) and target["source_file"] != nodes[i].get("source_file")
+                return (not cross_file, -rank(target), other)
+            for other, e in sorted(adjacency.get(i, []), key=neighbor_order):
                 if other not in seen and len(selected) < limit:
                     seen.add(other)
                     selected.append(other)

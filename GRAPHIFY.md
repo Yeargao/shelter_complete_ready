@@ -33,6 +33,8 @@ metadata 的 source_sha 是實際建圖 commit；source_fingerprint 是白名單
 
 每模組頁提供用途類別、入口／符號／行號、跨模組靜態邊、修改注意事項與測試線索；前端專題另有 CSS、JSX 事件、路由及 API 的有界 lexical source locations（不是 graph edges）；並非經人工完整認證的行為契約。缺少靜態邊或測試不表示沒有依賴或測試。優先讀路徑、行號所需片段，所有重要判斷核對原始碼。禁止無理由遍歷全 repo、將 graph.json 整體送進 AI 或省略必要驗證。
 
+模組頁另可提供 `Supplemental Python import locations`：在同一隔離白名單來源以 Python AST 找到絕對、單一模組名稱且檔名唯一的 import 語句（含函式內部 import），保留來源行號與候選雙向定位。這是額外 source lead，不是 Graphify 抽取的 edge 或已證明的 runtime import；不猜測相對、qualified 或重名模組，解析失敗亦不代表無依賴。每模組最多 32 個定位，固定 32 案 graph-only locator benchmark 不變。
+
 ## 3. 擴大查詢與讀取（本機）
 
 ```powershell
@@ -86,3 +88,19 @@ Graphify still builds and audits on CI; the publisher now keeps an intact commit
 The existing Graphify CI builds the candidate once and compares 32 fixed symbol-assisted locator questions against the exact PR base committed graph. Both graphs must pass source-fingerprint and graph-hash verification. Questions span care rules, amendment transactions, task dependencies, schema, roles, scheduling, semantic validation, budgets and tests. `tests/benchmark_graphify_governance.py` checks source definitions with AST and uses the existing bounded query; it fails if a previously located expected symbol or selected related-file lead disappears. The artifact `document-fresh-<SHA>/retrieval-comparison.json` records per-case hits, returned file counts, output bytes and diagnostic query time. This is a static proxy, not natural-language AI answer accuracy, dependency completeness, model tokens or actual AI tool/read workload. Unknown metrics remain null; no paid calls. New benchmark results pending CI.
 
 Initial paired source 6a60af3: 31/32 symbol hits both sides; related hits 4 on both; regressions empty. Follow-up emits exact Git tracked-blob/selected source-file/line/dependency counts and aggregate static retrieval workload in the same artifact. Metrics are revision-bound; no claim of measured model-token savings.
+
+
+## 2026-12-03 — failure diagnostics
+
+A verified fresh graph remains required. The Graphify workflow collects both ordinary and strict documentation audit outputs even when the ordinary audit fails, then propagates the original nonzero result. PR static retrieval comparison runs only after graph validation succeeds, including when the ordinary audit fails. Its evidence never changes a failed document gate or enables publication; the publisher still requires successful build. PR audit uses the event's exact base SHA, matching the static comparison. The strict exit 1 remains diagnostic in this workflow; final research acceptance remains separate. The `HealthPage.tsx` JSX closing tags were normalized without changing UI logic to address partial extraction; confirm the pinned extractor's actual result in CI.
+
+Retain the validated isolated graph as an Actions artifact even if a later review or benchmark fails; this is evidence only, not a published index. The publish job still depends on a successful build.
+
+## PR #16 independent development checks, 2026-12-03
+
+Callable lookup accepts the extractor's function and method labels (including the leading dot and trailing parentheses). With a path and symbol, an exact callable match ranks above a file-only match. For bounded expansion the query prefers neighbors with a known different source file before same-module neighbors. All edges still originate in the extracted graph. The fixed workload normalizes the extractor's method spelling when scoring its original expected symbol.
+
+
+## 2026-12-03 — Exact-source retrieval review at 59c82f3
+
+[Graphify build](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47088446451/job/144190692706) produced a fresh isolated graph for the exact source: 176 files, 3,088 nodes, 7,341 edges, source fingerprint 4f0f35d08a15e3ec02436a64e246973b1d46a4d044199c997142b338371c812e. Paired fixed static benchmark: 32/32 symbols before and after, 7/10 related-file leads before and after, zero regressions, returned bytes 101489→107306, returned files 290→282, median diagnostic query time 26.556→29.784 ms. This is not an observed speed or token saving; three related-file leads remain missed. Validated graph artifact [15710551280](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47088446451/artifacts/15710551280) and fresh audit [15710725368](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47088446451/artifacts/15710725368) were retained. Six source-bound ordinary document reviews failed, so build failed and publish skipped; the committed index remained bde1b382 and must not be called fresh. [Workflow](https://github.com/Yeargao/shelter_complete_ready/blob/59c82f3f9d9f05f47f21f2c746968fe89cdff73d/.github/workflows/graphify-index.yml) retains the original audit dependency, source fingerprint and normal-push publisher. No generated-file manual overwrite. Independent retrieval/impact coverage and formal review remain outstanding.

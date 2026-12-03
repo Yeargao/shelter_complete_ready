@@ -425,6 +425,55 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT administered_date FROM vaccination_records').fetchone()[0],MONDAY)
 
+    def test_report_explicit_date_rule_shared_by_preview_writer_and_draft(self):
+        from datetime import date
+        from fastapi import HTTPException
+        import chat_drafts
+        tasks={t['label']:t['task_id'] for t in self.week()['tasks']}
+        vaccine=tasks['確認疫苗紀錄']
+        deworm=tasks['確認驅蟲紀錄']
+        self.place(vaccine,1,start='09:00')
+        self.place(deworm,1,start='10:00')
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        cases=[
+            (vaccine,'yes',TUESDAY,'REPORT.DOSE_DATE_FUTURE'),
+            (vaccine,'no',TUESDAY,'REPORT.DOSE_DATE_FUTURE'),
+            (deworm,'yes',MONDAY,'REPORT.DOSE_DATE_LABEL'),
+        ]
+        for tid,result,dose,rule in cases:
+            payload={'result':result,'administered_date':dose}
+            before=snapshot()
+            for route in ('report-preview','report'):
+                with self.subTest(route=route,rule=rule,result=result):
+                    response=self.request('POST',f'/api/schedule/tasks/{tid}/{route}',payload,
+                                          self.staff,expected=422)
+                    self.assertEqual(response.headers.get('X-Rule-ID'),rule)
+                    self.assertEqual(snapshot(),before)
+            with self.main.connect() as db:
+                row=chat_drafts.task(db,2,tid,date.fromisoformat(MONDAY))
+                with self.assertRaises(HTTPException) as error:
+                    chat_drafts.validate_payload(db,row,payload,date.fromisoformat(MONDAY))
+                self.assertEqual(error.exception.status_code,422)
+                self.assertEqual(error.exception.headers.get('X-Rule-ID'),rule)
+            self.assertEqual(snapshot(),before)
+        # An actual earlier dose on a permitted report remains legal.
+        payload={'result':'yes','administered_date':'2026-11-20'}
+        before=snapshot()
+        with self.main.connect() as db:
+            row=chat_drafts.task(db,2,vaccine,date.fromisoformat(MONDAY))
+            self.assertEqual(chat_drafts.validate_payload(db,row,payload,date.fromisoformat(MONDAY))['administered_date'],
+                             payload['administered_date'])
+        path=f'/api/schedule/tasks/{vaccine}'
+        preview=self.request('POST',path+'/report-preview',payload,self.staff).json()
+        self.assertEqual(snapshot(),before)
+        self.request('POST',path+'/report',{**payload,'expected_preview':preview['preview_version']},self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT administered_date FROM vaccination_records').fetchone()[0],
+                             payload['administered_date'])
+        print('CORE_REPORT_DATE_RULE_DEV invalid_inputs=3 direct_preview_rejections=6 draft_validator_rejections=3 valid_historical_dose=1')
+
     def test_generation_independent_completion_and_migration(self):
         first = self.week()
         self.assertEqual(len(first['days']),7)
@@ -862,6 +911,304 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
+    def test_graph_gold_support_types_and_explicit_boolean_groups(self):
+        import dependency_policy
+        one=self.add('健康狀態待確認')
+        two=self.add('術後健康追蹤')
+        self.place(one,1,start='10:00')
+        self.place(two,2,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{one}/report',{'result':'sick'},self.staff)
+        self.request('POST',f'/api/schedule/tasks/{two}/report',{'result':'abnormal'},self.other)
+        child='followup:'+one
+        # Identify opaque fixture IDs directly, then declare expected edge types
+        # from the two distinct clinical actions, never from graph output.
+        with self.main.connect() as db:
+            reports={t:db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(t,)).fetchone()[0]
+                     for t in (one,two)}
+            instance=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(child,)).fetchone()[0]
+            before=list(db.iterdump())
+        expected={('report:'+reports[one],'task_instance:'+instance,'causal'),
+                  ('report:'+reports[two],'task_instance:'+instance,'existence_support')}
+        url='/api/schedule/animals/1/dependency-graph'
+        graph=self.request('GET',url).json()
+        actual={(e['from'],e['to'],e['edge_type']) for e in graph['edges'] if e['edge_type'] in ('causal','existence_support')}
+        self.assertEqual(actual,expected)
+        groups=graph['support_groups'][child]
+        self.assertTrue(groups['known'])
+        self.assertEqual(groups['groups'],[[x] for x in sorted(reports.values())])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+            self.assertEqual(dependency_policy.set_groups(db,child,reports[one],[list(reports.values())]),1)
+            before=list(db.iterdump())
+        graph=self.request('GET',url).json()
+        self.assertEqual(graph['support_groups'][child]['groups'],[sorted(reports.values())])
+        self.assertTrue(graph['support_groups'][child]['explicit'])
+        self.assertEqual(graph['support_groups'][child]['revision'],1)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_GRAPH_DEV typed_edges_tp=2 fp=0 fn=0 groups_or=1 groups_and=1')
+
+
+    def test_graph_missing_identity_bindings_are_unknown_not_silent(self):
+        from task_instance_graph import current_edges
+        from urllib.parse import urlencode
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{task}/report',{'result':'sick'},self.staff)
+        child='followup:'+task
+        url='/api/schedule/animals/1/dependency-graph'
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            child_instance=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(child,)).fetchone()[0]
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        def typed(g):
+            return {(e['from'],e['to'],e['edge_type']) for e in g['edges']
+                    if e['edge_type'] in ('causal','existence_support')}
+        baseline=self.request('GET',url).json()
+        self.assertEqual(typed(baseline),{('report:'+report,'task_instance:'+child_instance,'causal')})
+        cases=('weekly_report_dependency_instances','weekly_report_task_instances','weekly_recovery_report_stays')
+        for table in cases:
+            with self.subTest(missing=table):
+                # Imported incomplete evidence in disposable SQLite only.
+                with self.main.connect() as db:
+                    saved=[tuple(r) for r in db.execute('SELECT * FROM '+table+' WHERE report_id=?',(report,))]
+                    self.assertTrue(saved)
+                    db.execute('DELETE FROM '+table+' WHERE report_id=?',(report,))
+                before=snapshot()
+                graph=self.request('GET',url).json()
+                self.assertEqual(typed(graph),set())
+                self.assertEqual(graph['unknown']['support'],baseline['unknown']['support']+1)
+                self.assertNotIn(child,graph['support_groups'])
+                with self.main.connect() as db:
+                    self.assertEqual(current_edges(db,1),[])
+                    self.assertEqual(list(db.iterdump()),before)
+                    db.executemany('INSERT INTO '+table+' VALUES ('+','.join('?' for _ in saved[0])+')',saved)
+                self.assertEqual(typed(self.request('GET',url).json()),typed(baseline))
+        # A known prior stay is excluded, not relabeled as an unknown current edge.
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_recovery_stays(stay_id,animal_id,intake_date,observed_at,closed_at,provenance)
+                VALUES ('graph-old-stay',1,'2020-01-01','2020-01-01','2020-02-01','observed_intake')""")
+            db.execute("UPDATE weekly_recovery_report_stays SET stay_id='graph-old-stay' WHERE report_id=?",(report,))
+        before=snapshot()
+        old=self.request('GET',url).json()
+        self.assertEqual(typed(old),set())
+        self.assertEqual(old['unknown']['support'],baseline['unknown']['support'])
+        self.assertEqual(snapshot(),before)
+        print('CORE_GRAPH_MISSING_BINDING_DEV missing_binding_cases=3 unknown_support=3 false_edges=0 known_prior_excluded=1')
+
+    def test_graph_legacy_only_support_is_unknown_without_inferred_edge(self):
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{task}/report',{'result':'sick'},self.staff)
+        child='followup:'+task
+        url='/api/schedule/animals/1/dependency-graph'
+        def typed(g):
+            return { (e['from'],e['to'],e['edge_type']) for e in g['edges']
+                    if e['edge_type'] in ('causal','existence_support') }
+        baseline=self.request('GET',url).json()
+        self.assertEqual(len(typed(baseline)),1)
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            saved=[tuple(row) for row in db.execute('SELECT * FROM weekly_report_instance_dependencies WHERE report_id=?',(report,))]
+            self.assertEqual(len(saved),1)
+            self.assertTrue(db.execute('SELECT 1 FROM weekly_report_dependencies WHERE parent_id=? AND child_id=?',(task,child)).fetchone())
+            # Model a legacy import in the isolated test database. Preserve
+            # the coarse projection; remove only exact source evidence.
+            db.execute('DELETE FROM weekly_report_instance_dependencies WHERE report_id=?',(report,))
+            before=list(db.iterdump())
+        graph=self.request('GET',url).json()
+        self.assertEqual(typed(graph),set())
+        self.assertEqual(graph['unknown']['support'],baseline['unknown']['support']+1)
+        self.assertNotIn(child,graph['support_groups'])
+        self.request('GET',url,headers=self.staff,expected=403)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+            db.executemany('INSERT INTO weekly_report_instance_dependencies VALUES (?,?,?,?)',saved)
+            restored=list(db.iterdump())
+        repaired=self.request('GET',url).json()
+        self.assertEqual(typed(repaired),typed(baseline))
+        self.assertEqual(repaired['unknown']['support'],baseline['unknown']['support'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),restored)
+        print('CORE_GRAPH_LEGACY_ONLY_DEV unresolved_links=1 inferred_edges=0 restored=1 read_only=1')
+
+    def test_graph_cross_resource_conflict_rejects_contradictory_incarnation_animal(self):
+        first=self.add('確認驅蟲紀錄')
+        foreign=self.request('POST','/api/animals',{'name':'Synthetic graph conflict','species':'dog','sex':'unknown',
+            'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+        second=self.add('確認驅蟲紀錄',animal=foreign)
+        self.place(first,1,locked=False)
+        with self.main.connect() as db:
+            db.execute("""UPDATE weekly_tasks SET staff_id=1,day=?,start=(
+                SELECT start FROM weekly_tasks WHERE task_id=?) WHERE task_id=?""",(MONDAY,first,second))
+        url='/api/schedule/animals/1/dependency-graph'
+        baseline=self.request('GET',url).json()
+        foreign_node=next(n for n in baseline['nodes'] if n.get('task_id')==second)
+        self.assertTrue(any(e['edge_type']=='resource_conflict' and e['to']==foreign_node['id'] for e in baseline['edges']))
+        with self.main.connect() as db:
+            db.execute("""UPDATE weekly_task_instances SET animal_id=1,stay_id=(
+                SELECT stay_id FROM weekly_recovery_stays WHERE animal_id=1 AND closed_at IS NULL)
+                WHERE task_id=? AND ended_at IS NULL""",(second,))
+            before=list(db.iterdump())
+        graph=self.request('GET',url).json()
+        self.assertNotIn(foreign_node['id'],{n['id'] for n in graph['nodes']})
+        self.assertEqual(graph['unknown']['resource_conflict'],baseline['unknown']['resource_conflict']+1)
+        foreign_graph=self.request('GET',f'/api/schedule/animals/{foreign}/dependency-graph').json()
+        self.assertGreaterEqual(foreign_graph['unknown']['task_scope'],1)
+        self.assertNotIn(foreign_node['id'],{n['id'] for n in foreign_graph['nodes']})
+        self.request('GET',url,headers=self.staff,expected=403)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_GRAPH_RESOURCE_IDENTITY_DEV verified_cross_animal_conflict=1 contradictory_incarnation_omitted=1 unknown_conflict=1 read_only=1')
+
+    def test_graph_clinical_origin_and_conflicting_report_state(self):
+        """Literal report/clinical node oracle on the real HTTP transaction."""
+        from urllib.parse import urlencode
+        task='isolated-graph-clinical'
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start)
+                VALUES (?,1,'更新疫苗紀錄','admin:records',3,1,?,?,?,1,40)""",(task,MONDAY,MONDAY,MONDAY))
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/report',{'result':'done','administered_date':'2026-11-20'},self.staff)
+        fact=next(f for f in self.request('GET','/api/schedule/care-facts').json() if f['task_id']==task)
+        fact_url='/api/schedule/care-facts/'+fact['fact_id']
+        url='/api/schedule/animals/1/dependency-graph'
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            instance=db.execute("SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL",(task,)).fetchone()[0]
+            vaccine=dict(db.execute("SELECT * FROM vaccination_records WHERE animal_id=1").fetchone())
+            self.assertEqual(vaccine['administered_date'],'2026-11-20')
+        report_node='report:'+report
+        task_node='task_instance:'+instance
+        record_node='clinical_record:'+json.dumps(['vaccination_records',{'id':vaccine['id']}],sort_keys=True,separators=(',',':'),ensure_ascii=False)
+        expected={(task_node,report_node,'weekly_report_task_instances'),
+                  (report_node,record_node,'weekly_clinical_record_origins')}
+        def actual(g):
+            return {(e['from'],e['to'],e['source']) for e in g['edges']
+                    if e['edge_type']=='data_projection' and e['source'] in
+                    ('weekly_report_task_instances','weekly_clinical_record_origins')}
+        before=snapshot()
+        attested=self.request('GET',url).json()
+        self.assertEqual(actual(attested),expected)
+        self.assertFalse(next(n for n in attested['nodes'] if n['id']==record_node)['verified'])
+        self.assertEqual(snapshot(),before)
+        proof=self.request('GET',fact_url+'/preview').json()
+        self.request('POST',fact_url+'/review',{'decision':'verified_performed','reason':'核對實際日期',
+            'evidence_reference':'isolated graph fixture','fingerprint':proof['fingerprint'],'idempotency_key':'graph-clinical-fact'})
+        before=snapshot()
+        baseline=self.request('GET',url).json()
+        self.assertEqual(actual(baseline),expected)
+        self.assertTrue(next(n for n in baseline['nodes'] if n['id']==record_node)['verified'])
+        self.assertEqual(snapshot(),before)
+        # A contradictory imported task state must not project a verified report.
+        # Preserve the report row and exact instance binding in this disposable DB.
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='pending' WHERE task_id=?",(task,))
+        before=snapshot()
+        disputed=self.request('GET',url).json()
+        self.assertEqual(actual(disputed),set())
+        self.assertNotIn(report_node,{n['id'] for n in disputed['nodes']})
+        self.assertNotIn(record_node,{n['id'] for n in disputed['nodes']})
+        self.assertEqual(disputed['unknown']['report_scope'],baseline['unknown']['report_scope']+1)
+        self.assertEqual(snapshot(),before)
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='done' WHERE task_id=?",(task,))
+        self.assertEqual(actual(self.request('GET',url).json()),expected)
+        # Equal clinical values are insufficient after deleting/reinserting
+        # an isolated row: the immutable insertion sequence is different.
+        with self.main.connect() as db:
+            db.execute('DELETE FROM vaccination_records WHERE id=?',(vaccine['id'],))
+            db.execute('INSERT INTO vaccination_records ('+','.join(vaccine)+') VALUES ('+
+                       ','.join('?' for _ in vaccine)+')',tuple(vaccine.values()))
+            self.assertEqual(dict(db.execute('SELECT * FROM vaccination_records WHERE id=?',(vaccine['id'],)).fetchone()),vaccine)
+        before=snapshot()
+        replaced=self.request('GET',url).json()
+        self.assertEqual(actual(replaced),{(task_node,report_node,'weekly_report_task_instances')})
+        self.assertNotIn(record_node,{n['id'] for n in replaced['nodes']})
+        self.assertEqual(replaced['unknown']['clinical_origin'],baseline['unknown']['clinical_origin']+1)
+        walk=self.request('GET',url+'?'+urlencode({'node_id':report_node,'edge_type':'data_projection','direction':'downstream'})).json()
+        self.assertNotIn(record_node,{n['id'] for n in walk['nodes']})
+        self.assertFalse(walk['traversal']['is_cancellation_plan'])
+        self.request('GET',url,headers=self.staff,expected=403)
+        self.assertEqual(snapshot(),before)
+        print('CORE_GRAPH_CLINICAL_SCOPE_DEV observed_attestation=1 verified_fact=1 contradictory_report_omitted=1 identical_reinsert_unknown=1 false_edges=0 read_only=1')
+
+    def test_graph_root_incarnation_scope_and_latest_report_version(self):
+        """Only the matching current root is a verified projected dependency."""
+        from urllib.parse import urlencode
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{task}/report',{'result':'sick','note':'first'},self.staff)
+        child='followup:'+task
+        foreign=self.request('POST','/api/animals',{'name':'Graph scope fixture','species':'dog','sex':'unknown',
+            'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+        foreign_task=self.add('確認驅蟲紀錄',animal=foreign)
+        self.amendment(task,self.staff,'sick',note='second',cancel=False)
+        self.amendment(task,self.staff,'sick',note='third',cancel=False)
+        url='/api/schedule/animals/1/dependency-graph'
+        def snap():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            root=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(child,)).fetchone()[0]
+            unrelated=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(task,)).fetchone()[0]
+            foreign_root=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(foreign_task,)).fetchone()[0]
+            versions=[x[0] for x in db.execute('SELECT version_id FROM weekly_report_amendment_versions WHERE report_id=? ORDER BY sequence',(report,))]
+            self.assertEqual(len(versions),2)
+            self.assertEqual(db.execute('SELECT root_instance_id FROM weekly_report_dependency_instances WHERE report_id=? AND child_task_id=?',(report,child)).fetchone()[0],root)
+            # Explicitly model an ended incarnation, not another current task.
+            db.execute("""INSERT INTO weekly_task_instances(instance_id,task_id,animal_id,stay_id,provenance,observed_at,ended_at,disposition)
+                SELECT 'synthetic-ended-root',task_id,animal_id,stay_id,provenance,observed_at,observed_at,'removed_unverified'
+                FROM weekly_task_instances WHERE instance_id=?""",(root,))
+        baseline=snap()
+        graph=self.request('GET',url).json()
+        self.assertEqual(snap(),baseline)
+        report_node='report:'+report
+        expected=(report_node,'task_instance:'+root,'causal')
+        def typed(g):
+            return {(e['from'],e['to'],e['edge_type']) for e in g['edges'] if e['edge_type'] in ('causal','existence_support')}
+        self.assertEqual(typed(graph),{expected})
+        self.assertEqual({n['id'] for n in graph['nodes'] if n['type']=='report_version'},
+                         {'report_version:'+versions[-1]})
+        self.assertIn((report_node,'report_version:'+versions[-1]),
+                      {(e['from'],e['to']) for e in graph['edges'] if e['edge_type']=='data_projection'})
+        self.assertTrue(graph['support_groups'][child]['known'])
+        self.request('GET',url,headers=self.staff,expected=403)
+        for invalid in (unrelated,foreign_root,'synthetic-ended-root'):
+            with self.subTest(root=invalid):
+                # These inconsistent imports exist only in this disposable DB.
+                with self.main.connect() as db:
+                    db.execute('UPDATE weekly_report_dependency_instances SET root_instance_id=? WHERE report_id=? AND child_task_id=?',
+                               (invalid,report,child))
+                before=snap()
+                observed=self.request('GET',url).json()
+                self.assertEqual(snap(),before)
+                self.assertEqual(typed(observed),set())
+                from task_instance_graph import current_edges
+                import care_recovery
+                with self.main.connect() as db:
+                    self.assertFalse(any(e['report_id']==report for e in current_edges(db,1)))
+                    self.assertTrue(care_recovery.downstream(db,report)['uncertain'])
+                self.assertEqual(observed['unknown']['support'],graph['unknown']['support']+1)
+                self.assertNotIn(child,observed['support_groups'])
+                walk=self.request('GET',url+'?'+urlencode({'node_id':report_node,'edge_type':'causal','direction':'downstream'})).json()
+                self.assertEqual(walk['edges'],[])
+                self.assertFalse(walk['traversal']['is_cancellation_plan'])
+                self.assertEqual(snap(),before)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_report_dependency_instances SET root_instance_id=? WHERE report_id=? AND child_task_id=?',
+                       (root,report,child))
+        self.assertEqual(snap(),baseline)
+        self.assertEqual(typed(self.request('GET',url).json()),{expected})
+        self.assertEqual(snap(),baseline)
+        print('CORE_GRAPH_ROOT_DEV valid_edges=1 invalid_roots_rejected=3 latest_report_versions=1 unauthorized_reads_rejected=1')
+
     def test_started_child_requires_manager_and_is_reused(self):
         task=self.add('健康狀態待確認')
         self.place(task,1,start='10:00')
@@ -946,6 +1293,228 @@ class WeeklyTests(unittest.TestCase):
                     self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
 
 
+    def test_seeded_cross_stay_lifecycle_model(self):
+        # Deterministically generated branch choices; expected outcomes are
+        # deliberately literal and not derived from care_workflow or graph code.
+        from random import Random
+        rng=Random(20261203)
+        rows=[]
+        with self.main.connect() as db:
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=35,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+        for i in range(6):
+            outcome=('healthy','sick','injured')[i%3]
+            start_first=bool(rng.randrange(2))
+            correct=outcome!='healthy' and i<3
+            with self.subTest(case=i,outcome=outcome,start=start_first,correct=correct):
+                aid=self.request('POST','/api/animals',{'name':'Lifecycle '+str(i),'species':'dog','sex':'unknown',
+                    'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+                graph_url=f'/api/schedule/animals/{aid}/dependency-graph'
+                first_scope=self.request('GET',graph_url).json()['stay_id']
+                tid=self.add('健康狀態待確認',animal=aid)
+                path=f'/api/schedule/tasks/{tid}'
+                # Non-overlapping 30-minute appointments, including the
+                # shelter-wide lunch boundary (not just the employee break).
+                self.place(tid,1,start=('09:00','09:30','10:00','10:30','11:00','13:30')[i])
+                if start_first:
+                    self.request('POST',path+'/event',{'event':'start'})
+                with self.main.connect() as db:
+                    expected_state='in_progress' if start_first else 'pending'
+                    self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],expected_state)
+                    self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
+                self.request('POST',path+'/report',{'result':outcome},self.other,403)
+                self.request('POST',path+'/report',{'result':'not_a_valid_result'},self.staff,422)
+                self.request('POST',path+'/report',{'result':outcome},self.staff)
+                self.request('POST',path+'/report',{'result':outcome},self.staff)
+                child='followup:'+tid
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],1)
+                    self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],outcome)
+                    downstream=db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()
+                    self.assertEqual(downstream[0] if downstream else None,None if outcome=='healthy' else 'pending')
+                if correct:
+                    self.amendment(tid,self.staff,'healthy')
+                    with self.main.connect() as db:
+                        self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],'healthy')
+                        self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
+                graph=self.request('GET',graph_url).json()
+                old_nodes={n['id'] for n in graph['nodes'] if n['type'] in ('report','task_instance','stay')}
+                self.request('POST',f'/api/animals/{aid}/exit',{'exit_date':MONDAY,'exit_reason':'adoption'})
+                self.assertEqual(self.request('GET',graph_url).json()['scope_status'],'no_current_stay')
+                self.request('POST',f'/api/animals/{aid}/readmit',{'intake_date':MONDAY})
+                new_graph=self.request('GET',graph_url).json()
+                self.assertNotEqual(new_graph['stay_id'],first_scope)
+                self.assertFalse(old_nodes & {n['id'] for n in new_graph['nodes']})
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT is_active,intake_date FROM animals WHERE id=?',(aid,)).fetchone()[:],(1,MONDAY))
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],1)
+                    self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+                    if outcome!='healthy':
+                        self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
+                rows.append({'case':i,'outcome':outcome,'started':start_first,'corrected':correct,
+                             'invalid_attempts_rejected':2,'duplicate_report_count':1,'old_scope_visible':False})
+        print('CORE_LIFECYCLE_DEV '+json.dumps(rows))
+
+    def test_report_preview_reassignment_and_stay_sequence(self):
+        """Role/receipt isolation across real HTTP assignment and stay transitions."""
+        with self.main.connect() as db:
+            db.execute("UPDATE staff SET skills=?,available_hours=2,weekly_hours=5 WHERE id=2",
+                       (json.dumps(['health:veterinary','health:observation','admin:records']),))
+        task=self.add('健康狀態待確認')
+        path='/api/schedule/tasks/'+task
+        body={'result':'healthy'}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def state(tid):
+            with self.main.connect() as db:
+                return tuple(db.execute('SELECT state,staff_id FROM weekly_tasks WHERE task_id=?',
+                                        (tid,)).fetchone())
+        def unchanged(method,url,payload,headers,expected):
+            before=snapshot()
+            response=self.request(method,url,payload,headers,expected)
+            self.assertEqual(snapshot(),before)
+            return response
+
+        self.place(task,1)
+        self.assertEqual(state(task),('pending',1))
+        original=unchanged('POST',path+'/report-preview',body,self.staff,200).json()
+        old={**body,'expected_preview':original['preview_version']}
+        self.place(task,2,start='10:00')
+        self.assertEqual(state(task),('pending',2))
+        unchanged('POST',path+'/report-preview',body,self.staff,403)
+        unchanged('POST',path+'/report',old,self.staff,403)
+        unchanged('POST',path+'/report',old,self.other,409)
+        fresh=unchanged('POST',path+'/report-preview',body,self.other,200).json()
+        self.assertNotEqual(original['preview_version'],fresh['preview_version'])
+        confirmed={**body,'expected_preview':fresh['preview_version']}
+        unchanged('POST',path+'/report',{**confirmed,'result':'sick'},self.other,409)
+        self.request('POST',path+'/report',confirmed,self.other)
+        self.assertEqual(state(task),('done',2))
+        unchanged('POST',path+'/report',body,self.other,200)
+        with self.main.connect() as db:
+            report=tuple(db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(task,)).fetchone())
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_instances WHERE task_id=? AND status=?',
+                                        (task,'active')).fetchone()[0],1)
+        graph_url='/api/schedule/animals/1/dependency-graph'
+        prior=self.request('GET',graph_url).json()
+        self.request('POST','/api/animals/1/exit',{'exit_date':MONDAY,'exit_reason':'adoption'})
+        self.request('POST','/api/animals/1/readmit',{'intake_date':MONDAY})
+        current=self.request('GET',graph_url).json()
+        self.assertNotEqual(current['stay_id'],prior['stay_id'])
+        new_task=self.add('健康狀態待確認')
+        self.assertNotEqual(new_task,task)
+        self.place(new_task,2,start='09:00')
+        self.assertEqual(state(new_task),('pending',2))
+        new_path='/api/schedule/tasks/'+new_task
+        unchanged('POST',new_path+'/report',confirmed,self.other,409)
+        next_preview=unchanged('POST',new_path+'/report-preview',body,self.other,200).json()
+        self.request('POST',new_path+'/report',{**body,'expected_preview':next_preview['preview_version']},self.other)
+        self.assertEqual(state(new_task),('done',2))
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(task,)).fetchone()),report)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id IN (?,?)',
+                                        (task,new_task)).fetchone()[0],2)
+        print('CORE_REPORT_REASSIGN_STAY_DEV rejected=5 read_only_previews=3 idempotent_replays=1 committed_reports=2 stay_transitions=1')
+
+
+    def test_seeded_concurrent_report_reassignment_linearizes_and_rolls_back(self):
+        """Actual HTTP races and an independent finite outcome oracle."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from random import Random
+        with self.main.connect() as db:
+            db.execute("UPDATE staff SET skills=?,available_hours=6,weekly_hours=30,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id IN (1,2)",
+                       (json.dumps(['health:observation','health:veterinary','admin:records']),))
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        observed=[]
+        for index,seed in enumerate((17,29,43,71)):
+            rng=Random(seed)
+            outcome='sick' if index%2 else 'healthy'
+            aid=self.request('POST','/api/animals',{'name':'Race fixture '+str(seed),'species':'dog','sex':'unknown',
+                'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+            tid=self.add('健康狀態待確認',animal=aid)
+            path='/api/schedule/tasks/'+tid
+            start=('09:00','09:30','10:00','10:30')[index]
+            old_staff,new_staff=(1,2) if rng.randrange(2) else (2,1)
+            headers={1:self.staff,2:self.other}
+            self.place(tid,old_staff,start=start)
+            self.request('GET','/api/ai-tools/quality?scope=health')
+            body={'result':outcome}
+            before=snapshot()
+            preview=self.request('POST',path+'/report-preview',body,headers[old_staff]).json()
+            self.assertEqual(snapshot(),before)
+            report={**body,'expected_preview':preview['preview_version']}
+            with self.main.connect() as db:
+                db.execute("""CREATE TRIGGER isolated_race_report_fault BEFORE INSERT ON weekly_events
+                    WHEN NEW.event='task_report' BEGIN SELECT RAISE(ABORT,'isolated concurrent report fault'); END""")
+            with_trigger=snapshot()
+            try:
+                with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                    rejected=client.post(path+'/report',json=report,headers=headers[old_staff])
+                self.assertEqual(rejected.status_code,500)
+                self.assertEqual(snapshot(),with_trigger)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_race_report_fault')
+            self.assertEqual(snapshot(),before)
+            move={'staff_id':new_staff,'day':MONDAY,'start_time':start,'locked':True}
+            placement=self.request('POST',path+'/placement-preview',move).json()
+            self.assertTrue(placement['application_available'],placement)
+            self.assertEqual(snapshot(),before)
+            move['expected_preview']=placement['preview_version']
+            gate=Barrier(2,timeout=15)
+            def submit(kind):
+                with TestClient(self.main.app) as client:
+                    gate.wait()
+                    if kind=='report':
+                        return client.post(path+'/report',json=report,headers=headers[old_staff])
+                    return client.patch(path+'/placement',json=move,headers=self.manager)
+            order=['report','move']
+            rng.shuffle(order)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures={kind:pool.submit(submit,kind) for kind in order}
+                results={kind:f.result(timeout=30) for kind,f in futures.items()}
+            pair=(results['report'].status_code,results['move'].status_code)
+            self.assertIn(pair,((200,409),(403,200)),{kind:res.text for kind,res in results.items()})
+            winner='report' if pair[0]==200 else 'move'
+            final_staff=old_staff if winner=='report' else new_staff
+            with self.main.connect() as db:
+                row=db.execute('SELECT state,staff_id FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()
+                self.assertEqual(tuple(row),('done',old_staff) if winner=='report' else ('pending',new_staff))
+                self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],
+                                 outcome if winner=='report' else 'unknown')
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],
+                                 1 if winner=='report' else 0)
+            if winner=='move':
+                after=snapshot()
+                self.request('POST',path+'/report',report,headers[old_staff],403)
+                self.request('POST',path+'/report',report,headers[new_staff],409)
+                self.assertEqual(snapshot(),after)
+                fresh=self.request('POST',path+'/report-preview',body,headers[new_staff]).json()
+                self.assertNotEqual(fresh['preview_version'],preview['preview_version'])
+                self.assertEqual(snapshot(),after)
+                self.request('POST',path+'/report',{**body,'expected_preview':fresh['preview_version']},headers[new_staff])
+            committed=snapshot()
+            self.request('POST',path+'/report',body,headers[final_staff])
+            self.assertEqual(snapshot(),committed)
+            with self.main.connect() as db:
+                self.assertEqual(tuple(db.execute('SELECT state,staff_id FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()),('done',final_staff))
+                self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],outcome)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_report_instances WHERE task_id=? AND status='active'",(tid,)).fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_events WHERE animal_id=? AND event='task_report'",(aid,)).fetchone()[0],1)
+                child=db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',('followup:'+tid,)).fetchone()
+                self.assertEqual(child[0] if child else None,'pending' if outcome=='sick' else None)
+            observed.append({'seed':seed,'submitted_order':order,'outcome':outcome,'statuses':list(pair),
+                             'winner':winner,'rollback_unchanged':True,'replay_unchanged':True})
+        self.assertEqual(len(observed),4)
+        print('CORE_HTTP_REPORT_RACE_DEV '+json.dumps({'cases':observed,'race_pairs':len(observed),
+              'successful_reports':len(observed),'fault_rollbacks':len(observed),
+              'no_unsafe_double_commit':True},sort_keys=True))
+
     def test_exit_releases_active_tasks_and_preserves_completed_report(self):
         complete=self.add('健康狀態待確認')
         pending=self.add('確認驅蟲紀錄')
@@ -962,6 +1531,36 @@ class WeeklyTests(unittest.TestCase):
             for task in (pending,started):
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'cancelled')
                 self.assertIsNotNone(db.execute("SELECT 1 FROM weekly_task_operation_history WHERE task_id=? AND operation='animal_exit'",(task,)).fetchone())
+
+    def test_stay_previews_match_apply_and_reject_stale_scope(self):
+        task=self.add('確認驅蟲紀錄')
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        before=snapshot()
+        body={'exit_date':MONDAY,'exit_reason':'adoption'}
+        preview=self.request('POST','/api/animals/1/exit-preview',body).json()
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(preview['after']['is_active'],0)
+        self.assertEqual(next(x for x in preview['task_changes'] if x['task_id']==task)['after']['state'],'cancelled')
+        self.request('POST','/api/animals/1/exit-preview',body,self.staff,expected=403)
+        self.place(task,1)
+        self.request('POST','/api/animals/1/exit',{**body,'expected_preview':preview['preview_version']},expected=409)
+        preview=self.request('POST','/api/animals/1/exit-preview',body).json()
+        self.request('POST','/api/animals/1/exit',{**body,'expected_preview':preview['preview_version']})
+        self.request('POST','/api/animals/1/exit',{**body,'expected_preview':preview['preview_version']},expected=409)
+        readmit={'intake_date':MONDAY}
+        before=snapshot()
+        plan=self.request('POST','/api/animals/1/readmit-preview',readmit).json()
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(plan['history_rows_added'],1)
+        created=[x for x in plan['task_changes'] if x['before'] is None]
+        self.assertEqual(len(created),1)
+        self.request('POST','/api/animals/1/readmit',{**readmit,'expected_preview':plan['preview_version']})
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT is_active FROM animals WHERE id=1').fetchone()[0],1)
+            actual=dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(created[0]['task_id'],)).fetchone())
+            self.assertEqual(actual,created[0]['after'])
 
     def test_manual_placement_rejects_date_before_task_earliest(self):
         task = self.request('POST','/api/schedule/tasks',{'label':'健康問題追蹤','animal_id':1,
@@ -1020,6 +1619,339 @@ class WeeklyTests(unittest.TestCase):
         self.assertTrue(all(c['after'][0] is None for c in plan['changes'] if c['animal_name']=='New'))
         self.request('POST','/api/schedule/apply/'+plan['plan_id'])
 
+    def test_local_photo_compensation_on_report_and_amendment_sql_failure(self):
+        import os
+        import sqlite3
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        upload.mkdir()
+        (upload/'synthetic-existing.txt').write_bytes(b'preserve')
+        def files():
+            return {p.name:p.read_bytes() for p in upload.iterdir() if p.is_file()}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        images=[]
+        for color in ('green','blue'):
+            image=BytesIO()
+            Image.new('RGB',(4,4),color).save(image,format='PNG')
+            images.append(base64.b64encode(image.getvalue()).decode())
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        base='/api/schedule/tasks/'+task
+        report={'result':'sick','note':'synthetic report','photos':images}
+        def fault(url,body,table,condition):
+            before_files=files()
+            before_db=snapshot()
+            marker='isolated local photo fault'
+            with self.main.connect() as db:
+                db.execute(f"""CREATE TRIGGER isolated_photo_fault BEFORE INSERT ON {table}
+                    WHEN {condition} BEGIN SELECT RAISE(ABORT,'{marker}'); END""")
+            before_trigger=snapshot()
+            try:
+                with self.assertRaisesRegex(sqlite3.IntegrityError,marker):
+                    self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(snapshot(),before_trigger)
+                self.assertEqual(files(),before_files)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_photo_fault')
+            self.assertEqual(snapshot(),before_db)
+        fault(base+'/report',report,'weekly_events',"NEW.event='task_report'")
+        self.request('POST',base+'/report',report,self.staff)
+        committed=files()
+        self.assertEqual(len(committed),3)
+        with self.main.connect() as db:
+            photos=[tuple(x) for x in db.execute('SELECT photo_id,storage_key FROM task_photos WHERE task_id=?',(task,))]
+        self.assertEqual(len(photos),2)
+        for photo_id,key in photos:
+            self.assertEqual(self.request('GET',base+'/photos/'+photo_id,headers=self.staff).content,committed[key])
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        body={'report_id':options['report_id'],'proposed_result':'sick','proposed_note':'corrected',
+              'reason':'synthetic amendment','photos':images}
+        fault(base+'/amendments',body,'weekly_report_events',"NEW.event_type='AMENDMENT_REQUESTED'")
+        self.assertEqual(files(),committed)
+        result=self.request('POST',base+'/amendments',body,self.staff).json()
+        self.assertEqual(len(result['photo_ids']),2)
+        after=files()
+        self.assertEqual(len(after),5)
+        self.assertEqual({k:after[k] for k in committed},committed)
+        state=snapshot()
+        self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json(),result)
+        self.assertEqual(files(),after)
+        self.assertEqual(snapshot(),state)
+        print('CORE_LOCAL_PHOTO_DEV rollback_paths=2 new_files_removed=4 committed_photos_preserved=2 existing_file_preservation_observations=4 duplicate_uploads=0')
+
+    def test_remote_photo_ambiguous_put_and_sql_rollback_preserve_objects(self):
+        """Actual HTTP/SQL writers with a synthetic versioned S3-like boundary."""
+        import sqlite3
+        import care_photos
+        image=BytesIO()
+        Image.new('RGB',(4,4),'green').save(image,format='PNG')
+        photos=[base64.b64encode(image.getvalue()).decode()]
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        path='/api/schedule/tasks/'+task
+        report={'result':'sick','note':'isolated remote fixture','photos':photos}
+        # Synthetic provider only. The production writer does not persist
+        # provider versions; a missing SQL reference cannot prove ownership.
+        store=Mock(spec=['put_object','delete_object','delete_objects','head_object','list_object_versions'])
+        objects={'preexisting.jpg':('version-existing',b'unrelated synthetic object')}
+        modes=['before_put','lost_ack','ok','ok','ok','ok']
+        attempts=[]
+        def put(Bucket,Key,Body,ContentType):
+            self.assertEqual(Bucket,'isolated-fake-bucket')
+            self.assertEqual(ContentType,'image/jpeg')
+            mode=modes.pop(0)
+            attempts.append((Key,mode))
+            self.assertNotIn(Key,objects)
+            if mode=='before_put':
+                raise OSError('synthetic rejected put')
+            version='synthetic-version-'+str(len(attempts))
+            objects[Key]=(version,bytes(Body))
+            if mode=='lost_ack':
+                raise OSError('synthetic lost put acknowledgement')
+            return {'VersionId':version}
+        store.put_object.side_effect=put
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def refs():
+            with self.main.connect() as db:
+                return {row[0] for row in db.execute('SELECT storage_key FROM task_photos UNION ALL SELECT storage_key FROM weekly_amendment_photos')}
+        def sql_failure(url,body,table,condition):
+            before=snapshot()
+            with self.main.connect() as db:
+                db.execute(f"""CREATE TRIGGER isolated_remote_photo_fault BEFORE INSERT ON {table}
+                    WHEN {condition} BEGIN SELECT RAISE(ABORT,'isolated remote photo fault'); END""")
+            with_trigger=snapshot()
+            try:
+                with self.assertRaisesRegex(sqlite3.IntegrityError,'isolated remote photo fault'):
+                    self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(snapshot(),with_trigger)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_remote_photo_fault')
+            self.assertEqual(snapshot(),before)
+        with patch.object(care_photos,'backend',return_value=(store,'isolated-fake-bucket')):
+            before=snapshot()
+            for expected in ('synthetic rejected put','synthetic lost put acknowledgement'):
+                with self.assertRaisesRegex(OSError,expected):
+                    self.client.post(path+'/report',json=report,headers=self.staff)
+                self.assertEqual(snapshot(),before)
+                self.assertEqual(refs(),set())
+            self.assertNotIn(attempts[0][0],objects)
+            self.assertIn(attempts[1][0],objects)
+            sql_failure(path+'/report',report,'weekly_events',"NEW.event='task_report'")
+            self.assertIn(attempts[2][0],objects)
+            self.assertEqual(refs(),set())
+            self.request('POST',path+'/report',report,self.staff)
+            self.assertEqual(refs(),{attempts[3][0]})
+            committed=snapshot()
+            self.request('POST',path+'/report',report,self.staff)
+            self.assertEqual(snapshot(),committed)
+            self.assertEqual(len(attempts),4)
+            opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+            amendment={'report_id':opts['report_id'],'proposed_result':'sick',
+                       'proposed_note':'remote correction fixture','reason':'synthetic correction','photos':photos}
+            sql_failure(path+'/amendments',amendment,'weekly_report_events',"NEW.event_type='AMENDMENT_REQUESTED'")
+            self.assertIn(attempts[4][0],objects)
+            self.assertEqual(refs(),{attempts[3][0]})
+            result=self.request('POST',path+'/amendments',amendment,self.staff).json()
+            self.assertEqual(refs(),{attempts[3][0],attempts[5][0]})
+            committed=snapshot()
+            self.assertEqual(self.request('POST',path+'/amendments',amendment,self.staff).json(),result)
+            self.assertEqual(snapshot(),committed)
+        self.assertEqual(modes,[])
+        self.assertEqual(store.put_object.call_count,6)
+        store.delete_object.assert_not_called()
+        store.delete_objects.assert_not_called()
+        store.head_object.assert_not_called()
+        store.list_object_versions.assert_not_called()
+        self.assertEqual(objects['preexisting.jpg'],('version-existing',b'unrelated synthetic object'))
+        self.assertEqual(set(objects)-refs(),{'preexisting.jpg',attempts[1][0],attempts[2][0],attempts[4][0]})
+        self.assertEqual(len({version for version,_ in objects.values()}),len(objects))
+        print('CORE_REMOTE_PHOTO_BOUNDARY_DEV put_attempts=6 rejected_before_write=1 lost_ack=1 sql_rollbacks=2 committed_refs=2 unreferenced_new_objects=3 unrelated_preserved=1 duplicate_puts=0 delete_attempts=0 synthetic_provider=1')
+
+    def test_local_photo_compensation_does_not_delete_unknown_or_replaced_file(self):
+        import os
+        import sqlite3
+        from contextlib import closing
+        from care_photos import new_local_photo_writes
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        with closing(sqlite3.connect(':memory:')) as db:
+            db.execute('CREATE TABLE evidence (storage_key TEXT)')
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(RuntimeError,'committed outcome'):
+                with new_local_photo_writes(db) as write:
+                    key=write(b'committed fixture')
+                    db.execute('INSERT INTO evidence VALUES (?)',(key,))
+                    db.commit()
+                    raise RuntimeError('committed outcome')
+            self.assertEqual((upload/key).read_bytes(),b'committed fixture')
+            self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchone()[0],key)
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(RuntimeError,'replaced file'):
+                with new_local_photo_writes(db) as write:
+                    replaced=write(b'new operation fixture')
+                    db.execute('INSERT INTO evidence VALUES (?)',(replaced,))
+                    alternate=upload/'synthetic-replacement'
+                    alternate.write_bytes(b'other file identity')
+                    os.replace(alternate,upload/replaced)
+                    raise RuntimeError('replaced file')
+            self.assertEqual((upload/replaced).read_bytes(),b'other file identity')
+            self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchall(),[(key,)])
+            self.assertEqual((upload/key).read_bytes(),b'committed fixture')
+
+
+    def test_photo_commit_constraint_failure_rolls_back_and_compensates_both_routes(self):
+        import os
+        import sqlite3
+        from contextlib import contextmanager
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        upload.mkdir()
+        (upload/'existing-fixture.txt').write_bytes(b'preserved')
+        def files():
+            return {p.name:p.read_bytes() for p in upload.iterdir() if p.is_file()}
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        image=BytesIO()
+        Image.new('RGB',(4,4),'blue').save(image,format='PNG')
+        photos=[base64.b64encode(image.getvalue()).decode()]
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        base='/api/schedule/tasks/'+task
+        report={'result':'sick','note':'commit fault fixture','photos':photos}
+        # A real deferred FK failure is raised only at COMMIT, after the
+        # writer has returned. No mocked SQL errors or production objects.
+        with self.main.connect() as db:
+            db.execute('CREATE TABLE isolated_commit_parent(id INTEGER PRIMARY KEY)')
+            db.execute("""CREATE TABLE isolated_commit_child(parent_id INTEGER NOT NULL
+                REFERENCES isolated_commit_parent(id) DEFERRABLE INITIALLY DEFERRED)""")
+        original_connect=self.main.connect
+        @contextmanager
+        def fk_connection():
+            with original_connect() as db:
+                db.execute('PRAGMA foreign_keys=ON')
+                self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone()[0],1)
+                yield db
+        def fault(url,body,table,condition):
+            before_db=snapshot()
+            before_files=files()
+            with self.main.connect() as db:
+                db.execute(f"""CREATE TRIGGER isolated_commit_fault AFTER INSERT ON {table}
+                    WHEN {condition} BEGIN INSERT INTO isolated_commit_child VALUES (999); END""")
+            before_trigger=snapshot()
+            try:
+                with patch.object(self.main,'connect',new=fk_connection):
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,'FOREIGN KEY constraint failed'):
+                        self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(snapshot(),before_trigger)
+                self.assertEqual(files(),before_files)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_commit_fault')
+            self.assertEqual(snapshot(),before_db)
+        fault(base+'/report',report,'weekly_events',"NEW.event='task_report'")
+        self.request('POST',base+'/report',report,self.staff)
+        committed=files()
+        self.assertEqual(len(committed),2)
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        body={'report_id':options['report_id'],'proposed_result':'sick','proposed_note':'commit fault correction',
+              'reason':'commit fault fixture','photos':photos}
+        fault(base+'/amendments',body,'weekly_report_events',"NEW.event_type='AMENDMENT_REQUESTED'")
+        result=self.request('POST',base+'/amendments',body,self.staff).json()
+        after=files()
+        self.assertEqual(len(after),3)
+        self.assertEqual({key:after[key] for key in committed},committed)
+        state=snapshot()
+        self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json(),result)
+        self.assertEqual(snapshot(),state)
+        self.assertEqual(files(),after)
+        print('CORE_LOCAL_PHOTO_COMMIT_DEV deferred_fk_failures=2 rollback_verified=2 new_files_removed=2 committed_preserved=1 duplicate_uploads=0')
+
+    def test_photo_commit_exception_after_commit_preserves_committed_reference(self):
+        import os
+        import sqlite3
+        from contextlib import closing
+        from care_photos import new_local_photo_writes
+        upload=Path(os.environ['SHELTER_UPLOAD_DIR'])
+        class CommitThenError(sqlite3.Connection):
+            def commit(self):
+                super().commit()
+                raise sqlite3.OperationalError('injected lost commit acknowledgement')
+        with closing(sqlite3.connect(':memory:',factory=CommitThenError)) as db:
+            db.execute('CREATE TABLE evidence(storage_key TEXT)')
+            db.execute('BEGIN IMMEDIATE')
+            with self.assertRaisesRegex(sqlite3.OperationalError,'lost commit acknowledgement'):
+                with new_local_photo_writes(db,commit_on_success=True) as write:
+                    key=write(b'committed fixture')
+                    db.execute('INSERT INTO evidence VALUES (?)',(key,))
+            self.assertFalse(db.in_transaction)
+            self.assertEqual(db.execute('SELECT storage_key FROM evidence').fetchone()[0],key)
+            self.assertEqual((upload/key).read_bytes(),b'committed fixture')
+        print('CORE_LOCAL_PHOTO_COMMIT_AMBIGUITY_DEV committed_reference_preserved=1')
+
+    def test_local_photo_process_exit_preserves_unresolved_and_committed_files(self):
+        """Real child-process exit, local storage and disposable SQLite only."""
+        import os
+        import sqlite3
+        import subprocess
+        from contextlib import closing
+        root=Path(self.enterContext(tempfile.TemporaryDirectory()))
+        image=BytesIO()
+        Image.new('RGB',(4,4),'blue').save(image,format='JPEG')
+        content=image.getvalue()
+        child=r"""
+import base64, os, sqlite3, sys
+from care_photos import new_local_photo_writes
+path, phase, encoded = sys.argv[1:]
+db=sqlite3.connect(path)
+db.execute('BEGIN IMMEDIATE')
+with new_local_photo_writes(db,commit_on_success=True) as write:
+    if phase=='before_save':
+        os._exit(73)
+    key=write(base64.b64decode(encoded))
+    db.execute('INSERT INTO evidence VALUES (?)',(key,))
+    if phase=='before_commit':
+        os._exit(73)
+os._exit(73)
+"""
+        for phase,expected in (
+            ('before_save',(0,0,0)),('before_commit',(0,1,1)),
+            ('after_commit',(1,1,0))):
+            with self.subTest(phase=phase):
+                folder=root/phase
+                folder.mkdir()
+                uploads=folder/'uploads'
+                uploads.mkdir()
+                # The unrelated file has no proven relationship to the writer.
+                existing=uploads/'existing-fixture.txt'
+                existing.write_bytes(b'preserved')
+                path=folder/'evidence.sqlite3'
+                with closing(sqlite3.connect(path)) as db:
+                    db.execute('CREATE TABLE evidence(storage_key TEXT PRIMARY KEY)')
+                    db.commit()
+                env={**os.environ,'SHELTER_PHOTO_BUCKET':'','SHELTER_UPLOAD_DIR':str(uploads),
+                     'SHELTER_REQUIRE_OBJECT_STORAGE':'0','VERCEL':''}
+                run=subprocess.run([sys.executable,'-c',child,str(path),phase,
+                                    base64.b64encode(content).decode('ascii')],
+                                   cwd=BACKEND,env=env,capture_output=True,timeout=20)
+                self.assertEqual(run.returncode,73,run.stderr.decode(errors='replace'))
+                # Opening SQLite performs normal recovery of the interrupted
+                # transaction. No reconciliation or deletion service is called.
+                with closing(sqlite3.connect(path)) as db:
+                    self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
+                    refs={r[0] for r in db.execute('SELECT storage_key FROM evidence')}
+                files={p.name:p.read_bytes() for p in uploads.glob('*.jpg')}
+                self.assertTrue(refs<=set(files))
+                self.assertEqual((len(refs),len(files),len(set(files)-refs)),expected)
+                self.assertTrue(all(value==content for value in files.values()))
+                self.assertEqual(existing.read_bytes(),b'preserved')
+                # Unreferenced storage is unresolved ownership, not deletion
+                # authorization. This test never performs orphan cleanup.
+        print('CORE_LOCAL_PHOTO_CRASH_DEV phases=3 unreferenced_after_precommit_exit=1 committed_reference_preserved=1 integrity_ok=3 cleanup_attempts=0')
+
     def test_quick_report_photo_permissions_summary_and_sync(self):
         self.request('GET','/api/tasks',headers=self.staff,expected=403)
         self.request('GET','/api/staff/assignments',headers=self.staff,expected=403)
@@ -1056,6 +1988,50 @@ class WeeklyTests(unittest.TestCase):
         self.request('POST',f'/api/schedule/tasks/{issue}/resolve')
         self.assertIsNotNone(next(t for t in self.week()['tasks'] if t['task_id']==issue)['issue']['resolved_at'])
 
+
+
+    def test_start_respects_earliest_after_delay_and_imported_lock(self):
+        from datetime import date
+        import weekly_schedule
+        task=self.add('健康問題追蹤')
+        self.place(task,2,start='10:00',locked=False)
+        path='/api/schedule/tasks/'+task
+        self.request('POST',path+'/event',{'event':'delay','earliest':TUESDAY})
+        def snap():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snap()
+        refused=self.request('POST',path+'/event',{'event':'start'},expected=409).json()
+        self.assertIn('最早可安排日期',refused['detail'])
+        self.request('POST',path+'/report',{'result':'recovered'},self.other,409)
+        self.assertEqual(snap(),before)
+        # The old pending placement remains movable after rejecting start.
+        plan=self.request('POST',PREVIEW).json()
+        change=next(x for x in plan['changes'] if x['task_id']==task)
+        self.assertEqual(change['before'],[2,MONDAY,40])
+        self.assertGreaterEqual(change['after'][1],TUESDAY)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        assigned_day=date.fromisoformat(change['after'][1])
+        class AssignedDay(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return cls(assigned_day.year,assigned_day.month,assigned_day.day,8,tzinfo=tz)
+        with patch.object(weekly_schedule,'datetime',AssignedDay):
+            self.request('POST',path+'/event',{'event':'start'})
+            self.request('POST',path+'/report',{'result':'recovered'},self.other)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+        # A bad imported lock must also stay pending; an authorized repair
+        # through ordinary placement is still possible.
+        imported=self.add('確認驅蟲紀錄')
+        self.place(imported,1,locked=True)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',(TUESDAY,TUESDAY,imported))
+        before=snap()
+        self.request('POST','/api/schedule/tasks/'+imported+'/event',{'event':'start'},expected=409)
+        self.assertEqual(snap(),before)
+        self.place(imported,1,day=TUESDAY,locked=True)
+        print('CORE_START_EARLIEST_DEV early_start_rejected=2 early_report_rejected=1 unchanged=2 legal_reschedule_complete=1 imported_repair=1')
 
     def test_delayed_work_retains_before_position_and_started_work_is_fixed(self):
         tid = self.add('健康問題追蹤')
@@ -1097,6 +2073,2071 @@ class WeeklyTests(unittest.TestCase):
                                     headers=self.manager,follow_redirects=False)
         self.assertEqual(redirect.status_code,307)
         self.assertEqual(redirect.headers['location'],PREVIEW)
+
+    def test_urgent_short_task_precedes_maximum_ordinary_hours(self):
+        """Four-hour capacity: an urgent hour must not lose to two ordinary two-hour jobs."""
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,
+                intake_date) VALUES (2,'Second','dog','healthy','yes','yes','yes','2026-11-01')""")
+        for day in self.week()['days'][1:]:
+            self.shift(staff=2,day=day)
+        self.request('PUT',f'/api/schedule/shifts/2/{MONDAY}',{
+            'attending':True,'shift_start':'07:00','shift_end':'11:00',
+            'break_start':None,'break_end':None,'available_hours':4,'scheduled_hours':0,
+        })
+        a = self.add('疫苗施打',priority=3)
+        b = self.add('疫苗施打',priority=3,animal=2)
+        urgent = self.add('優先確認健康狀況',priority=0)
+        with self.main.connect() as db:
+            db.executemany("UPDATE weekly_tasks SET quarters=? WHERE task_id=?",
+                           [(8,a),(8,b),(4,urgent)])
+            db.execute("UPDATE staff SET weekly_hours=4 WHERE id=2")
+        baseline = self.request('POST',PREVIEW).json()
+        self.assertEqual(baseline['priority_policy'],'coverage_first')
+        original = {c['task_id']:c['after'] for c in baseline['changes']}
+        self.assertIsNone(original[urgent][0],baseline)
+        self.assertEqual(sum(original[x][0]==2 for x in (a,b)),2,baseline)
+        baseline_quality=baseline['rescheduling']['quality']
+        self.assertIn(urgent,baseline_quality['unassigned_urgent_task_ids'])
+        self.assertEqual(baseline_quality['priority_counts']['0']['assigned'],0)
+        self.assertGreaterEqual(baseline_quality['assigned_quarters'],16)
+        plan = self.request('POST',PREVIEW+'&priority_policy=urgent_first').json()
+        self.assertEqual(plan['priority_policy'],'urgent_first')
+        placements = {c['task_id']:c['after'] for c in plan['changes']}
+        self.assertEqual(placements[urgent][:2],[2,MONDAY],plan)
+        self.assertEqual(sum(placements[t][0]==2 for t in (a,b)),1,plan)
+        quality=plan['rescheduling']['quality']
+        self.assertEqual(quality['priority_counts']['0']['assigned'],1)
+        self.assertNotIn(urgent,quality['unassigned_urgent_task_ids'])
+        self.assertEqual(quality['observable_primary_vector'][0],-1)
+        attempt=plan['rescheduling']['solver_attempts'][0]
+        self.assertEqual(attempt['status'],plan['solver_status'])
+        self.assertTrue(all(isinstance(p['objective_value'],int) for p in attempt['phases'] if p['accepted']))
+        for candidate in (baseline,plan):
+            diagnostic=candidate['rescheduling']['solver_attempts'][0]
+            self.assertEqual(len(diagnostic['primary_components']),6)
+            self.assertEqual(len(diagnostic['soft_components']),6)
+            accepted=[p for p in diagnostic['phases'] if p['accepted']]
+            self.assertTrue(accepted,diagnostic)
+            incumbent=diagnostic['accepted_solver_incumbent']
+            self.assertEqual(incumbent['phase_index'],accepted[-1]['index'])
+            for field in ('primary_vector','soft_vector'):
+                self.assertEqual(incumbent[field],accepted[-1][field])
+                self.assertEqual(len(incumbent[field]),6)
+                self.assertTrue(all(isinstance(value,int) for value in incumbent[field]))
+            for phase in diagnostic['phases']:
+                if phase['objective_name']=='mixed_radix_primary':
+                    self.assertIsNone(phase['scalar_gap'])
+                    if phase['primary_vector'] is not None:
+                        self.assertEqual(phase['objective_value'],sum(
+                            v*diagnostic['radix']**(5-i) for i,v in enumerate(phase['primary_vector'])))
+        print('CORE_PAIRED_PRIORITY '+json.dumps({'baseline':baseline['rescheduling'],'urgent_first':plan['rescheduling']},ensure_ascii=False))
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            assigned = list(db.execute(
+                "SELECT task_id,start,quarters FROM weekly_tasks WHERE task_id IN (?,?,?) AND staff_id=2",
+                (a,b,urgent)))
+        self.assertEqual(len(assigned),2)
+        self.assertEqual(sum(row['quarters'] for row in assigned),12)
+        by_start = sorted(assigned,key=lambda row:row['start'])
+        self.assertLessEqual(by_start[0]['start']+by_start[0]['quarters'],by_start[1]['start'])
+        self.assertGreaterEqual(by_start[0]['start'],28)
+        self.assertLessEqual(by_start[-1]['start']+by_start[-1]['quarters'],44)
+
+
+    def test_report_transaction_faults_at_history_dependency_and_final_event(self):
+        """Real SQL failures at three actual write boundaries; retry the same preview."""
+        import sqlite3
+        task=self.add('健康狀態待確認')
+        self.place(task,1)
+        url='/api/schedule/tasks/'+task+'/report'
+        body={'result':'sick','note':'synthetic fault fixture'}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        baseline=snapshot()
+        preview=self.request('POST',url+'-preview',body,self.staff).json()
+        self.assertEqual(snapshot(),baseline)
+        self.assertEqual(preview['report_count_delta'],1)
+        self.assertTrue(preview['new_tasks'])
+        body['expected_preview']=preview['preview_version']
+        faults=[
+            ('weekly_report_events',"NEW.event_type='REPORT_SUBMITTED'"),
+            ('weekly_report_instance_dependencies','1'),
+            ('weekly_events',"NEW.event='task_report'"),
+        ]
+        for index,(table,condition) in enumerate(faults):
+            marker='isolated report fault '+str(index)
+            with self.subTest(table=table,condition=condition):
+                with self.main.connect() as db:
+                    db.execute(f"""CREATE TRIGGER isolated_report_fault BEFORE INSERT ON {table}
+                        WHEN {condition} BEGIN SELECT RAISE(ABORT,'{marker}'); END""")
+                before=snapshot()
+                try:
+                    # Assert the original SQLite exception, not just any HTTP 500.
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,marker):
+                        self.client.post(url,json=body,headers=self.staff)
+                    self.assertEqual(snapshot(),before)
+                finally:
+                    with self.main.connect() as db:
+                        db.execute('DROP TRIGGER isolated_report_fault')
+                self.assertEqual(snapshot(),baseline)
+        self.request('POST',url,body,self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'sick')
+            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchall()
+            self.assertEqual(len(report),1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_report_events WHERE report_id=? AND event_type='REPORT_SUBMITTED'",(report[0][0],)).fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_instance_dependencies WHERE report_id=?',(report[0][0],)).fetchone()[0],1)
+        committed=snapshot()
+        self.request('POST',url,body,self.staff,expected=409)
+        self.request('POST',url,{'result':'sick','note':'synthetic fault fixture'},self.staff)
+        self.assertEqual(snapshot(),committed)
+
+    def test_amendment_transaction_faults_at_outbox_and_final_journal(self):
+        """Assigned child cancellation, outbox, report version and journal are atomic."""
+        import sqlite3
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        base='/api/schedule/tasks/'+task
+        self.request('POST',base+'/report',{'result':'injured'},self.staff)
+        child='followup:'+task
+        self.place(child,2,start='10:00')
+        options=self.request('GET',base+'/amendment-options',headers=self.staff).json()
+        req=self.request('POST',base+'/amendments',{'report_id':options['report_id'],
+            'proposed_result':'healthy','reason':'synthetic correction'},self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        preview=self.request('POST',url+'/preview').json()
+        self.assertTrue(preview['impact']['application_available'],preview)
+        decisions={t['task_id']:('cancel' if 'cancel' in t['allowed_decisions'] else 'retain')
+                   for t in preview['impact']['tasks']}
+        self.assertEqual(decisions[child],'cancel')
+        self.assertIsNone(preview['impact']['target_plan'])
+        body={'impact_version':preview['impact_version'],'decisions':decisions,
+              'reason':'synthetic review','idempotency_key':req['request_id'],'confirm':True}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        baseline=snapshot()
+        for index,(table,condition) in enumerate((
+            ('weekly_reversal_outbox',"NEW.kind='assignment_cancelled'"),
+            ('weekly_report_events',"NEW.event_type='REPORT_AMENDED'"),
+        )):
+            marker='isolated amendment fault '+str(index)
+            with self.subTest(table=table):
+                with self.main.connect() as db:
+                    db.execute(f"""CREATE TRIGGER isolated_amendment_fault BEFORE INSERT ON {table}
+                        WHEN {condition} BEGIN SELECT RAISE(ABORT,'{marker}'); END""")
+                before=snapshot()
+                try:
+                    with self.assertRaisesRegex(sqlite3.IntegrityError,marker):
+                        self.client.post(url+'/apply',json=body,headers=self.manager)
+                    self.assertEqual(snapshot(),before)
+                finally:
+                    with self.main.connect() as db:
+                        db.execute('DROP TRIGGER isolated_amendment_fault')
+                self.assertEqual(snapshot(),baseline)
+        result=self.request('POST',url+'/apply',body).json()
+        self.assertEqual(result['status'],'amended')
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()),('cancelled',None,None,None))
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT result FROM weekly_report_instances WHERE report_id=?',(options['report_id'],)).fetchone()[0],'injured')
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_amendment_versions WHERE request_id=?',(req['request_id'],)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_reversal_outbox WHERE report_id=? AND task_id=? AND recipient_staff_id=2 AND kind='assignment_cancelled'",(options['report_id'],child)).fetchone()[0],1)
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_report_events WHERE report_id=? AND event_type='REPORT_AMENDED'",(options['report_id'],)).fetchone()[0],1)
+        committed=snapshot()
+        self.assertEqual(self.request('POST',url+'/apply',body).json(),result)
+        self.assertEqual(snapshot(),committed)
+
+    def test_report_preview_uses_original_transaction_without_side_effects(self):
+        task=self.add('健康狀態待確認')
+        self.place(task,1)
+        path='/api/schedule/tasks/'+task+'/report'
+        body={'result':'sick','note':'observed'}
+        def snap():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snap()
+        self.request('POST',path+'-preview',body,self.other,expected=403)
+        self.request('POST',path+'-preview',body,self.manager,expected=403)
+        self.request('POST',path+'-preview',{**body,'photos':['not-an-image']},self.staff,expected=422)
+        self.request('POST',path+'-preview',{'result':'invalid'},self.staff,expected=422)
+        preview=self.request('POST',path+'-preview',body,self.staff).json()
+        self.assertEqual(snap(),before)
+        self.assertEqual(preview['after_fields']['health_status'],'sick')
+        self.assertEqual(preview['report_count_delta'],1)
+        self.assertEqual(preview['state_changes'],[{'label':'健康狀態待確認','before':'pending','after':'done'}])
+        self.request('POST',path,{**body,'result':'healthy','expected_preview':preview['preview_version']},self.staff,expected=409)
+        self.assertEqual(snap(),before)
+        self.request('POST',path,{**body,'expected_preview':preview['preview_version']},self.staff)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],preview['after_fields']['health_status'])
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],1)
+            for planned in preview['new_tasks']:
+                self.assertTrue(db.execute('SELECT 1 FROM weekly_tasks WHERE animal_id=1 AND label=? AND state=? AND earliest=? AND due=?',
+                    (planned['label'],planned['state'],planned['earliest'],planned['due'])).fetchone())
+        self.request('POST',path,{**body,'expected_preview':preview['preview_version']},self.staff,expected=409)
+        self.request('POST',path,body,self.staff) # existing direct replay remains idempotent
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],1)
+
+    def test_dependency_projection_and_shift_preview_are_read_only(self):
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=False)
+        url='/api/schedule/animals/1/dependency-graph'
+        shift='/api/schedule/shifts/1/'+MONDAY
+        body={'attending':False,'shift_start':'09:00','shift_end':'11:00','break_start':'09:30',
+              'break_end':'10:00','available_hours':1.25,'scheduled_hours':0}
+        def snap():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snap()
+        self.request('GET',url,headers=self.staff,expected=403)
+        graph=self.request('GET',url).json()
+        self.assertTrue(graph['stay_id'])
+        self.assertTrue(any(e['edge_type']=='assignment' for e in graph['edges']),graph)
+        # Independent gold edge for this exact task assignment.
+        from urllib.parse import urlencode
+        tid=next(n['id'] for n in graph['nodes'] if n.get('task_id')==task)
+        shift_node='shift:1:'+MONDAY
+        direct=self.request('GET',url+'?'+urlencode({'node_id':tid,'edge_type':'assignment'})).json()
+        self.assertEqual({(e['from'],e['to'],e['edge_type']) for e in direct['edges']},{(tid,shift_node,'assignment')})
+        upstream=self.request('GET',url+'?'+urlencode({'node_id':shift_node,'direction':'upstream','edge_type':'assignment'})).json()
+        self.assertEqual({e['from'] for e in upstream['edges']},{tid})
+        self.assertFalse(upstream['traversal']['is_cancellation_plan'])
+        self.request('GET',url+'?node_id=unknown',expected=404)
+        self.request('GET',url+'?depth=9',expected=422)
+        self.assertTrue(all(e['edge_type']=='assignment' for e in self.request('GET',url+'?edge_type=assignment').json()['edges']))
+        self.request('POST',shift+'/impact-preview',body,self.staff,expected=403)
+        preview=self.request('POST',shift+'/impact-preview',body).json()
+        self.assertTrue(any(x['task_id']==task for x in preview['affected_tasks']),preview)
+        self.assertEqual(preview['after_capacity_quarters'],0)
+        self.assertEqual(snap(),before)
+        self.place(task,1,locked=True)
+        self.request('PUT',shift,{**body,'expected_preview':preview['preview_version']},expected=409)
+        fresh=self.request('POST',shift+'/impact-preview',body).json()
+        self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']})
+        self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']},expected=409)
+
+    def test_resource_conflicts_match_independent_occupied_quarters(self):
+        from itertools import product
+        from task_instance_graph import assignment_conflicts
+        options=product((1,2),('2026-11-23','2026-11-24'),(36,37,38,None),(0,1,2),('pending','cancelled'))
+        rows=[dict(task_id=str(i),staff_id=sid,day=day,start=start,quarters=length,state=state)
+              for i,(sid,day,start,length,state) in enumerate(options)]
+        for start,length in product((35,36,37,38,None),(0,1,2,4)):
+            occupied=set(range(start,start+length)) if start is not None else set()
+            expected={r['task_id'] for r in rows if r['staff_id']==1 and r['day']=='2026-11-23'
+                      and r['state']=='pending' and r['start'] is not None
+                      and occupied.intersection(range(r['start'],r['start']+r['quarters']))}
+            edges=assignment_conflicts('probe',1,'2026-11-23',start,length,rows)
+            self.assertEqual({e['to_task_id'] for e in edges},expected,(start,length))
+            self.assertEqual(len(edges),len(expected))
+            self.assertTrue(all(e['edge_type']=='resource_conflict' for e in edges))
+
+    def test_graph_resource_overlap_preserves_full_nodes_and_scope(self):
+        # Deliberate inconsistent imported placement in disposable SQLite:
+        # the normal placement API must not be used to create a conflict.
+        first=self.add('確認驅蟲紀錄')
+        second=self.add('健康狀態待確認')
+        self.place(first,1,locked=False)
+        with self.main.connect() as db:
+            db.execute("""UPDATE weekly_tasks SET staff_id=1,day=?,start=(
+                SELECT start FROM weekly_tasks WHERE task_id=?)
+                WHERE task_id=?""",(MONDAY,first,second))
+            before=list(db.iterdump())
+        url='/api/schedule/animals/1/dependency-graph'
+        self.request('GET',url,headers=self.staff,expected=403)
+        graph=self.request('GET',url).json()
+        nodes={n.get('task_id'):n for n in graph['nodes'] if n['type']=='task_instance'}
+        for task in (first,second):
+            self.assertEqual(nodes[task]['state'],'pending')
+            self.assertTrue(nodes[task]['label'])
+            self.assertEqual(nodes[task]['stay_id'],graph['stay_id'])
+        expected={(nodes[first]['id'],nodes[second]['id']),
+                  (nodes[second]['id'],nodes[first]['id'])}
+        actual={(e['from'],e['to']) for e in graph['edges']
+                if e['edge_type']=='resource_conflict'}
+        self.assertEqual(actual,expected)
+        self.assertFalse(any(e['edge_type'] in ('causal','precedence')
+                             for e in graph['edges']
+                             if (e['from'],e['to']) in expected))
+        from urllib.parse import urlencode
+        walk=self.request('GET',url+'?'+urlencode({
+            'node_id':nodes[first]['id'],'edge_type':'resource_conflict',
+            'direction':'downstream','depth':1})).json()
+        self.assertEqual({(e['from'],e['to']) for e in walk['edges']},
+                         {(nodes[first]['id'],nodes[second]['id'])})
+        self.assertFalse(walk['traversal']['is_cancellation_plan'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+
+
+    def test_solver_unknown_keeps_valid_seed_and_never_claims_optimal(self):
+        """Deterministic UNKNOWN injection at CP-SAT boundary, not wall-clock benchmark."""
+        from ortools.sat.python import cp_model
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        days=self.week()['days']
+        for day in days:
+            self.shift(staff=2,day=day,attending=False)
+            if day!=TUESDAY:
+                self.shift(staff=1,day=day,attending=False)
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,?,?,?,?,?,?,?,?,?,?)""",[
+                ('timeout-fixed','確認驅蟲紀錄','admin:records',3,1,MONDAY,MONDAY,1,TUESDAY,36,1),
+                ('timeout-late','確認驅蟲紀錄','admin:records',0,1,MONDAY,MONDAY,None,None,None,0),
+                ('timeout-no-skill','疫苗施打','health:veterinary',1,1,MONDAY,MONDAY,None,None,None,0)])
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        before=business()
+        with patch.object(cp_model.CpSolver,'solve',return_value=cp_model.UNKNOWN) as solve, \
+             patch.object(cp_model.CpSolver,'value',side_effect=AssertionError('UNKNOWN has no incumbent')), \
+             patch.object(cp_model.CpSolver,'boolean_value',side_effect=AssertionError('UNKNOWN has no incumbent')):
+            plan=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.assertEqual(solve.call_count,1)
+        self.assertEqual(business(),before)
+        self.assertEqual(plan['solver_status'],'FEASIBLE')
+        diag=plan['rescheduling']['solver_attempts'][0]
+        self.assertEqual(diag['incumbent_source'],'greedy_seed')
+        self.assertIsNone(diag['accepted_solver_incumbent'])
+        self.assertFalse(diag['all_phases_proved'])
+        self.assertEqual(len(diag['phases']),1)
+        phase=diag['phases'][0]
+        self.assertEqual(phase['status'],'UNKNOWN')
+        self.assertFalse(phase['accepted'])
+        for key in ('objective_value','best_bound','primary_vector','soft_vector','scalar_gap'):
+            self.assertIsNone(phase[key])
+        changes={c['task_id']:c for c in plan['changes']}
+        self.assertNotIn('timeout-fixed',changes)
+        sid,day,start=changes['timeout-late']['after']
+        self.assertEqual((sid,day),(1,TUESDAY))
+        self.assertIn(start,(37,40,41,42,43))
+        self.assertEqual(changes['timeout-no-skill']['after'],[None,None,None])
+        self.assertEqual(changes['timeout-no-skill']['reason'],'無符合技能、班表與日期的員工')
+        quality=plan['rescheduling']['quality']
+        self.assertEqual((quality['assigned_count'],quality['pending_count'],quality['late_assigned_count']),(2,3,2))
+        self.assertEqual(quality['priority_counts']['0']['assigned'],1)
+        # The genuine solver supplies the first incumbent; force only a subsequent
+        # UNKNOWN to exercise preserving an accepted solver plan.
+        actual_solve=cp_model.CpSolver.solve
+        calls=[]
+        def interrupted(solver,model,*args,**kwargs):
+            if calls:
+                calls.append('injected_unknown')
+                return cp_model.UNKNOWN
+            status=actual_solve(solver,model,*args,**kwargs)
+            calls.append('actual_solver')
+            return status
+        with patch.object(cp_model.CpSolver,'solve',new=interrupted):
+            later=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.assertEqual(calls,['actual_solver','injected_unknown'])
+        self.assertEqual(business(),before)
+        detail=later['rescheduling']['solver_attempts'][0]
+        self.assertEqual(later['solver_status'],'FEASIBLE')
+        self.assertEqual(detail['incumbent_source'],'solver')
+        self.assertEqual(detail['accepted_solver_incumbent']['phase_index'],1)
+        self.assertEqual(detail['phases'][-1]['status'],'UNKNOWN')
+        self.assertFalse(detail['phases'][-1]['accepted'])
+        self.assertFalse(detail['all_phases_proved'])
+        self.assertEqual(later['rescheduling']['quality']['observable_primary_vector'],
+                         quality['observable_primary_vector'])
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            rows={r[0]:tuple(r)[1:] for r in db.execute(
+                "SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE task_id LIKE 'timeout-%'")}
+        self.assertEqual(rows['timeout-fixed'],(1,TUESDAY,36,1))
+        self.assertEqual(rows['timeout-late'],(1,TUESDAY,start,0))
+        self.assertEqual(rows['timeout-no-skill'],(None,None,None,0))
+        print('CORE_SOLVER_UNKNOWN_DEV first_unknown=1 later_unknown=1 fixed_preserved=1 late_assigned=2 no_skill_unassigned=1')
+
+    def test_real_solver_budget_policy_pairs(self):
+        """Actual bounded CP-SAT calls, not injected UNKNOWN or a timeout guarantee."""
+        from collections import Counter
+        from time import perf_counter
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=7,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=0,weekly_hours=0 WHERE id=2")
+        for day in self.week()['days'][1:]:
+            self.shift(staff=1,day=day,attending=False)
+        fixed='budget-pair-fixed'
+        specs={f'budget-pair-{i:02d}':(i%4+1,0 if i%5==0 else 1 if i%3==0 else 3)
+               for i in range(18)}
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,'健康狀態待確認','health:observation',3,1,?,?,1,?,36,1)""",
+                (fixed,MONDAY,MONDAY,MONDAY))
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES (?,1,'健康狀態待確認','health:observation',?,?,?,?)""",
+                [(tid,priority,length,MONDAY,MONDAY) for tid,(length,priority) in specs.items()])
+        def business():
+            with self.main.connect() as db:
+                return tuple(line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"'))
+        before=business()
+        rows=[]
+        for budget in (0.1,0.5,1.0):
+            for policy in ('coverage_first','urgent_first'):
+                with self.subTest(budget=budget,policy=policy):
+                    started=perf_counter()
+                    plan=self.request('POST',PREVIEW+f'&priority_policy={policy}&solver_budget_seconds={budget}').json()
+                    wall_ms=round((perf_counter()-started)*1000,2)
+                    self.assertEqual(business(),before)
+                    self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+                    detail=plan['rescheduling']['solver_attempts'][0]
+                    self.assertEqual(plan['rescheduling']['requested_solver_budget_seconds'],budget)
+                    self.assertEqual(detail['status'],plan['solver_status'])
+                    phases=detail['phases']
+                    if plan['solver_status']=='OPTIMAL':
+                        self.assertTrue(detail['all_phases_proved'])
+                    for phase in phases:
+                        self.assertIn(phase['status'],('OPTIMAL','FEASIBLE','UNKNOWN'))
+                        if phase['status']=='UNKNOWN':
+                            self.assertFalse(phase['accepted'])
+                            for key in ('objective_value','best_bound','primary_vector','soft_vector','scalar_gap'):
+                                self.assertIsNone(phase[key])
+                    placements={c['task_id']:c['after'] for c in plan['changes']}
+                    self.assertNotIn(fixed,placements)
+                    occupied={36}
+                    counts=Counter()
+                    assigned_quarters=1
+                    for tid,(length,priority) in specs.items():
+                        sid,day,start=placements.get(tid,[None,None,None])
+                        if sid is None:
+                            self.assertEqual((day,start),(None,None))
+                            continue
+                        self.assertEqual((sid,day),(1,MONDAY))
+                        self.assertTrue(36<=start and start+length<=48 or 52<=start and start+length<=68)
+                        ticks=set(range(start,start+length))
+                        self.assertTrue(occupied.isdisjoint(ticks))
+                        occupied.update(ticks)
+                        assigned_quarters+=length
+                        counts[priority]+=1
+                    self.assertLessEqual(assigned_quarters,28)
+                    self.assertEqual(len(occupied),assigned_quarters)
+                    quality=plan['rescheduling']['quality']
+                    self.assertGreaterEqual(quality['assigned_quarters'],assigned_quarters)
+                    rows.append({'budget_seconds':budget,'policy':policy,'fixture_movable':len(specs),
+                        'fixture_assigned':sum(counts.values()),'fixture_unassigned':len(specs)-sum(counts.values()),
+                        'fixture_urgent_assigned':counts[0],'fixture_reserved_quarters_including_fixed':assigned_quarters,
+                        'http_elapsed_ms':wall_ms,'solver_elapsed_ms':detail['elapsed_ms'],
+                        'solver_status':plan['solver_status'],'incumbent_source':detail['incumbent_source'],
+                        'all_phases_proved':detail['all_phases_proved'],
+                        'observable_primary_vector':quality['observable_primary_vector'],
+                        'late_assigned_count':quality['late_assigned_count'],'phases':phases})
+        self.assertEqual(len(rows),6)
+        self.assertTrue(any(row['phases'] for row in rows),'no genuine solver phase observed')
+        print('CORE_REAL_SOLVER_BUDGET_PAIRS_DEV '+json.dumps(rows,ensure_ascii=False))
+
+    def test_solver_rejects_conflicting_fixed_import_without_plan_or_mutation(self):
+        # Deliberately invalid import in disposable SQLite; never create this via a writer.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        self.week()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,36,1)""",
+                [(tid,MONDAY,MONDAY,MONDAY) for tid in ('fixed-conflict-a','fixed-conflict-b')])
+            before=list(db.iterdump())
+        response=self.request('POST',PREVIEW,expected=409).json()
+        self.assertIn('固定任務已不可行',response['detail'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_SOLVER_FIXED_CONFLICT_DEV rejected=1 unchanged=1')
+
+    def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=False)
+        first=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(first['rescheduling']['scope'],'global_fallback',first)
+        self.assertEqual(first['rescheduling']['fallback_reason'],'missing_applied_baseline')
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        self.shift()
+        plan=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
+        self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+        if plan['rescheduling']['scope']=='local':
+            self.assertEqual(plan['solver_status'],'FEASIBLE')
+        self.shift(attending=True)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+
+    def test_local_and_global_share_fixture_and_report_actual_quality(self):
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=False)
+        first=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        self.shift(attending=False)
+        baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        for p in (baseline,local):
+            self.assertEqual(p['rescheduling']['requested_solver_budget_seconds'],6)
+            q=p['rescheduling']['quality']
+            self.assertEqual(sum(x['total'] for x in q['priority_counts'].values()),q['pending_count'])
+            self.assertEqual(sum(x['assigned'] for x in q['priority_counts'].values()),q['assigned_count'])
+            self.assertLessEqual(q['changed_placement_count'],q['original_placement_count'])
+            self.assertGreaterEqual(p['rescheduling']['elapsed_ms'],0)
+            self.assertTrue(p['rescheduling']['solver_attempts'])
+        self.assertEqual(baseline['rescheduling']['quality']['pending_count'],local['rescheduling']['quality']['pending_count'])
+        if local['rescheduling']['scope']=='local':
+            self.assertEqual(local['rescheduling']['quality']['late_assigned_count'],0)
+            self.assertEqual(local['rescheduling']['quality']['pending_count'],local['rescheduling']['quality']['assigned_count'])
+        print('CORE_PAIRED_LOCAL '+json.dumps({'global':baseline['rescheduling'],'local':local['rescheduling']},ensure_ascii=False))
+        self.request('POST',PREVIEW+'&solver_budget_seconds=0',expected=422)
+
+    def test_local_success_freezes_unaffected_animal_placement(self):
+        # Two active animals; future vaccine due dates exclude generated work
+        # from the test week. No mocked solver or placement validator.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                VALUES (2,'Second local fixture','dog','healthy','yes','yes','yes','2026-11-01')""")
+            db.executemany("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (?,'general','2026-11-01','2027-11-01')""",[(1,),(2,)])
+        affected=self.add('確認驅蟲紀錄',priority=3,animal=1)
+        preserved=self.add('確認驅蟲紀錄',priority=3,animal=2)
+        first=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        with self.main.connect() as db:
+            old={r['task_id']:tuple(r)[1:] for r in db.execute(
+                'SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE task_id IN (?,?)',(affected,preserved))}
+        self.assertEqual(len(old),2)
+        self.assertTrue(all(a[0] is not None and a[1]==MONDAY for a in old.values()),old)
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=1),affected)
+        baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        diag=local['rescheduling']
+        self.assertEqual(diag['scope'],'local',diag)
+        self.assertEqual(diag['affected_count'],1)
+        self.assertEqual(diag['movable_count'],2)
+        self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertTrue(all(c['task_id']!=preserved for c in local['changes']),local)
+        q=diag['quality']
+        self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(2,2,0))
+        self.assertEqual(q['observable_primary_vector'],baseline['rescheduling']['quality']['observable_primary_vector'])
+        self.request('POST','/api/schedule/apply/'+local['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone()),old[preserved])
+        print('CORE_PAIRED_LOCAL_SUCCESS '+json.dumps({'global':baseline['rescheduling'],'local':diag},ensure_ascii=False))
+
+    def test_local_global_paired_multi_scale_development_workloads(self):
+        # Three increasing, paired development fixtures. No runtime speed threshold:
+        # actual solver timing varies with runner, and local is not a global optimum.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=35,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+        task_ids=[]
+        rows=[]
+        for size in (4,8,12):
+            with self.main.connect() as db:
+                for animal in range(len(task_ids)+1,size+1):
+                    if animal!=1:
+                        db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                            VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",(animal,'fixture '+str(animal)))
+                    db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                        VALUES (?,'general','2026-11-01','2027-11-01')""",(animal,))
+            for animal in range(len(task_ids)+1,size+1):
+                task_ids.append(self.add('確認驅蟲紀錄',priority=3,animal=animal))
+            initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+            self.request('POST','/api/schedule/apply/'+initial['plan_id'])
+            with self.main.connect() as db:
+                old={r[0]:tuple(r)[1:] for r in db.execute("SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state='pending' AND earliest<='2026-11-29'")}
+                future=[tuple(r) for r in db.execute("SELECT * FROM weekly_tasks WHERE earliest>'2026-11-29' ORDER BY task_id")]
+            self.assertEqual(set(old),set(task_ids))
+            self.assertEqual(len(future),size)
+            self.assertTrue(all(v[0]==1 and v[1]==MONDAY for v in old.values()))
+            self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=size),task_ids[-1])
+            baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+            local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+            g,l=(p['rescheduling'] for p in (baseline,local))
+            for d in (g,l):
+                q=d['quality']
+                self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(size,size,0))
+            self.assertEqual(l['scope'],'local',l)
+            self.assertEqual((l['affected_count'],l['movable_count']),(1,size))
+            self.assertEqual(g['quality']['observable_primary_vector'],l['quality']['observable_primary_vector'])
+            self.request('POST','/api/schedule/apply/'+local['plan_id'])
+            with self.main.connect() as db:
+                current={r[0]:tuple(r)[1:] for r in db.execute("SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state='pending' AND earliest<='2026-11-29'")}
+                self.assertEqual([tuple(r) for r in db.execute("SELECT * FROM weekly_tasks WHERE earliest>'2026-11-29' ORDER BY task_id")],future)
+            self.assertEqual({t:v for t,v in current.items() if t!=task_ids[-1]},
+                             {t:v for t,v in old.items() if t!=task_ids[-1]})
+            rows.append({'tasks':size,'affected':l['affected_count'],'assigned':l['quality']['assigned_count'],
+                         'global_ms':g['elapsed_ms'],'local_ms':l['elapsed_ms'],
+                         'global_changes':g['quality']['changed_placement_count'],
+                         'local_changes':l['quality']['changed_placement_count']})
+        print('CORE_LOCAL_MULTI_SCALE '+json.dumps(rows))
+
+
+    def test_multi_event_local_boundary_and_conservative_global_fallback(self):
+        # Real task update/unassign and shift events, not a fabricated event list.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=35,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+            for animal in range(1,5):
+                if animal!=1:
+                    db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                        VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",
+                        (animal,'multi-event fixture '+str(animal)))
+                db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                    VALUES (?,'general','2026-11-01','2027-11-01')""",(animal,))
+        ids=[self.add('確認驅蟲紀錄',priority=3,animal=animal) for animal in range(1,5)]
+        a,b,c,fixed=ids
+        self.place(fixed,1,locked=True)
+        def positions():
+            with self.main.connect() as db:
+                return {r[0]:tuple(r)[1:] for r in db.execute(
+                    "SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE earliest<='2026-11-29'")}
+        def events():
+            with self.main.connect() as db:
+                return [tuple(r) for r in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
+                    WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.request('POST','/api/schedule/apply/'+initial['plan_id'])
+        original=positions()
+        self.assertEqual(set(original),set(ids))
+        self.assertTrue(all(v[:2]==(1,MONDAY) for v in original.values()),original)
+        self.assertEqual(original[fixed],(1,MONDAY,36,1))
+        self.request('PATCH','/api/schedule/tasks/'+a+'/placement',
+                     {'staff_id':None,'day':None,'start_time':None,'locked':False})
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=2),b)
+        self.assertEqual(events(),[(1,None,'task_unassigned'),(2,None,'task_updated')])
+        before=business()
+        global_plan=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        self.assertEqual(business(),before)
+        g,l=(p['rescheduling'] for p in (global_plan,local))
+        self.assertEqual((l['scope'],l['affected_count'],l['movable_count']),('local',2,3),l)
+        self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertFalse({c,fixed}.intersection(x['task_id'] for x in local['changes']))
+        for d in (g,l):
+            q=d['quality']
+            self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(4,4,0))
+            self.assertEqual(q['original_placement_count'],3)
+            self.assertEqual(d['requested_solver_budget_seconds'],6)
+        self.assertEqual(g['quality']['observable_primary_vector'],l['quality']['observable_primary_vector'])
+        self.request('POST','/api/schedule/apply/'+local['plan_id'])
+        current=positions()
+        for tid in (c,fixed):
+            self.assertEqual(current[tid],original[tid])
+        self.assertEqual(current[a][:2],(1,MONDAY))
+        # The existing leave event identifies the employee, not the affected date.
+        # Even a Tuesday leave conservatively covers their Monday movable work.
+        self.shift(staff=1,day=TUESDAY,attending=False)
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=0,animal=1),a)
+        self.assertEqual(events(),[(None,1,'leave'),(1,None,'task_updated')])
+        before=business()
+        global2=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        fallback=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        self.assertEqual(business(),before)
+        g2,f=(p['rescheduling'] for p in (global2,fallback))
+        self.assertEqual((f['scope'],f['affected_count'],f['movable_count']),
+                         ('global_fallback',3,3),f)
+        self.assertEqual(f['fallback_reason'],'all_movable_tasks_affected')
+        self.assertEqual([x['scope'] for x in f['solver_attempts']],['global'])
+        for d in (g2,f):
+            q=d['quality']
+            self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(4,4,0))
+            self.assertEqual(q['original_placement_count'],4)
+            self.assertEqual(d['requested_solver_budget_seconds'],6)
+        self.assertEqual(g2['quality']['observable_primary_vector'],f['quality']['observable_primary_vector'])
+        self.assertNotIn(fixed,{x['task_id'] for x in fallback['changes']})
+        self.request('POST','/api/schedule/apply/'+fallback['plan_id'])
+        self.assertEqual(positions()[fixed],original[fixed])
+        print('CORE_LOCAL_MULTI_EVENT_DEV '+json.dumps({
+            'local':{'affected':2,'movable':3,'global':g,'candidate':l},
+            'fallback':{'affected':3,'movable':3,'global':g2,'candidate':f},
+            'locked_preserved':1,'unchanged_boundary':1},ensure_ascii=False))
+
+
+    def _local_expansion_fixture(self, other_quarters=2):
+        # B occupies the only observation worker's full shift. C is on a
+        # different eligible resource and must remain the frozen boundary.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET skills=? WHERE id=2",
+                       (json.dumps(['health:veterinary','admin:records']),))
+            for animal in range(1,4):
+                if animal!=1:
+                    db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                        VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",
+                        (animal,'expansion fixture '+str(animal)))
+                db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                    VALUES (?,'general','2026-11-01','2027-11-01')""",(animal,))
+        for day in self.week()['days'][1:]:
+            for staff in (1,2):
+                self.shift(staff=staff,day=day,attending=False)
+        for staff,start,end,hours in ((1,'09:00','09:30',.5),(2,'10:00','11:00',1)):
+            self.request('PUT',f'/api/schedule/shifts/{staff}/{MONDAY}',{
+                'attending':True,'shift_start':start,'shift_end':end,
+                'break_start':None,'break_end':None,'available_hours':hours,'scheduled_hours':0})
+        b=self.add('確認驅蟲紀錄',priority=3,animal=2)
+        c=self.add('優先確認健康狀況',priority=3,animal=3)
+        with self.main.connect() as db:
+            db.executemany('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',[(2,b),(other_quarters,c)])
+        self.place(b,1,start='09:00',locked=True)
+        self.place(c,2,start='10:00',locked=True)
+        initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.request('POST','/api/schedule/apply/'+initial['plan_id'])
+        self.place(b,1,start='09:00',locked=False)
+        self.place(c,2,start='10:00',locked=False)
+        a=self.add('健康狀態待確認',priority=0,animal=1)
+        with self.main.connect() as db:
+            events=[tuple(r) for r in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
+                WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
+        self.assertEqual(events,[(1,None,'urgent_task')])
+        return a,b,c
+
+    def test_local_expands_candidate_resource_boundary_before_global_fallback(self):
+        a,b,c=self._local_expansion_fixture()
+        global_plan=self.request('POST',PREVIEW+'&strategy=global&solver_budget_seconds=9').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=9').json()
+        diag=local['rescheduling']
+        self.assertEqual((diag['scope'],diag['initial_affected_count'],diag['affected_count'],
+                          diag['expanded_count'],diag['movable_count']),('local',1,2,1,3),diag)
+        self.assertEqual([(d['scope'],d['affected_count']) for d in diag['solver_attempts']],
+                         [('local',1),('local_expanded',2)])
+        self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertEqual(diag['candidate_boundary_count'],1)
+        self.assertIsNone(diag['expansion_skip_reason'])
+        self.assertNotIn(c,{x['task_id'] for x in local['changes']})
+        changes={x['task_id']:x['after'] for x in local['changes']}
+        self.assertEqual(changes[a],[1,MONDAY,36])
+        self.assertEqual(changes[b],[2,MONDAY,42])
+        self.assertEqual(diag['quality']['observable_primary_vector'],
+                         global_plan['rescheduling']['quality']['observable_primary_vector'])
+        self.assertEqual((diag['quality']['assigned_count'],diag['quality']['pending_count'],
+                          diag['quality']['late_assigned_count']),(3,3,0))
+        self.request('POST','/api/schedule/apply/'+local['plan_id'])
+        with self.main.connect() as db:
+            result={r[0]:tuple(r)[1:] for r in db.execute(
+                "SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE task_id IN (?,?,?)",(a,b,c))}
+        self.assertEqual(result,{a:(1,MONDAY,36,0),b:(2,MONDAY,42,0),c:(2,MONDAY,40,0)})
+        print('CORE_LOCAL_EXPANSION_DEV '+json.dumps({
+            'candidate':diag,'global':global_plan['rescheduling'],'boundary_preserved':1},ensure_ascii=False))
+
+
+    def test_local_expansion_failure_falls_back_without_publishing_partial_candidate(self):
+        # Same genuine event/shift fixture, but the other worker is full.
+        # An expanded local solution still cannot place all work on time.
+        a,b,c=self._local_expansion_fixture(other_quarters=4)
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        before=business()
+        opts='&priority_policy=urgent_first&solver_budget_seconds=9'
+        baseline=self.request('POST',PREVIEW+opts).json()
+        plan=self.request('POST',PREVIEW+opts+'&strategy=local').json()
+        self.assertEqual(business(),before)
+        d=plan['rescheduling']
+        self.assertEqual((d['scope'],d['fallback_reason'],d['initial_affected_count'],
+                          d['expanded_count'],d['affected_count'],d['movable_count']),
+                         ('global_fallback','primary_quality_not_certified',1,1,2,3),d)
+        self.assertEqual([x['scope'] for x in d['solver_attempts']],
+                         ['local','local_expanded','global'])
+        self.assertEqual(d['candidate_boundary_count'],1)
+        self.assertIsNone(d['expansion_skip_reason'])
+        self.assertEqual(d['quality']['observable_primary_vector'],
+                         baseline['rescheduling']['quality']['observable_primary_vector'])
+        self.assertEqual(d['quality']['observable_primary_vector'],[-1,-6,0,0])
+        self.assertEqual((d['quality']['assigned_count'],d['quality']['pending_count']), (2,3))
+        self.assertEqual(d['quality']['unassigned_urgent_task_ids'],[])
+        changes={x['task_id']:x['after'] for x in plan['changes']}
+        self.assertEqual(changes[a],[1,MONDAY,36])
+        self.assertEqual(changes[b],[None,None,None])
+        self.assertNotIn(c,changes)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            rows={r[0]:tuple(r)[1:] for r in db.execute(
+                "SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE task_id IN (?,?,?)",(a,b,c))}
+        self.assertEqual(rows,{a:(1,MONDAY,36),b:(None,None,None),c:(2,MONDAY,40)})
+        # Other preview has the original revision, not a second write authority.
+        after=business()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'],expected=409)
+        self.assertEqual(business(),after)
+        print('CORE_LOCAL_EXPANSION_FALLBACK_DEV '+json.dumps({
+            'candidate':d,'global':baseline['rescheduling'],'stale_rejected':1},ensure_ascii=False))
+
+    def test_local_expansion_guard_boundaries(self):
+        from weekly_schedule import local_expansion_skip_reason as reason
+        cases=[
+            ((0,1,40,1.0),'no_candidate_boundary'),
+            ((32,1,34,0.01),None),
+            ((33,1,40,1.0),'boundary_cap_exceeded'),
+            ((32,1,33,1.0),'would_cover_all_movable'),
+            ((1,1,3,0.009),'expansion_budget_exhausted'),
+            ((1,1,3,0.01),None),
+            ((1,1,3,-1.0),'expansion_budget_exhausted'),
+        ]
+        for arguments,expected in cases:
+            with self.subTest(arguments=arguments):
+                self.assertEqual(reason(*arguments),expected)
+        print('CORE_LOCAL_EXPANSION_GUARD_DEV cases=7 deterministic_policy_only=1')
+
+    def test_local_expansion_skips_full_movable_scope_and_preserves_lock(self):
+        a,b,c=self._local_expansion_fixture()
+        # C remains a real locked task, so expansion to B would cover the
+        # entire movable scope. A separate global fallback is required.
+        self.place(c,2,start='10:00',locked=True)
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        before=business()
+        opts='&solver_budget_seconds=9'
+        baseline=self.request('POST',PREVIEW+opts).json()
+        plan=self.request('POST',PREVIEW+opts+'&strategy=local').json()
+        self.assertEqual(business(),before)
+        d=plan['rescheduling']
+        self.assertEqual((d['scope'],d['initial_affected_count'],d['affected_count'],
+                          d['expanded_count'],d['movable_count'],d['candidate_boundary_count']),
+                         ('global_fallback',1,1,0,2,1),d)
+        self.assertEqual(d['expansion_skip_reason'],'would_cover_all_movable')
+        self.assertEqual([x['scope'] for x in d['solver_attempts']],['local','global'])
+        self.assertEqual(d['quality']['observable_primary_vector'],
+                         baseline['rescheduling']['quality']['observable_primary_vector'])
+        self.assertNotIn(c,{x['task_id'] for x in plan['changes']})
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT staff_id,day,start,locked FROM weekly_tasks WHERE task_id=?',
+                                              (c,)).fetchone()),(2,MONDAY,40,1))
+        print('CORE_LOCAL_EXPANSION_SKIP_DEV full_movable_scope=1 locked_preserved=1 preview_read_only=1')
+
+    def _assert_real_local_boundary_cap(self, size):
+        """Real HTTP previews with 32/33 occupied movable resource boundaries."""
+        from collections import defaultdict
+        from time import perf_counter
+        loads=[8]*4 if size==32 else [7,7,7,6,6]
+        capacity=8 if size==32 else 7
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET weekly_hours=40 WHERE id=1")
+            db.execute("UPDATE staff SET weekly_hours=10 WHERE id=2")
+            for animal in (2,3):
+                db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                    VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",
+                    (animal,'boundary fixture '+str(animal)))
+            db.executemany("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (?,'general','2026-11-01','2027-11-01')""",[(1,),(2,),(3,)])
+        # Populate only after the synthetic animals' vaccine/deworm evidence
+        # is set; otherwise the initial week read generates unrelated tasks.
+        days=self.week()['days']
+        for i,day in enumerate(days):
+            self.request('PUT',f'/api/schedule/shifts/1/{day}',{
+                'attending':i<len(loads),'shift_start':'09:00',
+                'shift_end':'11:00' if capacity==8 else '10:45',
+                'break_start':None,'break_end':None,'available_hours':capacity/4,'scheduled_hours':0})
+        ids=[]
+        with self.main.connect() as db:
+            for day,load in zip(days,loads):
+                for tick in range(36,36+load):
+                    tid=f'cap-boundary-{len(ids):02d}'
+                    ids.append(tid)
+                    db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                        earliest,due,staff_id,day,start,locked)
+                        VALUES (?,2,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,?,1)""",
+                        (tid,MONDAY,days[len(loads)-1],day,tick))
+            for tid,tick,day in [('cap-other',40,MONDAY),('cap-fixed',41,MONDAY),
+                                 ('cap-outside',40,'2026-12-07')]:
+                db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                    earliest,due,staff_id,day,start,locked)
+                    VALUES (?,3,'優先確認健康狀況','health:veterinary',3,1,?,?,2,?,?,1)""",
+                    (tid,day,day,day,tick))
+        self.assertEqual(len(ids),size)
+        baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=9').json()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
+        # Synthetic fixture unlock, as in the smaller expansion fixture. The
+        # urgent task below is the real post-watermark scheduling event.
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET locked=0 WHERE task_id LIKE 'cap-boundary-%' OR task_id='cap-other'")
+        urgent=self.request('POST','/api/schedule/tasks',{'label':'健康狀態待確認',
+            'animal_id':1,'earliest':MONDAY,'due':days[len(loads)-1],'priority':0}).json()['task_id']
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET quarters=3 WHERE task_id=?',(urgent,))
+            events=[tuple(row) for row in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
+                WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
+            self.assertEqual(events,[(1,None,'urgent_task')])
+            preserved={row['task_id']:tuple(row) for row in db.execute(
+                "SELECT * FROM weekly_tasks WHERE task_id IN ('cap-fixed','cap-outside')")}
+        def business():
+            with self.main.connect() as db:
+                return tuple(line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"'))
+        before=business()
+        plans={}
+        for strategy in ('global','local'):
+            started=perf_counter()
+            plan=self.request('POST',PREVIEW+f'&strategy={strategy}&priority_policy=urgent_first&solver_budget_seconds=9').json()
+            plans[strategy]=(plan,round((perf_counter()-started)*1000,2))
+            self.assertEqual(business(),before)
+        g,l=(plans[k][0]['rescheduling'] for k in ('global','local'))
+        self.assertEqual(l['scope'],'global_fallback',l)
+        self.assertEqual((l['initial_affected_count'],l['candidate_boundary_count'],l['movable_count']),
+                         (1,size,size+2),l)
+        if size==32:
+            self.assertIsNone(l['expansion_skip_reason'],l)
+            self.assertEqual(l['expanded_count'],32)
+            self.assertEqual([a['scope'] for a in l['solver_attempts']],['local','local_expanded','global'])
+        else:
+            self.assertEqual(l['expansion_skip_reason'],'boundary_cap_exceeded')
+            self.assertEqual(l['expanded_count'],0)
+            self.assertEqual([a['scope'] for a in l['solver_attempts']],['local','global'])
+        self.assertEqual(g['quality']['pending_count'],l['quality']['pending_count'])
+        self.assertEqual(l['quality']['pending_count'],size+3)
+        for plan,_ in plans.values():
+            self.assertFalse(set(preserved).intersection(c['task_id'] for c in plan['changes']))
+        self.request('POST','/api/schedule/apply/'+plans['local'][0]['plan_id'])
+        # Independent occupied-quarter and capacity check of the committed
+        # selected-window placements, not an assumption of global optimality.
+        occupied=defaultdict(set)
+        assigned=0
+        with self.main.connect() as db:
+            for row in db.execute("""SELECT task_id,staff_id,day,start,quarters FROM weekly_tasks
+                WHERE task_id LIKE 'cap-boundary-%' OR task_id IN ('cap-other','cap-fixed',?)""",(urgent,)):
+                tid,sid,day,start,length=tuple(row)
+                if sid is None:
+                    self.assertIsNone(day)
+                    self.assertIsNone(start)
+                    continue
+                if tid in ids or tid==urgent:
+                    self.assertEqual(sid,1)
+                    self.assertIn(day,days[:len(loads)])
+                    self.assertTrue(36<=start and start+length<=36+capacity)
+                else:
+                    self.assertEqual(sid,2)
+                ticks=set(range(start,start+length))
+                self.assertTrue(occupied[sid,day].isdisjoint(ticks))
+                occupied[sid,day].update(ticks)
+                assigned+=1
+            self.assertEqual({row['task_id']:tuple(row) for row in db.execute(
+                "SELECT * FROM weekly_tasks WHERE task_id IN ('cap-fixed','cap-outside')")},preserved)
+        self.assertEqual(assigned,l['quality']['assigned_count'])
+        committed=business()
+        self.request('POST','/api/schedule/apply/'+plans['global'][0]['plan_id'],expected=409)
+        self.assertEqual(business(),committed)
+        print('CORE_LOCAL_REAL_BOUNDARY_DEV '+json.dumps({'boundary':size,
+            'initial':l['initial_affected_count'],'expanded':l['expanded_count'],
+            'skip':l['expansion_skip_reason'],'attempts':[a['scope'] for a in l['solver_attempts']],
+            'global_vector':g['quality']['observable_primary_vector'],
+            'local_vector':l['quality']['observable_primary_vector'],
+            'global_status':plans['global'][0]['solver_status'],'local_status':plans['local'][0]['solver_status'],
+            'global_http_ms':plans['global'][1],'local_http_ms':plans['local'][1],
+            'global_solver_ms':g['elapsed_ms'],'local_solver_ms':l['elapsed_ms'],
+            'global_changes':g['quality']['changed_placement_count'],
+            'local_changes':l['quality']['changed_placement_count'],
+            'assigned':assigned,'fixed_preserved':1,'outside_preserved':1,'stale_rejected':1}))
+
+    def test_local_real_boundary_32(self):
+        self._assert_real_local_boundary_cap(32)
+
+    def test_local_real_boundary_33(self):
+        self._assert_real_local_boundary_cap(33)
+
+    def test_solver_rejects_locked_pending_before_earliest_without_mutation(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        tid=self.add('確認驅蟲紀錄')
+        self.place(tid,1,locked=True)
+        # Simulate an inconsistent imported/migrated pending lock. Normal
+        # placement already rejects a date before earliest.
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',(TUESDAY,TUESDAY,tid))
+            before=list(db.iterdump())
+        for strategy in ('global','local'):
+            with self.subTest(strategy=strategy):
+                res=self.request('POST',PREVIEW+'&strategy='+strategy,expected=409).json()
+                self.assertIn('固定任務已不可行',res['detail'])
+                self.assertIn(tid,res['detail'])
+                with self.main.connect() as db:
+                    self.assertEqual(list(db.iterdump()),before)
+        # Authorized repair through existing placement route, not optimizer
+        # silently unlocking or rewriting the pending task.
+        self.place(tid,1,day=TUESDAY,locked=True)
+        plan=self.request('POST',PREVIEW).json()
+        self.assertNotIn(tid,{x['task_id'] for x in plan['changes']})
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute(
+                'SELECT day,earliest,locked FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()),
+                (TUESDAY,TUESDAY,1))
+        print('CORE_FIXED_EARLIEST_DEV rejected=2 unchanged=2 legal_repair=1')
+
+    def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        tid=self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        body={'session_id':uuid4().hex,'question':'預覽重新排程 今天 局部'}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports','weekly_plans')}
+        before=snapshot()
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            for q in ('預覽重新排程 2026-02-30','預覽重新排程 今天 並自動套用','預覽重新排程 昨天'):
+                result=self.request('POST','/api/agent/chat',{**body,'question':q}).json()
+                self.assertNotIn('schedule_preview',result['turns'][0])
+            self.request('POST','/api/agent/chat',{**body,'expected_session_version':1},expected=409)
+            self.assertEqual(snapshot(),before)
+            result=self.request('POST','/api/agent/chat',body).json()
+            item=result['turns'][0]
+            self.assertEqual(item['schedule_preview']['day'],MONDAY)
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            self.assertEqual(result['decision_trace']['steps'][0]['function'],'preview_dynamic_schedule')
+            self.assertEqual(result['decision_trace']['steps'][0]['outcome'],'draft_only')
+            self.assertEqual(result['decision_trace']['steps'][0]['transaction_result'],'plan_metadata_only')
+            plan=item['schedule_preview']['plan']
+            self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+            self.assertEqual(plan['priority_policy'],'coverage_first')
+            self.assertEqual(plan['origin'],'chat')
+            self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
+            after=snapshot()
+            self.assertEqual({k:v for k,v in after.items() if k!='weekly_plans'},
+                             {k:v for k,v in before.items() if k!='weekly_plans'})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
+            url='/api/schedule/apply/'+plan['plan_id']
+            ref=result['decision_trace']['steps'][0]['receipt_ref']
+            self.assertEqual(len(ref),64)
+            self.assertNotIn(plan['plan_id'],json.dumps(result['decision_trace']))
+            self.request('POST',url,headers=self.staff,expected=403)
+            with self.main.connect() as db:
+                origin=json.loads(db.execute('SELECT body FROM weekly_plans WHERE plan_id=?',(plan['plan_id'],)).fetchone()[0])['chat_origin']
+                self.assertNotEqual(origin['auth_context'],self.manager['Authorization'])
+            applied=self.request('POST',url).json()
+            self.assertEqual(applied['decision_trace']['receipt_ref'],ref)
+            self.assertEqual(applied['decision_trace']['transaction_result'],'committed')
+            rejected=self.request('POST',url,expected=409)
+            self.assertNotIn('receipt_ref',json.loads(rejected.headers['X-Decision-Trace']))
+            with self.main.connect() as db:
+                self.assertNotIn('chat_origin',json.loads(db.execute('SELECT body FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone()[0]))
+
+
+    def test_chat_schedule_verified_multi_event_conditions_require_actual_baseline_and_events(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        session=uuid4().hex
+        question='依照上次套用後已登錄的請假與班表更新及新緊急任務重新排程 今天 局部 緊急優先'
+        body={'session_id':session,'question':question,'expected_session_version':0}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','staff','staff_daily_shifts','weekly_tasks','weekly_events',
+                                      'weekly_applied','weekly_reports','weekly_plans','ai_chat_sessions')}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),before)
+            for invalid in ('依照上次套用後已登錄的請假與請假重新排程 今天',
+                            '依照上次套用後已登錄的未知事件重新排程 今天',
+                            question+' 自動套用'):
+                refused=self.request('POST','/api/agent/chat',{**body,'question':invalid}).json()
+                self.assertNotIn('schedule_preview',refused['turns'][0])
+                self.assertEqual(refused['turns'][0]['clarification']['code'],'SCHEDULE_OPTIONS_REQUIRED')
+                self.assertEqual(refused['semantic_usage']['model_calls'],0)
+            self.assertEqual(snapshot(),before)
+            base=self.request('POST',PREVIEW).json()
+            self.request('POST','/api/schedule/apply/'+base['plan_id'])
+            self.shift(staff=2,day=TUESDAY,attending=False)
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),before)
+            self.shift(staff=1,day=TUESDAY,attending=True)
+            urgent=self.add('優先確認健康狀況',priority=0)
+            before=snapshot()
+            plan_result=self.request('POST','/api/agent/chat',body).json()
+            item=plan_result['turns'][0]
+            plan=item['schedule_preview']['plan']
+            self.assertEqual(plan['priority_policy'],'urgent_first')
+            self.assertEqual(item['schedule_preview']['day'],MONDAY)
+            self.assertEqual(plan_result['semantic_usage']['model_calls'],0)
+            self.assertEqual(plan['rescheduling']['required_event_counts'],{'leave':1,'shift':1,'urgent_task':1})
+            self.assertEqual(plan['rescheduling']['event_evidence_scope'],'after_selected_applied_event_id_not_shift_date')
+            self.assertIn('weekly_events / selected weekly_applied event_id',item['answer']['sources'])
+            self.assertIn('事件紀錄不代表特定班表日期',item['answer']['answer'])
+            self.assertNotIn(urgent,plan['rescheduling']['quality']['unassigned_urgent_task_ids'])
+            after=snapshot()
+            self.assertEqual({k:v for k,v in before.items() if k not in ('weekly_plans','ai_chat_sessions')},
+                             {k:v for k,v in after.items() if k not in ('weekly_plans','ai_chat_sessions')})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
+            global_result=self.request('POST','/api/agent/chat',{**body,'question':question.replace('局部','全域')}).json()
+            alternate=global_result['turns'][0]['schedule_preview']['plan']
+            self.assertEqual(alternate['rescheduling']['scope'],'global')
+            self.assertEqual(alternate['rescheduling']['required_event_counts'],plan['rescheduling']['required_event_counts'])
+            self.assertEqual(alternate['rescheduling']['quality']['observable_primary_vector'],
+                             plan['rescheduling']['quality']['observable_primary_vector'])
+            self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+            after=snapshot()
+            self.request('POST','/api/schedule/apply/'+alternate['plan_id'],expected=409)
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),after)
+        print('CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0')
+
+
+    def test_shift_event_dates_migrate_and_preserve_authoritative_scope(self):
+        from datetime import date
+        from uuid import uuid4
+        import sqlite3
+        import chat_agent
+        from weekly_schema import ensure_shift_event_day
+
+        # Actual additive migration on a disposable legacy table. Never
+        # derive a historical shift date from created_at or current shift.
+        with sqlite3.connect(':memory:') as legacy:
+            legacy.execute("CREATE TABLE weekly_events(id INTEGER PRIMARY KEY,staff_id INTEGER,event TEXT,created_at TEXT)")
+            legacy.execute("INSERT INTO weekly_events VALUES (1,2,'leave','2026-11-23 00:00:00')")
+            for _ in range(2):
+                ensure_shift_event_day(legacy)
+            self.assertEqual(legacy.execute('SELECT * FROM weekly_events').fetchone(),
+                             (1,2,'leave','2026-11-23 00:00:00',None))
+            self.assertEqual(sum(row[1]=='shift_day' for row in legacy.execute('PRAGMA table_info(weekly_events)')),1)
+
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        base=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+base['plan_id'])
+        self.shift(staff=2,day=TUESDAY,attending=False)
+        self.shift(staff=2,day='2026-12-01',attending=False)
+        self.shift(staff=1,day=TUESDAY,attending=True)
+        with self.main.connect() as db:
+            db.execute("INSERT INTO weekly_events(staff_id,event) VALUES (2,'leave')")
+            saved=[tuple(row) for row in db.execute("""SELECT staff_id,event,shift_day FROM weekly_events
+                WHERE event IN ('leave','shift') ORDER BY id""")]
+        self.assertEqual(saved,[(2,'leave',TUESDAY),(2,'leave','2026-12-01'),
+                                (1,'shift',TUESDAY),(2,'leave',None)])
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(line for line in db.iterdump() if not any(
+                    line.startswith('INSERT INTO "'+table+'"')
+                    for table in ('weekly_plans','ai_chat_sessions')))
+        before=snapshot()
+        body={'session_id':uuid4().hex,
+              'question':'依照上次套用後已登錄的請假與班表更新重新排程 今天 全域'}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            result=self.request('POST','/api/agent/chat',body).json()
+        self.assertEqual(snapshot(),before)
+        turn=result['turns'][0]
+        info=turn['schedule_preview']['plan']['rescheduling']
+        self.assertEqual(info['required_event_counts'],{'leave':3,'shift':1})
+        self.assertEqual(info['required_shift_date_counts'],
+            {'leave':{'in_window':1,'outside_window':1,'unknown':1},
+             'shift':{'in_window':1,'outside_window':0,'unknown':0}})
+        self.assertIn('weekly_events.shift_day / daily shift writer',turn['answer']['sources'])
+        self.assertIn('範圍外 1 筆、未知 1 筆',turn['answer']['answer'])
+        self.assertEqual(result['semantic_usage']['model_calls'],0)
+        # Fault at the event insert must roll back the corresponding shift.
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_shift_event_fault BEFORE INSERT ON weekly_events
+                WHEN NEW.event='leave' BEGIN SELECT RAISE(ABORT,'isolated shift event fault'); END""")
+        before=snapshot()
+        try:
+            with self.assertRaisesRegex(sqlite3.IntegrityError,'isolated shift event fault'):
+                self.shift(staff=1,day='2026-11-25',attending=False)
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_shift_event_fault')
+        print('CORE_SHIFT_DATE_PROVENANCE_DEV legacy_unknown=1 inside=2 outside=1 missing=1 migration_repeats=2 rollback=1 model_calls=0')
+
+
+    def test_chat_schedule_explicit_shift_date_is_not_schedule_start(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        from chat_extensions import schedule_options
+        current=date.fromisoformat(MONDAY)
+        prefix='依照上次套用後已登錄的'
+        question=prefix+'請假與班表更新 班表日期：明天 重新排程 今天 全域'
+        parsed=schedule_options(question,current)
+        self.assertEqual((parsed['week'],parsed['required_shift_day']), (current,date.fromisoformat(TUESDAY)))
+        self.assertEqual(parsed['required_events'],('leave','shift'))
+        self.assertEqual(schedule_options(question.replace('明天',TUESDAY),current),parsed)
+        self.assertNotIn('required_shift_day',schedule_options(prefix+'請假重新排程 明天',current))
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','staff','staff_daily_shifts','weekly_tasks','weekly_events',
+                                      'weekly_applied','weekly_reports','weekly_plans','ai_chat_sessions')}
+        body={'session_id':uuid4().hex,'question':question,'expected_session_version':0}
+        with patch.object(chat_agent,'today',return_value=current):
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),before)
+            invalid_questions=(question.replace('明天','2026-12-01'),
+                question.replace('明天','2026-11-31'),question.replace('班表更新','新緊急任務'),
+                question+' 自動套用')
+            for invalid in invalid_questions:
+                response=self.request('POST','/api/agent/chat',{**body,'question':invalid}).json()
+                self.assertEqual(response['turns'][0]['clarification']['code'],'SCHEDULE_OPTIONS_REQUIRED')
+                self.assertNotIn('schedule_preview',response['turns'][0])
+                self.assertEqual(response['semantic_usage']['model_calls'],0)
+            self.assertEqual(snapshot(),before)
+            baseline=self.request('POST',PREVIEW).json()
+            self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
+            self.shift(staff=2,day='2026-11-25',attending=False)
+            self.shift(staff=1,day=TUESDAY,attending=True)
+            with self.main.connect() as db:
+                db.execute("INSERT INTO weekly_events(staff_id,event) VALUES (2,'leave')")
+            before=snapshot()
+            refused=self.request('POST','/api/agent/chat',body,expected=409).json()
+            self.assertIn('日期未知的紀錄不計入',refused['detail'])
+            self.assertEqual(snapshot(),before)
+            self.shift(staff=2,day=TUESDAY,attending=False)
+            before=snapshot()
+            response=self.request('POST','/api/agent/chat',body).json()
+            turn=response['turns'][0]
+            plan=turn['schedule_preview']['plan']
+            info=plan['rescheduling']
+            self.assertEqual(turn['schedule_preview']['day'],MONDAY)
+            self.assertEqual(info['required_shift_day'],TUESDAY)
+            self.assertEqual(info['required_event_counts'],{'leave':3,'shift':1})
+            self.assertEqual(info['required_exact_shift_event_counts'],{'leave':1,'shift':1})
+            self.assertEqual(info['event_evidence_scope'],'after_selected_applied_event_id_and_exact_shift_date')
+            self.assertIn('日期未知不計入',turn['answer']['answer'])
+            self.assertIn('全部現行七天約束',turn['answer']['answer'])
+            self.assertEqual(response['semantic_usage']['model_calls'],0)
+            after=snapshot()
+            self.assertEqual({k:v for k,v in before.items() if k not in ('weekly_plans','ai_chat_sessions')},
+                             {k:v for k,v in after.items() if k not in ('weekly_plans','ai_chat_sessions')})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
+            # A subsequent actual shift writer changes event/revision evidence.
+            self.shift(staff=2,day=TUESDAY,attending=True)
+            changed=snapshot()
+            self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+            self.assertEqual(snapshot(),changed)
+            fresh=self.request('POST','/api/agent/chat',body).json()['turns'][0]['schedule_preview']['plan']
+            self.assertEqual(fresh['rescheduling']['required_exact_shift_event_counts'],{'leave':1,'shift':2})
+            self.request('POST','/api/schedule/apply/'+fresh['plan_id'])
+            committed=snapshot()
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),committed)
+        print('CORE_EXACT_SHIFT_DATE_DEV parser_equivalence=1 invalid_grammar=4 missing_baseline=1 wrong_or_unknown_date_rejected=1 role_denied=1 exact_event_types=2 stale_apply_rejected=1 consumed_baseline_rejected=1 model_calls=0')
+
+    def test_chat_schedule_event_assertion_rejects_metadata_only_baseline_advance(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=True)
+        baseline=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
+        self.shift(staff=2,day=TUESDAY,attending=False)
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not any(
+                    line.startswith('INSERT INTO "'+table+'"')
+                    for table in ('weekly_plans','weekly_applied','ai_chat_sessions'))]
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            result=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                'question':'依照上次套用後已登錄的請假重新排程 今天 全域 工時優先'}).json()
+        plan=result['turns'][0]['schedule_preview']['plan']
+        self.assertEqual(plan['rescheduling']['required_event_counts'],{'leave':1})
+        self.assertEqual(plan['changes'],[])
+        plain=self.request('POST',PREVIEW).json()
+        self.assertEqual(plain['changes'],[])
+        before=business()
+        self.request('POST','/api/schedule/apply/'+plain['plan_id'])
+        self.assertEqual(business(),before)
+        rejected=self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409).json()
+        self.assertIn('排程事件基準已更新',rejected['detail'])
+        self.assertEqual(business(),before)
+        print('CORE_CHAT_EVENT_BASELINE_DEV metadata_only_advance=1 stale_event_plan_rejected=1 business_unchanged=1')
+
+    def test_chat_schedule_preview_cancellation_and_session_version(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        session=uuid4().hex
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports')}
+        def preview():
+            return self.request('POST','/api/agent/chat',{'session_id':session,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            before=snapshot()
+            pid=preview()
+            self.request('POST','/api/schedule/cancel-preview/'+pid,headers=self.staff,expected=403)
+            cancelled=self.request('POST','/api/schedule/cancel-preview/'+pid).json()
+            self.assertEqual(cancelled['decision_trace']['outcome'],'cancelled')
+            import hashlib
+            self.assertEqual(cancelled['decision_trace']['transaction_result'],'no_new_business_write')
+            self.assertEqual(cancelled['decision_trace']['receipt_ref'],hashlib.sha256(pid.encode()).hexdigest())
+            noop=self.request('POST','/api/schedule/cancel-preview/'+pid).json()
+            self.assertEqual(noop['decision_trace']['outcome'],'no_op')
+            self.assertEqual(noop['decision_trace']['transaction_result'],'no_new_business_write')
+            self.assertIsNone(noop['decision_trace']['receipt_ref'])
+            self.assertNotEqual(cancelled['decision_trace']['trace_id'],noop['decision_trace']['trace_id'])
+            self.assertEqual(snapshot(),before)
+            self.request('POST','/api/schedule/apply/'+pid,expected=409)
+            pid=preview()
+            other=preview()
+            ordinary=self.request('POST',PREVIEW).json()['plan_id']
+            self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':uuid4().hex})
+            self.assertEqual(self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':session}).json()['cancelled_count'],2)
+            for old in (pid,other):
+                self.request('POST','/api/schedule/apply/'+old,expected=409)
+            with self.main.connect() as db:
+                self.assertIsNotNone(db.execute('SELECT 1 FROM weekly_plans WHERE plan_id=?',(ordinary,)).fetchone())
+            pid=preview()
+            with self.main.connect() as db:
+                db.execute('UPDATE ai_chat_sessions SET session_version=session_version+1 WHERE user_id=1 AND session_id=?',(session,))
+            self.request('POST','/api/schedule/apply/'+pid,expected=409)
+            self.assertEqual(snapshot(),before)
+
+    def test_chat_schedule_preview_rejects_new_login_and_exact_expiry(self):
+        from datetime import date, timedelta
+        from uuid import uuid4
+        import chat_agent
+        import weekly_schedule
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports',
+                                      'weekly_applied','weekly_plans')}
+        class Expired(Monday):
+            @classmethod
+            def now(cls, tz=None):
+                return Monday.now(tz)+timedelta(minutes=15)
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            result=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                'question':'預覽重新排程 今天 全域 緊急優先'}).json()
+            plan=result['turns'][0]['schedule_preview']['plan']
+            self.assertEqual(plan['priority_policy'],'urgent_first')
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            self.assertTrue(plan['plan_id'])
+            apply_url='/api/schedule/apply/'+plan['plan_id']
+            cancel_url='/api/schedule/cancel-preview/'+plan['plan_id']
+            other=self.login('01')
+            self.assertNotEqual(other,self.manager)
+            before=snapshot()
+            self.request('POST',apply_url,headers=other,expected=403)
+            self.request('POST',cancel_url,headers=other,expected=403)
+            self.assertEqual(snapshot(),before)
+            with patch.object(weekly_schedule,'datetime',Expired):
+                self.request('POST',apply_url,expected=409)
+                self.assertEqual(snapshot(),before)
+                self.assertEqual(self.request('POST',cancel_url).json()['status'],'cancelled')
+            after=snapshot()
+            self.assertEqual({k:v for k,v in before.items() if k!='weekly_plans'},
+                             {k:v for k,v in after.items() if k!='weekly_plans'})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])-1)
+            self.request('POST',apply_url,expected=409)
+            self.assertEqual(snapshot(),after)
+
+    def test_chat_schedule_cancel_and_apply_race_is_linearizable(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports',
+                                      'weekly_applied','weekly_plans')}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            plan=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']
+            self.assertTrue(plan['plan_id'])
+            self.assertTrue(plan['changes'])
+            before=snapshot()
+            barrier=Barrier(2,timeout=15)
+            def send(operation):
+                with TestClient(self.main.app) as client:
+                    barrier.wait()
+                    return client.post('/api/schedule/'+operation+'/'+plan['plan_id'],headers=self.manager)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                apply_future=pool.submit(send,'apply')
+                cancel_future=pool.submit(send,'cancel-preview')
+                applied=apply_future.result(timeout=30)
+                cancelled=cancel_future.result(timeout=30)
+            self.assertEqual(cancelled.status_code,200,cancelled.text)
+            outcome=(applied.status_code,cancelled.json()['status'])
+            self.assertIn(outcome,((200,'no_op'),(409,'cancelled')))
+            after=snapshot()
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])-1)
+            for table in ('animals','weekly_reports','weekly_events'):
+                self.assertEqual(after[table],before[table],table)
+            if outcome==(409,'cancelled'):
+                for table in ('weekly_tasks','weekly_applied'):
+                    self.assertEqual(after[table],before[table],table)
+            else:
+                self.assertEqual(len(after['weekly_applied']),len(before['weekly_applied'])+1)
+                with self.main.connect() as db:
+                    for change in plan['changes']:
+                        row=db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',
+                                       (change['task_id'],)).fetchone()
+                        self.assertEqual(list(row),change['after'])
+            self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+            self.assertEqual(snapshot(),after)
+
+    def test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked(self):
+        from datetime import date
+        from uuid import uuid4
+        from zoneinfo import ZoneInfo
+        import chat_agent
+        from report_reversal import authorization_context
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        other=self.login('01')
+        self.assertNotEqual(other,self.manager)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('ai_chat_sessions','animals','weekly_tasks','weekly_events',
+                                      'weekly_reports','weekly_applied','weekly_plans')}
+        def preview(session):
+            return self.request('POST','/api/agent/chat',{'session_id':session,
+                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            session=uuid4().hex
+            pid=preview(session)
+            self.assertTrue(pid)
+            with self.main.connect() as db:
+                row=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(session,)).fetchone()
+                self.assertIsNotNone(row)
+                self.assertEqual(tuple(row),(0,authorization_context(self.manager['Authorization'])))
+            before=snapshot()
+            result=self.request('POST','/api/agent/schedule-previews/cancel',
+                                {'session_id':session},headers=other).json()
+            self.assertEqual(result['cancelled_count'],0)
+            self.assertEqual(snapshot(),before)
+            self.assertTrue(self.request('POST','/api/schedule/apply/'+pid).json()['ok'])
+            expired_session=uuid4().hex
+            expired_plan=preview(expired_session)
+            self.assertTrue(expired_plan)
+            with self.main.connect() as db:
+                db.execute('UPDATE ai_chat_sessions SET expires_at=? WHERE user_id=1 AND session_id=?',
+                           (Monday.now(ZoneInfo('Asia/Taipei')).isoformat(),expired_session))
+            before=snapshot()
+            response=self.request('POST','/api/schedule/apply/'+expired_plan,expected=409)
+            self.assertIn('聊天對話已過期',response.json()['detail'])
+            trace=json.loads(response.headers['X-Decision-Trace'])
+            self.assertEqual(trace['outcome'],'rejected')
+            self.assertEqual(trace['http_status'],409)
+            self.assertEqual(trace['transaction_result'],'unknown')
+            self.assertNotIn('receipt_ref',trace)
+            self.assertNotIn(expired_plan,json.dumps(trace))
+            self.assertEqual(snapshot(),before)
+            self.assertEqual(self.request('POST','/api/schedule/cancel-preview/'+expired_plan).json()['status'],'cancelled')
+
+    def test_chat_schedule_clear_during_solve_prevents_late_publication(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        import weekly_schedule
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        session=uuid4().hex
+        other=self.login('01')
+        from report_reversal import authorization_context
+        reached,release=Event(),Event()
+        def delayed_plan_id():
+            reached.set()
+            if not release.wait(20):
+                raise RuntimeError('test barrier timed out')
+            return uuid4()
+        def preview():
+            with TestClient(self.main.app) as client:
+                return client.post('/api/agent/chat',json={'session_id':session,'question':'預覽重新排程 今天'},headers=self.manager)
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)), patch.object(weekly_schedule,'uuid4',side_effect=delayed_plan_id):
+            with ThreadPoolExecutor(max_workers=1) as executor:
+                pending=executor.submit(preview)
+                try:
+                    self.assertTrue(reached.wait(20),'solver never reached publication')
+                    foreign=self.request('POST','/api/agent/schedule-previews/cancel',
+                                         {'session_id':session},headers=other).json()
+                    self.assertEqual(foreign['cancelled_count'],0)
+                    with self.main.connect() as db:
+                        bound=db.execute('SELECT session_version,auth_context FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(session,)).fetchone()
+                        self.assertIsNotNone(bound)
+                        self.assertEqual(tuple(bound),(0,authorization_context(self.manager['Authorization'])))
+                    self.request('POST','/api/agent/schedule-previews/cancel',{'session_id':session})
+                finally:
+                    release.set()
+                self.assertEqual(pending.result(timeout=20).status_code,409)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_plans').fetchone()[0],0)
+
+    def test_chat_schedule_accepts_exact_resource_population_only(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+            db.execute("INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date) VALUES (2,'New','dog','healthy','no','no','no','2026-11-01')")
+        def preview():
+            return self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            pid=preview()
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_tasks WHERE animal_id=2').fetchone()[0],0)
+            self.assertTrue(any(t['animal_id']==2 for t in self.week()['tasks']))
+            self.request('POST','/api/schedule/apply/'+pid)
+            stale=preview()
+            with self.main.connect() as db:
+                db.execute("UPDATE animals SET name='Changed' WHERE id=2")
+            self.request('POST','/api/schedule/apply/'+stale,expected=409)
+
+    def test_natural_language_schedule_literal_parser_boundaries(self):
+        from chat_extensions import schedule_options
+        from datetime import date,timedelta
+        now=date(2026,11,23)
+        p=schedule_options('請幫我從明天開始重新排程 全域 緊急優先',now)
+        self.assertEqual((p['week'],p['strategy'],p['priority_policy']),
+                         (now+timedelta(days=1),'global','urgent_first'))
+        self.assertEqual(schedule_options('依照已登錄的班表變動重新排程 今天',now)['strategy'],'local')
+        self.assertEqual(schedule_options('幫我從明天開始重新排程，緊急任務優先',now)['priority_policy'],'urgent_first')
+        self.assertEqual(schedule_options('幫我從後天開始重新排程 局部 工時優先',date(2026,12,31))['week'],date(2027,1,2))
+        self.assertIsNone(schedule_options('員工請假後如何調整排程？',now))
+        for q in ('預覽重新排程 2026-11-22','預覽重新排程 2026-12-24',
+                  '預覽重新排程 明天 自動確認','預覽重新排程 今天 全域 局部',
+                  '預覽重新排程 2026-02-30','預覽重新排程 今天；回報完成'):
+            with self.subTest(q=q),self.assertRaises(ValueError):
+                schedule_options(q,now)
+
+
+    def test_duration_inventory_counts_observations_without_promoting_to_labor(self):
+        import subprocess
+        from tools.inspect_duration_evidence import diagnose
+        first=self.add('健康狀態待確認')
+        self.place(first,1,start='09:00')
+        root='/api/schedule/tasks/'+first
+        self.request('POST',root+'/event',{'event':'start'})
+        self.request('POST',root+'/report',{'result':'healthy'},self.staff)
+        direct=self.add('確認驅蟲紀錄')
+        self.place(direct,1,start='10:00')
+        self.request('POST','/api/schedule/tasks/'+direct+'/report',{'result':'yes'},self.staff)
+        reset=self.add('健康問題追蹤')
+        self.place(reset,2,start='10:00')
+        root='/api/schedule/tasks/'+reset
+        self.request('POST',root+'/event',{'event':'start'})
+        self.request('POST',root+'/event',{'event':'reset_start'})
+        self.request('POST',root+'/event',{'event':'start'})
+        self.request('POST',root+'/report',{'result':'recovered'},self.other)
+        path=Path(self.main.DB)
+        before=path.read_bytes()
+        result=diagnose(path)
+        self.assertEqual(result['status'],'inventory_only')
+        self.assertEqual(result['eligible_real_labor_samples'],0)
+        self.assertFalse(result['solver_input_authorized'])
+        self.assertEqual(result['missing_labor_fraction'],1.0)
+        self.assertEqual(sum(result['counts'].values()),result['instances'])
+        observed=result['by_task_type']['健康狀態待確認']
+        self.assertEqual(observed.get('ordered_observation_only',0)+observed.get('same_tick_observation_only',0),1)
+        self.assertEqual(result['by_task_type']['確認驅蟲紀錄']['no_start_observation'],1)
+        self.assertEqual(result['by_task_type']['健康問題追蹤']['interrupted_or_reopened'],1)
+        output=json.dumps(result,ensure_ascii=False)
+        for tid in (first,direct,reset):
+            self.assertNotIn(tid,output)
+        self.assertEqual(path.read_bytes(),before)
+        cli=subprocess.run([sys.executable,str(BACKEND/'tools'/'inspect_duration_evidence.py'),str(path)],
+                           check=True,capture_output=True,text=True,encoding='utf-8')
+        self.assertEqual(json.loads(cli.stdout),result)
+        self.assertEqual(path.read_bytes(),before)
+        import sqlite3
+        old=path.parent/'old-duration.sqlite3'
+        with sqlite3.connect(old) as db:
+            db.execute('CREATE TABLE legacy_fixture(id INTEGER)')
+        before_old=old.read_bytes()
+        missing=diagnose(old)
+        self.assertEqual(missing['status'],'schema_unavailable')
+        self.assertIsNone(missing['instances'])
+        self.assertIsNone(missing['missing_labor_fraction'])
+        self.assertEqual(old.read_bytes(),before_old)
+        print('CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1')
+
+    def test_duration_inventory_fail_closed_schema_and_synthetic_evidence(self):
+        import copy
+        import sqlite3
+        from tools.inspect_duration_evidence import classify, inventory, TABLES
+        with sqlite3.connect(':memory:') as partial:
+            for table in TABLES:
+                partial.execute(f'CREATE TABLE {table}(id INTEGER)')
+            before=list(partial.iterdump())
+            result=inventory(partial)
+            self.assertEqual(result['status'],'schema_unavailable')
+            self.assertEqual(result['missing_tables'],[])
+            self.assertEqual(set(result['missing_columns']),set(TABLES))
+            self.assertIsNone(result['instances'])
+            self.assertIsNone(result['missing_labor_fraction'])
+            self.assertEqual(list(partial.iterdump()),before)
+        base='2026-11-23T01:00:00+00:00'
+        mid='2026-11-23T01:10:00+00:00'
+        end='2026-11-23T01:30:00+00:00'
+        instance={'task_id':'synthetic-task','animal_id':1,'ended_at':None,'disposition':'live',
+                  'provenance':'observed_insert','stay_id':'synthetic-stay','stay_animal':1,
+                  'stay_observed_at':base,'observed_at':base,'stay_closed_at':None}
+        pending={'task_id':instance['task_id'],'animal_id':1,'label':'健康狀態待確認',
+                 'state':'pending','staff_id':1,'day':MONDAY,'start':36}
+        started=dict(pending,state='in_progress')
+        done=dict(pending,state='done')
+        def event(sequence,kind,when,payload):
+            return {'sequence':sequence,'event_type':kind,'observed_at':when,
+                    'payload':json.dumps(payload),'schema_version':1}
+        events=[event(1,'TASK_CREATED',base,pending),
+                event(2,'TASK_STARTED',mid,{'before':pending,'after':started}),
+                event(3,'TASK_COMPLETED',end,{'before':started,'after':done})]
+        reports=[{'staff_id':1}]
+        def outcome(i,e,r):
+            return classify(i,e,r)[1]
+        self.assertEqual(outcome(instance,events,reports),'ordered_observation_only')
+        variants=[
+            ('same_tick_observation_only',{}, {2:{'observed_at':mid}},reports),
+            ('unknown_event_schema',{}, {1:{'schema_version':2}},reports),
+            ('invalid_observation_time',{'observed_at':mid},{},reports),
+            ('invalid_observation_time',{}, {0:{'observed_at':end}},reports),
+            ('invalid_observation_time',{'stay_closed_at':mid},{},reports),
+            ('invalid_event_evidence',{}, {1:{'observed_at':'2026-11-23T01:10:00'}},reports),
+            ('invalid_event_evidence',{}, {1:{'payload':'not-json'}},reports),
+            ('ambiguous_state_sequence',{}, {2:{'sequence':2}},reports),
+            ('unverified_completion_report',{}, {},[]),
+            ('unverified_completion_report',{}, {},[{'staff_id':2}]),
+            ('unknown_instance_or_stay',{'stay_animal':2},{},reports),
+            ('retired_instance',{'ended_at':end},{},reports),
+        ]
+        for expected,changes,patches,bindings in variants:
+            with self.subTest(expected=expected,changes=changes,patches=patches):
+                altered=copy.deepcopy(events)
+                for index,patch_values in patches.items():
+                    altered[index].update(patch_values)
+                self.assertEqual(outcome(dict(instance,**changes),altered,bindings),expected)
+        altered=copy.deepcopy(events)
+        altered.insert(2,event(3,'TASK_ASSIGNED',mid,{'before':started,'after':dict(started,staff_id=2)}))
+        altered[-1]['sequence']=4
+        self.assertEqual(outcome(instance,altered,reports),'assignment_changed_during_observation')
+        print('CORE_DURATION_EVIDENCE_BOUNDARY_DEV synthetic_cases=14 partial_schema=1 no_labor_inference=1')
+
+    def test_duration_policy_rejects_non_numeric_quantiles_and_fractional_sample_counts(self):
+        from weekly_schedule import duration_estimate
+        for quantile,minimum in [(True,10),('0.9',10),(float('nan'),10),(.9,True),(.9,1.5)]:
+            with self.subTest(quantile=quantile,minimum=minimum),self.assertRaises(ValueError):
+                duration_estimate(2,[1,3,4],quantile,minimum)
+
+    def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
+        import random
+        from weekly_schedule import duration_estimate
+        rng=random.Random(20261203)
+        training=[2+rng.choice([0,0,0,1,2]) for _ in range(100)]
+        evaluation=[2+rng.choice([0,0,0,1,2]) for _ in range(100)]
+        estimate=duration_estimate(2,training)
+        self.assertGreaterEqual(estimate['quarters'],2)
+        self.assertEqual(estimate['sample_count'],100)
+        self.assertEqual(duration_estimate(2,[1,None,0])['quarters'],2)
+        self.assertEqual(duration_estimate(2,[1,None,0])['missing_or_invalid'],2)
+        self.assertLessEqual(sum(x>estimate['quarters'] for x in evaluation),sum(x>2 for x in evaluation))
+        # Actual existing solver, isolated synthetic duration input; no production
+        # duration data or default buffer policy is changed.
+        task=self.add('確認驅蟲紀錄')
+        for duration in (2,estimate['quarters']):
+            with self.main.connect() as db:
+                db.execute('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',(duration,task))
+            preview=self.request('POST',PREVIEW).json()
+            self.assertIn(preview['solver_status'],('OPTIMAL','FEASIBLE'))
+            self.request('POST','/api/schedule/apply/'+preview['plan_id'])
+            with self.main.connect() as db:
+                row=db.execute('SELECT quarters FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()
+                self.assertEqual(row['quarters'],duration)
+
+    def test_paired_duration_distributions_with_real_solver_and_replay(self):
+        """Synthetic workload only: train/test streams separate, fixed trace per policy."""
+        from weekly_schedule import duration_estimate
+        from collections import defaultdict
+        from random import Random
+        from itertools import combinations
+        from time import perf_counter
+        self.week()
+        count=12
+        ids=[f'uncertainty-{i:02d}' for i in range(count)]
+        # All synthetic tasks are observation-qualified; one worker has a 7-hour
+        # Monday with a noon break and 7-hour weekly capacity, other days unavailable.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=7,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=0,weekly_hours=0 WHERE id=2")
+        for day in self.week()['days'][1:]:
+            self.shift(staff=1,day=day,attending=False)
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES (?,1,'健康狀態待確認','health:observation',?,2,?,?)""",
+                [(tid,0 if i<2 else 3,MONDAY,MONDAY) for i,tid in enumerate(ids)])
+        # Actual replay never pretends unassigned work is completed. Overlap is
+        # measured on the planned starts using actual durations; sequential replay
+        # separately measures delayed starts and overtime under no extra staffing.
+        def replay(plan,actual,reservation):
+            groups=defaultdict(list)
+            for c in plan['changes']:
+                if c['task_id'] in actual and c['after'][0] is not None:
+                    sid,day,start=c['after']
+                    self.assertEqual(sid,1)
+                    self.assertEqual(day,MONDAY)
+                    self.assertTrue((36<=start and start+reservation<=48) or
+                                    (52<=start and start+reservation<=68))
+                    groups[(sid,day)].append((start,c['task_id']))
+            assigned=sum(map(len,groups.values()))
+            planned_overlap=delayed=late_finish=urgent_delayed=overtime=actual_busy=0
+            for schedule in groups.values():
+                for (s1,id1),(s2,id2) in combinations(schedule,2):
+                    self.assertTrue(s1+reservation<=s2 or s2+reservation<=s1)
+                    planned_overlap+=int(s1<s2+actual[id2] and s2<s1+actual[id1])
+                finish=36
+                for start,tid in sorted(schedule):
+                    begin=max(start,finish)
+                    # Preserve lunch in the execution model; work is uninterrupted.
+                    if begin<52 and begin+actual[tid]>48:
+                        begin=52
+                    delayed+=int(begin>start)
+                    urgent_delayed+=int(tid in ids[:2] and begin>start)
+                    finish=begin+actual[tid]
+                    late_finish+=int(finish>68)
+                    actual_busy+=actual[tid]
+                overtime+=max(0,finish-68)
+            return {'assigned':assigned,'unassigned':count-assigned,
+                    'planned_conflict_pairs':planned_overlap,'delayed_starts':delayed,
+                    'urgent_delayed':urgent_delayed,'urgent_unassigned':2-sum(tid in ids[:2] for group in groups.values() for _,tid in group),
+                    'end_of_shift_misses':late_finish,'overtime_quarters':overtime,
+                    'reserved_quarters':assigned*reservation,'actual_work_quarters':actual_busy,
+                    'unused_reserved_capacity_quarters':max(0,28-assigned*reservation)}
+        def run_workload(base_seed,separate_streams=False):
+            rows=[]
+            for name,offsets in [('normal',[0,0,0,1]),('long_tail',[0,0,0,1,2,6]),
+                                 ('burst',[0,0,1,3,4,4])]:
+                seed=base_seed+len(rows)
+                rng=Random(seed)
+                training=[2+rng.choice(offsets) for _ in range(120)]
+                evaluation_rng=Random(seed+100000) if separate_streams else rng
+                actual={tid:2+evaluation_rng.choice(offsets) for tid in ids}
+                if name=='burst':
+                    for tid in ids[4:8]:actual[tid]=6
+                for policy,q in [('nominal',None),('median',.5),('p90',.9)]:
+                    reservation=2 if q is None else duration_estimate(2,training,quantile=q)['quarters']
+                    with self.main.connect() as db:
+                        db.executemany('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',[(reservation,tid) for tid in ids])
+                    started=perf_counter()
+                    plan=self.request('POST',PREVIEW+'&priority_policy=urgent_first&solver_budget_seconds=2').json()
+                    elapsed=round((perf_counter()-started)*1000,2)
+                    self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+                    self.assertTrue(plan['plan_id'])
+                    stats=replay(plan,actual,reservation)
+                    self.assertLessEqual(stats['reserved_quarters'],28)
+                    self.assertEqual(stats['assigned']+stats['unassigned'],count)
+                    rows.append({'distribution':name,'policy':policy,'seed':seed,'evaluation_seed':seed+100000 if separate_streams else None,
+                        'load':count,
+                        'training_n':len(training),'evaluation_n':count,'reservation':reservation,
+                        'training_missing':0,'overshoots_all_tasks':sum(x>reservation for x in actual.values()),
+                        'actual_trace':list(actual.values()),'solver_status':plan['solver_status'],
+                        'http_elapsed_ms':elapsed,'solver_elapsed_ms':plan['rescheduling']['elapsed_ms'],
+                        'assigned_rate':stats['assigned']/count,
+                        'planned_utilization':stats['reserved_quarters']/28,
+                        'actual_workload_ratio':stats['actual_work_quarters']/28,**stats})
+                group=rows[-3:]
+                self.assertEqual(group[0]['actual_trace'],group[1]['actual_trace'])
+                self.assertEqual(group[0]['actual_trace'],group[2]['actual_trace'])
+                self.assertLessEqual(group[2]['overshoots_all_tasks'],group[0]['overshoots_all_tasks'])
+            return rows
+
+        rows=run_workload(20261203)
+        print('CORE_DURATION_PAIRED '+json.dumps(rows,ensure_ascii=False))
+        # Preserve the original nine development cases and replay the same three
+        # policies on two additional loads with separate training/evaluation streams.
+        extra=[]
+        for count,seed in ((6,20261213),(18,20261223)):
+            all_ids=[f'uncertainty-{i:02d}' for i in range(18)]
+            ids=all_ids[:count]
+            with self.main.connect() as db:
+                db.executemany("""INSERT OR IGNORE INTO weekly_tasks
+                    (task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                    VALUES (?,1,'健康狀態待確認','health:observation',?,2,?,?)""",
+                    [(tid,0 if i<2 else 3,'2027-11-01','2027-11-01') for i,tid in enumerate(all_ids)])
+                db.executemany('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',
+                    [(MONDAY,MONDAY,tid) if tid in ids else ('2027-11-01','2027-11-01',tid) for tid in all_ids])
+            workload=run_workload(seed,separate_streams=True)
+            self.assertEqual(len(workload),9)
+            self.assertTrue(all(row['load']==count for row in workload))
+            self.assertTrue(all(row['training_n']==120 and row['evaluation_n']==count for row in workload))
+            extra.extend(workload)
+        self.assertEqual(len(rows)+len(extra),27)
+        print('CORE_DURATION_MULTI_LOAD_DEV '+json.dumps(extra,ensure_ascii=False))
+
+    def test_schedule_apply_final_write_failure_preserves_plan_and_business_data(self):
+        import hashlib
+        self.add('確認驅蟲紀錄')
+        self.week()
+        p=self.request('POST',PREVIEW).json()
+        self.assertTrue(p['changes'])
+        url='/api/schedule/apply/'+p['plan_id']
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports','weekly_plans',
+                                      'weekly_applied','ai_task_versions','consistency_dirty')}
+        before=snapshot()
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER isolated_schedule_rollback BEFORE INSERT ON weekly_applied
+                BEGIN SELECT RAISE(ABORT,'isolated schedule rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                failure=client.post(url,headers=self.manager)
+            self.assertEqual(failure.status_code,500)
+            trace=json.loads(failure.headers['X-Decision-Trace'])
+            self.assertEqual({k:v for k,v in trace.items() if k!='trace_id'},
+                {'function':'apply_schedule_preview','transaction_result':'unknown','outcome':'error','http_status':500})
+            self.assertRegex(trace['trace_id'],r'^[a-f0-9]{32}$')
+            for private in (p['plan_id'],self.manager['Authorization'],'isolated schedule rollback'):
+                self.assertNotIn(private,failure.text+failure.headers['X-Decision-Trace'])
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER isolated_schedule_rollback')
+        applied=self.request('POST',url).json()
+        self.assertTrue(applied['ok'])
+        receipt=applied['decision_trace']
+        self.assertEqual(receipt['transaction_result'],'committed')
+        self.assertEqual(receipt['outcome'],'applied')
+        self.assertEqual(receipt['receipt_ref'],hashlib.sha256(p['plan_id'].encode()).hexdigest())
+        self.assertNotEqual(receipt['trace_id'],trace['trace_id'])
+        after=snapshot()
+        rejection=self.request('POST',url,expected=409)
+        rejected=json.loads(rejection.headers['X-Decision-Trace'])
+        self.assertEqual(rejected['transaction_result'],'unknown')
+        self.assertEqual(rejected['outcome'],'rejected')
+        self.assertEqual(rejected['http_status'],409)
+        self.assertNotIn('receipt_ref',rejected)
+        self.assertEqual(snapshot(),after)
+
+    def test_placement_rule_oracle_and_shift_review_policy(self):
+        """Independent finite fixture expectations, not calls to the validator as oracle."""
+        from time import perf_counter
+        from math import ceil
+
+        self.week()
+        fixed, probe = 'rule-oracle-fixed', 'rule-oracle-probe'
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES (?,1,?,'admin:records',3,1,?,?)""",
+                [(fixed,'確認疫苗紀錄',TUESDAY,TUESDAY),
+                 (probe,'確認驅蟲紀錄',TUESDAY,TUESDAY)])
+        self.place(fixed,1,day=TUESDAY)
+        endpoint='/api/schedule/tasks/'+probe+'/placement'
+        def snap():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def rows(table):
+            with self.main.connect() as db:
+                return [tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+        # Expected IDs derive from this known 15-minute fixture: one fixed
+        # 09:00 slot, 09:30 break, skill sets, earliest Tuesday, and capacity.
+        cases=[
+            ('early',1,MONDAY,'09:00',{'SCHEDULE.EARLIEST'},422),
+            ('skill',2,TUESDAY,'10:00',{'SCHEDULE.ELIGIBILITY'},422),
+            ('break',1,TUESDAY,'09:30',{'SCHEDULE.BREAK','SCHEDULE.ELIGIBILITY'},422),
+            ('overlap',1,TUESDAY,'09:00',{'SCHEDULE.OVERLAP'},409),
+            ('capacity',1,TUESDAY,'10:00',{'SCHEDULE.DAILY_CAPACITY'},409),
+            ('adjacent',1,TUESDAY,'09:15',set(),200),
+        ]
+        ids=set()
+        timings=[]
+        rejected=0
+        for name,staff,day,start,expected,status in cases:
+            with self.subTest(case=name):
+                if name=='capacity':
+                    self.shift(staff=1,day=TUESDAY,attending=True,hours=0.25)
+                elif name=='adjacent':
+                    self.shift(staff=1,day=TUESDAY,attending=True,hours=1.25)
+                body={'staff_id':staff,'day':day,'start_time':start,'locked':True}
+                before=snap()
+                t0=perf_counter()
+                p=self.request('POST',endpoint+'-preview',body).json()
+                timings.append((perf_counter()-t0)*1000)
+                self.assertEqual(snap(),before)
+                actual={item['rule_id'] for item in p['blockers']}
+                self.assertEqual(actual,expected)
+                self.assertEqual(len(p['blockers']),len(expected))
+                self.assertEqual(p['application_available'],not expected)
+                for finding in p['blockers']:
+                    self.assertEqual((finding['severity'],finding['entity_type'],finding['entity_id']),
+                                     ('hard','task',probe))
+                    self.assertEqual(finding['http_status'],status)
+                ids.update(actual)
+                self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']},expected=status)
+                if expected:
+                    self.assertEqual(snap(),before)
+                    rejected+=1
+                else:
+                    with self.main.connect() as db:
+                        row=db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(probe,)).fetchone()
+                        self.assertEqual(tuple(row),(1,TUESDAY,37))
+        self.assertEqual(len(ids),5)
+        self.assertEqual(rejected,5)
+        # A valid leave update is review-required rather than a hard rejection.
+        # It must not silently unassign either locked pending task.
+        shift_url='/api/schedule/shifts/1/'+TUESDAY
+        leave={'attending':False,'shift_start':'09:00','shift_end':'11:00',
+               'break_start':'09:30','break_end':'10:00','available_hours':1.25,'scheduled_hours':0}
+        before=snap()
+        p=self.request('POST',shift_url+'/impact-preview',leave).json()
+        self.assertEqual(snap(),before)
+        self.assertTrue(p['requires_rescheduling_review'])
+        self.assertEqual((p['assigned_quarters'],p['after_capacity_quarters']),(2,0))
+        affected={item['task_id']:item for item in p['affected_tasks']}
+        self.assertEqual(set(affected),{fixed,probe})
+        for item in affected.values():
+            self.assertTrue(item['fixed'])
+            self.assertEqual(set(item['rule_ids']),
+                             {'SCHEDULE.ATTENDANCE','SCHEDULE.ELIGIBILITY','SCHEDULE.DAILY_CAPACITY'})
+        preserved={table:rows(table) for table in
+                   ('weekly_tasks','weekly_reports','animals','vaccination_records','deworming_events')}
+        events=rows('weekly_events')
+        self.request('PUT',shift_url,{**leave,'expected_preview':p['preview_version']})
+        self.assertEqual({table:rows(table) for table in preserved},preserved)
+        self.assertEqual(rows('weekly_events')[:-1],events)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT attending FROM staff_daily_shifts WHERE staff_id=1 AND day=?',
+                                       (TUESDAY,)).fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT staff_id,event FROM weekly_events ORDER BY id DESC LIMIT 1').fetchone()[:],
+                             (1,'leave'))
+        times=sorted(timings)
+        print('CORE_SCHEDULE_RULE_DEV '+json.dumps({
+            'placement_cases':len(cases),'hard_rule_ids':sorted(ids),
+            'rejected_unchanged':rejected,'legal_placement':1,
+            'review_affected_tasks':len(affected),'review_rule_ids':3,
+            'preview_http_p50_ms':round(times[ceil(len(times)*.5)-1],3),
+            'preview_http_p95_ms':round(times[ceil(len(times)*.95)-1],3),
+            'scope':'synthetic development fixture; not cross-service full acceptance'
+        },sort_keys=True))
+
+    def test_placement_preflight_is_scoped_versioned_and_atomic(self):
+        tid=self.add('確認驅蟲紀錄')
+        other=self.add('確認疫苗紀錄')
+        endpoint='/api/schedule/tasks/'+tid+'/placement'
+        body={'staff_id':1,'day':MONDAY,'start_time':'09:00','locked':True}
+        def snap():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_task_operation_history','weekly_task_lifecycle_events')}
+        before=snap()
+        self.request('POST',endpoint+'-preview',body,self.staff,expected=403)
+        p=self.request('POST',endpoint+'-preview',body).json()
+        self.assertTrue(p['application_available'],p)
+        self.assertEqual(snap(),before)
+        self.request('PATCH',endpoint,{**body,'start_time':'09:15','expected_preview':p['preview_version']},expected=409)
+        self.assertEqual(snap(),before)
+        self.place(other,1)
+        self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']},expected=409)
+        blocked=self.request('POST',endpoint+'-preview',body).json()
+        self.assertFalse(blocked['application_available'])
+        overlap=next(x for x in blocked['blockers'] if x['rule_id']=='SCHEDULE.OVERLAP')
+        self.assertEqual(overlap['severity'],'hard')
+        self.assertEqual(overlap['actual'][0]['edge_type'],'resource_conflict')
+        self.assertEqual(overlap['actual'][0]['to_task_id'],other)
+        self.request('PATCH',endpoint,{**body,'expected_preview':blocked['preview_version']},expected=409)
+        self.request('PATCH','/api/schedule/tasks/'+other+'/placement',{'staff_id':None})
+        p=self.request('POST',endpoint+'-preview',body).json()
+        self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']})
+        self.assertEqual(next(x for x in self.week()['tasks'] if x['task_id']==tid)['staff_id'],1)
+        self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']},expected=409)
+
+    def test_schedule_preview_and_concurrent_apply_are_atomic(self):
+        """Real HTTP requests, isolated SQLite, same revision; only one apply may commit."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        self.add('確認驅蟲紀錄')
+        self.week()
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'weekly_report_instances','weekly_report_instance_dependencies',
+                                      'vaccination_records','deworming_events','weekly_applied')}
+        before = snapshot()
+        plan = self.request('POST',PREVIEW).json()
+        self.assertEqual(snapshot(),before)
+        self.assertTrue(plan['plan_id'])
+        self.assertTrue(plan['changes'])
+        barrier = Barrier(2,timeout=15)
+        def submit():
+            barrier.wait()
+            return self.client.post('/api/schedule/apply/'+plan['plan_id'],
+                                    headers=self.manager).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first, second = [pool.submit(submit) for _ in range(2)]
+            self.assertEqual(sorted([first.result(),second.result()]),[200,409])
+        after = snapshot()
+        for table in ('animals','weekly_reports','weekly_report_instances',
+                      'weekly_report_instance_dependencies','vaccination_records','deworming_events'):
+            self.assertEqual(after[table],before[table],table)
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM weekly_plans WHERE plan_id=?',
+                                         (plan['plan_id'],)).fetchone())
+            for change in plan['changes']:
+                row = db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',
+                                 (change['task_id'],)).fetchone()
+                self.assertEqual(list(row),change['after'])
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+        self.assertEqual(snapshot(),after)
 
     def test_single_plan_commits_assignments_for_all_seven_days(self):
         with self.main.connect() as db:
