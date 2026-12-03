@@ -190,3 +190,21 @@ Tested source: `8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73` (not the subsequent re
 
 
 P17 continuation: exact 76ce4871 browser 38/38, including B handoff and C/D exact task identity after repair, N3 98 pairs passed; D-03, C-03/C-06, D-02 and X-01/X-04 receive additional fragmented/unknown-time, override, legacy rejection, manual repair and concurrent CAS tests. These additions remain pending exact-head CI, not final scope acceptance.
+
+### P17 exact 9e143cb evidence update (2026-12-04 Asia/Taipei)
+
+See TEST_EVIDENCE.md for exact run/job IDs and full limits. All 10 operational/research-regression workflow checks passed, two governance checks failed. Scope remains partial until the original specifications and ordinary/final gates are satisfied.
+
+| ID | Newly verified evidence / remaining scope |
+|---|---|
+| GUI-01–04, GUI-07–09, GUI-11–12, GUI-15 | Real global/local GUI queries, policy selection, stale/duplicate guard, cancel/apply and actual Chatbot status; 39 browser tests; no model attempts in new chat status case. |
+| GUI-05–06, GUI-10, GUI-13 | Existing backend true-local/quality/fallback, enum/permission and placement regressions; not all failure branches independently exercised via GUI. |
+| GUI-14, B-01, X-03 | Four open regions x seven widths passed focus/overflow checks; 98 initial paired captures passed; physical/spoken assistive and per-state manual accessibility still unverified. |
+| B-02–04 | Typed plan, real handoff, actual cancel/stale/apply verified; unknown network-result and every no-change/failure/quality branch still not independently tested. |
+| C-01–02 | Six resource HTTP tests include new staff and skill loss, unchanged placement, exact reminder identity and restoration in browser; new staff GUI case not separately verified. |
+| C-03–05 | Leave/zero, default versus override, completed occupancy, fragmented/unknown interval, multiple reasons and capacity deficit tests; remaining combinations not independently exhaustive. |
+| C-06–08, D-01–03 | Read-only snapshots, rejected/stale/duplicate/concurrent confirmation, manual repair with unrelated conflict retained, no solver, real cancel/save/reload/restore; no blanket joint feasibility claim. |
+| X-01–02 | 116 weekly, 39 browser, existing amendment, care, hybrid, semantic, chat, research and other functional regressions passed at tested source. |
+| X-04 | Scoped/full equality on exercised fixtures, solver_calls=0; wider composite workload, independent paired performance measurements and equivalence not established. |
+
+No formal review receipt, protected research change, or release approval in this update.
