@@ -322,7 +322,7 @@ def review_errors(reviews, permissions, authority, author, head, marker, groups)
     return ["REVIEW_UNTRUSTED: " + key for key in sorted(set(groups) - covered)]
 
 
-def check_runs(runs, base, head):
+def candidate_runs(runs, base, head):
     paths = REQUIRED | {
         ".github/workflows/deployment-gate.yml",
         ".github/workflows/amendment-contract-acceptance.yml",
@@ -342,14 +342,131 @@ def check_runs(runs, base, head):
         ):
             continue
         path = run["path"]
-        if path in paths and run["id"] > latest.get(path, {}).get("id", 0):
+        if path in paths and (run["id"], run.get("run_attempt", 0)) > (
+            latest.get(path, {}).get("id", 0), latest.get(path, {}).get("run_attempt", 0)
+        ):
             latest[path] = run
+    return paths, latest
+
+
+def check_runs(runs, base, head):
+    paths, latest = candidate_runs(runs, base, head)
     return sorted(
         path
         for path in paths
         if latest.get(path, {}).get("status") != "completed"
         or latest[path].get("conclusion") != "success"
     )
+
+
+# Candidate contract; a trusted runner must pin this version externally.
+_JOB_CONTRACT = {
+    "chat-agent-regression": ("frontend", "backend", "historical-v2-evaluation"),
+    "reversible-care-regression": ("frontend", "backend"),
+    "chatbot-hybrid-scenarios": ("isolated (llm_first)", "isolated (rule_based)",
+                                 "isolated (hybrid)", "paired-analysis"),
+    "chatbot-semantic-pilot": ("pilot", "mock-workflow (llm_first)",
+                               "mock-workflow (rule_based)", "mock-workflow (hybrid)",
+                               "paired-analysis"),
+    "chatbot-natural-language-candidate": ("candidate-baseline",),
+    "chatbot-isolated-browser": ("browser",),
+    "chatbot-research-validation": (
+        "budget-contract", "dry-run (100)", "dry-run (1000)", "dry-run (10000)",
+        "fixed-baselines (9d76b85808e031f1a3ffd083c28535c79150dbf0)",
+        "fixed-baselines (2ff70dc33014df37bafd3321f6abec5ea35f754e)",
+        "visual", "historical-analysis",
+    ),
+    "n3-ux": ("responsive-baseline", "schedule-drag-paired"),
+    "document-consistency": ("consistency",),
+    "graphify-index": ("build",),
+    "deployment-gate": ("plan", "frontend-build"),
+    "amendment-contract-acceptance": (
+        "contract", "offline-hybrid (llm_first)", "offline-hybrid (rule_based)",
+        "offline-hybrid (hybrid)",
+    ),
+}
+_JOB_SKIPPED = {
+    "chat-agent-regression": ("real-gemini",),
+    "graphify-index": ("publish",),
+    "deployment-gate": ("evidence",),
+}
+
+
+def job_contract():
+    return {
+        ".github/workflows/" + name + ".yml": {
+            **{job: "success" for job in jobs},
+            **{job: "skipped" for job in _JOB_SKIPPED.get(name, ())},
+        }
+        for name, jobs in _JOB_CONTRACT.items()
+    }
+
+
+def check_job_evidence(run, result, expected, head):
+    """Fail closed on missing, duplicate, skipped or wrong-attempt evidence."""
+    errors = []
+    rows = result.get("jobs")
+    if (
+        type(run.get("id")) is not int or type(run.get("run_attempt")) is not int
+        or run["run_attempt"] < 1 or run.get("head_sha") != head
+        or not isinstance(rows, list) or result.get("total_count") != len(rows)
+    ):
+        return ["CHECK_JOB_INVENTORY_INVALID"]
+    actual = {}
+    ids = set()
+    for job in rows:
+        name, jid = job.get("name"), job.get("id")
+        if (
+            not isinstance(name, str) or type(jid) is not int
+            or name in actual or jid in ids
+            or job.get("head_sha") != head or job.get("run_id") != run["id"]
+            or job.get("run_attempt") != run["run_attempt"]
+            or job.get("status") != "completed"
+        ):
+            errors.append("CHECK_JOB_IDENTITY_INVALID")
+            continue
+        actual[name] = job.get("conclusion")
+        ids.add(jid)
+    for name in sorted(actual.keys() | expected.keys()):
+        if name not in actual or name not in expected or actual[name] != expected[name]:
+            errors.append("CHECK_JOB_REQUIRED: " + name)
+    return sorted(set(errors))
+
+
+def collect_job_evidence(runs, base, head):
+    """Read exact attempts, without posting any check or release receipt."""
+    paths, latest = candidate_runs(runs, base, head)
+    contract = job_contract()
+    if set(contract) != paths:
+        return ["CHECK_JOB_CONTRACT_MISMATCH"], {}
+    errors, evidence = [], {}
+    for path in sorted(paths):
+        run = latest.get(path)
+        if not run or run.get("status") != "completed" or run.get("conclusion") != "success":
+            errors.append("CHECK_REQUIRED: " + path)
+            continue
+        attempt, run_id = run.get("run_attempt"), run.get("id")
+        if type(attempt) is not int or attempt < 1 or type(run_id) is not int:
+            errors.append("CHECK_JOB_INVENTORY_INVALID: " + path)
+            continue
+        result = api(f"actions/runs/{run_id}/attempts/{attempt}/jobs?per_page=100")
+        job_errors = check_job_evidence(run, result, contract[path], head)
+        errors.extend(path + ": " + error for error in job_errors)
+        if not job_errors:
+            evidence[path] = {
+                "run_id": run_id, "attempt": attempt, "head": head,
+                "jobs": sorted(
+                    [{"name": j["name"], "id": j["id"], "conclusion": j.get("conclusion")}
+                     for j in result["jobs"]], key=lambda j: (j["name"], j["id"]),
+                ),
+            }
+    return errors, evidence
+
+
+def run_inventory_binding(runs, base, head):
+    _, latest = candidate_runs(runs, base, head)
+    return fingerprint({p: [r["id"], r.get("run_attempt"), r.get("status"),
+                             r.get("conclusion")] for p, r in latest.items()})
 
 
 def collect(report):
@@ -420,12 +537,19 @@ def collect(report):
         raise ValueError("Incomplete candidate run inventory")
     missing = check_runs(runs["workflow_runs"], base, head)
     errors.extend("CHECK_REQUIRED: " + path for path in missing)
+    job_errors, job_evidence = collect_job_evidence(runs["workflow_runs"], base, head)
+    errors.extend(job_errors)
+    inventory = run_inventory_binding(runs["workflow_runs"], base, head)
     errors.extend(report["errors"])
     from document_sync import final_errors
 
     errors.extend(final_errors(report))
     if not report["governance"]["graph_verified"]:
         errors.append("GRAPH_INDEX_STALE")
+    refreshed_runs = api("actions/runs?head_sha=" + head + "&event=pull_request&per_page=100")
+    if (refreshed_runs["total_count"] != len(refreshed_runs["workflow_runs"])
+            or inventory != run_inventory_binding(refreshed_runs["workflow_runs"], base, head)):
+        errors.append("CHECK_REQUIRED: workflow inventory changed during preflight")
     refreshed = api("pulls/17")
     if (refreshed["base"]["sha"], refreshed["head"]["sha"]) != (base, head):
         errors.append("REVIEW_STALE: PR changed during preflight")
@@ -434,6 +558,7 @@ def collect(report):
         "head": head,
         "scope_marker": marker,
         "github_reviews": len(reviews),
+        "job_evidence": job_evidence,
         "errors": sorted(set(errors)),
         "mode": "read-only preflight",
         "release_authorized": False,

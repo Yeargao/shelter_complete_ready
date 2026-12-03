@@ -102,6 +102,11 @@ jobs:
         with:
           name: graphify-${{ github.sha }}
           path: ${{ runner.temp }}/index
+      - uses: actions/download-artifact@v4
+        if: github.ref == 'refs/heads/p17/gui-local-rescheduling'
+        with:
+          name: document-fresh-${{ github.sha }}
+          path: ${{ runner.temp }}/p17-build-audit
       - name: Publish only generated index on unchanged source head
         shell: bash
         run: |
@@ -114,6 +119,9 @@ jobs:
 
             *) echo 'Unexpected branch'; exit 1 ;;
           esac
+          if [ "$branch" = p17/gui-local-rescheduling ] && [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --unshallow --no-tags origin "refs/heads/$branch" refs/heads/main
+          fi
           git fetch --no-tags origin "refs/heads/$branch"
           remote_sha="$(git rev-parse FETCH_HEAD)"
           jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha and .nodes > 0 and .edges > 0 and (.source_fingerprint | length == 64)' "$RUNNER_TEMP/index/metadata.json"
@@ -134,6 +142,8 @@ jobs:
           if [ "$branch" = p17/gui-local-rescheduling ]; then
             git fetch --no-tags origin refs/heads/main
             base="$(git rev-parse FETCH_HEAD)"
+            jq -e --arg base "$base" --arg head "$GITHUB_SHA" '.base == $base and .revision == $head and (.errors | length == 0) and .graphify.status == "fresh" and .governance.graph_verified == true' "$RUNNER_TEMP/p17-build-audit/registry.json"
+            test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"
             python scripts/document_sync.py --base "$base" --revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17 --output "$RUNNER_TEMP/p17-publish-audit.json" --check
             test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"
           fi

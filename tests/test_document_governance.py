@@ -499,3 +499,54 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertIn('git push origin "HEAD:refs/heads/$branch"', publish)
         self.assertNotIn("--force", publish)
 
+    def test_job_evidence_exact_attempt_and_expected_offline_skip(self):
+        contract = review.job_contract()
+        self.assertEqual(set(contract), review.REQUIRED | {
+            ".github/workflows/deployment-gate.yml",
+            ".github/workflows/amendment-contract-acceptance.yml"})
+        self.assertEqual(sum(len(jobs) for jobs in contract.values()), 37)
+        self.assertEqual(sum(c == "skipped" for jobs in contract.values()
+                             for c in jobs.values()), 3)
+        expected = contract[".github/workflows/chat-agent-regression.yml"]
+        run = {"id": 17, "head_sha": "h", "run_attempt": 2}
+        rows = [{"id": i, "name": n, "head_sha": "h", "run_id": 17,
+                 "run_attempt": 2, "status": "completed", "conclusion": c}
+                for i, (n, c) in enumerate(expected.items(), 1)]
+        def check(items, total=None):
+            return review.check_job_evidence(run, {
+                "jobs": items, "total_count": len(items) if total is None else total},
+                expected, "h")
+        self.assertEqual(check(rows), [])
+        self.assertTrue(check(rows, 99))
+        self.assertTrue(check(rows[:-1]))
+        self.assertTrue(check(rows + [dict(rows[0])]))
+        for field, value in [("run_attempt", 1), ("run_id", 99), ("head_sha", "old"),
+                             ("status", "in_progress"), ("conclusion", "skipped")]:
+            self.assertTrue(check([dict(rows[0], **{field: value})] + rows[1:]))
+        self.assertTrue(check(rows[:-1] + [dict(rows[-1], conclusion="success")]))
+        self.assertTrue(check(rows + [dict(rows[0], id=99, name="unexpected")]))
+        self.assertTrue(check([dict(rows[0], id=rows[1]["id"])] + rows[1:]))
+
+    def test_inventory_recheck_detects_attempt_changes(self):
+        path = ".github/workflows/document-consistency.yml"
+        run = {"id": 15, "path": path, "head_sha": "h", "run_attempt": 1,
+               "status": "completed", "conclusion": "success", "event": "pull_request",
+               "head_repository": {"full_name": review.REPO},
+               "pull_requests": [{"number": 17, "head": {"sha": "h"},
+                                  "base": {"sha": "b"}}]}
+        initial = review.run_inventory_binding([run], "b", "h")
+        self.assertNotEqual(initial, review.run_inventory_binding(
+            [dict(run, run_attempt=2, status="in_progress", conclusion=None)], "b", "h"))
+        self.assertNotEqual(initial, review.run_inventory_binding(
+            [run, dict(run, id=16, status="queued", conclusion=None)], "b", "h"))
+        self.assertEqual(initial, review.run_inventory_binding(
+            [run, dict(run, id=14)], "b", "h"))
+
+    def test_graphify_p17_publisher_pins_build_base_and_full_history(self):
+        workflow = (ROOT / ".github/workflows/graphify-index.yml").read_text()
+        publish = workflow.split("\n  publish:\n", 1)[1]
+        self.assertIn("git fetch --unshallow --no-tags origin", publish)
+        self.assertIn('.base == $base and .revision == $head', publish)
+        self.assertIn('.governance.graph_verified == true', publish)
+        self.assertIn('test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"', publish)
+
