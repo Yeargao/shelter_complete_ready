@@ -268,22 +268,29 @@ def operation_plan(parts):
 
 
 def typed_read_plan(parts):
-    """Narrow deterministic grammar; no user-provided function or output IDs.
+    """Bounded linear animal reads, optionally ending in an explicit manager draft.
 
-    Only explicit two-step animal reads are supported. The second input must
-    be supplied by a fresh, authorized result of the first actual service call.
+    The last step may propose a narrowly typed health registration correction,
+    never an actual medical conclusion or confirmed write. No caller-selected function.
     """
-    if len(parts)!=2:
+    if not 2<=len(parts)<=6:
         return None
     first=re.fullmatch(r'查詢\s*(?:動物\s*)?#\s*([0-9]{1,18})\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',parts[0])
-    second=re.fullmatch(r'(?:再)?(?:根據|依照)上一步(?:的?結果)?\s*查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',parts[1])
-    if not first or not second:
+    if not first:
         return None
     fields={'資料':'animal_health','健康狀況':'animal_health','疫苗紀錄':'vaccination',
             '驅蟲紀錄':'deworming','照護回報':'care_reports'}
-    return {'animal_id':int(first[1]),'steps':[
-        {'step':1,'field':first[2],'query_intent':fields[first[2]],'depends_on':[]},
-        {'step':2,'field':second[1],'query_intent':fields[second[1]],'depends_on':[1]}]}
+    steps=[{'step':1,'field':first[2],'query_intent':fields[first[2]],'depends_on':[]}]
+    for i,part in enumerate(parts[1:],2):
+        read=re.fullmatch(r'(?:再)?(?:根據|依照)上一步(?:的?結果)?\s*查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',part)
+        if read:
+            steps.append({'step':i,'field':read[1],'query_intent':fields[read[1]],'depends_on':[i-1]})
+            continue
+        correction=re.fullmatch(r'(?:再)?(?:根據|依照)上一步(?:的?結果)?\s*更正\s*(?:牠|它|該動物|這隻動物)(?:的)?健康登錄\s*[:：]\s*(健康|生病|受傷|未確認)[。！!]?',part)
+        if i!=len(parts) or not correction:
+            return None
+        steps.append({'step':i,'correction_health':correction[1],'depends_on':[i-1]})
+    return {'animal_id':int(first[1]),'steps':steps}
 
 
 AGENT_READ=ContextVar('agent_read',default=False)

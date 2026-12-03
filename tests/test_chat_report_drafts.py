@@ -1205,6 +1205,51 @@ class DraftTests(fixture.DialogueTests):
         self.request('POST','/api/agent/chat',{**payload,'expected_session_version':99},self.staff,expected=409)
         self.no_report()
 
+    def test_typed_chain_reads_and_explicit_dependent_admin_draft(self):
+        import json
+        question=f'查詢動物 #{self.ids[0]} 資料；根據上一步查詢牠的疫苗紀錄；根據上一步查詢牠的驅蟲紀錄'
+        payload={'question':question,'session_id':self.session,'expected_session_version':0}
+        denied=self.request('POST','/api/agent/chat',payload,self.other)
+        self.assertEqual([x['plan_step_status'] for x in denied['turns']],
+                         ['read_not_verified','blocked_dependency','blocked_dependency'])
+        self.assertNotIn(self.names[0],json.dumps(denied))
+        # Verify every actual successful read with an independently populated
+        # current-stay record. No plan or draft is generated for missing evidence.
+        with self.main.connect() as db:
+            db.execute("INSERT INTO deworming_events(animal_id,intake_date,completed_date) VALUES (?,'2020-01-01',?)",
+                       (self.ids[0],self.day))
+        query=self.request('POST','/api/agent/chat',payload,self.manager)
+        self.assertEqual([x['plan_step_status'] for x in query['turns']],['verified_read']*3)
+        self.assertEqual(query['semantic_usage']['model_calls'],0)
+        self.assertEqual(query['session_version'],0)
+        correction=f'查詢動物 #{self.ids[0]} 資料；根據上一步更正牠的健康登錄：健康'
+        body={**payload,'question':correction}
+        def business():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events','ai_medical_corrections')}
+        before=business()
+        self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+        result=self.request('POST','/api/agent/chat',body,self.manager)
+        self.assertEqual(result['plan_status'],'awaiting_confirmation')
+        self.assertEqual(result['session_version'],1)
+        self.assertEqual([x['plan_step_status'] for x in result['turns']],['verified_read','awaiting_confirmation'])
+        self.assertEqual(result['decision_trace']['steps'][-1]['outcome'],'draft_only')
+        cmd=result['turns'][-1]['command']
+        self.assertEqual(cmd['animal_id'],self.ids[0])
+        self.assertEqual(business(),before)
+        self.request('POST','/api/agent/chat',body,self.manager,expected=409)
+        self.request('POST','/api/agent/chat',{**body,'expected_session_version':1},self.manager,expected=409)
+        self.assertEqual(business(),before)
+        url='/api/agent/actions/'+cmd['action_id']
+        preview=self.request('POST',url+'/preview',{'session_id':self.session},self.manager)
+        confirm={'session_id':self.session,'decision':'confirm','expected_preview':preview['preview_version']}
+        self.assertEqual(self.request('POST',url,confirm,self.manager)['status'],'applied')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[0],)).fetchone()[0],'healthy')
+            self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[1],)).fetchone()[0],'unknown')
+        self.assertTrue(self.request('POST',url,confirm,self.manager)['duplicate'])
+
     def test_confirmation_receipt_correlates_without_raw_identifier(self):
         response=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' 結果：健康','session_id':self.session},self.staff)
         cmd=response['turns'][-1]['command']

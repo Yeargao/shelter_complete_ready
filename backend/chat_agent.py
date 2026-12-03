@@ -337,36 +337,103 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         return {'question':question,'intent':intent,**kwargs}
     def message(question,text):return turn(question,command={'type':'clarify','message':text})
 
+    def checked_session_version(db,uid,sid,authorization):
+        session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
+        if session is None:
+            return 0
+        auth=reversal.authorization_context(authorization)
+        if session['auth_context'] and session['auth_context']!=auth:
+            raise HTTPException(409,'登入狀態已變動，請重新開啟對話')
+        if session['expires_at'] and datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ):
+            raise HTTPException(409,'對話已過期，請重新開啟對話')
+        missing=json.loads(session['missing_json']) if session['missing_json'] else {}
+        if missing.get('amendment_confirmation'):
+            raise HTTPException(409,'請先處理或取消待確認的異常回報')
+        return session['session_version']
+
     def run_typed_read_plan(plan,parts,body,request,role):
-        # All calls are existing role-scoped read services. No draft, context
-        # mutation or deferred write can be produced by this bounded grammar.
+        # All data comes from existing scoped reads. At most the final step
+        # prepares one existing administrative draft; it never commits care.
         uid=request.state.user_id
+        sid=body.session_id
+        auth=request.headers.get('Authorization','')
         semantic.resolve_function('query_shelter',role)
+        has_correction='correction_health' in plan['steps'][-1]
+        if has_correction and role!='manager':
+            raise HTTPException(403,'此操作需要管理者權限')
+        if has_correction:
+            semantic.resolve_function('correct_animal_record',role)
         def session_version():
-            with legacy.connect() as db:
-                row=db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=? AND session_id=?',
-                               (uid,body.session_id)).fetchone()
-                return row[0] if row else 0
+            with read_only_connection(legacy.connect) as db:
+                return checked_session_version(db,uid,sid,auth)
         version=session_version()
         if body.expected_session_version is not None and body.expected_session_version!=version:
             raise HTTPException(409,'對話版本已更新，請重新核對')
-        candidate=[{'step':step['step'],'intent':'QUERY','function':'query_shelter',
+        candidate=[]
+        for step in plan['steps']:
+            if 'correction_health' in step:
+                candidate.append({'step':step['step'],'intent':'CORRECT','function':'correct_animal_record',
+                    'depends_on':step['depends_on'],'input_type':'authorized_animal','output_type':'confirmation_draft',
+                    'confirmation_required':True})
+            else:
+                candidate.append({'step':step['step'],'intent':'QUERY','function':'query_shelter',
                     'depends_on':step['depends_on'],'query_intent':step['query_intent'],
                     'input_type':'authorized_animal' if step['depends_on'] else 'explicit_animal_id',
-                    'output_type':'authorized_animal'} for step in plan['steps']]
+                    'output_type':'authorized_animal'})
         result=[]
         aid=plan['animal_id']
         bound=None
         status='completed_read_plan'
-        auth=request.headers.get('Authorization','')
+        original_snapshot=None
+        if has_correction:
+            with read_only_connection(legacy.connect) as db:
+                if db.execute('SELECT 1 FROM animals WHERE id=?',(aid,)).fetchone():
+                    original_snapshot=snapshot(db,aid)
         for index,step in enumerate(plan['steps']):
             if step['depends_on'] and bound is None:
-                item=message(parts[index],'前一步未取得已授權的資料，未執行後續查詢。')
+                item=message(parts[index],'前一步未取得已授權的資料，未執行後續操作。')
                 item['plan_step_status']='blocked_dependency'
                 result.append(item)
                 status='blocked_dependency'
-                break
+                continue
             selected=bound if step['depends_on'] else aid
+            if 'correction_health' in step:
+                # Existing draft and DST own the actual write contract. The
+                # preceding authorized identity and original snapshot are
+                # revalidated under the same lock and transaction as creation.
+                with legacy.lock,legacy.connect() as db:
+                    db.execute('BEGIN IMMEDIATE')
+                    if checked_session_version(db,uid,sid,auth)!=version:
+                        raise HTTPException(409,'對話版本已更新，請重新核對')
+                    session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
+                    if (session and session['missing_json']) or db.execute(
+                            "SELECT 1 FROM ai_action_history WHERE user_id=? AND session_id=? AND status='pending'",(uid,sid)).fetchone():
+                        raise HTTPException(409,'請先處理既有草案，再提出依賴式修改')
+                    if not original_snapshot or selected!=aid or snapshot(db,selected)!=original_snapshot:
+                        raise HTTPException(409,'動物資料已變動，請重新查詢')
+                    payload=parse_edit('健康：'+step['correction_health'],today())
+                    if not payload:
+                        raise HTTPException(422,'健康登錄值不合法')
+                    if not session:
+                        db.execute('INSERT INTO ai_chat_sessions(user_id,session_id) VALUES (?,?)',(uid,sid))
+                    phase=dst.advance_turn(session['dialogue_state'] if session else dst.Phase.IDLE,dst.Phase.CONFIRMING)
+                    cmd=draft(db,uid,sid,selected,payload,today())
+                    updated=datetime.now(TZ)
+                    changed=db.execute("""UPDATE ai_chat_sessions SET animal_id=?,read_context=NULL,missing_json=NULL,
+                        guide_topic=NULL,active_task_id=NULL,pending_draft_id=NULL,intent='CORRECT',dialogue_state=?,
+                        auth_context=?,session_version=session_version+1,updated_at=?,expires_at=?
+                        WHERE user_id=? AND session_id=? AND session_version=?""",
+                        (selected,phase,reversal.authorization_context(auth),updated.isoformat(),
+                         (updated+timedelta(minutes=30)).isoformat(),uid,sid,version)).rowcount
+                    if changed!=1:
+                        raise HTTPException(409,'對話版本已更新，請重新核對')
+                item=turn(parts[index],command=cmd)
+                item['intent']='CORRECT'
+                semantic.record_function(item,'correct_animal_record',role,'draft_prepared')
+                item['plan_step_status']='awaiting_confirmation'
+                result.append(item)
+                return {'turns':result,'intent':'CORRECT','session_version':version+1,
+                        'dialogue_state':phase,'candidate_plan':candidate,'plan_status':'awaiting_confirmation'}
             query=f"動物 #{selected} {step['field']}"
             read_token=ci.AGENT_READ.set(True)
             plan_token=ci.TYPED_PLAN_READ.set(True)
@@ -390,6 +457,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 continue
             bound=decoded['animal_id']
             item=turn(parts[index],answer=answer)
+            item['intent']='QUERY'
             semantic.record_function(item,'query_shelter',role,'read_response')
             item['plan_step_status']='verified_read'
             result.append(item)
@@ -432,19 +500,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             if is_schedule and role!='manager':
                 raise HTTPException(403,'只有管理者可以預覽重新排程')
             def extension_version():
-                with legacy.connect() as db:
-                    session=db.execute('SELECT * FROM ai_chat_sessions WHERE user_id=? AND session_id=?',(uid,sid)).fetchone()
-                    if session is None:
-                        return 0
-                    auth=reversal.authorization_context(request.headers.get('Authorization',''))
-                    if session['auth_context'] and session['auth_context']!=auth:
-                        raise HTTPException(409,'登入狀態已變動，請重新開啟對話')
-                    if session['expires_at'] and datetime.fromisoformat(session['expires_at'])<=datetime.now(TZ):
-                        raise HTTPException(409,'對話已過期，請重新開啟對話')
-                    missing=json.loads(session['missing_json']) if session['missing_json'] else {}
-                    if missing.get('amendment_confirmation'):
-                        raise HTTPException(409,'請先處理或取消待確認的異常回報')
-                    return session['session_version']
+                with read_only_connection(legacy.connect) as db:
+                    return checked_session_version(db,uid,sid,request.headers.get('Authorization',''))
             version=extension_version()
             if body.expected_session_version is not None and body.expected_session_version!=version:
                 raise HTTPException(409,'對話版本已更新，請重新核對')
