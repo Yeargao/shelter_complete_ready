@@ -1416,6 +1416,51 @@ class WeeklyTests(unittest.TestCase):
             self.assertEqual(tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone()),old[preserved])
         print('CORE_PAIRED_LOCAL_SUCCESS '+json.dumps({'global':baseline['rescheduling'],'local':diag},ensure_ascii=False))
 
+    def test_local_global_paired_multi_scale_development_workloads(self):
+        # Three increasing, paired development fixtures. No runtime speed threshold:
+        # actual solver timing varies with runner, and local is not a global optimum.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=35,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+        task_ids=[]
+        rows=[]
+        for size in (4,8,12):
+            with self.main.connect() as db:
+                for animal in range(len(task_ids)+1,size+1):
+                    if animal!=1:
+                        db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                            VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",(animal,'fixture '+str(animal)))
+                    db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                        VALUES (?,'general','2026-11-01','2027-11-01')""",(animal,))
+            for animal in range(len(task_ids)+1,size+1):
+                task_ids.append(self.add('確認驅蟲紀錄',priority=3,animal=animal))
+            initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+            self.request('POST','/api/schedule/apply/'+initial['plan_id'])
+            with self.main.connect() as db:
+                old={r[0]:tuple(r)[1:] for r in db.execute('SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state=\'pending\'')}
+            self.assertEqual(set(old),set(task_ids))
+            self.assertTrue(all(v[0]==1 and v[1]==MONDAY for v in old.values()))
+            self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=size),task_ids[-1])
+            baseline=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+            local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+            g,l=(p['rescheduling'] for p in (baseline,local))
+            for d in (g,l):
+                q=d['quality']
+                self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(size,size,0))
+            self.assertEqual(l['scope'],'local',l)
+            self.assertEqual((l['affected_count'],l['movable_count']),(1,size))
+            self.assertEqual(g['quality']['observable_primary_vector'],l['quality']['observable_primary_vector'])
+            self.request('POST','/api/schedule/apply/'+local['plan_id'])
+            with self.main.connect() as db:
+                current={r[0]:tuple(r)[1:] for r in db.execute('SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE state=\'pending\'')}
+            self.assertEqual({t:v for t,v in current.items() if t!=task_ids[-1]},
+                             {t:v for t,v in old.items() if t!=task_ids[-1]})
+            rows.append({'tasks':size,'affected':l['affected_count'],'assigned':l['quality']['assigned_count'],
+                         'global_ms':g['elapsed_ms'],'local_ms':l['elapsed_ms'],
+                         'global_changes':g['quality']['changed_placement_count'],
+                         'local_changes':l['quality']['changed_placement_count']})
+        print('CORE_LOCAL_MULTI_SCALE '+json.dumps(rows))
+
     def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
         from datetime import date
         from uuid import uuid4
