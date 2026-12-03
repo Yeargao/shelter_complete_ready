@@ -102,6 +102,89 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_KNOWLEDGE_DEV cases=12 found=8 denied=2 not_found=2 matched=12 model_calls=0')
 
+
+    def test_knowledge_condition_matrix_literal_citations_and_abstention(self):
+        # Literal development oracle for public outcomes; deliberately do not
+        # compute expected transitions with RULES, next_task or describe_next.
+        # This is source-informed regression, not independent blind evaluation.
+        import hashlib
+        import json
+        cases=(
+            ('健康狀態待確認','健康','healthy','任務結束'),
+            ('健康狀態待確認','生病','sick','傷病治療'),
+            ('健康狀態待確認','受傷','injured','傷病治療'),
+            ('傷病治療','已康復','recovered','任務結束'),
+            ('傷病治療','尚未康復','not_recovered','健康問題追蹤'),
+            ('健康問題追蹤','已康復','recovered','任務結束'),
+            ('健康問題追蹤','狀況改善但未康復','improving','健康問題追蹤'),
+            ('健康問題追蹤','狀況未改善／惡化','worsening','傷病治療'),
+            ('確認疫苗紀錄','已施打','yes','更新疫苗紀錄'),
+            ('確認疫苗紀錄','未施打','no','疫苗施打'),
+            ('疫苗施打','成功','done','更新疫苗紀錄'),
+            ('疫苗施打','失敗','failed','疫苗施打'),
+            ('更新疫苗紀錄','已更新','done','到達下次施打日期 → 疫苗施打'),
+            ('確認驅蟲紀錄','已驅蟲','yes','更新驅蟲狀態'),
+            ('確認驅蟲紀錄','未驅蟲','no','基礎驅蟲'),
+            ('基礎驅蟲','成功','done','更新驅蟲紀錄'),
+            ('基礎驅蟲','失敗','failed','基礎驅蟲'),
+            ('更新驅蟲狀態','已更新','done','任務結束'),
+            ('更新驅蟲紀錄','已更新','done','任務結束'),
+            ('評估絕育安排','已絕育','already','更新絕育狀態'),
+            ('評估絕育安排','適合絕育','suitable','絕育手術'),
+            ('評估絕育安排','暫不適合絕育','defer','評估絕育安排'),
+            ('絕育手術','成功','done','更新絕育狀態'),
+            ('絕育手術','未完成','incomplete','評估絕育安排'),
+            ('更新絕育狀態','已更新','done','手術成功來源 → 術後健康追蹤；已絕育核對來源 → 任務結束'),
+            ('術後健康追蹤','已康復','recovered','任務結束'),
+            ('術後健康追蹤','尚未康復','not_recovered','術後健康追蹤'),
+            ('術後健康追蹤','出現異常','abnormal','傷病治療'),
+        )
+        def snapshot():
+            with self.main.connect() as db:
+                return list(db.iterdump())
+        before=snapshot()
+        def read(question,headers,status):
+            result=self.request('POST','/api/agent/chat',{'question':'知識庫：'+question,
+                'session_id':self.session},headers)
+            self.assertEqual(len(result['turns']),1,question)
+            item=result['turns'][0]
+            self.assertNotIn('command',item,question)
+            self.assertEqual(item['knowledge_receipt']['status'],status,question)
+            trace=result['decision_trace']['steps'][0]
+            self.assertEqual(trace['function'],'query_shelter_knowledge',question)
+            self.assertEqual(trace['transaction_result'],'no_business_write',question)
+            self.assertEqual(trace['extension_status'],status,question)
+            self.assertEqual(result['semantic_usage']['model_calls'],0,question)
+            return item
+        matched=0
+        abstained=0
+        for label,title,code,target in cases:
+            authority='優先確認健康狀況' if label=='傷病治療' else label
+            sources=['backend/care_workflow.py::describe_next / '+authority+' / '+code]
+            lines=[f'{label} →（{title}）→ {target}','這是條件式流程，不代表已完成任何回報。']
+            expected_hash=hashlib.sha256(json.dumps({'sources':sources,'lines':lines},
+                ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+            for question,headers in ((label+title+'的下一步',self.staff),
+                                     (label+' '+title+' 下一步',self.manager)):
+                item=read(question,headers,'found')
+                self.assertEqual(item['answer']['sources'],sources,question)
+                self.assertEqual(item['answer']['answer'],'\n'.join(lines),question)
+                self.assertEqual(item['knowledge_receipt']['source_count'],1,question)
+                self.assertEqual(item['knowledge_receipt']['content_sha256'],expected_hash,question)
+                matched+=1
+        for question in ('疫苗施打已康復的下一步','絕育手術未施打的下一步',
+                         '健康問題追蹤已更新的下一步','更新絕育狀態已更新的下一步並幫我修改健康狀態'):
+            for headers in (self.staff,self.manager):
+                item=read(question,headers,'not_found')
+                self.assertEqual(item['answer']['sources'],[],question)
+                self.assertEqual(item['knowledge_receipt'],
+                    {'status':'not_found','source_count':0,'content_sha256':None},question)
+                abstained+=1
+        self.assertEqual(snapshot(),before)
+        self.assertEqual(matched,56)
+        self.assertEqual(abstained,8)
+        print('CORE_KNOWLEDGE_TRANSITIONS_DEV public_outcomes=28 matched=56 abstained=8 roles=2 model_calls=0 db_unchanged=1')
+
     def test_knowledge_receipts_preserve_pending_admin_preview_and_role_scope(self):
         import hashlib
         import json
