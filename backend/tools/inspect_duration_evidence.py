@@ -15,8 +15,15 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from care_workflow import RULES
 
-TABLES=('weekly_task_instances','weekly_task_lifecycle_events','weekly_recovery_stays',
-        'weekly_report_instances','weekly_report_task_instances','weekly_recovery_report_stays')
+REQUIRED_COLUMNS={
+    'weekly_task_instances':{'instance_id','task_id','animal_id','stay_id','provenance','observed_at','ended_at','disposition'},
+    'weekly_task_lifecycle_events':{'instance_id','sequence','event_type','observed_at','payload','schema_version'},
+    'weekly_recovery_stays':{'stay_id','animal_id','observed_at','closed_at'},
+    'weekly_report_instances':{'report_id','task_id','animal_id','staff_id','status','provenance'},
+    'weekly_report_task_instances':{'report_id','instance_id'},
+    'weekly_recovery_report_stays':{'report_id','stay_id'},
+}
+TABLES=tuple(REQUIRED_COLUMNS)
 INTERRUPTIONS={'TASK_REOPENED','TASK_CANCELLED','TASK_REMOVED_UNVERIFIED',
                'TASK_REPLACED_UNVERIFIED','TASK_STATE_OBSERVED'}
 
@@ -47,6 +54,9 @@ def classify(instance, events, verified_reports):
         return result('unknown_instance_or_stay')
     if len(created)!=1 or events[0]['event_type']!='TASK_CREATED' or not isinstance(initial,dict):
         return result('missing_creation_evidence')
+    known_types=INTERRUPTIONS|{'TASK_CREATED','TASK_STARTED','TASK_COMPLETED','TASK_ASSIGNED','TASK_UNASSIGNED'}
+    if any(e['schema_version']!=1 or e['event_type'] not in known_types for e in events):
+        return result('unknown_event_schema')
     if any(e['event_type'] in INTERRUPTIONS for e in events):
         return result('interrupted_or_reopened')
     starts=[e for e in events if e['event_type']=='TASK_STARTED']
@@ -75,9 +85,16 @@ def classify(instance, events, verified_reports):
         if (None in placement or any(tuple(row[k] for k in ('staff_id','day','start'))!=placement
                                     for row in (first['before'],last['before'],last['after']))):
             return result('contradictory_state_evidence')
+        ordered_times=[timestamp(e['observed_at']) for e in events]
+        sequences=[e['sequence'] for e in events]
+        if any(a>=b for a,b in zip(sequences,sequences[1:])):
+            return result('ambiguous_state_sequence')
         begin,finish=timestamp(start['observed_at']),timestamp(end['observed_at'])
         intake=timestamp(instance['stay_observed_at'])
-        if begin<intake or finish<begin or (instance['stay_closed_at'] and finish>timestamp(instance['stay_closed_at'])):
+        observed=timestamp(instance['observed_at'])
+        if (not intake<=observed<=ordered_times[0]<=begin<=finish
+                or any(a>b for a,b in zip(ordered_times,ordered_times[1:]))
+                or (instance['stay_closed_at'] and finish>timestamp(instance['stay_closed_at']))):
             return result('invalid_observation_time')
     except (ValueError,TypeError,KeyError,IndexError,AttributeError,OverflowError):
         return result('invalid_event_evidence')
@@ -89,20 +106,26 @@ def classify(instance, events, verified_reports):
 def inventory(db):
     present={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     missing=sorted(set(TABLES)-present)
+    missing_columns={}
+    for table,required in REQUIRED_COLUMNS.items():
+        if table in present:
+            columns={row[1] for row in db.execute(f'PRAGMA table_info({table})')}
+            if absent:=sorted(required-columns):
+                missing_columns[table]=absent
     base={'schema_version':1,'write_operations':0,'eligible_real_labor_samples':0,
           'source':'SQL lifecycle observations, not measured active labor',
           'missing_labor_evidence':['verified actual start/end','pause and resume','waiting time','active labor definition'],
           'solver_input_authorized':False}
-    if missing:
-        return {**base,'status':'schema_unavailable','missing_tables':missing,'instances':None,
-                'counts':{},'by_task_type':{},'missing_labor_fraction':None}
+    if missing or missing_columns:
+        return {**base,'status':'schema_unavailable','missing_tables':missing,'missing_columns':missing_columns,
+                'instances':None,'counts':{},'by_task_type':{},'missing_labor_fraction':None}
     counts=Counter()
     by_type=defaultdict(Counter)
     instances=db.execute("""SELECT i.*,s.animal_id AS stay_animal,s.observed_at AS stay_observed_at,
         s.closed_at AS stay_closed_at FROM weekly_task_instances i
         LEFT JOIN weekly_recovery_stays s ON s.stay_id=i.stay_id ORDER BY i.instance_id""")
     for instance in instances:
-        events=list(db.execute("""SELECT sequence,event_type,observed_at,payload
+        events=list(db.execute("""SELECT sequence,event_type,observed_at,payload,schema_version
             FROM weekly_task_lifecycle_events WHERE instance_id=? ORDER BY sequence""",(instance['instance_id'],)))
         reports=list(db.execute("""SELECT r.staff_id FROM weekly_report_task_instances b
             JOIN weekly_report_instances r ON r.report_id=b.report_id

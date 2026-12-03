@@ -2926,6 +2926,67 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(old.read_bytes(),before_old)
         print('CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1')
 
+    def test_duration_inventory_fail_closed_schema_and_synthetic_evidence(self):
+        import copy
+        import sqlite3
+        from tools.inspect_duration_evidence import classify, inventory, TABLES
+        with sqlite3.connect(':memory:') as partial:
+            for table in TABLES:
+                partial.execute(f'CREATE TABLE {table}(id INTEGER)')
+            before=list(partial.iterdump())
+            result=inventory(partial)
+            self.assertEqual(result['status'],'schema_unavailable')
+            self.assertEqual(result['missing_tables'],[])
+            self.assertEqual(set(result['missing_columns']),set(TABLES))
+            self.assertIsNone(result['instances'])
+            self.assertIsNone(result['missing_labor_fraction'])
+            self.assertEqual(list(partial.iterdump()),before)
+        base='2026-11-23T01:00:00+00:00'
+        mid='2026-11-23T01:10:00+00:00'
+        end='2026-11-23T01:30:00+00:00'
+        instance={'task_id':'synthetic-task','animal_id':1,'ended_at':None,'disposition':'live',
+                  'provenance':'observed_insert','stay_id':'synthetic-stay','stay_animal':1,
+                  'stay_observed_at':base,'observed_at':base,'stay_closed_at':None}
+        pending={'task_id':instance['task_id'],'animal_id':1,'label':'健康狀態待確認',
+                 'state':'pending','staff_id':1,'day':MONDAY,'start':36}
+        started=dict(pending,state='in_progress')
+        done=dict(pending,state='done')
+        def event(sequence,kind,when,payload):
+            return {'sequence':sequence,'event_type':kind,'observed_at':when,
+                    'payload':json.dumps(payload),'schema_version':1}
+        events=[event(1,'TASK_CREATED',base,pending),
+                event(2,'TASK_STARTED',mid,{'before':pending,'after':started}),
+                event(3,'TASK_COMPLETED',end,{'before':started,'after':done})]
+        reports=[{'staff_id':1}]
+        def outcome(i,e,r):
+            return classify(i,e,r)[1]
+        self.assertEqual(outcome(instance,events,reports),'ordered_observation_only')
+        variants=[
+            ('same_tick_observation_only',{}, {2:{'observed_at':mid}},reports),
+            ('unknown_event_schema',{}, {1:{'schema_version':2}},reports),
+            ('invalid_observation_time',{'observed_at':mid},{},reports),
+            ('invalid_observation_time',{}, {0:{'observed_at':end}},reports),
+            ('invalid_observation_time',{'stay_closed_at':mid},{},reports),
+            ('invalid_event_evidence',{}, {1:{'observed_at':'2026-11-23T01:10:00'}},reports),
+            ('invalid_event_evidence',{}, {1:{'payload':'not-json'}},reports),
+            ('ambiguous_state_sequence',{}, {2:{'sequence':2}},reports),
+            ('unverified_completion_report',{}, {},[]),
+            ('unverified_completion_report',{}, {},[{'staff_id':2}]),
+            ('unknown_instance_or_stay',{'stay_animal':2},{},reports),
+            ('retired_instance',{'ended_at':end},{},reports),
+        ]
+        for expected,changes,patches,bindings in variants:
+            with self.subTest(expected=expected,changes=changes,patches=patches):
+                altered=copy.deepcopy(events)
+                for index,patch_values in patches.items():
+                    altered[index].update(patch_values)
+                self.assertEqual(outcome(dict(instance,**changes),altered,bindings),expected)
+        altered=copy.deepcopy(events)
+        altered.insert(2,event(3,'TASK_ASSIGNED',mid,{'before':started,'after':dict(started,staff_id=2)}))
+        altered[-1]['sequence']=4
+        self.assertEqual(outcome(instance,altered,reports),'assignment_changed_during_observation')
+        print('CORE_DURATION_EVIDENCE_BOUNDARY_DEV synthetic_cases=14 partial_schema=1 no_labor_inference=1')
+
     def test_duration_policy_rejects_non_numeric_quantiles_and_fractional_sample_counts(self):
         from weekly_schedule import duration_estimate
         for quantile,minimum in [(True,10),('0.9',10),(float('nan'),10),(.9,True),(.9,1.5)]:

@@ -132,3 +132,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T02: explicit supplied dose date validation follows the pre-existing chat draft scope/future-date policy in the direct new report writer and preview. Stable rule IDs, no changes to missing-date clinical policy, prior idempotent replay, amendment, medical fact or defaults.
+
+
+- T11: unsupported lifecycle event version and partial schema never authorize an observation classification; check monotonic recorded sequence/times and keep all SQL evidence ineligible for active labor. No migration or production access.

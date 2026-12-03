@@ -1,3 +1,7 @@
+## 2026-12-03 — T11 fail-closed inventory evidence candidate
+
+- T11 candidate: inventory previously checked only table existence and start/end times. Add explicit required-column check (partial historical schema remains schema_unavailable, no denominator); require known journal event version/type, strict sequence and monotonic all-event observed timestamps bounded by stay/instance/creation. Evidence remains aggregate SQL observation only; no actual labor or production data. Fourteen synthetic classifier cases plus partial-schema read-only check; existing real HTTP inventory test preserved. Graphify stale bde1b382..ef9ea6c ahead 85; workflow-graph/transaction-safety/research-experiments leads, actual task_journal/stay_scope/report_history/weekly_schedule/inspection/test source verified. Retrieval totals null. No schema migration or solver policy change. Exact CI pending.
+
 ## 2026-12-03 — T02 shared explicit date input rule candidate
 
 - Exact acf36a3870fe72061f9241d9782e4b245f802559 Care 47071373416/backend 144131371833 success; 97 weekly tests in 45.583s, 295 aggregate test executions (3+3+97+16+27+101+14+22+12); CORE_LOCAL_EXPANSION_GUARD_DEV cases=7 deterministic_policy_only=1; CORE_LOCAL_EXPANSION_SKIP_DEV full_movable_scope=1 locked_preserved=1 preview_read_only=1. T10 boundary/skip child development PASS; parent PARTIAL. Latest checked 7 success/2 failure/3 in_progress (N3, isolated browser, research); recheck exact runs. Document and Graphify still failed; no receipt changes.
