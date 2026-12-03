@@ -183,3 +183,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T12: explicit affected date is a distinct opt-in event assertion; do not reinterpret old prompts or use missing dates as evidence. Date condition does not narrow solver constraints. Reject mixed urgent/date grammar until a distinct task-date source exists.
+
+
+- T04: accept only actual linearizable HTTP outcome pairs and a literal DB state oracle. Preserve all prior assertions; no requirement on race winner frequency.

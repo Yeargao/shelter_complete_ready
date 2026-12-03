@@ -1417,6 +1417,104 @@ class WeeklyTests(unittest.TestCase):
                                         (task,new_task)).fetchone()[0],2)
         print('CORE_REPORT_REASSIGN_STAY_DEV rejected=5 read_only_previews=3 idempotent_replays=1 committed_reports=2 stay_transitions=1')
 
+
+    def test_seeded_concurrent_report_reassignment_linearizes_and_rolls_back(self):
+        """Actual HTTP races and an independent finite outcome oracle."""
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from random import Random
+        with self.main.connect() as db:
+            db.execute("UPDATE staff SET skills=?,available_hours=6,weekly_hours=30,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id IN (1,2)",
+                       (json.dumps(['health:observation','health:veterinary','admin:records']),))
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        observed=[]
+        for index,seed in enumerate((17,29,43,71)):
+            rng=Random(seed)
+            outcome='sick' if index%2 else 'healthy'
+            aid=self.request('POST','/api/animals',{'name':'Race fixture '+str(seed),'species':'dog','sex':'unknown',
+                'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+            tid=self.add('健康狀態待確認',animal=aid)
+            path='/api/schedule/tasks/'+tid
+            start=('09:00','09:30','10:00','10:30')[index]
+            old_staff,new_staff=(1,2) if rng.randrange(2) else (2,1)
+            headers={1:self.staff,2:self.other}
+            self.place(tid,old_staff,start=start)
+            self.request('GET','/api/ai-tools/quality?scope=health')
+            body={'result':outcome}
+            before=snapshot()
+            preview=self.request('POST',path+'/report-preview',body,headers[old_staff]).json()
+            self.assertEqual(snapshot(),before)
+            report={**body,'expected_preview':preview['preview_version']}
+            with self.main.connect() as db:
+                db.execute("""CREATE TRIGGER isolated_race_report_fault BEFORE INSERT ON weekly_events
+                    WHEN NEW.event='task_report' BEGIN SELECT RAISE(ABORT,'isolated concurrent report fault'); END""")
+            with_trigger=snapshot()
+            try:
+                with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                    rejected=client.post(path+'/report',json=report,headers=headers[old_staff])
+                self.assertEqual(rejected.status_code,500)
+                self.assertEqual(snapshot(),with_trigger)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_race_report_fault')
+            self.assertEqual(snapshot(),before)
+            move={'staff_id':new_staff,'day':MONDAY,'start_time':start,'locked':True}
+            placement=self.request('POST',path+'/placement-preview',move).json()
+            self.assertTrue(placement['application_available'],placement)
+            self.assertEqual(snapshot(),before)
+            move['expected_preview']=placement['preview_version']
+            gate=Barrier(2,timeout=15)
+            def submit(kind):
+                with TestClient(self.main.app) as client:
+                    gate.wait()
+                    if kind=='report':
+                        return client.post(path+'/report',json=report,headers=headers[old_staff])
+                    return client.patch(path+'/placement',json=move,headers=self.manager)
+            order=['report','move']
+            rng.shuffle(order)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures={kind:pool.submit(submit,kind) for kind in order}
+                results={kind:f.result(timeout=30) for kind,f in futures.items()}
+            pair=(results['report'].status_code,results['move'].status_code)
+            self.assertIn(pair,((200,409),(403,200)),{kind:res.text for kind,res in results.items()})
+            winner='report' if pair[0]==200 else 'move'
+            final_staff=old_staff if winner=='report' else new_staff
+            with self.main.connect() as db:
+                row=db.execute('SELECT state,staff_id FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()
+                self.assertEqual(tuple(row),('done',old_staff) if winner=='report' else ('pending',new_staff))
+                self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],
+                                 outcome if winner=='report' else 'unknown')
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],
+                                 1 if winner=='report' else 0)
+            if winner=='move':
+                after=snapshot()
+                self.request('POST',path+'/report',report,headers[old_staff],403)
+                self.request('POST',path+'/report',report,headers[new_staff],409)
+                self.assertEqual(snapshot(),after)
+                fresh=self.request('POST',path+'/report-preview',body,headers[new_staff]).json()
+                self.assertNotEqual(fresh['preview_version'],preview['preview_version'])
+                self.assertEqual(snapshot(),after)
+                self.request('POST',path+'/report',{**body,'expected_preview':fresh['preview_version']},headers[new_staff])
+            committed=snapshot()
+            self.request('POST',path+'/report',body,headers[final_staff])
+            self.assertEqual(snapshot(),committed)
+            with self.main.connect() as db:
+                self.assertEqual(tuple(db.execute('SELECT state,staff_id FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()),('done',final_staff))
+                self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],outcome)
+                self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_report_instances WHERE task_id=? AND status='active'",(tid,)).fetchone()[0],1)
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_events WHERE animal_id=? AND event='task_report'",(aid,)).fetchone()[0],1)
+                child=db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',('followup:'+tid,)).fetchone()
+                self.assertEqual(child[0] if child else None,'pending' if outcome=='sick' else None)
+            observed.append({'seed':seed,'submitted_order':order,'outcome':outcome,'statuses':list(pair),
+                             'winner':winner,'rollback_unchanged':True,'replay_unchanged':True})
+        self.assertEqual(len(observed),4)
+        print('CORE_HTTP_REPORT_RACE_DEV '+json.dumps({'cases':observed,'race_pairs':len(observed),
+              'successful_reports':len(observed),'fault_rollbacks':len(observed),
+              'no_unsafe_double_commit':True},sort_keys=True))
+
     def test_exit_releases_active_tasks_and_preserves_completed_report(self):
         complete=self.add('健康狀態待確認')
         pending=self.add('確認驅蟲紀錄')
