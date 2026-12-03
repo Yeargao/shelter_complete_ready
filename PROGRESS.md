@@ -1,3 +1,8 @@
+## 2026-12-03 — T13 observed runtime source file hashes candidate
+
+- T12 parent source 38dea45a043c130b7f955f50b7619472db9641c3 pushed normally; Care 47079267319/backend 144158567296 still running at last inspection; do not treat candidate as passed. Previous 422fb8e exact 10 success/2 failure.
+- T13 candidate: supplement found knowledge receipts with observed SHA256 bytes of actually cited allowlisted runtime source files (care_workflow.py/chat_workflows.py), keep original passage hash and role filtering; missing/packaged file null, unknown paths ignored, denied/unknown receipt unchanged. Four real HTTP cases, alias equivalence, absent source, denial/unknown and untrusted path tests; full isolated SQL snapshot and zero model calls. File hash is not Git SHA, proof of loaded code or independent approved historical SOP. No additional corpus or write permissions. Graphify stale bde1b382..38dea45 ahead 94; function-registry/workflow-graph leads, actual chat_extensions, chat_workflows, care_workflow, telemetry, tests and guide inspected; cumulative retrieval metrics null. Exact CI pending.
+
 ## 2026-12-03 — T12 shift date provenance candidate
 
 - Exact 422fb8ea579df5b93205cbbac1503a72b123d24c: 12 workflows terminated, 10 success/2 failure (document 47077730445, Graphify 47077730421). Care 47077730428/backend 144153250699 success, 103 weekly in 35.442s, 301 aggregate executions. CORE_REAL_SOLVER_BUDGET_PAIRS_DEV six real previews, two FEASIBLE with actual UNKNOWN rest phase at 0.1s, four OPTIMAL at 0.5/1s; 4 urgent assigned each, 24 fixture reserved quarters including fixed, no overlap; solver ms 103.11/103.10/180.83/225.71/171.44/226.40. T09 child PASS, parent PARTIAL; not representative or timeout attribution.

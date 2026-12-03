@@ -4,6 +4,7 @@ No database writes, user-supplied executable code, external retrieval or model c
 in the parser/retriever. The caller owns authorization and the existing solver.
 """
 from datetime import date, timedelta
+from pathlib import Path
 import re
 import hashlib
 import json
@@ -49,13 +50,35 @@ def schedule_options(question,current):
     return options
 
 
+def knowledge_source_file_hashes(sources):
+    """Observe allowlisted runtime source file bytes, not Git or historical versions."""
+    modules={'backend/care_workflow.py':care,'backend/chat_workflows.py':guidance}
+    hashes={}
+    for source in sources:
+        name=source.split('::',1)[0]
+        if name not in modules or name in hashes:
+            continue
+        filename=getattr(modules[name],'__file__',None)
+        try:
+            path=Path(filename)
+            if path.name!=name.rsplit('/',1)[1]:
+                hashes[name]=None
+            else:
+                hashes[name]=hashlib.sha256(path.read_bytes()).hexdigest()
+        except (OSError,TypeError,ValueError):
+            # A packaged/missing source is unknown, never a guessed version.
+            hashes[name]=None
+    return hashes
+
+
 def knowledge_receipt(hit):
     """Fingerprint the actual returned knowledge passage, not the user's text."""
     if not hit['sources']:
         return {'status':hit.get('status','not_found'),'source_count':0,'content_sha256':None}
     content=json.dumps({'sources':hit['sources'],'lines':hit['lines']},ensure_ascii=False,sort_keys=True,separators=(',',':'))
     return {'status':'found','source_count':len(hit['sources']),
-            'content_sha256':hashlib.sha256(content.encode()).hexdigest()}
+            'content_sha256':hashlib.sha256(content.encode()).hexdigest(),
+            'source_file_sha256':knowledge_source_file_hashes(hit['sources'])}
 
 
 def knowledge_lookup(question,role):

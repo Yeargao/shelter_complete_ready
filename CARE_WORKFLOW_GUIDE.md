@@ -280,3 +280,9 @@ Current-stay graph counts incomplete active support bindings as unknown rather t
 ### 2026-12-03 — Earliest start boundary candidate
 
 The existing earliest scheduling predicate is reused by placement, global/local solve and the delayed-report check. Starting a current assigned pending task before earliest now fails before state/audit changes; an old delayed position remains movable and an imported inconsistent lock requires authorized repair. Existing direct historical report rules and reset-start behavior are unchanged. Exact CI pending.
+
+
+## 2026-12-03 — runtime knowledge and shift date evidence
+
+- Daily shift writes persist the actual route date in nullable weekly_events.shift_day inside the same transaction; the additive migration leaves historical rows unknown. Required event presence retains the original selected applied event watermark semantics. Authorized chat preview additionally reports in-window/outside-window/unknown date counts for requested leave/shift events. These counts are diagnostic, not an event filter, a claim about historical dates, or permission to apply automatically.
+- Found knowledge receipts retain the existing passage hash and add source_file_sha256 for the two allowlisted current runtime guide files actually cited. The value hashes observed source-file bytes, not a Git commit or proof of independent SOP approval; missing/packaged source remains null. Denied and unknown results expose no source file hashes. No external SOP, arbitrary path read or historical retrieval is authorized.

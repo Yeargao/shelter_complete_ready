@@ -153,3 +153,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T12: record actual daily shift date on the existing weekly event within the same writer transaction. Nullable additive migration, no backfill or new policy; aggregate source-backed date evidence is diagnostic, not a date filter or write authorization.
+
+
+- T13: preserve the distinction between answer passage digest and observed bytes of the fixed current runtime source files. No arbitrary path lookup, external knowledge, Git-version inference or role expansion.

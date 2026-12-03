@@ -153,6 +153,46 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_medical_corrections WHERE action_id=?',
                                         (cmd['action_id'],)).fetchone()[0],1)
 
+    def test_knowledge_source_file_hashes_are_allowlisted_and_observed(self):
+        import hashlib
+        from pathlib import Path
+        import care_workflow as care
+        import chat_workflows as guidance
+        import chat_extensions
+        expected={'backend/care_workflow.py':hashlib.sha256(Path(care.__file__).read_bytes()).hexdigest(),
+                  'backend/chat_workflows.py':hashlib.sha256(Path(guidance.__file__).read_bytes()).hexdigest()}
+        with self.main.connect() as db:
+            before=list(db.iterdump())
+        def lookup(topic,headers):
+            return self.request('POST','/api/agent/chat',{'question':'知識庫：'+topic,
+                'session_id':self.session},headers)
+        cases=[('傷病治療',self.staff,set(expected)),
+               ('健康照護',self.staff,{'backend/care_workflow.py'}),
+               ('請假',self.staff,{'backend/chat_workflows.py'}),
+               ('排程',self.manager,{'backend/chat_workflows.py'})]
+        for topic,headers,paths in cases:
+            with self.subTest(topic=topic):
+                result=lookup(topic,headers)
+                item=result['turns'][0]
+                self.assertEqual(item['knowledge_receipt']['source_file_sha256'],
+                                 {path:expected[path] for path in paths})
+                self.assertNotIn('command',item)
+                self.assertEqual(result['semantic_usage']['model_calls'],0)
+        first=lookup('請假',self.staff)['turns'][0]['knowledge_receipt']
+        alias=lookup('員工請假怎麼辦',self.staff)['turns'][0]['knowledge_receipt']
+        self.assertEqual(first,alias)
+        self.assertNotIn('source_file_sha256',lookup('排程',self.staff)['turns'][0]['knowledge_receipt'])
+        self.assertNotIn('source_file_sha256',lookup('未知的歷史SOP',self.manager)['turns'][0]['knowledge_receipt'])
+        hit=chat_extensions.knowledge_lookup('知識庫：請假','caregiver')
+        with patch.object(guidance,'__file__',None):
+            unavailable=chat_extensions.knowledge_receipt(hit)
+        self.assertEqual(unavailable['source_file_sha256'],{'backend/chat_workflows.py':None})
+        self.assertEqual(unavailable['content_sha256'],first['content_sha256'])
+        self.assertEqual(chat_extensions.knowledge_source_file_hashes(['../../private.txt::test']),{})
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_KNOWLEDGE_SOURCE_VERSION_DEV known_cases=4 alias_stable=1 unavailable=1 denied_or_unknown=2 untrusted_path_ignored=1 model_calls=0')
+
     def test_unknown_knowledge_role_and_ambiguous_schedule_never_prepare_an_action(self):
         import chat_extensions
         for role in ('guest',None,''):
