@@ -1,7 +1,9 @@
 """Shadow migration fixtures. Reviewer identities and platform decisions here are synthetic."""
 
 import copy
+import hashlib
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -286,3 +288,81 @@ class GovernanceTest(unittest.TestCase):
         result = dg.dependency_paths(contracts, ["0"])
         self.assertEqual(len(result), 750)
         self.assertEqual(result, dg.dependency_paths(contracts, ["0"]))
+
+class OwnerBootstrapShadowTest(unittest.TestCase):
+    """Real OpenSSH signatures with disposable fixture keys, never owner keys."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.key = self.root / "key"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f",
+                        str(self.key)], check=True, capture_output=True)
+        public = self.key.with_suffix(".pub").read_bytes().split()
+        self.trust = b"owner " + b" ".join(public[:2]) + b"\n"
+        self.pin = hashlib.sha256(self.trust).hexdigest()
+        self.payload = {
+            "kind": "owner-policy-migration", "repo": review.REPO,
+            "pr": review.PR, "base": "a" * 40, "head": "b" * 40,
+            "policy_version": "p17-dg/v2-candidate", "policy_digest": "c" * 64,
+            "scope_digest": "d" * 64, "evidence_digest": "e" * 64,
+            "nonce": "f" * 64, "issued_at": 100, "expires_at": 200,
+        }
+        message = self.root / "message"
+        message.write_bytes(review.owner_bootstrap_message(self.payload))
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(self.key),
+                        "-n", review.OWNER_BOOTSTRAP_NAMESPACE, str(message)],
+                       check=True, capture_output=True)
+        self.signature = message.with_suffix(".sig").read_bytes()
+
+    def verify(self, payload=None, signature=None, **overrides):
+        args = {"expected": self.payload, "allowed_signers": self.trust,
+                "trusted_signers_sha256": self.pin, "now": 150,
+                "consumed_nonces": frozenset()}
+        args.update(overrides)
+        return review.owner_bootstrap_errors(
+            self.payload if payload is None else payload,
+            self.signature if signature is None else signature, **args)
+
+    def test_owner_real_signature_and_canonical_order(self):
+        self.assertEqual(self.verify(), [])
+        self.assertEqual(self.verify(dict(reversed(list(self.payload.items())))), [])
+
+    def test_owner_wrong_binding_and_tampered_signed_payload(self):
+        for key, value in [("head", "0" * 40), ("base", "1" * 40),
+                           ("scope_digest", "2" * 64), ("evidence_digest", "3" * 64),
+                           ("policy_digest", "4" * 64), ("nonce", "5" * 64),
+                           ("policy_version", "other")]:
+            with self.subTest(key=key):
+                changed = dict(self.payload, **{key: value})
+                self.assertEqual(self.verify(changed), ["OWNER_BINDING_INVALID"])
+                self.assertEqual(self.verify(changed, expected=changed),
+                                 ["OWNER_SIGNATURE_INVALID"])
+        self.assertEqual(self.verify(dict(self.payload, pr=True)), ["OWNER_BINDING_INVALID"])
+        self.assertEqual(self.verify(dict(self.payload, research_approved=True)),
+                         ["OWNER_BINDING_INVALID"])
+
+    def test_owner_forged_signature_and_untrusted_signer(self):
+        self.assertEqual(self.verify(signature=b"fake"), ["OWNER_SIGNATURE_INVALID"])
+        self.assertEqual(self.verify(allowed_signers=b"owner fake"),
+                         ["OWNER_TRUST_ROOT_UNVERIFIED"])
+        self.assertEqual(self.verify(trusted_signers_sha256="0" * 64),
+                         ["OWNER_TRUST_ROOT_UNVERIFIED"])
+        other = self.root / "other"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f",
+                        str(other)], check=True, capture_output=True)
+        public = other.with_suffix(".pub").read_bytes().split()
+        trust = b"owner " + b" ".join(public[:2]) + b"\n"
+        self.assertEqual(self.verify(allowed_signers=trust,
+                                      trusted_signers_sha256=hashlib.sha256(trust).hexdigest()),
+                         ["OWNER_SIGNATURE_INVALID"])
+
+    def test_owner_expiry_replay_and_missing_ledger(self):
+        self.assertEqual(self.verify(now=200), ["OWNER_ATTESTATION_EXPIRED"])
+        self.assertEqual(self.verify(now=99), ["OWNER_ATTESTATION_EXPIRED"])
+        self.assertEqual(self.verify(consumed_nonces={self.payload["nonce"]}),
+                         ["OWNER_NONCE_REPLAY"])
+        self.assertEqual(self.verify(consumed_nonces=None),
+                         ["OWNER_REPLAY_LEDGER_UNAVAILABLE"])
+

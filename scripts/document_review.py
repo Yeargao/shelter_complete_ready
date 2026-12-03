@@ -1,9 +1,11 @@
 """Read-only P17 review preflight. Run enforcement from an independently protected checkout."""
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 from deployment_gate import REPO, REQUIRED
@@ -46,6 +48,82 @@ def binding(report):
             "scopes": {g["group"]: g["scope_digest"] for g in groups},
         }
     )
+
+
+# Candidate-only detached signature primitive. The trusted caller (not the
+# candidate or an AI-writable GitHub setting) must supply the independently
+# pinned signer bytes, expected binding, clock and replay ledger snapshot.
+# This does not issue a receipt, consume a nonce or authorize release.
+OWNER_BOOTSTRAP_NAMESPACE = "p17-governance-bootstrap-v1"
+OWNER_BOOTSTRAP_FIELDS = {
+    "kind", "repo", "pr", "base", "head", "policy_version", "policy_digest",
+    "scope_digest", "evidence_digest", "nonce", "issued_at", "expires_at",
+}
+
+
+def owner_bootstrap_message(payload):
+    return (json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                       ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
+
+
+def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
+                           trusted_signers_sha256, now, consumed_nonces):
+    """Shadow verification only; a successful result is not release authority."""
+    if (
+        not isinstance(payload, dict)
+        or set(payload) != OWNER_BOOTSTRAP_FIELDS
+        or payload != expected
+        or payload.get("kind") != "owner-policy-migration"
+        or payload.get("repo") != REPO
+        or type(payload.get("pr")) is not int
+        or payload["pr"] != PR
+    ):
+        return ["OWNER_BINDING_INVALID"]
+    for key, width in (("base", 40), ("head", 40), ("policy_digest", 64),
+                       ("scope_digest", 64), ("evidence_digest", 64), ("nonce", 64)):
+        value = payload[key]
+        if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{%d}" % width, value):
+            return ["OWNER_BINDING_INVALID"]
+    version = payload["policy_version"]
+    if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9./_-]{1,80}", version):
+        return ["OWNER_BINDING_INVALID"]
+    issued, expires = payload["issued_at"], payload["expires_at"]
+    if (
+        type(now) is not int or type(issued) is not int or type(expires) is not int
+        or not (issued <= now < expires)
+        or not (0 < expires - issued <= 86400)
+    ):
+        return ["OWNER_ATTESTATION_EXPIRED"]
+    if not isinstance(consumed_nonces, (set, frozenset)):
+        return ["OWNER_REPLAY_LEDGER_UNAVAILABLE"]
+    if payload["nonce"] in consumed_nonces:
+        return ["OWNER_NONCE_REPLAY"]
+    if (
+        not isinstance(allowed_signers, bytes)
+        or not allowed_signers
+        or len(allowed_signers) > 16384
+        or not isinstance(trusted_signers_sha256, str)
+        or hashlib.sha256(allowed_signers).hexdigest() != trusted_signers_sha256
+    ):
+        return ["OWNER_TRUST_ROOT_UNVERIFIED"]
+    if not isinstance(signature, bytes) or not signature or len(signature) > 16384:
+        return ["OWNER_SIGNATURE_INVALID"]
+    try:
+        with tempfile.TemporaryDirectory() as directory:
+            trust = Path(directory) / "allowed_signers"
+            sig = Path(directory) / "attestation.sig"
+            trust.write_bytes(allowed_signers)
+            sig.write_bytes(signature)
+            result = subprocess.run(
+                ["ssh-keygen", "-Y", "verify", "-f", str(trust), "-I", "owner",
+                 "-n", OWNER_BOOTSTRAP_NAMESPACE, "-s", str(sig)],
+                input=owner_bootstrap_message(payload), capture_output=True,
+                check=False, timeout=10,
+            )
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return ["OWNER_VERIFIER_UNAVAILABLE"]
+    return [] if result.returncode == 0 else ["OWNER_SIGNATURE_INVALID"]
+
 
 
 def review_errors(reviews, permissions, authority, author, head, marker, groups):
