@@ -177,6 +177,48 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.assertEqual(self.reports(),0)
 
+    def test_gui_schedule_preview_options_without_chat(self):
+        # Real HTTP preview, no synthetic solver result and no business apply.
+        manager=self.page('01')
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
+        strategy=manager.get_by_label('排程方式',exact=True)
+        policy=manager.get_by_label('最佳化政策',exact=True)
+        expect(strategy).to_have_value('global')
+        expect(policy).to_have_value('coverage_first')
+        button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
+        expect(button).to_be_enabled(timeout=30000)
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        calls=[]
+        manager.on('request',lambda r:calls.append(r.url) if '/api/agent/chat' in r.url or '/api/schedule/apply/' in r.url else None)
+        strategy.select_option('local')
+        policy.select_option('urgent_first')
+        with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
+            button.click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        from urllib.parse import urlparse, parse_qs
+        params=parse_qs(urlparse(response.value.url).query)
+        self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':['local'],'priority_policy':['urgent_first']})
+        payload=response.value.json()
+        section=manager.locator('.weekly-plan')
+        expect(section).to_contain_text('請求模式：局部重新排程')
+        expect(section).to_contain_text('政策：緊急任務優先')
+        scope=payload['rescheduling']['scope']
+        self.assertIn(scope,('local','global_fallback'))
+        expect(section).to_contain_text('('+scope+')')
+        if scope=='global_fallback':
+            expect(section).to_contain_text('下方為全域備援預覽')
+            expect(section).to_contain_text(payload['rescheduling']['fallback_reason'])
+        expect(section).to_contain_text('受影響任務')
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        policy.select_option('coverage_first')
+        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
+        expect(section).to_contain_text('請重新預覽')
+        section.get_by_role('button',name='取消',exact=True).click()
+        expect(section).to_have_count(0)
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        self.assertEqual(calls,[])
+
     def test_e2e_01_manager_login_and_authorization(self):
         manager = self.page('01')
         self.api(manager, 'GET', '/api/schedule/overview')
