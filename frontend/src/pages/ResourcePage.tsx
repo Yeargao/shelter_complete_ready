@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
+import { api, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
 import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalendar';
 import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
@@ -27,6 +27,9 @@ export default function ResourcePage() {
  const animalOptions=useQuery({queryKey:['animals','resource-picker',animalSearch],queryFn:()=>api.animals(animalSearch,'','',0,100),enabled:animalSearch.trim().length>0});
  const [day,setDay]=useStored('resource-day',taipeiToday());
  const [view,setView]=useState<'day'|'week'>('week');
+ const [strategy,setStrategy]=useState<ScheduleStrategy>('global');
+ const [priorityPolicy,setPriorityPolicy]=useState<SchedulePriorityPolicy>('coverage_first');
+ const previewInFlight=useRef(false);
  const [worker,setWorker]=useState<number>();
  const [search,setSearch]=useState('');
  const [poolTab,setPoolTab]=useState<'pending'|'derived'|'done'>('pending');
@@ -57,7 +60,21 @@ export default function ResourcePage() {
  useEffect(()=>{if(!selected||!week.data)return;const latest=week.data.tasks.find(t=>t.task_id===selected.task_id);
   if(latest!==selected)setSelected(latest);},[week.data,selected?.task_id]);
  const refresh=async()=>{await qc.invalidateQueries({queryKey:['animals']});await qc.invalidateQueries({queryKey:['care-corrections']});await qc.invalidateQueries({queryKey:['care-facts']});await qc.invalidateQueries({queryKey:['schedule-week']});await qc.invalidateQueries({queryKey:['resource-overview']});await qc.invalidateQueries({queryKey:['tasks']});await qc.invalidateQueries({queryKey:['animal-photos']});};
- const preview=useMutation({mutationFn:()=>api.previewWeek(day),onSuccess:setPlan});
+ const preview=useMutation({
+  mutationFn:({request}:{request:SchedulePreviewRequest;previousId:string|null|undefined;previousOrigin:Plan['origin']})=>api.previewWeek(request.day,request),
+  onSuccess:(value,{request,previousId,previousOrigin})=>setPlans(current=>{
+   const existing=current[request.day];
+   // A Chatbot handoff may arrive while the GUI request is in flight.
+   if(existing?.plan_id!==previousId||existing?.origin!==previousOrigin)return current;
+   return {...current,[request.day]:{...value,gui_request:request}};
+  }),
+  onSettled:()=>{previewInFlight.current=false;}
+ });
+ const startPreview=()=>{
+  if(previewInFlight.current||preview.isPending||apply.isPending||cancelPreview.isPending)return;
+  previewInFlight.current=true;
+  preview.mutate({request:{day,strategy,priorityPolicy},previousId:plan?.plan_id,previousOrigin:plan?.origin});
+ };
  const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();}});
  const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(_,id)=>setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)))});
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
@@ -179,7 +196,13 @@ export default function ResourcePage() {
   if(p[0]===null)return '任務池';
   return [workers.find(w=>w.id===p[0])?.name??p[0],p[1],p[2]===null?'':gridTime(p[2])].join(' ');
  };
- const navigating=preview.isPending||apply.isPending||move.isPending||reverse.isPending;
+ const navigating=preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending;
+ const requestMismatch=!!plan&&plan.origin!=='chat'&&(!plan.gui_request||plan.gui_request.day!==day||plan.gui_request.strategy!==strategy||plan.gui_request.priorityPolicy!==priorityPolicy);
+ const diagnostic=plan?.rescheduling;
+ const requestedStrategy=plan?.gui_request?.strategy??(plan?.origin==='chat'?(diagnostic?.scope==='global_fallback'?'local':diagnostic?.scope):undefined);
+ const requestedPolicy=plan?.gui_request?.priorityPolicy??plan?.priority_policy;
+ const strategyLabel=(value:ScheduleStrategy|undefined)=>value==='local'?'局部重新排程':value==='global'?'全域最佳化':'未提供';
+ const policyLabel=(value:SchedulePriorityPolicy|undefined)=>value==='urgent_first'?'緊急任務優先':value==='coverage_first'?'任務覆蓋率優先':'未提供';
  const planRows=plan?.changes??[];
  const activeUnassigned=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active);
  const dayShifts=workers.map(w=>ranges.find(s=>s.id===w.id&&s.day===day));
@@ -238,8 +261,13 @@ export default function ResourcePage() {
      <input aria-label="排程日期" type="date" disabled={navigating} value={day} onChange={e=>{if(e.target.value)go(e.target.value);}}/>
      <select aria-label="日曆檢視" value={view} onChange={e=>{const next=e.target.value==='day'?'day':'week';setView(next);if(next==='day')setEligibleOnly(false);}}><option value="day">日檢視</option><option value="week">週檢視</option></select>
      <select aria-label="員工" value={view==='day'?'all':sid??''} disabled={view==='day'} onChange={e=>setWorker(Number(e.target.value))}>{view==='day'?<option value="all">全部</option>:workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
-     <button disabled={navigating||historical||week.isPending} onClick={()=>preview.mutate()}>七天最佳化派工</button>
+     </div>
+    <div className="weekly-toolbar" role="group" aria-label="七天排程設定">
+     <label>排程方式<select aria-label="排程方式" value={strategy} disabled={navigating||historical} onChange={e=>setStrategy(e.target.value as ScheduleStrategy)}><option value="global">全域最佳化</option><option value="local">局部重新排程</option></select></label>
+     <label>最佳化政策<select aria-label="最佳化政策" value={priorityPolicy} disabled={navigating||historical} onChange={e=>setPriorityPolicy(e.target.value as SchedulePriorityPolicy)}><option value="coverage_first">任務覆蓋率優先</option><option value="urgent_first">緊急任務優先</option></select></label>
+     <button disabled={navigating||historical||week.isPending} onClick={startPreview}>七天最佳化派工</button>
     </div>
+    {strategy==='local'&&<p className="muted">局部模式優先保留未受影響任務，必要時擴大範圍或提供全域備援，套用前仍須確認。</p>}
     {week.isLoading&&<p role="status">正在載入排程…</p>}
     {preview.isPending&&<p role="status">正在計算七天排程…</p>}
     {historical&&<p>歷史週只供查閱</p>}
@@ -256,13 +284,18 @@ export default function ResourcePage() {
      })}
     </ul></details>}
     {plan&&<section className="weekly-plan space-y-2"><h3>調整方案 · CP-SAT {plan.solver_status}</h3>
+     <p>預覽來源：{plan.origin==='chat'?'Chatbot':'資源配置'} · 起始日：{plan.gui_request?.day??day} · 請求模式：{strategyLabel(requestedStrategy)} · 政策：{policyLabel(requestedPolicy)}</p>
+     <p>實際求解範圍：{diagnostic?.scope==='global_fallback'?'全域備援':diagnostic?.scope==='local'?'局部':diagnostic?.scope==='global'?'全域':'未提供'} {diagnostic?.scope&&'('+diagnostic.scope+')'}</p>
+     {diagnostic?.scope==='global_fallback'&&<p role="status">本次未取得符合條件的局部方案；下方為全域備援預覽。原因：{diagnostic.fallback_reason??'未提供'}</p>}
+     {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
+     {requestMismatch&&<p role="status">此方案不是目前選擇的排程設定，請重新預覽後再確認儲存。</p>}
      <p className="muted">以下依本次變更清單計算，不代表全部任務的排程成效。</p>
      <div className="ux-stats ux-progress-panel"><span>新指派 <b>{planRows.filter(c=>c.before[0]===null&&c.after[0]!==null).length}</b></span><span>移回任務池 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]===null).length}</b></span><span>重新安排 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}</b></span></div>
      <div className="ux-comparison"><span>變更任務中未指派數</span><strong>{planRows.filter(c=>c.before[0]===null).length} → {planRows.filter(c=>c.after[0]===null).length}</strong></div>
      <ul>{plan.changes.map(c=><li key={c.task_id}>{c.animal_name} · {displayTaskLabel(c.label)}　{placement(c.before)} → {placement(c.after)} {c.adjustment_reason}</li>)}</ul>
      {!plan.changes.length&&<p>沒有排程變動</p>}
-     <button disabled={apply.isPending||cancelPreview.isPending||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(plan.plan_id)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
-     <button className="secondary" disabled={apply.isPending||cancelPreview.isPending} onClick={()=>{if(plan.origin==='chat'&&plan.plan_id&&!savedPlans[plan.plan_id])cancelPreview.mutate(plan.plan_id);else setPlan(undefined);}}>取消</button>
+     <button disabled={preview.isPending||apply.isPending||cancelPreview.isPending||historical||requestMismatch||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(!previewInFlight.current&&plan.plan_id&&!requestMismatch)apply.mutate(plan.plan_id);}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
+     <button className="secondary" disabled={preview.isPending||apply.isPending||cancelPreview.isPending} onClick={()=>{if(plan.origin==='chat'&&plan.plan_id&&!savedPlans[plan.plan_id])cancelPreview.mutate(plan.plan_id);else setPlan(undefined);}}>取消</button>
     </section>}
     {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
      <div className="weekly-detail-heading"><h3>{selected.animal_name} · {displayTaskLabel(selected.label)}</h3>
