@@ -27,6 +27,37 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_n2_asserted_current_event_scope_and_no_draft(self):
+        import care_dialogue as dialogue
+        for text,expected in (
+            ('經獸醫確認患病',('健康狀態待確認','sick',())),
+            ('本次接種失敗了',('疫苗施打','failed',())),
+            ('基礎除蟲已處理完',('基礎驅蟲','done',())),
+            ('疫苗已成功施打，後續日期還不確定',('疫苗施打','done',('future_duration',))),
+        ):
+            self.assertEqual(dialogue.asserted_execution(text),expected,text)
+        for text in ('可能患病','疫苗可能成功','接種失敗了，但其實不確定',
+                     '如果疫苗成功','疫苗成功了，幫我刪除任務','還沒確認患病',
+                     '疫苗成功了嗎？','疫苗成功了；可能再安排'):
+            self.assertIsNone(dialogue.asserted_execution(text),text)
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='疫苗施打' WHERE task_id=?",(self.tids[0],))
+        question=self.names[0]+' 疫苗已成功施打，後續日期還不確定'
+        response=self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session},self.staff)
+        item=response['turns'][-1]
+        self.assertEqual(item['intent'],'REPORT')
+        self.assertEqual(item['function'],'report_care_task')
+        self.assertEqual(item['function_stage'],'suggested')
+        self.assertEqual(item['command']['type'],'clarify')
+        self.assertEqual(item['semantic_candidate']['uncertain_slots'],['future_duration'])
+        self.assertTrue(any(self.tids[0] in s['question'] for s in item['suggestions']))
+        self.assertEqual(response['semantic_usage']['model_calls'],0)
+        denied=self.request('POST','/api/agent/chat',{'question':question,'session_id':uuid4().hex},self.other)['turns'][-1]
+        self.assertFalse(denied.get('suggestions'))
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+
     def test_knowledge_current_rules_and_role_scope_no_business_writes(self):
         import care_workflow as care
         import chat_workflows as guidance

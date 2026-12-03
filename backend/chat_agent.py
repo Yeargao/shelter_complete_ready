@@ -854,6 +854,50 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 if task['label'] in labels and observation in care.allowed(task['label']):
                                     candidates.append({'label':care.display_label(task['label'])+'／'+care.result_title(task['label'],observation),'question':f"回報 {task['task_id']} 結果：{care.result_title(task['label'],observation)}"})
                             result.append(turn(original,intent='REPORT',command={'type':'clarify','message':'請選擇實際任務及結果，尚未建立回報草案。' if candidates else '目前沒有符合條件且今日指派給你的任務；請核對工作台或聯絡管理者。'},suggestions=candidates));continue
+                # Explicit current-event assertions may contain an uncertain future
+                # scheduling clause. Use a separate suggestion-only route: never
+                # rewrite a new implicit assertion into a report draft.
+                if (uid!=1 and len(parts)==1 and not missing and not state['pending_draft_id']
+                        and not is_next and not cd.READ.search(phrase) and not QUERY.search(q)
+                        and not reverse_topic(q) and not ci.injection(q)
+                        and re.search(r'獸醫確認|已確認|確認|疫苗|接種|施打|打針|除蟲|驅蟲',phrase)):
+                    with read_only_connection(legacy.connect) as db:
+                        try:
+                            asserted_aid=resolve(db,phrase)
+                        except ValueError:
+                            asserted_aid=None
+                        asserted_animal=db.execute('SELECT id,name FROM animals WHERE id=? AND is_active=1',(asserted_aid,)).fetchone() if asserted_aid is not None else None
+                        if asserted_animal:
+                            subject_free=re.sub(re.escape(ci.normalize(asserted_animal['name'])),'',phrase,flags=re.I)
+                            subject_free=re.sub(r'(?:動物\s*)?#\s*'+str(asserted_aid)+r'(?!\d)','',subject_free)
+                            assertion=cd.asserted_execution(subject_free) if subject_free!=phrase else None
+                            # Preserve the old exact-outcome route for all previously
+                            # recognized unambiguous phrases.
+                            if assertion and (assertion[2] or not cd.choices(subject_free,cd.matching_labels(subject_free))):
+                                label,code,uncertain_slots=assertion
+                                candidates=[]
+                                for row in db.execute("""SELECT t.task_id FROM weekly_tasks t
+                                    JOIN weekly_staff_accounts a ON a.staff_id=t.staff_id
+                                    WHERE a.user_id=? AND t.animal_id=? AND t.day=? AND t.label=?
+                                    AND t.state IN ('pending','in_progress') ORDER BY t.start,t.task_id""",
+                                    (uid,asserted_aid,today().isoformat(),label)):
+                                    try:
+                                        task=drafts.task(db,uid,row['task_id'],today())
+                                    except HTTPException:
+                                        continue
+                                    if task['label']==label and code in care.allowed(label):
+                                        candidates.append({'label':care.display_label(label)+'／'+care.result_title(label,code),
+                                            'question':f"回報 {task['task_id']} 結果：{care.result_title(label,code)}"})
+                                top_intent='REPORT'
+                                item=turn(original,intent='REPORT',command={'type':'clarify','message':
+                                    '請選擇實際任務及本次結果；尚未建立回報草案。' if candidates else
+                                    '目前沒有符合條件且今日指派給你的任務；請核對工作台或聯絡管理者。'},suggestions=candidates)
+                                if candidates:
+                                    active=asserted_aid
+                                    item['semantic_candidate']={'result':code,'uncertain_slots':list(uncertain_slots),'candidate_count':len(candidates)}
+                                    handled(item,'report_care_task','suggested')
+                                result.append(item)
+                                continue
                 explicit_report=bool(re.search(r'^回報\s+\S+.*結果\s*[:：]|^(?:請|幫我|我要|我想)?回報\s+[A-Za-z0-9_:-]{12,}$',q))
                 candidate=(not explicit_report and not ci.CANCEL.fullmatch(q) and not ci.UNDO.fullmatch(q) and not reverse_topic(q) and not cd.READ.search(phrase) and not cd.UNCERTAIN.search(phrase)
                            and not (uid==1 and re.search(r'(?:生病|受傷)了(?:之後|以後)?(?:下一步|接下來|該怎麼|要怎麼)',q) and not re.search(r'回報|結果|健康狀態待確認|傷病治療',q))
