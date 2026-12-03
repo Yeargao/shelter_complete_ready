@@ -393,11 +393,16 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             parents=step['depends_on']
             # Every declared parent must yield the same authorized root identity.
             # A valid sibling is not permission to consume a missing/invalid parent.
-            selected=aid if all(verified_outputs.get(parent)==aid for parent in parents) else None
-            if selected is None or ('correction_health' in step and len(verified_outputs)!=index):
+            failed_parents=[parent for parent in parents if verified_outputs.get(parent)!=aid]
+            selected=aid if not failed_parents else None
+            failed_prior=([prior for prior in range(1,index+1) if verified_outputs.get(prior)!=aid]
+                          if 'correction_health' in step else [])
+            if failed_parents or failed_prior:
                 item=message(parts[index],'前一步未取得已授權的資料，未執行後續操作。')
                 item['plan_step_status']='blocked_dependency'
                 item['plan_dependency_steps']=list(parents)
+                item['plan_failure_reason']='declared_parent_not_verified' if failed_parents else 'prior_read_not_verified'
+                item['failed_dependency_steps']=failed_parents or failed_prior
                 result.append(item)
                 status='blocked_dependency'
                 continue
@@ -457,6 +462,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 item=message(parts[index],'未取得可核對且已授權的查詢結果，請確認對象。')
                 item['plan_step_status']='read_not_verified'
                 item['plan_dependency_steps']=list(parents)
+                item['plan_failure_reason']='read_output_not_verified'
                 result.append(item)
                 status='read_not_verified'
                 continue

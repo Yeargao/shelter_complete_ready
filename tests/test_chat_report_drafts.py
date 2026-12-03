@@ -1468,6 +1468,14 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual([x['plan_step_status'] for x in denied['turns']],['read_not_verified','blocked_dependency'])
         self.assertNotIn(self.names[0],json.dumps(denied))
         self.assertIsNone(denied['decision_trace']['steps'][1]['function'])
+        root_trace, blocked_trace=denied['decision_trace']['steps']
+        self.assertEqual(root_trace['plan_failure_reason'],'read_output_not_verified')
+        self.assertEqual(root_trace['rule_ids'],['TYPED_PLAN_VERIFIED_READ'])
+        self.assertEqual(root_trace['transaction_result'],'unknown')
+        self.assertIsNone(root_trace['failed_dependency_steps'])
+        self.assertEqual(blocked_trace['failed_dependency_steps'],[1])
+        self.assertEqual(blocked_trace['rule_ids'],['TYPED_PLAN_DECLARED_PARENT'])
+        self.assertEqual(blocked_trace['transaction_result'],'no_business_write')
         self.request('POST','/api/agent/chat',{**payload,'expected_session_version':99},self.staff,expected=409)
         self.no_report()
 
@@ -1624,6 +1632,12 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(result['semantic_usage']['model_calls'],0)
         self.assertEqual(result['decision_trace']['steps'][2]['transaction_result'],'no_business_write')
         self.assertIsNone(result['decision_trace']['steps'][3]['function'])
+        skipped=result['decision_trace']['steps'][3]
+        self.assertEqual(skipped['depends_on_steps'],[3])
+        self.assertEqual(skipped['failed_dependency_steps'],[2])
+        self.assertEqual(skipped['plan_failure_reason'],'prior_read_not_verified')
+        self.assertEqual(skipped['rule_ids'],['TYPED_PLAN_ALL_PRIOR_READS'])
+        self.assertEqual(skipped['transaction_result'],'no_business_write')
         self.assertFalse(any(turn.get('command',{}).get('action_id') for turn in result['turns']))
         self.assertEqual(snapshot(),before)
         self.no_report()
@@ -1679,6 +1693,13 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(failed['plan_status'],'blocked_dependency')
         self.assertIsNone(failed['decision_trace']['steps'][3]['function'])
         self.assertIsNone(failed['decision_trace']['steps'][5]['function'])
+        for index,parents in ((3,[2]),(5,[4])):
+            receipt=failed['decision_trace']['steps'][index]
+            self.assertEqual(receipt['failed_dependency_steps'],parents)
+            self.assertEqual(receipt['plan_failure_reason'],'declared_parent_not_verified')
+            self.assertEqual(receipt['rule_ids'],['TYPED_PLAN_DECLARED_PARENT'])
+            self.assertEqual(receipt['transaction_result'],'no_business_write')
+        self.assertNotIn(self.names[0],json.dumps(failed['decision_trace'],ensure_ascii=False))
         self.assertEqual(failed['semantic_usage']['model_calls'],0)
         self.assertEqual(snapshot(),before)
         # Genuine successful diamond may only prepare the existing draft.
@@ -1693,6 +1714,8 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(result['semantic_usage']['model_calls'],0)
         self.assertEqual(result['session_version'],1)
         self.assertNotIn(self.names[0],json.dumps(result['decision_trace'],ensure_ascii=False))
+        self.assertTrue(all(x['plan_failure_reason'] is None and x['failed_dependency_steps'] is None
+                            for x in result['decision_trace']['steps']))
         cmd=result['turns'][-1]['command']
         self.assertEqual(cmd['animal_id'],self.ids[0])
         self.assertNotIn(cmd['action_id'],json.dumps(result['decision_trace']))

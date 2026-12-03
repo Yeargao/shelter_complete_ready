@@ -123,3 +123,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T04 independent report journal replay: generate development-only mixed valid/invalid/fault sequences against literal state and event-count oracle, fresh isolated transaction fixture for each replay. Retain original and bounded reduced sequence on actual invariant failure; artificial reducer demonstration is not application failure evidence. No frozen evaluation changes.
+
+
+- T07 trace distinguishes declared dependency failure from the stronger final correction all-prior guard; public reason enums/ordinals are non-authorizing. Failed read remains unknown; skipped handler only is no_business_write. No changes to operation or authorization policy.

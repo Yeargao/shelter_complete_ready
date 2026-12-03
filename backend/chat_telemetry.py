@@ -162,6 +162,27 @@ def decision_trace(result):
                 and all(type(parent) is int and 1<=parent<index for parent in parents)
                 and len(parents)==len(set(parents))):
             safe_parents=list(parents)
+        # Failure evidence is local to the observed plan and uses only step
+        # ordinals. Never claim a skipped handler or rule from arbitrary text.
+        failure_reason=None
+        failed_dependencies=None
+        rule_ids=None
+        reason=turn.get('plan_failure_reason')
+        if plan_step_status=='read_not_verified' and reason=='read_output_not_verified' and safe_parents is not None and stage=='unknown':
+            failure_reason=reason
+            rule_ids=['TYPED_PLAN_VERIFIED_READ']
+        elif plan_step_status=='blocked_dependency' and safe_parents is not None and stage=='unknown':
+            failed=turn.get('failed_dependency_steps')
+            unverified=[i for i,prior in enumerate(steps,1) if prior['plan_step_status']!='verified_read']
+            declared=[parent for parent in safe_parents if parent in unverified]
+            expected=(declared if reason=='declared_parent_not_verified' else
+                      unverified if reason=='prior_read_not_verified' and not declared else None)
+            if (expected and isinstance(failed,list) and all(type(i) is int for i in failed)
+                    and failed==expected):
+                failure_reason=reason
+                failed_dependencies=list(failed)
+                rule_ids=['TYPED_PLAN_DECLARED_PARENT' if declared else 'TYPED_PLAN_ALL_PRIOR_READS']
+                transaction_result='no_business_write'
         steps.append({
             'step_id': f'{trace_id}:{index}',
             'intent': intent if intent in OPERATION_INTENTS else 'unknown',
@@ -178,8 +199,10 @@ def decision_trace(result):
             'transaction_result': transaction_result,
             'extension_status':extension_status,
             'clarification':safe_clarification,
-            'rule_ids': None,
+            'rule_ids': rule_ids,
             'depends_on_steps':safe_parents,
+            'plan_failure_reason':failure_reason,
+            'failed_dependency_steps':failed_dependencies,
             'plan_step_status':turn.get('plan_step_status') if turn.get('plan_step_status') in
                 ('verified_read','read_not_verified','blocked_dependency','awaiting_confirmation') else None,
         })
