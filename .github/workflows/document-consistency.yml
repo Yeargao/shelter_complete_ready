@@ -63,6 +63,7 @@ jobs:
               11) marker="- Production release authorization: PR-11 USER_2026-11-30" ;;
               12) marker="- Production release authorization: PR-12 USER_2026-12-01" ;;
               14) marker="- Production release authorization: PR-14 USER_2026-12-01" ;;
+              16) marker="- Production release authorization: PR-16 USER_2026-12-03" ;;
               *) echo "Production-only release has no matching owner authorization" >&2; exit 1 ;;
             esac
             if ! grep -Fxq -- "$marker" <(sed '/^---$/q' CHECKPOINT.md); then

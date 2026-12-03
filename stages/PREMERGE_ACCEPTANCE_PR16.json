@@ -6,8 +6,8 @@
   "runtime_source_sha": "13325f7656ed40a6cee3c188cdce0eb684bae909",
   "generated_graph_commit": "836468007b8500a9034b0300e6cb85e48e186ca0",
   "source_fingerprint": "cbdcf60d019cc573c809646607d9084901a60eb945ce76af152fd7867e556a76",
-  "status": "conditional_operational_release_blocked_manual_evidence_and_final_ci",
-  "scope": "User requests UX and Graphify completion, then operational merge after real physical device and screen-reader evidence. N2/N3 formal research acceptance remains separate and unverified; no research criteria changed.",
+  "status": "owner_authorized_operational_release_pending_new_exact_head_ci",
+  "scope": "PR #16 operational release authorized without manual device/screen-reader acceptance; formal research acceptance remains separate and unverified.",
   "graphify": {
     "status": "published_verified",
     "run_id": 47122135823,
@@ -110,16 +110,16 @@
     }
   ],
   "physical_device": {
-    "status": "pending_actual_observations",
+    "status": "unverified_owner_not_required_for_operational_release",
     "records": []
   },
   "screen_reader": {
-    "status": "pending_actual_spoken_feedback",
+    "status": "unverified_owner_not_required_for_operational_release",
     "records": []
   },
   "restrictions": {
-    "merge_main": false,
-    "production_deploy": false,
+    "merge_main": true,
+    "production_deploy": true,
     "production_database_write": false,
     "paid_model_calls": false,
     "skip_tests": false
@@ -128,6 +128,77 @@
     "Generated commit was verified to contain only graphify-out changes, with exact graph and metadata Git blob hashes matching the downloaded fresh CI artifact.",
     "Bot-generated head had 12 action_required PR checks; this non-source evidence commit requests fresh normal CI without changing source graph fingerprint.",
     "Current source N3 workflow status is recorded as observed; no pass inferred from previous source or ongoing run.",
-    "Physical device and screen reader are external evidence, not interchangeable with Chromium CDP or responsive captures. PR16 production-only scope is not yet enabled."
-  ]
+    "Physical device and screen reader are external evidence, not interchangeable with Chromium CDP or responsive captures. PR16 production-only scope is not yet enabled.",
+    "Owner superseded previous physical-device/screen-reader release condition. Prior graph and CI evidence retained, new authorization workflow must be tested and indexed before merge."
+  ],
+  "owner_authorization": {
+    "date": "2026-12-03",
+    "quote": "不用實機驗收了 直接推上main",
+    "scope": "operational merge only; no research certification"
+  },
+  "prior_exact_head": {
+    "sha": "608990401308ff6f64cf3ecde704d3c31cf685ac",
+    "runs": [
+      {
+        "name": "Graphify code index",
+        "run_id": 47123544815,
+        "conclusion": "success"
+      },
+      {
+        "name": "Amendment operational acceptance",
+        "run_id": 47123544757,
+        "conclusion": "success"
+      },
+      {
+        "name": "Vercel deployment gate",
+        "run_id": 47123545410,
+        "conclusion": "success"
+      },
+      {
+        "name": "Chat agent regression",
+        "run_id": 47123545022,
+        "conclusion": "success"
+      },
+      {
+        "name": "Chatbot natural-language development baseline",
+        "run_id": 47123545743,
+        "conclusion": "success"
+      },
+      {
+        "name": "Chatbot semantic router pilot",
+        "run_id": 47123545422,
+        "conclusion": "success"
+      },
+      {
+        "name": "Reversible care workflow regression",
+        "run_id": 47123544902,
+        "conclusion": "success"
+      },
+      {
+        "name": "Hybrid workflow scenario acceptance",
+        "run_id": 47123546101,
+        "conclusion": "success"
+      },
+      {
+        "name": "Document consistency",
+        "run_id": 47123545070,
+        "conclusion": "success"
+      },
+      {
+        "name": "Chatbot isolated browser acceptance",
+        "run_id": 47123544840,
+        "conclusion": "success"
+      },
+      {
+        "name": "Chatbot research validation",
+        "run_id": 47123544968,
+        "conclusion": "success"
+      },
+      {
+        "name": "N3 responsive UX",
+        "run_id": 47123545564,
+        "conclusion": "success"
+      }
+    ]
+  }
 }

@@ -130,3 +130,7 @@ The semantic and research groups explicitly include tests/nl_development_metrics
 ## N3 nested modal isolation dependency
 
 Map the shared modal isolation hook to N3 and the amendment UI, and CameraCapture to amendment; the report form already uses that camera component and the hook changes its background accessibility. Existing audit, strict acceptance and source fingerprint rules unchanged. Pending review evidence is not a reviewed receipt.
+
+## 2026-12-03 — PR #16 operational release authorization
+
+Owner expressly directs “不用實機驗收了 直接推上main” at 22:16 Asia/Taipei. Add only PR #16 to the existing production-release marker allowlist; the exact active CHECKPOINT marker and production-release label remain required. Ordinary document/Graphify audit and all operational CI remain mandatory. The research --final command, thresholds, independent review requirements and protected evidence remain unchanged. Physical-device and screen-reader speech acceptance are not prerequisites for this operational release but remain unverified for research; N2/N3/NF are not certified. The 6089904 candidate completed 12/12 PR workflows and published Graphify; regenerate the index and verify the new exact-head CI because the authorization workflow source changed.

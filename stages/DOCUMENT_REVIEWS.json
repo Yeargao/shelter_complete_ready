@@ -8,9 +8,9 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "9b87fb083f7203442f00712fbb2fbd07ff7267d0aaedc598569c9043fb696eab",
-      "document_blob": "1d56de82ad462a197aa244fe9e9b1a7e124a5743",
-      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
+      "source_fingerprint": "36d4da7b640397fbfde1463cb85cf720c750a9f6938db248bb9b4a210846035c",
+      "document_blob": "dda97ce6af1e04dbbdbf58659e57748f3b3f4562",
+      "reason": "Explicit owner PR16 operational release authorization 2026-12-03 22:16; only extend existing exact PR-number/marker allowlist. Ordinary checks, protected evidence and independent strict research --final acceptance unchanged. Manual-device and screen-reader speech not verified. New exact CI required."
     },
     "semantic": {
       "status": "pending",
