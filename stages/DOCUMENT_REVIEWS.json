@@ -8,21 +8,21 @@
     },
     "sync": {
       "status": "pending",
-      "source_fingerprint": "b2ad381b4843ec7659735bf953ce0d27ded18ff279a14fb6fe2fb74f5c38c423",
-      "document_blob": "0288d216bd80c6fa2d05b237e18f86207fe9226e",
-      "reason": "Reviewed audit 47110647197 identifying two unmapped evaluator files; mapped to semantic and research dependencies. Existing audit and final rules unchanged. New exact audit, graph, formal coverage and protected review pending."
+      "source_fingerprint": "9b87fb083f7203442f00712fbb2fbd07ff7267d0aaedc598569c9043fb696eab",
+      "document_blob": "1d56de82ad462a197aa244fe9e9b1a7e124a5743",
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     },
     "semantic": {
       "status": "pending",
-      "source_fingerprint": "a57eecd1ab8377efd7738938f6146d91a589887abfe481e53f3a6228c3137970",
+      "source_fingerprint": "51496c1ae4df06f659a8844c7ab07a6bebcd02e86f1bca9328259e4fdb60fbd1",
       "document_blob": "686966aa489ae2a9a8ab6a77cedc207b767056c8",
-      "reason": "Scoped UI-only source review: named groups and safe chat clear keyboard focus; no changes to backend intent, candidate parameters, model, function registry or acceptance. Browser 47116990416 passed 34 tests. N2 is deferred, not verified; formal semantic and independent review pending."
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     },
     "n3": {
       "status": "pending",
-      "source_fingerprint": "96e4bafc64c8afb9bec7c9f8e9d62d230d5bcb2e7a79d7acade726601214b1a0",
-      "document_blob": "360534b6ff8ecdbacc854f467bed989db602337d",
-      "reason": "Reviewed scoped UX source changes and previous 98 paired captures and selector inventory; current 34-browser-test suite and paired drag succeeded, latest responsive capture still pending. Declared-color calculations recorded. Independent human/physical-device/accessibility review remains pending."
+      "source_fingerprint": "0882e26c4103626d031b80621caf5af488b9720845b4e45654f68370745e45a0",
+      "document_blob": "4dbdba1475c910e71541d8b694b8de29595741f1",
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     },
     "deployment": {
       "status": "pending",
@@ -44,9 +44,9 @@
     },
     "amendment": {
       "status": "pending",
-      "source_fingerprint": "abaaff6795873d6d6901c822b722f3b9085febaf7a0352023fb2030ed73f0565",
+      "source_fingerprint": "a62b6d2ed40ff426ed73c4fccfd88c1c36dc3645f407560e85f46c4195ffbde9",
       "document_blob": "74248b9698548a8139fca10491859006150ab645",
-      "reason": "Reviewed front-end delta in ResourcePage and StaffHome: named group roles only; no amendment submission, review, permission, clinical facts, confirmation or transaction changes. Browser 47116990416 and amendment acceptance 47116990260 passed. Formal review remains pending."
+      "reason": "Scoped N3 portal accessibility isolation and actual Chromium accessibility-tree test candidate; original model, business rules, safety and formal research criteria unchanged. Exact new CI and independent physical/screen-reader review pending."
     }
   },
   "coverage": {},

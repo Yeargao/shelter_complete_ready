@@ -126,3 +126,7 @@ The freshly validated isolated graph is also retained as an artifact on later au
 ### N2 diagnostic dependency scope (2026-12-03)
 
 The semantic and research groups explicitly include tests/nl_development_metrics.py and tests/run_natural_language_candidate.py. The development diagnostic runner is a dependency of both semantic interpretation and research evidence; missing telemetry is not accepted as formal correctness. Review receipts remain pending, with exact source/document fingerprints. No final gate, immutable source rule, or independent-review requirement changed.
+
+## N3 nested modal isolation dependency
+
+Map the shared modal isolation hook to N3 and the amendment UI, and CameraCapture to amendment; the report form already uses that camera component and the hook changes its background accessibility. Existing audit, strict acceptance and source fingerprint rules unchanged. Pending review evidence is not a reviewed receipt.

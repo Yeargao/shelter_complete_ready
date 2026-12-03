@@ -243,7 +243,8 @@
         "frontend/src/components/common/AmendmentCard.tsx",
         "frontend/src/components/common/NotificationCenter.tsx",
         "frontend/src/components/common/taskPresentation.ts",
-        "tests/schedule_drag_metrics.py"
+        "tests/schedule_drag_metrics.py",
+        "frontend/src/components/common/modalIsolation.ts"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",
@@ -316,7 +317,9 @@
         "frontend/src/components/common/AmendmentCard.tsx",
         "frontend/src/components/common/NotificationCenter.tsx",
         "tests/test_chat_report_drafts.py",
-        "tests/test_weekly_schedule.py"
+        "tests/test_weekly_schedule.py",
+        "frontend/src/components/common/modalIsolation.ts",
+        "frontend/src/components/common/CameraCapture.tsx"
       ],
       "authorities": [
         "backend/report_amendment.py",
