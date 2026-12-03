@@ -164,8 +164,13 @@ class DraftTests(fixture.DialogueTests):
             lines=[f'{label} →（{title}）→ {target}','這是條件式流程，不代表已完成任何回報。']
             expected_hash=hashlib.sha256(json.dumps({'sources':sources,'lines':lines},
                 ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
-            for question,headers in ((label+title+'的下一步',self.staff),
-                                     (label+' '+title+' 下一步',self.manager)):
+            questions=[(label+title+'的下一步',self.staff),
+                       (label+' '+title+' 下一步',self.manager)]
+            if code=='worsening':
+                halfwidth=title.replace('／','/')
+                questions.extend(((label+halfwidth+'的下一步',self.staff),
+                                  (label+' '+halfwidth+' 下一步',self.manager)))
+            for question,headers in questions:
                 item=read(question,headers,'found')
                 self.assertEqual(item['answer']['sources'],sources,question)
                 self.assertEqual(item['answer']['answer'],'\n'.join(lines),question)
@@ -181,9 +186,9 @@ class DraftTests(fixture.DialogueTests):
                     {'status':'not_found','source_count':0,'content_sha256':None},question)
                 abstained+=1
         self.assertEqual(snapshot(),before)
-        self.assertEqual(matched,56)
+        self.assertEqual(matched,58)
         self.assertEqual(abstained,8)
-        print('CORE_KNOWLEDGE_TRANSITIONS_DEV public_outcomes=28 matched=56 abstained=8 roles=2 model_calls=0 db_unchanged=1')
+        print('CORE_KNOWLEDGE_TRANSITIONS_DEV public_outcomes=28 matched=58 abstained=8 slash_equivalents=2 roles=2 model_calls=0 db_unchanged=1')
 
     def test_knowledge_receipts_preserve_pending_admin_preview_and_role_scope(self):
         import hashlib

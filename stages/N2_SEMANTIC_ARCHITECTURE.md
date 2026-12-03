@@ -158,3 +158,8 @@ Exact source evidence: [Chat backend](https://github.com/Yeargao/shelter_complet
 ## T13 source-informed transition development coverage
 
 Added a pending isolated HTTP regression in tests/test_chat_report_drafts.py for the 28 public care result branches with exact literal expected transitions, citations and passage hashes across manager and caregiver, plus wrong-result and appended-action abstention. This does not expand the bounded knowledge grammar, runtime sources or write authority. Exact CI evidence pending; not independent labels, broad relevance evaluation, external SOP or N2 acceptance.
+
+
+## T13 exact conditional-query normalization
+
+The 24eab35 draft HTTP test found an NFKC slash mismatch for 健康問題追蹤狀況未改善／惡化. Reuse the existing chat_intent.normalize for exact conditional query matching, preserving canonical result labels and citations in the response, no new write or role scope. All 28 public outcomes remain in the oracle; full/half-width variants and abstentions require new exact CI. No independent N2 acceptance.

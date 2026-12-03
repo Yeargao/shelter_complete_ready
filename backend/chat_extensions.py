@@ -10,6 +10,7 @@ import hashlib
 import json
 import care_workflow as care
 import chat_workflows as guidance
+from chat_intent import normalize
 
 SCHEDULE_PREFIX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程|依照上次套用後已登錄(?:的)?|幫我\s*從(?:今天|明天|後天|[0-9]{4}-[0-9]{2}-[0-9]{2})開始重新排程)')
 SCHEDULE_SYNTAX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程)\s*(今天|明天|後天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
@@ -114,10 +115,15 @@ def knowledge_lookup(question,role):
                 'topic':query}
     # Specific result questions use the same transition authority, including
     # source-dependent branches. Never treat the hypothetical result as a report.
+    # The agent normalizes incoming text (NFKC); compare canonical result
+    # labels in the same form without changing the cited passage or grammar.
+    normalized_query=normalize(query)
     for label in care.RULES:
         public=care.display_label(label)
+        match_label=normalize(public)
         for code,title,_ in care.RULES[label]:
-            if query in (f'{public}{title}的下一步',f'{public} {title} 下一步',f'{public}{title}後怎麼辦'):
+            match_title=normalize(title)
+            if normalized_query in (f'{match_label}{match_title}的下一步',f'{match_label} {match_title} 下一步',f'{match_label}{match_title}後怎麼辦'):
                 return {'lines':[f'{public} →（{title}）→ {care.describe_next(label,code)}',
                                  '這是條件式流程，不代表已完成任何回報。'],
                         'sources':['backend/care_workflow.py::describe_next / '+label+' / '+code],'topic':public}
