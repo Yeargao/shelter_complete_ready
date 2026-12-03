@@ -447,3 +447,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — exact eceab95 typed diamond
 - Chat [47062836183/job 144102312593](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47062836183/job/144102312593) exact checkout `eceab95a61009ee887374c4b07bc7e0d37f71550`, success, `Ran 114 tests in 12.959s`. `CORE_TYPED_DIAMOND_DEV valid_steps=6 invalid_references=5 tampered_parent=1 blocked_dependents=2 independent_read=1 confirmed_once=1 model_calls=0`. Historical evaluation job success; real-gemini skipped. All reads and writes remain existing functions. At observation 8 success / 2 failure / 2 in progress; requery. New event assertion candidate pending CI.
+
+
+## 2026-12-03 — c098ef4 failed candidate
+- Care [47063917737/job 144105932210](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47063917737/job/144105932210) compileall failed `backend/chat_extensions.py` line 17 `SyntaxError: invalid syntax`; chat [47063917674/job 144105932620](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47063917674/job/144105932620) import failed. Other failures same observation, not a successful run. Root cause actual source duplicated tail from replacement-string `$'` expansion. New candidate reconstructs parser from clean eceab95, knowledge tail exactly unchanged; CI pending. No bypass or frozen-data edits.

@@ -1,3 +1,7 @@
+## 2026-12-03 — Event parser syntax repair
+
+- c098ef4 exact care/chat failed at compile/import: `backend/chat_extensions.py` line 17 SyntaxError, accidental JavaScript replacement-string `$'` expansion duplicated source tail and broke regex. Restore knowledge tail byte-for-byte from eceab95 and reconstruct only intended event parser delta using literal replacement, verify unique function/constant definitions. No test or gate relaxation; new exact CI pending.
+
 ## 2026-12-03 — Event-asserted natural-language preview candidate
 
 - Event assertion additionally binds the actual applied event watermark at publication and apply, including a metadata-only competing apply with unchanged business revision; added isolated HTTP regression.
