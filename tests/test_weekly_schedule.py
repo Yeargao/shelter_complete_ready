@@ -1367,6 +1367,22 @@ class WeeklyTests(unittest.TestCase):
         self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']})
         self.request('PUT',shift,{**body,'expected_preview':fresh['preview_version']},expected=409)
 
+    def test_resource_conflicts_match_independent_occupied_quarters(self):
+        from itertools import product
+        from task_instance_graph import assignment_conflicts
+        options=product((1,2),('2026-11-23','2026-11-24'),(36,37,38,None),(0,1,2),('pending','cancelled'))
+        rows=[dict(task_id=str(i),staff_id=sid,day=day,start=start,quarters=length,state=state)
+              for i,(sid,day,start,length,state) in enumerate(options)]
+        for start,length in product((35,36,37,38,None),(0,1,2,4)):
+            occupied=set(range(start,start+length)) if start is not None else set()
+            expected={r['task_id'] for r in rows if r['staff_id']==1 and r['day']=='2026-11-23'
+                      and r['state']=='pending' and r['start'] is not None
+                      and occupied.intersection(range(r['start'],r['start']+r['quarters']))}
+            edges=assignment_conflicts('probe',1,'2026-11-23',start,length,rows)
+            self.assertEqual({e['to_task_id'] for e in edges},expected,(start,length))
+            self.assertEqual(len(edges),len(expected))
+            self.assertTrue(all(e['edge_type']=='resource_conflict' for e in edges))
+
     def test_graph_resource_overlap_preserves_full_nodes_and_scope(self):
         # Deliberate inconsistent imported placement in disposable SQLite:
         # the normal placement API must not be used to create a conflict.
@@ -1683,12 +1699,19 @@ class WeeklyTests(unittest.TestCase):
                          (now+timedelta(days=1),'global','urgent_first'))
         self.assertEqual(schedule_options('依照已登錄的班表變動重新排程 今天',now)['strategy'],'local')
         self.assertEqual(schedule_options('幫我從明天開始重新排程，緊急任務優先',now)['priority_policy'],'urgent_first')
+        self.assertEqual(schedule_options('幫我從後天開始重新排程 局部 工時優先',date(2026,12,31))['week'],date(2027,1,2))
         self.assertIsNone(schedule_options('員工請假後如何調整排程？',now))
         for q in ('預覽重新排程 2026-11-22','預覽重新排程 2026-12-24',
                   '預覽重新排程 明天 自動確認','預覽重新排程 今天 全域 局部',
                   '預覽重新排程 2026-02-30','預覽重新排程 今天；回報完成'):
             with self.subTest(q=q),self.assertRaises(ValueError):
                 schedule_options(q,now)
+
+    def test_duration_policy_rejects_non_numeric_quantiles_and_fractional_sample_counts(self):
+        from weekly_schedule import duration_estimate
+        for quantile,minimum in [(True,10),('0.9',10),(float('nan'),10),(.9,True),(.9,1.5)]:
+            with self.subTest(quantile=quantile,minimum=minimum),self.assertRaises(ValueError):
+                duration_estimate(2,[1,3,4],quantile,minimum)
 
     def test_synthetic_duration_estimation_and_paired_solver_reservations(self):
         import random

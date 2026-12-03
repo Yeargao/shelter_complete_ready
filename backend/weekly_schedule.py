@@ -31,7 +31,8 @@ def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
     """
     if not isinstance(nominal,int) or isinstance(nominal,bool) or nominal<1:
         raise ValueError('invalid nominal duration')
-    if not 0<quantile<=1 or minimum_samples<1:
+    if (type(quantile) not in (float,int) or not 0<quantile<=1
+            or type(minimum_samples) is not int or minimum_samples<1):
         raise ValueError('invalid estimation policy')
     clean=sorted(x for x in samples if isinstance(x,int) and not isinstance(x,bool) and x>0)
     enough=len(clean)>=minimum_samples
@@ -1008,13 +1009,18 @@ def mount(legacy):
         # Include proven interval conflicts of affected assignments, not all
         # reachable clinical tasks or all tasks sharing an employee.
         by_id={task['task_id']:task for task in movable}
+        by_shift=defaultdict(list)
+        for task in movable:
+            sid,day,start=placement(task)
+            if sid is not None and day is not None and start is not None:
+                by_shift[sid,day].append(task)
         frontier=list(sorted(affected))
         for task_id in frontier:
             task=by_id[task_id]
             sid,day,start=placement(task)
             if sid is None or day is None or start is None:
                 continue
-            for conflict in assignment_conflicts(task_id,sid,day,start,task['quarters'],movable):
+            for conflict in assignment_conflicts(task_id,sid,day,start,task['quarters'],by_shift[sid,day]):
                 other=conflict['to_task_id']
                 if other not in affected:
                     affected.add(other)
@@ -1024,7 +1030,7 @@ def mount(legacy):
         if not reason and len(affected)>=len(movable):
             reason='all_movable_tasks_affected'
         if not reason:
-            frozen=[dict(t,locked=1) if t in movable and t['task_id'] not in affected else t for t in tasks]
+            frozen=[dict(t,locked=1) if t['task_id'] in by_id and t['task_id'] not in affected else t for t in tasks]
             try:
                 detail={'scope':'local'}
                 attempts.append(detail)

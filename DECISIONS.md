@@ -69,3 +69,7 @@ Weekly objective conflict: existing regression requires maximizing assigned quar
 ## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
 
 - Explicit bounded dependent manager correction is a draft only; actual write uses existing confirmation transaction. Clarification receipts use closed reason/slot/source tuples, not raw user text or candidate identities. Synthetic P90 reduces conflicts in selected traces but sacrifices coverage; no change to nominal durations or priority default. Local pair timing is runner/workload-specific, no global-optimality or performance guarantee. No review receipt, frozen evaluation, protected settings or release authority changed.
+
+## PR #16 independent development checks, 2026-12-03
+
+On request to continue independent tasks while blocked, develop and test them without advancing the formal acceptance sequence. Keep all core experiments local/offline, solver defaults intact, document receipts owner-controlled and the existing Graphify publisher gate active. A typed fan-out uses verified outputs from specified earlier steps; partial reads may be returned but a failed read prevents creation of a dependent correction draft.

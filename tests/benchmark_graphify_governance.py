@@ -56,7 +56,7 @@ def evaluate(index, sha):
         matches = [re.match(r"^- (.*?) — (.*?):L\d+", line) for line in nodes.splitlines()]
         pairs = [(m[1], m[2]) for m in matches if m]
         files = sorted({p for _, p in pairs})
-        located = any(p == path and label.rstrip("()") == symbol for label,p in pairs)
+        located = any(p == path and label.removeprefix(".").removesuffix("()") == symbol for label,p in pairs)
         rows.append({"id":number, "question":question, "fixed_query":query,
                      "expected":path + ":" + symbol, "located":located,
                      "related_expected":related, "related_found":[p for p in related if p in files],

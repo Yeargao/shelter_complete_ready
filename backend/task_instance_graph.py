@@ -62,7 +62,7 @@ def assignment_conflicts(task_id, staff_id, day, start, quarters, assignments):
 
     The caller supplies the existing authorized schedule rows.
     """
-    if staff_id is None or day is None or start is None:
+    if staff_id is None or day is None or start is None or quarters <= 0:
         return []
     end = start + quarters
     return [
@@ -74,7 +74,7 @@ def assignment_conflicts(task_id, staff_id, day, start, quarters, assignments):
         for other in assignments
         if other['task_id'] != task_id and other['staff_id'] == staff_id
         and other['day'] == day and other['state'] != 'cancelled'
-        and other['start'] is not None
+        and other['start'] is not None and other['quarters'] > 0
         and start < other['start'] + other['quarters'] and other['start'] < end
     ]
 

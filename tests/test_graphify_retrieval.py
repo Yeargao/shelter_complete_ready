@@ -87,6 +87,19 @@ class RetrievalTests(unittest.TestCase):
         self.assertEqual(gr.verify(self.index, check_graph=True)["status"], "corrupt_graph")
         (self.index/"metadata.json").write_text(json.dumps({"source_sha":self.sha}), encoding="utf-8")
         self.assertEqual(gr.verify(self.index)["status"], "legacy_rebuild_required")
+    def test_method_and_module_query_preserves_cross_module_call(self):
+        graph = {"nodes": [
+            {"id": "module", "label": "service.py", "source_file": "service.py"},
+            {"id": "method", "label": ".refresh()", "source_file": "service.py"},
+            {"id": "peer", "label": "helper()", "source_file": "service.py"},
+            {"id": "external", "label": "write()", "source_file": "storage.py"}],
+            "links": [{"source": "method", "target": target, "relation": "calls"}
+                      for target in ("peer", "external")]}
+        (self.index / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
+        result = gr.query(self.index, "service.py refresh", limit=2)
+        self.assertIn(".refresh() — service.py", result)
+        self.assertIn("write() — storage.py", result)
+
     def test_query_bounded_and_module_navigation(self):
         result = gr.query(self.index, "entry", limit=2, byte_limit=1000)
         self.assertIn("backend/a.py:L1", result)

@@ -102,6 +102,21 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_KNOWLEDGE_DEV cases=12 found=8 denied=2 not_found=2 matched=12 model_calls=0')
 
+    def test_unknown_knowledge_role_and_ambiguous_schedule_never_prepare_an_action(self):
+        import chat_extensions
+        for role in ('guest',None,''):
+            hit=chat_extensions.knowledge_lookup('知識庫：健康照護',role)
+            self.assertEqual(chat_extensions.knowledge_receipt(hit),{'status':'denied','source_count':0,'content_sha256':None})
+        with self.main.connect() as db:
+            before=list(db.iterdump())
+        response=self.request('POST','/api/agent/chat',{'question':'預覽重新排程 明天 全域 局部','session_id':self.session},self.manager)
+        self.assertEqual(response['turns'][0]['command']['type'],'clarify')
+        self.assertEqual(response['decision_trace']['steps'][0]['clarification'],{
+            'code':'SCHEDULE_OPTIONS_REQUIRED','slot':'schedule_options','source':'schedule_parser'})
+        self.assertEqual(response['semantic_usage']['model_calls'],0)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+
     def test_admin_correction_preview_scope_rollback_version_and_replay(self):
         import chat_agent
         cmd=self.send(self.names[0]+' 健康：健康；驅蟲日期：今天',self.manager)['command']
@@ -1239,6 +1254,23 @@ class DraftTests(fixture.DialogueTests):
         self.assertIsNone(denied['decision_trace']['steps'][1]['function'])
         self.request('POST','/api/agent/chat',{**payload,'expected_session_version':99},self.staff,expected=409)
         self.no_report()
+
+    def test_numbered_dependencies_fan_out_only_from_verified_earlier_reads(self):
+        root=f'查詢動物 #{self.ids[0]} 資料'
+        query=root+'；根據第1步查詢牠的疫苗紀錄；依照第1步查詢牠的驅蟲紀錄'
+        def snapshot():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "llm_events"')]
+        before=snapshot()
+        result=self.request('POST','/api/agent/chat',{'question':query,'session_id':self.session},self.staff)
+        self.assertEqual([step['depends_on'] for step in result['candidate_plan']],[[],[1],[1]])
+        self.assertEqual([turn['plan_step_status'] for turn in result['turns']],['verified_read']*3)
+        for ref in (0,2,3,7):
+            result=self.request('POST','/api/agent/chat',{'session_id':self.session,
+                'question':root+f'；依照第{ref}步更正牠的健康登錄：健康'},self.manager)
+            self.assertEqual(result['plan_status'],'dependency_requires_separate_confirmation')
+            self.assertEqual([turn['command']['type'] for turn in result['turns']],['clarify'])
+        self.assertEqual(snapshot(),before)
 
     def test_typed_chain_reads_and_explicit_dependent_admin_draft(self):
         import json

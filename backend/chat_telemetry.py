@@ -130,7 +130,8 @@ def decision_trace(result):
         clarification=turn.get('clarification') or {}
         # Only a closed vocabulary of decision metadata belongs in telemetry.
         # Neither the user text nor candidate IDs, names or date values are emitted.
-        clarification_codes={'TASK_AMBIGUOUS':('task','authorized_candidates'),
+        clarification_codes={'SCHEDULE_OPTIONS_REQUIRED':('schedule_options','schedule_parser'),
+                             'TASK_AMBIGUOUS':('task','authorized_candidates'),
                              'TASK_UNRESOLVED':('task','authorized_candidates'),
                              'OUTCOME_UNCERTAIN':('result','explicit_uncertainty'),
                              'OUTCOME_REQUIRED':('result','legal_outcomes'),

@@ -15,6 +15,8 @@
 - T01 follow-up at 96a78569c893c13b15901de7c6dd4a5693e5071a: 9 success / 2 failure / 1 other or incomplete PR workflows at observation. Reviewed source and corrected actual document discrepancies in five managed docs (typed plan, preview/authority boundaries, UI handoff, Graphify publisher/receipt trigger). No review receipt or gate change; prior tool security restriction remains recorded. Local git ls-remote now directly reproduced DNS failure. No runtime change or independent review claimed.
 - Next: inspect exact-head CI and validated graph artifact retention, then real authorized maintainer review of semantic, care, retrieval, sync, n3, amendment using the newest registry fingerprints and actual code. Strict diagnostic also identifies noncritical pending items; do not certify them by implication. Only after T01 passes (ordinary CI and fresh committed index) advance T02 in sequential order. No receipt edit, waiver, paid API, production data or release.
 
+- Active continuation: ce2a3af5 concluded 10 success / 2 failure in the PR event set. Six maintainer review groups still block publication. Independent development work on locator ranking, typed dependencies, schedule clarification and interval diagnostics is described in PROGRESS and TEST_EVIDENCE. Verify this candidate's own SHA and CI separately. Formal T01 and T14 remain blocked.
+
 ---
 
 # Active Checkpoint (2026-12-03 twelve architecture requirements)

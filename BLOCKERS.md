@@ -291,3 +291,7 @@ The four care graphs are generated from backend RULES/GROUPS/next_task, with exp
 ## PR #12 exact-head verification and consistency diagnostics
 
 Graphify still builds and audits on CI; the publisher now keeps an intact committed index when the indexed source fingerprint is unchanged. The generated-only commit message no longer requests skip CI. A separate non-source verification manifest can trigger all existing PR workflows on the final tree without a bot-generated moving HEAD. No acceptance criteria are relaxed. Added publication guard regression on evidence-only commit, corrupted graph and modified source. Read-only diagnostic --include-evidence now compares live and cached findings, emits limited source records without notes/photos, and fingerprints the evidence. It never repairs production or makes medical conclusions. Resource pool counts follow the same search and skill predicates as the list; daily totals derive from backend capacity/availability and assigned tasks. Latest source CI pending.
+
+## PR #16 independent development checks, 2026-12-03
+
+PR #16: the API confirms the two original artifacts are present and unexpired. Download redirects to the Actions blob host returned HTTP 403 in this environment. Rebuilt the same source fingerprint locally for diagnosis. Six critical document groups need an authorized maintainer. Independent annotated families, actual duration data, daily/weekly priority policy, research budget ledger and PR-specific release approval remain external requirements. No receipt status changed.

@@ -149,3 +149,7 @@ Source 39c5a154a0dbbb6e24711d55bc75292c28274c89: care workflow regression succee
 | H-E | 12 hand-authored expected outcome/source cases passed, zero model calls | Independent relevance/citation/abstention benchmark and approved wider sources |
 
 All PARTIAL. Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest runs queued at capture (care 47034396463, chat 47034396488, document 47034396462, Graphify 47034396519). Do not equate earlier passing tests with current-head acceptance. All twelve full-scope requirements remain PARTIAL; production release remains unauthorized.
+
+## PR #16 independent development checks, 2026-12-03
+
+T01 locator scoring and neighbor selection, T05/T10 occupied-quarter checks and affected-shift lookup, T06 typed read fan-out, T07/T08 schedule clarification receipts, T11 estimation-policy input validation, T12 relative date handling and T13 role denial have development evidence. The T02–T13 partial candidates still require independent full-scope evaluation. T14 remains blocked by prerequisite gates.

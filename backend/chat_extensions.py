@@ -10,9 +10,9 @@ import json
 import care_workflow as care
 import chat_workflows as guidance
 
-SCHEDULE_PREFIX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程|幫我\s*從(?:今天|明天|[0-9]{4}-[0-9]{2}-[0-9]{2})開始重新排程)')
-SCHEDULE_SYNTAX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程)\s*(今天|明天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
-START_SYNTAX=re.compile(r'^(?:請\s*)?幫我\s*從(今天|明天|\d{4}-\d{2}-\d{2})開始重新排程\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
+SCHEDULE_PREFIX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程|幫我\s*從(?:今天|明天|後天|[0-9]{4}-[0-9]{2}-[0-9]{2})開始重新排程)')
+SCHEDULE_SYNTAX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程)\s*(今天|明天|後天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
+START_SYNTAX=re.compile(r'^(?:請\s*)?幫我\s*從(今天|明天|後天|\d{4}-\d{2}-\d{2})開始重新排程\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
 KNOWLEDGE_PREFIX=re.compile(r'^(?:收容所)?知識庫(?:\s*[:：]\s*|\s+|$)')
 
 
@@ -25,7 +25,8 @@ def schedule_options(question,current):
         raise ValueError('請使用「預覽重新排程 明天 局部」或「預覽重新排程 2026-12-10 全域 緊急優先」。不會自行修改班表或套用排程。')
     when,scope,priority=match.groups()
     try:
-        day=current if when in (None,'今天') else current+timedelta(days=1) if when=='明天' else date.fromisoformat(when)
+        relative_days={None:0,'今天':0,'明天':1,'後天':2}
+        day=current+timedelta(days=relative_days[when]) if when in relative_days else date.fromisoformat(when)
     except (ValueError,OverflowError):
         raise ValueError('排程日期無效，請輸入 YYYY-MM-DD。') from None
     if not 0<=(day-current).days<=30:
@@ -49,6 +50,8 @@ def knowledge_lookup(question,role):
     prefix=KNOWLEDGE_PREFIX.match(question)
     if not prefix:
         return None
+    if role not in ('manager','caregiver'):
+        return {'lines':['此角色無權查閱收容所知識庫。'],'sources':[],'topic':None,'status':'denied'}
     query=question[prefix.end():].strip().rstrip('。？?').strip()
     # Match exact, known topics and aliases, never interpret the remainder as an action.
     aliases={'健康':'健康照護','健康流程':'健康照護','健康照護流程':'健康照護',

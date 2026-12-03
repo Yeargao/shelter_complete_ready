@@ -263,12 +263,12 @@ def non_assertive_compound(text):
 def operation_plan(parts):
     """Bounded candidate plan; classification is not authorization."""
     return [{'step':n, 'intent':operation_intent(p),
-             'depends_on':[n-1] if n>1 and re.search(r'上一步|前一步|確認成功後|完成後|依照前項|根據前項',p) else []}
+             'depends_on':[n-1] if n>1 and re.search(r'上一步|前一步|第[0-9]+步|確認成功後|完成後|依照前項|根據前項',p) else []}
             for n,p in enumerate(parts,1)]
 
 
 def typed_read_plan(parts):
-    """Bounded linear animal reads, optionally ending in an explicit manager draft.
+    """Bounded animal reads with explicit backward dependencies, optionally ending in an explicit manager draft.
 
     The last step may propose a narrowly typed health registration correction,
     never an actual medical conclusion or confirmed write. No caller-selected function.
@@ -282,14 +282,21 @@ def typed_read_plan(parts):
             '驅蟲紀錄':'deworming','照護回報':'care_reports'}
     steps=[{'step':1,'field':first[2],'query_intent':fields[first[2]],'depends_on':[]}]
     for i,part in enumerate(parts[1:],2):
-        read=re.fullmatch(r'(?:再)?(?:根據|依照)上一步(?:的?結果)?\s*查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',part)
+        reference=re.match(r'(?:再)?(?:根據|依照)(上一步|第([1-6])步)(?:的?結果)?\s*',part)
+        if not reference:
+            return None
+        parent=int(reference[2]) if reference[2] else i-1
+        if parent>=i:
+            return None
+        operation=part[reference.end():]
+        read=re.fullmatch(r'查詢\s*(?:牠|它|該動物|這隻動物)(?:的)?\s*(資料|健康狀況|疫苗紀錄|驅蟲紀錄|照護回報)[。？?]?',operation)
         if read:
-            steps.append({'step':i,'field':read[1],'query_intent':fields[read[1]],'depends_on':[i-1]})
+            steps.append({'step':i,'field':read[1],'query_intent':fields[read[1]],'depends_on':[parent]})
             continue
-        correction=re.fullmatch(r'(?:再)?(?:根據|依照)上一步(?:的?結果)?\s*更正\s*(?:牠|它|該動物|這隻動物)(?:的)?健康登錄\s*[:：]\s*(健康|生病|受傷|未確認)[。！!]?',part)
+        correction=re.fullmatch(r'更正\s*(?:牠|它|該動物|這隻動物)(?:的)?健康登錄\s*[:：]\s*(健康|生病|受傷|未確認)[。！!]?',operation)
         if i!=len(parts) or not correction:
             return None
-        steps.append({'step':i,'correction_health':correction[1],'depends_on':[i-1]})
+        steps.append({'step':i,'correction_health':correction[1],'depends_on':[parent]})
     return {'animal_id':int(first[1]),'steps':steps}
 
 

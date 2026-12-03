@@ -382,7 +382,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     'output_type':'authorized_animal'})
         result=[]
         aid=plan['animal_id']
-        bound=None
+        verified_outputs={}
         status='completed_read_plan'
         original_snapshot=None
         if has_correction:
@@ -390,13 +390,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 if db.execute('SELECT 1 FROM animals WHERE id=?',(aid,)).fetchone():
                     original_snapshot=snapshot(db,aid)
         for index,step in enumerate(plan['steps']):
-            if step['depends_on'] and bound is None:
+            parents=step['depends_on']
+            selected=verified_outputs.get(parents[0]) if parents else aid
+            if selected is None or ('correction_health' in step and len(verified_outputs)!=index):
                 item=message(parts[index],'前一步未取得已授權的資料，未執行後續操作。')
                 item['plan_step_status']='blocked_dependency'
                 result.append(item)
                 status='blocked_dependency'
                 continue
-            selected=bound if step['depends_on'] else aid
             if 'correction_health' in step:
                 # Existing draft and DST own the actual write contract. The
                 # preceding authorized identity and original snapshot are
@@ -449,13 +450,12 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             and decoded.get('animal_id')==selected)
             if not authorized:
                 # Do not forward an unexpected result or reuse a stale context.
-                bound=None
                 item=message(parts[index],'未取得可核對且已授權的查詢結果，請確認對象。')
                 item['plan_step_status']='read_not_verified'
                 result.append(item)
                 status='read_not_verified'
                 continue
-            bound=decoded['animal_id']
+            verified_outputs[step['step']]=decoded['animal_id']
             item=turn(parts[index],answer=answer)
             item['intent']='QUERY'
             semantic.record_function(item,'query_shelter',role,'read_response')
@@ -521,7 +521,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 try:
                     options=chat_extensions.schedule_options(raw,today())
                 except ValueError as exc:
-                    return {'turns':[message(raw,str(exc))],'session_version':version}
+                    item=message(raw,str(exc))
+                    item['clarification']={'code':'SCHEDULE_OPTIONS_REQUIRED','slot':'schedule_options','source':'schedule_parser'}
+                    return {'turns':[item],'session_version':version}
                 if schedule_preview is None:
                     raise HTTPException(503,'排程預覽服務尚未初始化')
                 plan=schedule_preview(**options,chat_origin={'session_id':sid,'session_version':version,
