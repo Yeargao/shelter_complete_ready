@@ -93,3 +93,8 @@ Old prediction/model-evaluation HTTP routes are retired with explicit 410 after 
 ## 2026-12-03 — PR #16 continuation
 
 No amendment authority or clinical correction policy changed. New manager placement/shift/stay previews use existing transaction and version protections; read-only previews do not trigger derived-cache refresh. Chat confirmation correlation is opaque metadata; original rejection codes, draft/role boundaries, adjudication and clinical facts remain. Intermediate amendment 46957055989 and agent 46957055929 successful; new source exact CI pending.
+
+
+## 2026-12-03 — PR #16 distinct preview contracts
+
+The new manager administrative action preview (`POST /api/agent/actions/{action_id}/preview`) is not an approval of a completed care report amendment. It uses the existing administrative writer within a rolled-back SAVEPOINT, verifies manager/session/draft scope, and returns a before/after projection and preview version; existing confirmation can optionally supply expected_preview. The ordinary direct employee report preview (`POST /api/schedule/tasks/{task_id}/report-preview`) verifies assigned ownership, uses the existing report writer in a rolled-back SAVEPOINT, and excludes photos and external storage effects; returned new task IDs are provisional. These do not replace employee amendment submission, manager amendment apply, clinical verification or history retention. Existing amendment routes and UI confirmation continue unchanged. No independent review or production data inspection is asserted.

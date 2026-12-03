@@ -1,5 +1,10 @@
 
 
+## 2026-12-03 — T01 content reconciliation and remaining external review
+
+Actual source review found a stale skip-CI claim in DOCUMENT_SYNC.md and incomplete descriptions of typed plans, API previews and UI handoff. Corrected these descriptions in the authoritative documents, without modifying the review file or any gate. GitHub connector reports repository admin/push rights, which do not override the previously recorded tool restriction on writing receipts. The authorized maintainer must complete source-bound review using the *new* audit fingerprints/document blobs and dispatch the branch Graphify workflow if no push run occurs. Direct local git ls-remote returned `Could not resolve host: github.com`; gh not installed. No formal independent certification or T02 advancement.
+
+
 ## 2026-12-03 — sequential T01 blocker (PR #16)
 
 - Latest exact source d769959b1686823696ae1f6ec98197bb8d6295fa: document 47034613914 / job 144007570852 and Graphify 47034614082 / job 144007576763 fail with critical document requires review: semantic, care, sync, n3, amendment. Graphify build/freshness succeeded; publish skipped. Prior supplied recovery specification records an earlier receipt-write security restriction; do not bypass via another route or claim a completed content/independent review. Authorized maintainer must inspect actual code and document scope, record matching receipts, then check new CI and graph publication. Registry artifacts 15685432896 and 15684919198. Local git DNS failed; gh absent. No new receipt or waiver written. All twelve requirements still PARTIAL; final gate and PR16 release remain open.

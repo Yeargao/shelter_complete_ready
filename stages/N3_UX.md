@@ -101,3 +101,8 @@ The candidate no longer contains retired model files or their dedicated tests. N
 ## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 Existing ShelterChat suggestions expose opt-in schedule/knowledge prompts. Chat plan handoff uses the existing selected-day/resource-plan storage; manager must confirm via unchanged resource controls. Canceling a chat plan invokes the scoped server endpoint; clearing manager chat cancels its own plans, without deleting ordinary previews. Knowledge displays existing source UI. No redesign or lowered viewport threshold. Isolated browser test passed on eeddb3c8 and 3ee423c5, including mobile knowledge and manager preview handoff/cancel. Newest source evidence in TEST_EVIDENCE.md; independent review pending.
+
+
+## 2026-12-03 — PR #16 scoped handoff review
+
+Current ShelterChat stores the selected date and plan when the manager explicitly follows the resource link; the link warns that it replaces the same-day displayed preview. ResourcePage uses its existing apply mutation only on confirmation. Unsaved chat-origin plans are cancelled through the server endpoint; ordinary resource previews and locally saved plans are dismissed locally. Both controls are disabled while applying/cancelling. Clearing manager chat cancels matching session/auth plans and removes their stored displayed entries; clearing caregiver chat retains its existing draft cancellation. An old chat turn may still refer to a cancelled or expired server plan; apply must reject missing/stale plans rather than silently re-create them. The successful isolated browser and responsive jobs are automated evidence, not manual/device acceptance.

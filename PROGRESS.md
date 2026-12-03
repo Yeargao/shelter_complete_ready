@@ -1,5 +1,10 @@
 
 
+## 2026-12-03 — T01 scoped documentation reconciliation
+
+Reviewed current PR diff and actual chat intent/agent, schedule/preview/graph, consistency audit, UI and document gate/Graphify publisher source. Corrected five managed documents to reflect observed contracts; no gate, receipts, runtime or tests changed. Prior source 96a78569: 9 success / 2 failure / 1 other or incomplete. T01 remains BLOCKED until legitimate review receipts and fresh publication are verified; no advancement to T02. No paid calls or release.
+
+
 ## 2026-12-03 — sequential T01 recovery (exact-source snapshot)
 
 - Recovered current Draft PR #16 and original P0-first specification. HEAD d769959b1686823696ae1f6ec98197bb8d6295fa, main e204bed72d4729ed1b3a18a987824302b275f6ec. 10/12 workflows success, 2 failures. Both errors are five actual critical document reviews; fresh graph extraction/retrieval passed, publication skipped. Care 265 test executions, report drafts 103, isolated browser 33. Six lifecycle development scenarios completed. No runtime edits this recovery.
