@@ -1,5 +1,11 @@
 
 
+## 2026-12-03 — sequential T01 recovery (exact-source snapshot)
+
+- Recovered current Draft PR #16 and original P0-first specification. HEAD d769959b1686823696ae1f6ec98197bb8d6295fa, main e204bed72d4729ed1b3a18a987824302b275f6ec. 10/12 workflows success, 2 failures. Both errors are five actual critical document reviews; fresh graph extraction/retrieval passed, publication skipped. Care 265 test executions, report drafts 103, isolated browser 33. Six lifecycle development scenarios completed. No runtime edits this recovery.
+- T01 BLOCKED: authorized content review receipts and fresh publication remain open. Per sequential instruction subsequent acceptance tasks are not advanced; retain all earlier partial implementation. See CHECKPOINT and TEST_EVIDENCE for exact IDs and next step.
+
+
 ## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
 
 - Implemented final-write rollback/parallel confirmation, schedule receipt correlation/no-op, 2–6-step bounded typed plan with explicit final manager correction draft, graph typed edge and Boolean support development test, literal knowledge development cases, paired duration and local/global actual solver workloads, cross-stay generated lifecycle regression and bounded clarification metadata.

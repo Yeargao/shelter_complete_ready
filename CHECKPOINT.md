@@ -1,3 +1,21 @@
+# Active Checkpoint (2026-12-03 sequential acceptance recovery)
+
+- Active branch: improve/core-architecture-20261203
+- Active PR: 16
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: e204bed72d4729ed1b3a18a987824302b275f6ec
+- Production release authorization: NONE for PR-16.
+- Status: T01 (original P0 recovery/index/CI) BLOCKED on actual authorized review of five critical source-bound document groups; no subsequent task accepted. Reviewed exact source d769959b1686823696ae1f6ec98197bb8d6295fa: 10/12 CI workflows success, 2/12 failure, none running. Care backend 265 test executions across nine suites; agent current report drafts 103, isolated browser 33, all passed. Document 47034613914 and Graphify 47034614082 fail the same critical review gate. Source code unchanged in this evidence checkpoint; not a new tested head.
+- Graphify-first: committed index bde1b382aa460c8754d93e41d299446dfb3c0277 stale by Compare; read transaction-safety and workflow-graph topic leads, GRAPHIFY.md and document authority map. Fresh CI build at exact source d769959b verified 175 indexed files and fingerprint ca358a33fa6a01f3e4ba1c6eef67fcbcebc9ac3616df7aea0e048c77c8a18fe5; publication skipped after audit failure. HealthPage.tsx partial-extraction warning remains. No full graph retrieved; runtime source files delivered this recovery: 0 (no source edits); retrieval token/elapsed/tool-call measurements unavailable (null). Local git ls-remote failed DNS; gh unavailable.
+- Sequential order: T01 P0; T02 S-A; T03 S-B; T04 S-C; T05 G-A; T06 H-A; T07 H-C; T08 H-D; T09 O-A; T10 O-B; T11 O-D; T12 O-E; T13 H-E; T14 final integrated acceptance. T02–T14 TODO for full-scope acceptance; earlier partial implementation/evidence retained. Each item must meet original acceptance, not only regression success. Original next-stage specification puts P0 first. No changing receipt status, review gate, protected evidence, frozen tests, paid budget or production data.
+- Next: authorized maintainer review actual changed code/docs and record source-bound receipts under stages/DOCUMENT_SYNC.md; re-run ordinary CI and verify fresh Graphify publication; only then advance T02 under current sequential instruction. Independent evaluations, trusted duration/policy, strict research gates and release authorization remain open. Parallel PR #15 untouched.
+
+---
+
 # Active Checkpoint (2026-12-03 twelve architecture requirements)
 
 - Active branch: improve/core-architecture-20261203

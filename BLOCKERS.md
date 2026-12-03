@@ -1,5 +1,10 @@
 
 
+## 2026-12-03 — sequential T01 blocker (PR #16)
+
+- Latest exact source d769959b1686823696ae1f6ec98197bb8d6295fa: document 47034613914 / job 144007570852 and Graphify 47034614082 / job 144007576763 fail with critical document requires review: semantic, care, sync, n3, amendment. Graphify build/freshness succeeded; publish skipped. Prior supplied recovery specification records an earlier receipt-write security restriction; do not bypass via another route or claim a completed content/independent review. Authorized maintainer must inspect actual code and document scope, record matching receipts, then check new CI and graph publication. Registry artifacts 15685432896 and 15684919198. Local git DNS failed; gh absent. No new receipt or waiver written. All twelve requirements still PARTIAL; final gate and PR16 release remain open.
+
+
 ## 2026-12-03 — PR #16 continuation: transaction, typed plans and paired evaluation
 
 - Full-scope completion is not established: independent blind labels and family split, full cross-service stable rule/dirty scope registry, broader typed dependency DAG, full trace/slot coverage, scalable disruption/fallback/timeout and uncertainty workloads, trusted actual clinical durations and clinical priority authorization remain missing. O-E remains bounded grammar and H-E remains approved runtime guidance, not an arbitrary external corpus. No real-model budget authorization or reconciled ledger; no paid calls. Five critical source-bound reviews require actual authorized review; index publication and final exact-head CI not accepted. PR #16 remains draft; release authorization absent.
