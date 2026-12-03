@@ -1152,7 +1152,7 @@ def mount(legacy):
             raise HTTPException(409,'聊天對話已變動，請重新預覽')
 
     @router.post('/cancel-preview/{plan_id}')
-    @chat_telemetry.decision_endpoint('cancel_schedule_preview','plan_id',success_status='cancelled')
+    @chat_telemetry.decision_endpoint('cancel_schedule_preview','plan_id')
     def cancel_chat_preview(plan_id:str,request:Request):
         if request.state.user_id!=1:
             raise HTTPException(403,'僅管理者可取消排程預覽')
@@ -1164,7 +1164,7 @@ def mount(legacy):
                 if not authorized_chat_origin(origin,request):
                     raise HTTPException(403,'排程預覽不屬於目前登入')
                 db.execute('DELETE FROM weekly_plans WHERE plan_id=?',(plan_id,))
-        return {'ok':True}
+        return {'ok':True,'status':'cancelled' if row else 'no_op'}
 
     def cancel_chat_session(sid,authorization):
         auth=reversal.authorization_context(authorization)

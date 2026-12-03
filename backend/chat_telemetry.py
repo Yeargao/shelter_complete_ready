@@ -54,8 +54,10 @@ def decision_endpoint(function_name, id_parameter, *, success_status=None):
             if success_status is not None and result.get('ok') is True:
                 status=success_status
             outcome=('idempotent_replay' if result.get('duplicate') else 'applied') if status=='applied' else 'cancelled' if status=='cancelled' else 'unknown'
-            trace.update(outcome=outcome,receipt_ref=receipt_ref(identifier),
-                         transaction_result='committed' if outcome=='applied' else 'no_new_business_write' if outcome in ('idempotent_replay','cancelled') else 'unknown')
+            if status=='no_op':
+                outcome='no_op'
+            trace.update(outcome=outcome,receipt_ref=receipt_ref(identifier) if outcome!='no_op' else None,
+                         transaction_result='committed' if outcome=='applied' else 'no_new_business_write' if outcome in ('idempotent_replay','cancelled','no_op') else 'unknown')
             return {**result,'decision_trace':trace}
         return call
     return decorate

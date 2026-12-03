@@ -1452,8 +1452,12 @@ class WeeklyTests(unittest.TestCase):
             before=snapshot()
             pid=preview()
             self.request('POST','/api/schedule/cancel-preview/'+pid,headers=self.staff,expected=403)
-            self.request('POST','/api/schedule/cancel-preview/'+pid)
-            self.request('POST','/api/schedule/cancel-preview/'+pid)
+            cancelled=self.request('POST','/api/schedule/cancel-preview/'+pid).json()
+            self.assertEqual(cancelled['decision_trace']['outcome'],'cancelled')
+            self.assertEqual(len(cancelled['decision_trace']['receipt_ref']),64)
+            noop=self.request('POST','/api/schedule/cancel-preview/'+pid).json()
+            self.assertEqual(noop['decision_trace']['outcome'],'no_op')
+            self.assertIsNone(noop['decision_trace']['receipt_ref'])
             self.request('POST','/api/schedule/apply/'+pid,expected=409)
             pid=preview()
             other=preview()
@@ -1564,6 +1568,98 @@ class WeeklyTests(unittest.TestCase):
             with self.main.connect() as db:
                 row=db.execute('SELECT quarters FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()
                 self.assertEqual(row['quarters'],duration)
+
+    def test_paired_duration_distributions_with_real_solver_and_replay(self):
+        """Synthetic workload only: train/test streams separate, fixed trace per policy."""
+        from weekly_schedule import duration_estimate
+        from collections import defaultdict
+        from random import Random
+        from itertools import combinations
+        from time import perf_counter
+        self.week()
+        count=12
+        ids=[f'uncertainty-{i:02d}' for i in range(count)]
+        # All synthetic tasks are observation-qualified; one worker has a 7-hour
+        # Monday with a noon break and 7-hour weekly capacity, other days unavailable.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=7,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=0,weekly_hours=0 WHERE id=2")
+        for day in self.week()['days'][1:]:
+            self.shift(staff=1,day=day,attending=False)
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES (?,1,'健康狀態待確認','health:observation',?,2,?,?)""",
+                [(tid,0 if i<2 else 3,MONDAY,MONDAY) for i,tid in enumerate(ids)])
+        # Actual replay never pretends unassigned work is completed. Overlap is
+        # measured on the planned starts using actual durations; sequential replay
+        # separately measures delayed starts and overtime under no extra staffing.
+        def replay(plan,actual,reservation):
+            groups=defaultdict(list)
+            for c in plan['changes']:
+                if c['task_id'] in actual and c['after'][0] is not None:
+                    sid,day,start=c['after']
+                    self.assertEqual(sid,1)
+                    self.assertEqual(day,MONDAY)
+                    self.assertTrue((36<=start and start+reservation<=48) or
+                                    (52<=start and start+reservation<=68))
+                    groups[(sid,day)].append((start,c['task_id']))
+            assigned=sum(map(len,groups.values()))
+            planned_overlap=delayed=late_finish=urgent_delayed=overtime=actual_busy=0
+            for schedule in groups.values():
+                for (s1,id1),(s2,id2) in combinations(schedule,2):
+                    self.assertTrue(s1+reservation<=s2 or s2+reservation<=s1)
+                    planned_overlap+=int(s1<s2+actual[id2] and s2<s1+actual[id1])
+                finish=36
+                for start,tid in sorted(schedule):
+                    begin=max(start,finish)
+                    # Preserve lunch in the execution model; work is uninterrupted.
+                    if begin<52 and begin+actual[tid]>48:
+                        begin=52
+                    delayed+=int(begin>start)
+                    urgent_delayed+=int(tid in ids[:2] and begin>start)
+                    finish=begin+actual[tid]
+                    late_finish+=int(finish>68)
+                    actual_busy+=actual[tid]
+                overtime+=max(0,finish-68)
+            return {'assigned':assigned,'unassigned':count-assigned,
+                    'planned_conflict_pairs':planned_overlap,'delayed_starts':delayed,
+                    'urgent_delayed':urgent_delayed,'urgent_unassigned':2-sum(tid in ids[:2] for group in groups.values() for _,tid in group),
+                    'end_of_shift_misses':late_finish,'overtime_quarters':overtime,
+                    'reserved_quarters':assigned*reservation,'actual_work_quarters':actual_busy,
+                    'unused_reserved_capacity_quarters':max(0,28-assigned*reservation)}
+        rows=[]
+        for name,offsets in [('normal',[0,0,0,1]),('long_tail',[0,0,0,1,2,6]),
+                             ('burst',[0,0,1,3,4,4])]:
+            rng=Random(20261203+len(rows))
+            training=[2+rng.choice(offsets) for _ in range(120)]
+            actual={tid:2+rng.choice(offsets) for tid in ids}
+            if name=='burst':
+                for tid in ids[4:8]:actual[tid]=6
+            for policy,q in [('nominal',None),('median',.5),('p90',.9)]:
+                reservation=2 if q is None else duration_estimate(2,training,quantile=q)['quarters']
+                with self.main.connect() as db:
+                    db.executemany('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',[(reservation,tid) for tid in ids])
+                started=perf_counter()
+                plan=self.request('POST',PREVIEW+'&priority_policy=urgent_first&solver_budget_seconds=2').json()
+                elapsed=round((perf_counter()-started)*1000,2)
+                self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+                self.assertTrue(plan['plan_id'])
+                stats=replay(plan,actual,reservation)
+                self.assertLessEqual(stats['reserved_quarters'],28)
+                self.assertEqual(stats['assigned']+stats['unassigned'],count)
+                rows.append({'distribution':name,'policy':policy,'seed':20261203+len(rows)//3*3,
+                    'training_n':len(training),'evaluation_n':count,'reservation':reservation,
+                    'training_missing':0,'overshoots_all_tasks':sum(x>reservation for x in actual.values()),
+                    'actual_trace':list(actual.values()),'solver_status':plan['solver_status'],
+                    'http_elapsed_ms':elapsed,'solver_elapsed_ms':plan['rescheduling']['elapsed_ms'],**stats})
+            group=rows[-3:]
+            self.assertEqual(group[0]['actual_trace'],group[1]['actual_trace'])
+            self.assertEqual(group[0]['actual_trace'],group[2]['actual_trace'])
+            self.assertLessEqual(group[2]['overshoots_all_tasks'],group[0]['overshoots_all_tasks'])
+        print('CORE_DURATION_PAIRED '+json.dumps(rows,ensure_ascii=False))
 
     def test_schedule_apply_final_write_failure_preserves_plan_and_business_data(self):
         self.add('確認驅蟲紀錄')
