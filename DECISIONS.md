@@ -147,3 +147,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T04: test reassignment and stay transition with real HTTP and literal expected state/ownership; reuse the production preview writer and isolated fixture, not a separate runtime service. No production data or authorization change.
+
+
+- T09: observe actual solver phases on paired equal-budget workload without injecting status or requiring a machine-specific status. Preserve default coverage-first; compare actual selected schedules, not hypothetical optimality. Distinguish elapsed HTTP time, elapsed solver work and requested phase budget.

@@ -2195,6 +2195,87 @@ os._exit(73)
         self.assertEqual(rows['timeout-no-skill'],(None,None,None,0))
         print('CORE_SOLVER_UNKNOWN_DEV first_unknown=1 later_unknown=1 fixed_preserved=1 late_assigned=2 no_skill_unassigned=1')
 
+    def test_real_solver_budget_policy_pairs(self):
+        """Actual bounded CP-SAT calls, not injected UNKNOWN or a timeout guarantee."""
+        from collections import Counter
+        from time import perf_counter
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=7,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=0,weekly_hours=0 WHERE id=2")
+        for day in self.week()['days'][1:]:
+            self.shift(staff=1,day=day,attending=False)
+        fixed='budget-pair-fixed'
+        specs={f'budget-pair-{i:02d}':(i%4+1,0 if i%5==0 else 1 if i%3==0 else 3)
+               for i in range(18)}
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,'健康狀態待確認','health:observation',3,1,?,?,1,?,36,1)""",
+                (fixed,MONDAY,MONDAY,MONDAY))
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES (?,1,'健康狀態待確認','health:observation',?,?,?,?)""",
+                [(tid,priority,length,MONDAY,MONDAY) for tid,(length,priority) in specs.items()])
+        def business():
+            with self.main.connect() as db:
+                return tuple(line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"'))
+        before=business()
+        rows=[]
+        for budget in (0.1,0.5,1.0):
+            for policy in ('coverage_first','urgent_first'):
+                with self.subTest(budget=budget,policy=policy):
+                    started=perf_counter()
+                    plan=self.request('POST',PREVIEW+f'&priority_policy={policy}&solver_budget_seconds={budget}').json()
+                    wall_ms=round((perf_counter()-started)*1000,2)
+                    self.assertEqual(business(),before)
+                    self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+                    detail=plan['rescheduling']['solver_attempts'][0]
+                    self.assertEqual(plan['rescheduling']['requested_solver_budget_seconds'],budget)
+                    self.assertEqual(detail['status'],plan['solver_status'])
+                    phases=detail['phases']
+                    if plan['solver_status']=='OPTIMAL':
+                        self.assertTrue(detail['all_phases_proved'])
+                    for phase in phases:
+                        self.assertIn(phase['status'],('OPTIMAL','FEASIBLE','UNKNOWN'))
+                        if phase['status']=='UNKNOWN':
+                            self.assertFalse(phase['accepted'])
+                            for key in ('objective_value','best_bound','primary_vector','soft_vector','scalar_gap'):
+                                self.assertIsNone(phase[key])
+                    placements={c['task_id']:c['after'] for c in plan['changes']}
+                    self.assertNotIn(fixed,placements)
+                    occupied={36}
+                    counts=Counter()
+                    assigned_quarters=1
+                    for tid,(length,priority) in specs.items():
+                        sid,day,start=placements.get(tid,[None,None,None])
+                        if sid is None:
+                            self.assertEqual((day,start),(None,None))
+                            continue
+                        self.assertEqual((sid,day),(1,MONDAY))
+                        self.assertTrue(36<=start and start+length<=48 or 52<=start and start+length<=68)
+                        ticks=set(range(start,start+length))
+                        self.assertTrue(occupied.isdisjoint(ticks))
+                        occupied.update(ticks)
+                        assigned_quarters+=length
+                        counts[priority]+=1
+                    self.assertLessEqual(assigned_quarters,28)
+                    self.assertEqual(len(occupied),assigned_quarters)
+                    quality=plan['rescheduling']['quality']
+                    self.assertGreaterEqual(quality['assigned_quarters'],assigned_quarters)
+                    rows.append({'budget_seconds':budget,'policy':policy,'fixture_movable':len(specs),
+                        'fixture_assigned':sum(counts.values()),'fixture_unassigned':len(specs)-sum(counts.values()),
+                        'fixture_urgent_assigned':counts[0],'fixture_reserved_quarters_including_fixed':assigned_quarters,
+                        'http_elapsed_ms':wall_ms,'solver_elapsed_ms':detail['elapsed_ms'],
+                        'solver_status':plan['solver_status'],'incumbent_source':detail['incumbent_source'],
+                        'all_phases_proved':detail['all_phases_proved'],
+                        'observable_primary_vector':quality['observable_primary_vector'],
+                        'late_assigned_count':quality['late_assigned_count'],'phases':phases})
+        self.assertEqual(len(rows),6)
+        self.assertTrue(any(row['phases'] for row in rows),'no genuine solver phase observed')
+        print('CORE_REAL_SOLVER_BUDGET_PAIRS_DEV '+json.dumps(rows,ensure_ascii=False))
+
     def test_solver_rejects_conflicting_fixed_import_without_plan_or_mutation(self):
         # Deliberately invalid import in disposable SQLite; never create this via a writer.
         with self.main.connect() as db:

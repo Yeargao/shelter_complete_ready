@@ -1,3 +1,8 @@
+## 2026-12-03 — T09 real solver budget pairs candidate
+
+- Exact d08dcfb3560929e16a5e1cd7071cc4c414d71096 Care 47077269613/backend 144151663833 success: 102 weekly tests in 49.745s, 300 aggregate executions; CORE_REPORT_REASSIGN_STAY_DEV rejected=5 read_only_previews=3 idempotent_replays=1 committed_reports=2 stay_transitions=1. T04 reassignment/stay child PASS, full parent PARTIAL. Exact observed 6 success/2 failure/4 in progress; Document 47077269806 actual log still six required reviews.
+- T09 candidate: six genuine CP-SAT HTTP previews on identical isolated 18-movable/one-fixed synthetic tasks, two existing priority policies at three equal requested budgets (0.1/0.5/1.0 seconds). No solver mock, no actual production data; record observed status, phase bounds/gaps, HTTP vs solver elapsed, fixture occupancy/capacity/urgent coverage and aggregate objective vector. Do not infer timeout termination solely from UNKNOWN/FEASIBLE or claim a wall-clock bound or general superiority. No runtime, policy, schema or acceptance change. Graphify stale bde1b382..d08dcfb (source changed), workflow-graph/transaction-safety leads and actual solver/preview/quality/test sources inspected; cumulative retrieval metrics null. Exact CI pending.
+
 ## 2026-12-03 — T04 reassignment/stay receipt sequence candidate
 
 - Exact 02375369c055bbffcd244efae5c6441b8f68a805 Care 47076043191/backend 144147421879 success: 101 weekly tests in 37.401s; CORE_LOCAL_PHOTO_CRASH_DEV phases=3 unreferenced_after_precommit_exit=1 committed_reference_preserved=1 integrity_ok=3 cleanup_attempts=0. T03 local crash child PASS; remote reconciliation remains PARTIAL. Latest observed 9 success/2 failure/1 in progress (N3); exact main unchanged.
