@@ -1,3 +1,7 @@
+## 2026-12-03 — Schedule hard-rule oracle candidate
+
+- Exact 0b621156 care 75 weekly / 270 suite executions; session-owner reservation and expiry, strengthened in-flight clear regression passed. Graphify 11/11 and chat 107/107; two review gates remain blocked. Added finite T02/T03 HTTP development fixture with independent hard rule expectations, rejected snapshots, legal boundary placement and leave review versus hard-rejection policy; exact candidate CI pending. No runtime, policy, gate, receipt, release or paid model change. Other READY tasks retained.
+
 ## 2026-12-03 — Schedule session ownership isolation candidate
 
 - a3ea7c4 exact Graphify 11/11, care 74 weekly tests (269 across nine executions suites), chat 107/107. Direct login/expiry and cancel/apply race passed. Downloaded a645f0b1 archive and verified hash and all three bidirectional supplemental leads. Identified separate session-clear ownership race from actual source and reproduced with disposable SQLite source-slice simulation. Reserve existing session owner before solve; revalidate existing session expiry; add HTTP regression and in-flight foreign clear check. New exact-head CI pending. No schema, business policy, receipt, gate, release or model change. Twelve parents PARTIAL, T01/T14 BLOCKED.

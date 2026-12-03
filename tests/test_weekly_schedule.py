@@ -2011,6 +2011,108 @@ class WeeklyTests(unittest.TestCase):
         self.assertTrue(self.request('POST',url).json()['ok'])
         self.request('POST',url,expected=409)
 
+    def test_placement_rule_oracle_and_shift_review_policy(self):
+        """Independent finite fixture expectations, not calls to the validator as oracle."""
+        from time import perf_counter
+        from math import ceil
+
+        self.week()
+        fixed, probe = 'rule-oracle-fixed', 'rule-oracle-probe'
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks
+                (task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES (?,1,?,'admin:records',3,1,?,?)""",
+                [(fixed,'確認疫苗紀錄',TUESDAY,TUESDAY),
+                 (probe,'確認驅蟲紀錄',TUESDAY,TUESDAY)])
+        self.place(fixed,1,day=TUESDAY)
+        endpoint='/api/schedule/tasks/'+probe+'/placement'
+        def snap():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def rows(table):
+            with self.main.connect() as db:
+                return [tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+        # Expected IDs derive from this known 15-minute fixture: one fixed
+        # 09:00 slot, 09:30 break, skill sets, earliest Tuesday, and capacity.
+        cases=[
+            ('early',1,MONDAY,'09:00',{'SCHEDULE.EARLIEST'},422),
+            ('skill',2,TUESDAY,'10:00',{'SCHEDULE.ELIGIBILITY'},422),
+            ('break',1,TUESDAY,'09:30',{'SCHEDULE.BREAK','SCHEDULE.ELIGIBILITY'},422),
+            ('overlap',1,TUESDAY,'09:00',{'SCHEDULE.OVERLAP'},409),
+            ('capacity',1,TUESDAY,'10:00',{'SCHEDULE.DAILY_CAPACITY'},409),
+            ('adjacent',1,TUESDAY,'09:15',set(),200),
+        ]
+        ids=set()
+        timings=[]
+        rejected=0
+        for name,staff,day,start,expected,status in cases:
+            with self.subTest(case=name):
+                if name=='capacity':
+                    self.shift(staff=1,day=TUESDAY,attending=True,hours=0.25)
+                elif name=='adjacent':
+                    self.shift(staff=1,day=TUESDAY,attending=True,hours=1.25)
+                body={'staff_id':staff,'day':day,'start_time':start,'locked':True}
+                before=snap()
+                t0=perf_counter()
+                p=self.request('POST',endpoint+'-preview',body).json()
+                timings.append((perf_counter()-t0)*1000)
+                self.assertEqual(snap(),before)
+                actual={item['rule_id'] for item in p['blockers']}
+                self.assertEqual(actual,expected)
+                self.assertEqual(len(p['blockers']),len(expected))
+                self.assertEqual(p['application_available'],not expected)
+                for finding in p['blockers']:
+                    self.assertEqual((finding['severity'],finding['entity_type'],finding['entity_id']),
+                                     ('hard','task',probe))
+                    self.assertEqual(finding['http_status'],status)
+                ids.update(actual)
+                self.request('PATCH',endpoint,{**body,'expected_preview':p['preview_version']},expected=status)
+                if expected:
+                    self.assertEqual(snap(),before)
+                    rejected+=1
+                else:
+                    with self.main.connect() as db:
+                        row=db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(probe,)).fetchone()
+                        self.assertEqual(tuple(row),(1,TUESDAY,37))
+        self.assertEqual(len(ids),5)
+        self.assertEqual(rejected,5)
+        # A valid leave update is review-required rather than a hard rejection.
+        # It must not silently unassign either locked pending task.
+        shift_url='/api/schedule/shifts/1/'+TUESDAY
+        leave={'attending':False,'shift_start':'09:00','shift_end':'11:00',
+               'break_start':'09:30','break_end':'10:00','available_hours':1.25,'scheduled_hours':0}
+        before=snap()
+        p=self.request('POST',shift_url+'/impact-preview',leave).json()
+        self.assertEqual(snap(),before)
+        self.assertTrue(p['requires_rescheduling_review'])
+        self.assertEqual((p['assigned_quarters'],p['after_capacity_quarters']),(2,0))
+        affected={item['task_id']:item for item in p['affected_tasks']}
+        self.assertEqual(set(affected),{fixed,probe})
+        for item in affected.values():
+            self.assertTrue(item['fixed'])
+            self.assertEqual(set(item['rule_ids']),
+                             {'SCHEDULE.ATTENDANCE','SCHEDULE.ELIGIBILITY','SCHEDULE.DAILY_CAPACITY'})
+        preserved={table:rows(table) for table in
+                   ('weekly_tasks','weekly_reports','animals','vaccination_records','deworming_events')}
+        events=rows('weekly_events')
+        self.request('PUT',shift_url,{**leave,'expected_preview':p['preview_version']})
+        self.assertEqual({table:rows(table) for table in preserved},preserved)
+        self.assertEqual(rows('weekly_events')[:-1],events)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT attending FROM staff_daily_shifts WHERE staff_id=1 AND day=?',
+                                       (TUESDAY,)).fetchone()[0],0)
+            self.assertEqual(db.execute('SELECT staff_id,event FROM weekly_events ORDER BY id DESC LIMIT 1').fetchone()[:],
+                             (1,'leave'))
+        times=sorted(timings)
+        print('CORE_SCHEDULE_RULE_DEV '+json.dumps({
+            'placement_cases':len(cases),'hard_rule_ids':sorted(ids),
+            'rejected_unchanged':rejected,'legal_placement':1,
+            'review_affected_tasks':len(affected),'review_rule_ids':3,
+            'preview_http_p50_ms':round(times[ceil(len(times)*.5)-1],3),
+            'preview_http_p95_ms':round(times[ceil(len(times)*.95)-1],3),
+            'scope':'synthetic development fixture; not cross-service full acceptance'
+        },sort_keys=True))
+
     def test_placement_preflight_is_scoped_versioned_and_atomic(self):
         tid=self.add('確認驅蟲紀錄')
         other=self.add('確認疫苗紀錄')
