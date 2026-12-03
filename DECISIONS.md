@@ -97,3 +97,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 ## PR #16 T10 bounded expansion (2026-12-03)
 - One resource-boundary expansion, max 32 added movable tasks and strictly less than all movable work, derived from unresolved tasks' legal candidate shifts. No transitive clinical movement, actual locks or state/policy changes. Use the same solver/certificate; retain global fallback and explicit budget remainder. Additional local solve capped at 3s and at most a third of an explicit budget (within the first two thirds of elapsed local allocation). This conservative candidate is not a complete disruption engine; no claim of global optimality. Exact CI pending.
+
+
+- Fixed pending earliest date: enforce the existing placement hard rule in weekly solve for current/future pending locks, including artificial local boundaries; retain historical/completed/started semantics and require authorized repair rather than silent unlock. Expansion failure regression uses the previous genuine fixture with increased competing work and compares against the existing global solver under opt-in urgent-first. No new priority policy.

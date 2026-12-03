@@ -336,6 +336,7 @@ def mount(legacy):
                     continue
                 shift = shifts[key]
                 if task['state'] != 'done' and day >= today().isoformat() and (
+                    (task['state'] == 'pending' and day < task['earliest']) or
                     not eligible(task, shift, day) or
                     not any(lo <= start and start + length <= hi for lo, hi in windows(shift))
                 ):

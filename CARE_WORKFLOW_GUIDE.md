@@ -248,3 +248,8 @@ The existing report and amendment-submission HTTP transactions pass an operation
 ### 2026-12-03 — bounded local resource expansion candidate
 
 The opt-in local preview first uses the existing affected set and CP-SAT with other movable placements frozen. If the first local candidate cannot certify all movable pending tasks placed on time, or returns 409, it may expand once to at most 32 frozen movable tasks on legally eligible candidate shifts of unresolved tasks (skill, date, capacity and legal windows). Never expand to a full global set in the local attempt; retain real locks and started/completed/historical work. The extra solve is capped at 3 seconds and an explicit budget fraction; model-building time is not a hard latency bound. If still uncertified or expansion is unavailable, use the original global fallback. Local return remains FEASIBLE, never a global optimum; optional diagnostics expose initial_affected_count, expanded_count and per-attempt scope. Default coverage_first/global, revision and confirmed apply remain unchanged. Candidate awaiting exact CI; no independent performance or clinical-policy certification.
+
+
+### 2026-12-03 — fixed pending earliest validation
+
+The weekly solver rejects current/future fixed pending tasks assigned before their earliest date, matching the existing manual placement hard rule. It does not auto-unlock or repair such an imported inconsistency. Historical/completed/started treatment is unchanged; authorized placement repair and revision checks remain in the existing writer. Development regression pending exact CI.

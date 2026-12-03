@@ -2001,7 +2001,7 @@ class WeeklyTests(unittest.TestCase):
             'locked_preserved':1,'unchanged_boundary':1},ensure_ascii=False))
 
 
-    def test_local_expands_candidate_resource_boundary_before_global_fallback(self):
+    def _local_expansion_fixture(self, other_quarters=2):
         # B occupies the only observation worker's full shift. C is on a
         # different eligible resource and must remain the frozen boundary.
         with self.main.connect() as db:
@@ -2025,7 +2025,7 @@ class WeeklyTests(unittest.TestCase):
         b=self.add('確認驅蟲紀錄',priority=3,animal=2)
         c=self.add('優先確認健康狀況',priority=3,animal=3)
         with self.main.connect() as db:
-            db.executemany('UPDATE weekly_tasks SET quarters=2 WHERE task_id=?',[(b,),(c,)])
+            db.executemany('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',[(2,b),(other_quarters,c)])
         self.place(b,1,start='09:00',locked=True)
         self.place(c,2,start='10:00',locked=True)
         initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
@@ -2037,6 +2037,10 @@ class WeeklyTests(unittest.TestCase):
             events=[tuple(r) for r in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
                 WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
         self.assertEqual(events,[(1,None,'urgent_task')])
+        return a,b,c
+
+    def test_local_expands_candidate_resource_boundary_before_global_fallback(self):
+        a,b,c=self._local_expansion_fixture()
         global_plan=self.request('POST',PREVIEW+'&strategy=global&solver_budget_seconds=9').json()
         local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=9').json()
         diag=local['rescheduling']
@@ -2060,6 +2064,77 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(result,{a:(1,MONDAY,36,0),b:(2,MONDAY,42,0),c:(2,MONDAY,40,0)})
         print('CORE_LOCAL_EXPANSION_DEV '+json.dumps({
             'candidate':diag,'global':global_plan['rescheduling'],'boundary_preserved':1},ensure_ascii=False))
+
+
+    def test_local_expansion_failure_falls_back_without_publishing_partial_candidate(self):
+        # Same genuine event/shift fixture, but the other worker is full.
+        # An expanded local solution still cannot place all work on time.
+        a,b,c=self._local_expansion_fixture(other_quarters=4)
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        before=business()
+        opts='&priority_policy=urgent_first&solver_budget_seconds=9'
+        baseline=self.request('POST',PREVIEW+opts).json()
+        plan=self.request('POST',PREVIEW+opts+'&strategy=local').json()
+        self.assertEqual(business(),before)
+        d=plan['rescheduling']
+        self.assertEqual((d['scope'],d['fallback_reason'],d['initial_affected_count'],
+                          d['expanded_count'],d['affected_count'],d['movable_count']),
+                         ('global_fallback','primary_quality_not_certified',1,1,2,3),d)
+        self.assertEqual([x['scope'] for x in d['solver_attempts']],
+                         ['local','local_expanded','global'])
+        self.assertEqual(d['quality']['observable_primary_vector'],
+                         baseline['rescheduling']['quality']['observable_primary_vector'])
+        self.assertEqual(d['quality']['observable_primary_vector'],[-1,-6,0,0])
+        self.assertEqual((d['quality']['assigned_count'],d['quality']['pending_count']), (2,3))
+        self.assertEqual(d['quality']['unassigned_urgent_task_ids'],[])
+        changes={x['task_id']:x['after'] for x in plan['changes']}
+        self.assertEqual(changes[a],[1,MONDAY,36])
+        self.assertEqual(changes[b],[None,None,None])
+        self.assertNotIn(c,changes)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            rows={r[0]:tuple(r)[1:] for r in db.execute(
+                "SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE task_id IN (?,?,?)",(a,b,c))}
+        self.assertEqual(rows,{a:(1,MONDAY,36),b:(None,None,None),c:(2,MONDAY,40)})
+        # Other preview has the original revision, not a second write authority.
+        after=business()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'],expected=409)
+        self.assertEqual(business(),after)
+        print('CORE_LOCAL_EXPANSION_FALLBACK_DEV '+json.dumps({
+            'candidate':d,'global':baseline['rescheduling'],'stale_rejected':1},ensure_ascii=False))
+
+    def test_solver_rejects_locked_pending_before_earliest_without_mutation(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        tid=self.add('確認驅蟲紀錄')
+        self.place(tid,1,locked=True)
+        # Simulate an inconsistent imported/migrated pending lock. Normal
+        # placement already rejects a date before earliest.
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',(TUESDAY,TUESDAY,tid))
+            before=list(db.iterdump())
+        for strategy in ('global','local'):
+            with self.subTest(strategy=strategy):
+                res=self.request('POST',PREVIEW+'&strategy='+strategy,expected=409).json()
+                self.assertIn('固定任務已不可行',res['detail'])
+                self.assertIn(tid,res['detail'])
+                with self.main.connect() as db:
+                    self.assertEqual(list(db.iterdump()),before)
+        # Authorized repair through existing placement route, not optimizer
+        # silently unlocking or rewriting the pending task.
+        self.place(tid,1,day=TUESDAY,locked=True)
+        plan=self.request('POST',PREVIEW).json()
+        self.assertNotIn(tid,{x['task_id'] for x in plan['changes']})
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute(
+                'SELECT day,earliest,locked FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()),
+                (TUESDAY,TUESDAY,1))
+        print('CORE_FIXED_EARLIEST_DEV rejected=2 unchanged=2 legal_repair=1')
 
     def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
         from datetime import date
