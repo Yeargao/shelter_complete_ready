@@ -114,3 +114,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T05 unknown graph support: use left joins to retain incomplete active evidence for diagnostic counting, preserve strict verified-edge eligibility; known historical stay and exact verified void compensation excluded. Require actual task/instance animal identity for resource conflict projection; unknown count, no automatic repair or cancellation. No independent gold acceptance claim.
+
+
+- T11 evidence quality: aggregate only from append-only observations; classify missing and contradictory evidence, never convert SQL-observed elapsed time or nominal slot to active labor. Real measurements and policy approval remain blocked; no automated buffer or production query.

@@ -1,3 +1,7 @@
+## 2026-12-03 — Offline duration evidence inventory candidate
+
+- T11 candidate: offline read-only inventory of exact task/stay/report lifecycle observation evidence; aggregate allowlisted types and mutually exclusive missing/contradictory/reset/observed-only classes. No measured continuous labor, no solver input. Old schema unknown denominator, no migration. Actual HTTP start/report/direct-report/reset-start and byte preservation/CLI regression. Graphify stale navigation; actual task_journal, report_history, stay_scope, weekly_schedule and existing diagnostic source verified. No production snapshot, policy/default or paid API change. Exact CI pending.
+
 ## 2026-12-03 — Missing graph evidence candidate
 
 - T05 candidate: current_edges used inner joins that silently dropped missing active report/stay/incarnation bindings. Preserve verified current edges and known historical exclusions; count missing evidence as unknown support without inventing edges. Require actual weekly task animal match for resource-conflict incarnation and count unresolved conflict. New isolated HTTP missing binding (three families), prior stay exclusion, valid cross-animal conflict and contradictory identity rejection, full DB snapshots. No cancellation policy, schema, UI, external data or receipts changed. Graphify-first compare bde1b382..1f8fea1 (78 commits; stale); transaction-safety/workflow-graph leads, actual task_instance_graph, dependency_policy, care_recovery, weekly_schedule routes and tests inspected. Retrieval cumulative lines/tokens/elapsed null. Exact CI pending.

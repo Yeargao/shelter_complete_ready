@@ -2734,6 +2734,57 @@ class WeeklyTests(unittest.TestCase):
             with self.subTest(q=q),self.assertRaises(ValueError):
                 schedule_options(q,now)
 
+
+    def test_duration_inventory_counts_observations_without_promoting_to_labor(self):
+        import subprocess
+        from tools.inspect_duration_evidence import diagnose
+        first=self.add('健康狀態待確認')
+        self.place(first,1,start='09:00')
+        root='/api/schedule/tasks/'+first
+        self.request('POST',root+'/event',{'event':'start'})
+        self.request('POST',root+'/report',{'result':'healthy'},self.staff)
+        direct=self.add('確認驅蟲紀錄')
+        self.place(direct,1,start='10:00')
+        self.request('POST','/api/schedule/tasks/'+direct+'/report',{'result':'yes'},self.staff)
+        reset=self.add('健康問題追蹤')
+        self.place(reset,2,start='10:00')
+        root='/api/schedule/tasks/'+reset
+        self.request('POST',root+'/event',{'event':'start'})
+        self.request('POST',root+'/event',{'event':'reset_start'})
+        self.request('POST',root+'/event',{'event':'start'})
+        self.request('POST',root+'/report',{'result':'recovered'},self.other)
+        path=Path(self.main.DB)
+        before=path.read_bytes()
+        result=diagnose(path)
+        self.assertEqual(result['status'],'inventory_only')
+        self.assertEqual(result['eligible_real_labor_samples'],0)
+        self.assertFalse(result['solver_input_authorized'])
+        self.assertEqual(result['missing_labor_fraction'],1.0)
+        self.assertEqual(sum(result['counts'].values()),result['instances'])
+        observed=result['by_task_type']['健康狀態待確認']
+        self.assertEqual(observed.get('ordered_observation_only',0)+observed.get('same_tick_observation_only',0),1)
+        self.assertEqual(result['by_task_type']['確認驅蟲紀錄']['no_start_observation'],1)
+        self.assertEqual(result['by_task_type']['健康問題追蹤']['interrupted_or_reopened'],1)
+        output=json.dumps(result,ensure_ascii=False)
+        for tid in (first,direct,reset):
+            self.assertNotIn(tid,output)
+        self.assertEqual(path.read_bytes(),before)
+        cli=subprocess.run([sys.executable,str(BACKEND/'tools'/'inspect_duration_evidence.py'),str(path)],
+                           check=True,capture_output=True,text=True,encoding='utf-8')
+        self.assertEqual(json.loads(cli.stdout),result)
+        self.assertEqual(path.read_bytes(),before)
+        import sqlite3
+        old=path.parent/'old-duration.sqlite3'
+        with sqlite3.connect(old) as db:
+            db.execute('CREATE TABLE legacy_fixture(id INTEGER)')
+        before_old=old.read_bytes()
+        missing=diagnose(old)
+        self.assertEqual(missing['status'],'schema_unavailable')
+        self.assertIsNone(missing['instances'])
+        self.assertIsNone(missing['missing_labor_fraction'])
+        self.assertEqual(old.read_bytes(),before_old)
+        print('CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1')
+
     def test_duration_policy_rejects_non_numeric_quantiles_and_fractional_sample_counts(self):
         from weekly_schedule import duration_estimate
         for quantile,minimum in [(True,10),('0.9',10),(float('nan'),10),(.9,True),(.9,1.5)]:

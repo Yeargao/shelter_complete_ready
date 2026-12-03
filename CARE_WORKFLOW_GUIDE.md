@@ -270,3 +270,8 @@ The server stores the event watermark in the event-asserted plan and rechecks it
 ### 2026-12-03 — Dependency evidence coverage candidate
 
 Current-stay graph counts incomplete active support bindings as unknown rather than silently dropping them during projection. Known prior-stay dependencies remain excluded. A resource conflict must have an incarnation matching the actual scheduled task animal and current stay; unresolved conflict evidence is counted without exposing a fabricated node. Read-only, manager-scoped; not a cancellation verdict. Exact CI pending.
+
+
+### 2026-12-03 — Offline duration evidence inventory candidate
+
+`python backend/tools/inspect_duration_evidence.py <authorized-disposable-snapshot>` opens SQLite read-only, inventories task incarnation, stay, lifecycle state/assignment and report binding evidence, and reports aggregate classes by allowlisted task type. No IDs, notes, time intervals, migrations or solver changes. A start/completion observation does not verify continuous labor, pauses or waiting; eligible real labor samples remain zero until an approved measurement source exists. Exact CI pending.

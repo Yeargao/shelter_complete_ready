@@ -459,3 +459,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — exact 1f8fea1 closure
 - [Care 47064753494/job 144108786020](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47064753494/job/144108786020) PASS, 91/91 weekly (27.469s), 288 aggregate. `CORE_CHAT_EVENT_BASELINE_DEV metadata_only_advance=1 stale_event_plan_rejected=1 business_unchanged=1`; `CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0`. Chat 47064753266/job 144108784156 PASS, 114 draft tests, real-gemini skipped. All 12 completed, 10 success / 2 failures (document 47064753581, Graphify 47064753390). Browser 47064753224, research 47064753261, N3 47064753186 success. No release, receipt or independent acceptance. New graph tests pending exact CI.
+
+
+## 2026-12-03 — exact 9af1358 graph increment
+- Care [47066495461/job 144114718694](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47066495461/job/144114718694) PASS, 93 weekly (48.043s), 290 suite executions. `CORE_GRAPH_RESOURCE_IDENTITY_DEV verified_cross_animal_conflict=1 contradictory_incarnation_omitted=1 unknown_conflict=1 read_only=1`; `CORE_GRAPH_MISSING_BINDING_DEV missing_binding_cases=3 unknown_support=3 false_edges=0 known_prior_excluded=1`. New duration inventory pending exact CI; no real duration measurements or independent gold acceptance.
