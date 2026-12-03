@@ -1280,7 +1280,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(self.request('POST',base+'/amendments',body,self.staff).json(),result)
         self.assertEqual(files(),after)
         self.assertEqual(snapshot(),state)
-        print('CORE_LOCAL_PHOTO_DEV rollback_paths=2 new_files_removed=4 committed_files_preserved=4 duplicate_uploads=0')
+        print('CORE_LOCAL_PHOTO_DEV rollback_paths=2 new_files_removed=4 committed_photos_preserved=2 existing_file_preservation_observations=4 duplicate_uploads=0')
 
     def test_local_photo_compensation_does_not_delete_unknown_or_replaced_file(self):
         import os

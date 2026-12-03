@@ -601,6 +601,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         cancelled_turns=[]
         resolving=False
         for index,q in enumerate(parts):
+            selection_guard=None
             q=re.sub(r'^(並且|並|再|另外)','',q).strip()
             if not q:continue
             try:
@@ -668,17 +669,22 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             amendment_proposals.append((len(result),opt,confirmation))
                             result.append(message(original,'正在核對異常回報申請。'));continue
                     result.append(message(original,'已完成任務不可收回。員工可在工作台選異常回報，或輸入「異常回報 任務ID 結果：健康 原因：原先誤按」，核對後明確確認送出。管理者請至資源配置審核。'));continue
-                candidate_ids=missing.get('task_candidates') if uid!=1 and missing else None
+                candidate_refs=missing.get('task_candidates') if uid!=1 and missing else None
                 numeric=re.fullmatch(r'(?:第\s*)?([0-9]{1,2})(?:\s*(?:項|個))?',q)
-                if candidate_ids and numeric:
+                if candidate_refs and numeric:
                     selected_index=int(numeric[1])-1
-                    if selected_index not in range(len(candidate_ids)):
+                    if selected_index not in range(len(candidate_refs)):
                         result.append(message(original,'任務編號候選無效，請重新選擇。'))
                         continue
                     missing=None
-                    with read_only_connection(legacy.connect) as db:
-                        drafts.task(db,uid,candidate_ids[selected_index],today())
-                    q='回報 '+candidate_ids[selected_index]
+                    try:
+                        with read_only_connection(legacy.connect) as db:
+                            row=drafts.selected_task(db,uid,candidate_refs[selected_index],today())
+                    except HTTPException:
+                        active=None
+                        raise
+                    selection_guard=drafts.selection_ref(row)
+                    q='回報 '+row['task_id']
                 # A selected task is a server-side slot, never a client-side authorization.
                 if uid!=1 and missing and missing.get('task_choice') and not cd.READ.search(q) and not cd.UNCERTAIN.search(q):
                     choice=missing['task_choice']
@@ -698,7 +704,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         if len(matches)==1:
                             try:
                                 with legacy.connect() as db:
-                                    drafts.task(db,uid,choice['task_id'],today())
+                                    row=drafts.selected_task(db,uid,choice,today())
+                                    selection_guard=drafts.selection_ref(row)
                             except HTTPException:
                                 missing=None
                                 active=None
@@ -709,7 +716,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             # Pending task identity is resolved by the server; the model
                             # only proposes a legal result and never prepares a draft.
                             with read_only_connection(legacy.connect) as db:
-                                row=drafts.task(db,uid,choice['task_id'],today())
+                                row=drafts.selected_task(db,uid,choice,today())
                                 names=[r[0] for r in db.execute('SELECT name FROM animals UNION SELECT name FROM staff') if r[0]]
                             options=[(row['label'],code) for code in care.allowed(row['label'])]
                             parsed=semantic.model_selection(legacy.connect,q,options,names)
@@ -729,7 +736,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             # eligible for bounded classification even without a care keyword.
                             try:
                                 with read_only_connection(legacy.connect) as db:
-                                    row=drafts.task(db,uid,choice['task_id'],today())
+                                    row=drafts.selected_task(db,uid,choice,today())
                                     names=[r[0] for r in db.execute('SELECT name FROM animals UNION SELECT name FROM staff') if r[0]]
                             except HTTPException:
                                 missing=None
@@ -889,7 +896,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             if not is_next and outcome_text in ('生病了','受傷了'):
                                 animal=None
                         if animal and not (uid==1 and not is_next and parse_edit(q,today()) is not None):
-                            sql="""SELECT t.task_id,t.label,t.day,t.state FROM weekly_tasks t
+                            sql="""SELECT t.task_id,t.animal_id,t.label,t.day,t.state,COALESCE(v.version,0) AS task_version
+                                FROM weekly_tasks t LEFT JOIN ai_task_versions v ON v.task_id=t.task_id
                                 WHERE t.animal_id=? AND t.state IN ('pending','in_progress')
                                 AND NOT EXISTS (SELECT 1 FROM weekly_tasks c WHERE c.task_id='carry:'||t.task_id)"""
                             args=[aid]
@@ -909,7 +917,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             if len(options)==1:
                                 selected=options[0]
                                 active=aid
-                                missing={'task_choice':{'task_id':selected['task_id'],'animal_id':aid,'label':selected['label'],'improvement':True}}
+                                missing={'task_choice':{**drafts.selection_ref(selected),'improvement':True}}
                                 result.append(message(original,'請確認是已康復，還是狀況改善但未康復、還要觀察？尚未送出回報。'))
                                 continue
                         if (not pairs or ci.agent_mode()=='llm_first') and model_candidates and len(outcome_text)<=100 and not re.search(r'[A-Za-z0-9#]|應該|能不能|嗎|呢|[?？]|密碼|電話|地址|身分證|員工|飼主姓名',outcome_text) and (any(re.search(p,outcome_text) for p in cd.GROUP_HINTS.values()) or (active==aid and bool(re.search(r'牠|它|這隻|該動物',phrase)))):
@@ -1074,8 +1082,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     with legacy.connect() as db:
                         account=db.execute('SELECT a.staff_id FROM weekly_staff_accounts a JOIN staff s ON s.id=a.staff_id WHERE a.user_id=? AND s.profile_id=1',(uid,)).fetchone()
                         if not account:raise HTTPException(403,'帳號未連結員工')
-                        own=[dict(r) for r in db.execute("""SELECT t.task_id,t.animal_id,t.label,t.day,t.state,t.staff_id,a.name
+                        own=[dict(r) for r in db.execute("""SELECT t.task_id,t.animal_id,t.label,t.day,t.state,t.staff_id,a.name,
+                            COALESCE(v.version,0) AS task_version
                             FROM weekly_tasks t JOIN animals a ON a.id=t.animal_id
+                            LEFT JOIN ai_task_versions v ON v.task_id=t.task_id
                             WHERE t.staff_id=? AND t.day=? AND t.state IN ('pending','in_progress') AND a.is_active=1""",(account[0],today().isoformat()))]
                         # Result and free-text notes are not entity selectors.
                         subject_text=re.split(r'(?:結果|備註|說明)\s*[:：]',q,maxsplit=1)[0]
@@ -1107,9 +1117,12 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             candidates=[]
                         if named and any(r['animal_id'] not in {n['animal_id'] for n in named} for r in candidates):
                             candidates=[]
+                    if selection_guard is not None and (len(candidates)!=1 or drafts.selection_ref(candidates[0])!=selection_guard):
+                        missing=None;active=None
+                        result.append(message(q,'任務選擇已變動，請重新查詢'));continue
                     if len(candidates)>1:
                         options=sorted(candidates,key=lambda task: (task['animal_id'],task['label'],task['task_id']))[:8]
-                        missing={'task_candidates':[task['task_id'] for task in options]}
+                        missing={'task_candidates':[drafts.selection_ref(task) for task in options]}
                         suggestions=[{'label':task['name']+' #'+str(task['animal_id'])+' / '+care.display_label(task['label']),
                                       'ordinal':number, 'question':'回報 '+task['task_id']}
                                      for number,task in enumerate(options,1)]
@@ -1152,13 +1165,13 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         item=message(q,'請明確提供本次回報結果');item['clarification']={'code':'OUTCOME_UNCERTAIN','slot':'result','source':'explicit_uncertainty'};result.append(item);continue
                     if not code:
                         active=t['animal_id'];topic=None
-                        missing={'task_choice':{'task_id':t['task_id'],'animal_id':t['animal_id'],'label':t['label']}}
+                        missing={'task_choice':drafts.selection_ref(t)}
                         suggestions=[{'label':title,'ordinal':index,'question':f"回報 {t['task_id']} 結果：{title}"}
                                      for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
                         result.append(turn(original,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},clarification={'code':'OUTCOME_REQUIRED','slot':'result','source':'legal_outcomes','candidate_count':len(suggestions)},suggestions=suggestions));continue
                     cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],
                          'result':code,'note':note[1].strip() if note else '', 'administered_date':dose.isoformat() if dose else None,
-                         'next_step':care.describe_next(t['label'],code)}
+                         'next_step':care.describe_next(t['label'],code),'_selection_ref':drafts.selection_ref(t)}
                     if active!=t['animal_id']:ctx=None;missing=None
                     active=t['animal_id'];topic='care-result:'+t['label']+':'+code
                     if t['label']=='更新絕育狀態' and code=='done':
@@ -1352,18 +1365,29 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             collecting=missing.get('staff_report') if missing else None
             if uid!=1 and initial_choice and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 try:
-                    drafts.task(db,uid,initial_choice['task_id'],today())
+                    drafts.selected_task(db,uid,initial_choice,today())
                     missing={'task_choice':initial_choice}
                     active=initial_choice['animal_id']
                 except HTTPException:
                     pass
             if uid!=1 and initial_candidates and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 try:
-                    for task_id in initial_candidates:
-                        drafts.task(db,uid,task_id,today())
+                    for binding in initial_candidates:
+                        drafts.selected_task(db,uid,binding,today())
                     missing={'task_candidates':initial_candidates}
                 except HTTPException:
                     pass
+            if uid!=1 and missing and (missing.get('task_choice') or missing.get('task_candidates')):
+                try:
+                    bindings=missing.get('task_candidates') or [missing['task_choice']]
+                    for binding in bindings:
+                        drafts.selected_task(db,uid,binding,today())
+                except HTTPException:
+                    missing=None;active=None
+                    for item in result:
+                        if (item.get('clarification') or {}).get('code') in ('TASK_AMBIGUOUS','OUTCOME_REQUIRED'):
+                            item.pop('suggestions',None)
+                    result.append(message(raw,'任務選擇已變動，請重新查詢'))
             choice=missing.get('task_choice') if missing else None
             candidate_menu=missing.get('task_candidates') if missing else None
             selected=cmd or collecting

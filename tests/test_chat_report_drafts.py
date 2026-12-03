@@ -586,6 +586,90 @@ class DraftTests(fixture.DialogueTests):
                          ('staff_report', self.ids[1], self.tids[1]))
         self.assertEqual(self.query_business_reports(), 0)
 
+    def test_versioned_task_menu_refuses_recreated_identity(self):
+        import json
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[1]))
+        def reply(question):
+            return self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session},self.staff)
+        menu=reply('回報 '+self.tids[0]+' '+self.tids[1])
+        ordinal=next(x['ordinal'] for x in menu['turns'][-1]['suggestions'] if x['question']=='回報 '+self.tids[0])
+        with self.main.connect() as db:
+            original=dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone())
+            version=db.execute('SELECT version FROM ai_task_versions WHERE task_id=?',(self.tids[0],)).fetchone()[0]
+            db.execute('DELETE FROM weekly_tasks WHERE task_id=?',(self.tids[0],))
+            db.execute('INSERT INTO weekly_tasks('+','.join(original)+') VALUES ('+','.join('?' for _ in original)+')',tuple(original.values()))
+            self.assertEqual(dict(db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()),original)
+            self.assertGreater(db.execute('SELECT version FROM ai_task_versions WHERE task_id=?',(self.tids[0],)).fetchone()[0],version)
+        result=reply(str(ordinal))
+        self.assertEqual(result['turns'][-1]['command']['type'],'clarify')
+        self.assertFalse(any(x.get('command',{}).get('draft_id') for x in result['turns']))
+        self.assertEqual(self.query_business_reports(),0)
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+            state=db.execute('SELECT missing_json FROM ai_chat_sessions WHERE user_id=2 AND session_id=?',(self.session,)).fetchone()
+            self.assertNotIn('task_candidates',json.loads(state[0]) if state[0] else {})
+        fresh=reply('回報 '+self.tids[0]+' 結果：健康')['turns'][-1]['command']
+        self.assertEqual(fresh['task_id'],self.tids[0])
+        self.assertIn('draft_id',fresh)
+        self.assertNotIn('_selection_ref',fresh)
+        self.no_report()
+
+    def test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu(self):
+        import json
+        self.send('回報 '+self.tids[0],self.staff)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.other_sid,self.tids[0]))
+            db.execute('UPDATE weekly_tasks SET staff_id=? WHERE task_id=?',(self.sid,self.tids[0]))
+        result=self.send('1',self.staff)
+        self.assertEqual(result['command']['type'],'clarify')
+        self.assertNotIn('draft_id',result['command'])
+        self.no_report()
+        # Simulate a session created by the previous schema, not a client slot.
+        self.send('回報 '+self.tids[0],self.staff)
+        with self.main.connect() as db:
+            old={'task_choice':{'task_id':self.tids[0],'animal_id':self.ids[0],'label':'健康狀態待確認'}}
+            db.execute('UPDATE ai_chat_sessions SET missing_json=? WHERE user_id=2 AND session_id=?',(json.dumps(old),self.session))
+        result=self.send('健康',self.staff)
+        self.assertEqual(result['command']['type'],'clarify')
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+
+    def test_outcome_selection_version_rechecked_at_actual_draft_writer(self):
+        from threading import Event
+        import care_workflow as care
+        self.send('回報 '+self.tids[0],self.staff)
+        reached,release=Event(),Event()
+        original=care.describe_next
+        def pause(label,result):
+            answer=original(label,result)
+            if label=='健康狀態待確認' and result=='healthy' and not reached.is_set():
+                reached.set()
+                if not release.wait(20):
+                    raise RuntimeError('clarification race barrier timeout')
+            return answer
+        def propose():
+            with TestClient(self.main.app) as client:
+                return client.post('/api/agent/chat',json={'question':'1','session_id':self.session},headers=self.staff)
+        with patch.object(care,'describe_next',side_effect=pause):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                pending=pool.submit(propose)
+                try:
+                    self.assertTrue(reached.wait(20),'actual outcome did not reach barrier')
+                    with self.main.connect() as db:
+                        db.execute('BEGIN IMMEDIATE')
+                        db.execute('UPDATE weekly_tasks SET start=start WHERE task_id=?',(self.tids[0],))
+                finally:
+                    release.set()
+                response=pending.result(timeout=30)
+        self.assertEqual(response.status_code,200,response.text)
+        self.assertEqual(response.json()['turns'][-1]['command']['type'],'clarify')
+        with self.main.connect() as db:
+            self.assertFalse(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+        print('CORE_CLARIFICATION_VERSION_DEV final_writer_race_rejected=1')
+
     def query_business_reports(self):
         with self.main.connect() as db:
             return db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id IN (?,?)', self.tids[:2]).fetchone()[0]

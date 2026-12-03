@@ -1,3 +1,7 @@
+## 2026-12-03 — Version-bound clarification menus
+
+- 3df79f4 care 81 weekly / 278 executions, local compensation and guards passed; chat 110 drafts passed. T08 candidate binds server-owned menu and outcome slots to task version and actual identity, rejects stale/unbound state, rechecks at draft writer. Added same-ID, reassignment ABA, legacy and actual race regressions. Exact CI pending. Existing UI, confirmation policy, frozen data and production unchanged.
+
 ## 2026-12-03 — Scoped local photo compensation
 
 - e45bd61 care 79 weekly, recovery 101, nine suite executions 276, mixed invalid sources rejected and indirect corrupted root uncertain. Candidate T03 compensates only operation-owned local files after proven rollback inside two existing HTTP transaction scopes. Real disposable DB/filesystem fault/retry tests and identity/unknown guards, exact CI pending. No S3 deletion, existing data or production touched; remote/commit/crash gaps remain.

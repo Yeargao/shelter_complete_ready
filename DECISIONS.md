@@ -90,3 +90,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - 2026-12-03 — T03 local photo compensation: explicit caller-owned active transaction rollback proof before removing only operation-created local files with matching filesystem identity. Pass callback to existing two writers; no second business writer, no global storage cleanup, no remote deletion. Conservative retention for uncertain rollback/identity and outer commit/process crash; no claim of cross-resource atomicity. Document remaining S3 ownership/version and reconciliation requirements.
+
+
+- 2026-12-03 — T08 clarification binding: use existing ai_task_versions tombstone CAS rather than a new revision store. Bind current task identity and version in server-owned menu state, reject previous unversioned state, validate under final draft transaction and strip internal reference from returned command. This changes stale menu behavior only; no UI or new confirmation authority.

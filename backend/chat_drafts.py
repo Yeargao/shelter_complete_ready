@@ -73,6 +73,21 @@ def task(db, uid, tid, current):
         raise HTTPException(409,'任務狀態、日期或在所情況已變動，請重新查詢')
     return row
 
+def selection_ref(row):
+    """Server-only clarification binding; task version is a tombstone CAS."""
+    return {k:row[k] for k in ('task_id','animal_id','label','day','task_version')}
+
+
+def selected_task(db,uid,ref,current):
+    # Old unversioned menus cannot safely be resumed after deployment.
+    if not isinstance(ref,dict) or type(ref.get('task_version')) is not int or not isinstance(ref.get('task_id'),str):
+        raise HTTPException(409,'任務選擇已失效，請重新查詢')
+    row=task(db,uid,ref['task_id'],current)
+    if any(ref.get(k)!=v for k,v in selection_ref(row).items()):
+        raise HTTPException(409,'任務選擇已變動，請重新查詢')
+    return row
+
+
 def clinical_hash(db, aid):
     snap = reversal.snapshot(db,aid)
     for table in reversal.MEDICAL_TABLES:
@@ -133,6 +148,7 @@ def prepare(db,uid,sid,cmd,current,collecting=False):
     """Persist a validated server-generated command, never client-submitted data."""
     cmd=dict(cmd)
     replacement=cmd.pop('replaces_draft_id',None)
+    selection=cmd.pop('_selection_ref',None)
     status='collecting' if collecting else 'pending'
     old=None
     if cmd.get('draft_id'):
@@ -140,6 +156,8 @@ def prepare(db,uid,sid,cmd,current,collecting=False):
         if live_status(db,old,current)!='collecting':
             raise HTTPException(409,'待補充的草案已失效，請重新描述回報')
     t=task(db,uid,cmd['task_id'],current)
+    if selection is not None and selection!=selection_ref(t):
+        raise HTTPException(409,'任務選擇已變動，請重新查詢')
     if (t['animal_id']!=cmd['animal_id'] or t['label']!=cmd['label'] or t['day']!=cmd['day']
         or (old and (old['task_id']!=t['task_id'] or old['result']!=cmd['result']))):
         raise HTTPException(409,'任務資料已變動，請重新查詢')
