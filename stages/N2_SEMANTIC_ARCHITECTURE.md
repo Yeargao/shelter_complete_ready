@@ -137,3 +137,10 @@ An authenticated retry of an already applied administrative correction returns t
 ### 2026-12-03 — Typed multi-parent diamond candidate
 
 An explicit numbered reference may join multiple earlier steps with `與`, `及`, or `和`, e.g. `根據第2步與第3步查詢牠的健康狀況`. All declared parents must have verified signed database outputs for the same authorized root animal; duplicates, self/forward/out-of-range references are rejected. Independent branches may continue after a failed parent; a final manager correction still requires all preceding reads to succeed plus existing draft, role, session, snapshot and confirmation contracts. Decision traces include bounded `depends_on_steps` derived from actual typed steps (null outside this contract), never entity/action IDs. No arbitrary function selection, cross-entity join, parallel execution or automatic business write. Exact development CI pending; independent family evaluation remains required.
+
+
+### 2026-12-03 — Explicit event-asserted scheduling candidate
+
+The manager-only grammar `依照上次套用後已登錄的請假與班表更新及新緊急任務重新排程 今天 局部 緊急優先` combines a closed list of recorded event families, start date, solver scope and priority. Each event must be present after the actual selected window's applied event ID in the captured preview transaction. Missing baseline/events return 409, invalid grammar clarifies. This checks historical event presence, not date-specific affected staff or exclusivity; the existing solver still handles all current constraints/events. Counts and scope are reported without raw IDs. No unrecorded events or automatic shift/placement writes, existing session/auth/expiry/revision and manual apply unchanged. Exact CI pending; independent semantic/event evaluation remains required.
+
+The event-asserted plan binds the exact selected applied event watermark at publication and confirmation; a competing no-change apply that advances only this metadata invalidates the assertion even when the ordinary business revision is unchanged.

@@ -1108,7 +1108,12 @@ def mount(legacy):
         return build_preview(week,rolling,priority_policy,strategy,solver_budget_seconds)
 
     def build_preview(week,rolling=False,priority_policy='coverage_first',strategy='global',
-                      solver_budget_seconds=None,*,chat_origin=None):
+                      solver_budget_seconds=None,*,chat_origin=None,required_events=()):
+        # Internal, explicit event assertions are not arbitrary filters or new writers.
+        if required_events and (chat_origin is None or len(required_events)>3
+                or len(required_events)!=len(set(required_events))
+                or any(e not in ('leave','shift','urgent_task') for e in required_events)):
+            raise HTTPException(422,'不支援的排程事件條件')
         if solver_budget_seconds is not None and (not math.isfinite(solver_budget_seconds) or not 0.1<=solver_budget_seconds<=120):
             raise HTTPException(422,'求解預算須介於 0.1 至 120 秒')
         days = week_days(week, rolling)
@@ -1129,10 +1134,21 @@ def mount(legacy):
                     (chat_origin['session_id'],chat_origin['auth_context']))
             version = revision(db)
             events=None
-            if strategy=='local':
+            required_event_counts=None
+            required_event_baseline=None
+            if strategy=='local' or required_events:
                 applied=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(days[0],)).fetchone()
                 if applied:
                     events=rows(db,'SELECT animal_id,staff_id,event FROM weekly_events WHERE id>? ORDER BY id',(applied['event_id'],))
+            if required_events:
+                if events is None:
+                    raise HTTPException(409,'此起始日尚無已套用排程，無法核對上次套用後的事件；請先使用一般排程預覽。')
+                required_event_baseline=applied['event_id']
+                required_event_counts={kind:sum(e['event']==kind and
+                    e['animal_id' if kind=='urgent_task' else 'staff_id'] is not None for e in events)
+                    for kind in required_events}
+                if not all(required_event_counts.values()):
+                    raise HTTPException(409,'上次套用後未找到所有指定的已登錄事件；請核對實際班表及任務紀錄。')
             # Only apply may persist carry-forward and population changes.
             db.execute('SAVEPOINT preview_population')
             try:
@@ -1164,6 +1180,9 @@ def mount(legacy):
             changes,status=solve(solver_tasks,workers,shifts,days,priority_policy,time_limit=solver_budget_seconds,diagnostics=detail)
             diagnostics={'scope':'global','fallback_reason':None,'elapsed_ms':round((time.monotonic()-started)*1000,2),
                          'solver_attempts':[detail],'requested_solver_budget_seconds':solver_budget_seconds}
+        if required_event_counts is not None:
+            diagnostics['required_event_counts']=required_event_counts
+            diagnostics['event_evidence_scope']='after_selected_applied_event_id_not_shift_date'
         diagnostics['quality']=schedule_quality(solver_tasks,changes,days,workers,shifts,priority_policy)
         for change in changes:
             if change['task_id'] in lunch_ids:
@@ -1171,6 +1190,8 @@ def mount(legacy):
         plan_id = uuid4().hex
         proposal={'changes':changes,'status':status,'days':days,'priority_policy':priority_policy,
                   'strategy':strategy,'rescheduling':diagnostics}
+        if required_event_baseline is not None:
+            proposal['required_event_baseline']=required_event_baseline
         if chat_origin is not None:
             proposal['chat_origin']={**chat_origin,'expires_at':(datetime.now(TAIPEI)+timedelta(minutes=15)).isoformat(),
                                      'read_revision':read_revision,'solve_revision':solve_revision}
@@ -1178,6 +1199,8 @@ def mount(legacy):
             db.execute('BEGIN IMMEDIATE')
             if chat_origin is not None:
                 validate_chat_session_version(db,chat_origin)
+            if required_event_baseline is not None:
+                check_event_baseline(db,days[0],required_event_baseline)
             db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
                        (plan_id,days[0],version,json.dumps(proposal)))
         result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
@@ -1186,6 +1209,11 @@ def mount(legacy):
         if chat_origin is not None:
             result['origin']='chat'
         return result
+
+    def check_event_baseline(db,week,expected):
+        current=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(week,)).fetchone()
+        if not current or current['event_id']!=expected:
+            raise HTTPException(409,'排程事件基準已更新，請重新預覽')
 
     def authorized_chat_origin(origin,request):
         return (isinstance(origin,dict) and request.state.user_id==1 and
@@ -1262,6 +1290,8 @@ def mount(legacy):
                 allowed.add(origin['read_revision'])
             if revision(db) not in allowed:
                 raise HTTPException(409,'排程資料已變更，請重新預覽')
+            if 'required_event_baseline' in proposal:
+                check_event_baseline(db,plan['week'],proposal['required_event_baseline'])
             if proposal.get('days'):
                 if origin is not None:
                     populate(db,proposal['days'])

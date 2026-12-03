@@ -548,7 +548,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         '尚未套用，也未修改班表；請到資源配置逐項核對後確認儲存。')
                 if info.get('fallback_reason'):
                     detail+=' 局部回退原因：'+info['fallback_reason']+'。'
-                item=turn(raw,answer=extension_answer(detail,['weekly_schedule.preview / CP-SAT / '+info['scope']]))
+                sources=['weekly_schedule.preview / CP-SAT / '+info['scope']]
+                if 'required_event_counts' in info:
+                    event_labels={code:label for label,code in chat_extensions.SCHEDULE_EVENT_LABELS.items()}
+                    counts=info['required_event_counts']
+                    detail+=' 已核對上次套用後登錄的事件種類：'+'、'.join(
+                        f'{event_labels[k]} {v} 筆' for k,v in counts.items())+'。事件紀錄不代表特定班表日期；仍依全部現行七天約束求解，不僅限指定事件。'
+                    sources.append('weekly_events / selected weekly_applied event_id')
+                item=turn(raw,answer=extension_answer(detail,sources))
                 item['intent']='GUIDE'
                 item['schedule_preview']={'day':start.isoformat(),'plan':plan}
                 handled(item,'preview_dynamic_schedule','draft_prepared')

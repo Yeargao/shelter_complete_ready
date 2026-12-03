@@ -443,3 +443,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — exact da59e2b local COMMIT compensation
 - Care [47062275708/job 144100456461](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47062275708/job/144100456461) exact checkout `da59e2bb98d54091f27b803603801bff447bc673`, success, `Ran 89 tests in 30.547s`; nine suites 286 executions. `CORE_LOCAL_PHOTO_COMMIT_DEV deferred_fk_failures=2 rollback_verified=2 new_files_removed=2 committed_preserved=1 duplicate_uploads=0`; `CORE_LOCAL_PHOTO_COMMIT_AMBIGUITY_DEV committed_reference_preserved=1`. Real deferred FK commit failure in both isolated HTTP routes, injected acknowledgement loss after actual SQLite commit in separate connection. Remote/crash still open. At observation 3 success / 2 failure / 7 in progress; requery. New typed diamond candidate pending CI; no paid calls.
+
+
+## 2026-12-03 — exact eceab95 typed diamond
+- Chat [47062836183/job 144102312593](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47062836183/job/144102312593) exact checkout `eceab95a61009ee887374c4b07bc7e0d37f71550`, success, `Ran 114 tests in 12.959s`. `CORE_TYPED_DIAMOND_DEV valid_steps=6 invalid_references=5 tampered_parent=1 blocked_dependents=2 independent_read=1 confirmed_once=1 model_calls=0`. Historical evaluation job success; real-gemini skipped. All reads and writes remain existing functions. At observation 8 success / 2 failure / 2 in progress; requery. New event assertion candidate pending CI.

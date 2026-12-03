@@ -2279,6 +2279,108 @@ class WeeklyTests(unittest.TestCase):
             with self.main.connect() as db:
                 self.assertNotIn('chat_origin',json.loads(db.execute('SELECT body FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone()[0]))
 
+
+    def test_chat_schedule_verified_multi_event_conditions_require_actual_baseline_and_events(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        session=uuid4().hex
+        question='依照上次套用後已登錄的請假與班表更新及新緊急任務重新排程 今天 局部 緊急優先'
+        body={'session_id':session,'question':question,'expected_session_version':0}
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','staff','staff_daily_shifts','weekly_tasks','weekly_events',
+                                      'weekly_applied','weekly_reports','weekly_plans','ai_chat_sessions')}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),before)
+            for invalid in ('依照上次套用後已登錄的請假與請假重新排程 今天',
+                            '依照上次套用後已登錄的未知事件重新排程 今天',
+                            question+' 自動套用'):
+                refused=self.request('POST','/api/agent/chat',{**body,'question':invalid}).json()
+                self.assertNotIn('schedule_preview',refused['turns'][0])
+                self.assertEqual(refused['turns'][0]['clarification']['code'],'SCHEDULE_OPTIONS_REQUIRED')
+                self.assertEqual(refused['semantic_usage']['model_calls'],0)
+            self.assertEqual(snapshot(),before)
+            base=self.request('POST',PREVIEW).json()
+            self.request('POST','/api/schedule/apply/'+base['plan_id'])
+            self.shift(staff=2,day=TUESDAY,attending=False)
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),before)
+            self.shift(staff=1,day=TUESDAY,attending=True)
+            urgent=self.add('優先確認健康狀況',priority=0)
+            before=snapshot()
+            plan_result=self.request('POST','/api/agent/chat',body).json()
+            item=plan_result['turns'][0]
+            plan=item['schedule_preview']['plan']
+            self.assertEqual(plan['priority_policy'],'urgent_first')
+            self.assertEqual(item['schedule_preview']['day'],MONDAY)
+            self.assertEqual(plan_result['semantic_usage']['model_calls'],0)
+            self.assertEqual(plan['rescheduling']['required_event_counts'],{'leave':1,'shift':1,'urgent_task':1})
+            self.assertEqual(plan['rescheduling']['event_evidence_scope'],'after_selected_applied_event_id_not_shift_date')
+            self.assertIn('weekly_events / selected weekly_applied event_id',item['answer']['sources'])
+            self.assertIn('事件紀錄不代表特定班表日期',item['answer']['answer'])
+            self.assertNotIn(urgent,plan['rescheduling']['quality']['unassigned_urgent_task_ids'])
+            after=snapshot()
+            self.assertEqual({k:v for k,v in before.items() if k not in ('weekly_plans','ai_chat_sessions')},
+                             {k:v for k,v in after.items() if k not in ('weekly_plans','ai_chat_sessions')})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
+            global_result=self.request('POST','/api/agent/chat',{**body,'question':question.replace('局部','全域')}).json()
+            alternate=global_result['turns'][0]['schedule_preview']['plan']
+            self.assertEqual(alternate['rescheduling']['scope'],'global')
+            self.assertEqual(alternate['rescheduling']['required_event_counts'],plan['rescheduling']['required_event_counts'])
+            self.assertEqual(alternate['rescheduling']['quality']['observable_primary_vector'],
+                             plan['rescheduling']['quality']['observable_primary_vector'])
+            self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+            after=snapshot()
+            self.request('POST','/api/schedule/apply/'+alternate['plan_id'],expected=409)
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),after)
+        print('CORE_CHAT_EVENT_CONSTRAINTS_DEV missing_baseline=1 missing_event=1 invalid_grammar=3 verified_event_types=3 stale_apply_rejected=1 consumed_event_assertion_rejected=1 model_calls=0')
+
+
+    def test_chat_schedule_event_assertion_rejects_metadata_only_baseline_advance(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (1,'general','2026-11-01','2027-11-01')""")
+        task=self.add('確認驅蟲紀錄')
+        self.place(task,1,locked=True)
+        baseline=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
+        self.shift(staff=2,day=TUESDAY,attending=False)
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not any(
+                    line.startswith('INSERT INTO "'+table+'"')
+                    for table in ('weekly_plans','weekly_applied','ai_chat_sessions'))]
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            result=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
+                'question':'依照上次套用後已登錄的請假重新排程 今天 全域 工時優先'}).json()
+        plan=result['turns'][0]['schedule_preview']['plan']
+        self.assertEqual(plan['rescheduling']['required_event_counts'],{'leave':1})
+        self.assertEqual(plan['changes'],[])
+        plain=self.request('POST',PREVIEW).json()
+        self.assertEqual(plain['changes'],[])
+        before=business()
+        self.request('POST','/api/schedule/apply/'+plain['plan_id'])
+        self.assertEqual(business(),before)
+        rejected=self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409).json()
+        self.assertIn('排程事件基準已更新',rejected['detail'])
+        self.assertEqual(business(),before)
+        print('CORE_CHAT_EVENT_BASELINE_DEV metadata_only_advance=1 stale_event_plan_rejected=1 business_unchanged=1')
+
     def test_chat_schedule_preview_cancellation_and_session_version(self):
         from datetime import date
         from uuid import uuid4

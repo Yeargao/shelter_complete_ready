@@ -106,3 +106,8 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T06/T07 bounded diamond: allow only explicit numbered backward references with fixed join vocabulary inside the existing single-root grammar, require all verified identities equal the authorized root, and keep conservative all-reads guard for final draft. Expose local step numbers only in decision trace; do not infer dependencies from model text or unsupported candidate plans. No new business authorization or general DAG claim.
+
+
+- T12 explicit event assertions require the selected start day's last applied event watermark and actual recorded event families, not inferred leave dates or hypothetical events. Retain all existing solver constraints and normal fallback; expose aggregate counts and explicit evidence limitation. Reject missing baseline/events, no automatic writes or expansion to arbitrary filtering. Existing non-assertive grammar preserved.
+
+- Bind event evidence to the selected applied watermark in addition to normal revision, because weekly_applied metadata is outside the existing business fingerprint. Reject consumed event assertions even if another apply made no placement change.

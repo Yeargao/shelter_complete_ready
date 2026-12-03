@@ -258,3 +258,10 @@ The weekly solver rejects current/future fixed pending tasks assigned before the
 ### 2026-12-03 — Photo transaction final commit candidate
 
 Photo-bearing report and amendment submission routes opt in to final SQLite commit within the existing new-local-photo compensation context. A synchronous commit failure with an active transaction can now roll back and remove only exclusively created, still identity-matching operation files. A completed/unknown commit preserves files. Non-photo routes retain the existing connection commit behavior. S3 deletion, process crash recovery and remote ownership/version reconciliation are not addressed by this increment. No external object operations in tests. Exact CI pending.
+
+
+### 2026-12-03 — Verified event conditions in chat preview
+
+Explicit event-asserted chat requests use the same weekly preview snapshot and match leave, shift update and newly created urgent task event records after the selected `weekly_applied.event_id`. They require an applied baseline and every requested event family; ordinary preview behavior remains unchanged. Event rows lack a specific affected shift date, so event counts establish only post-baseline presence, not date-specific causation. All existing hard constraints, other event inputs and manual confirmation/revision remain enforced. Exact CI pending.
+
+The server stores the event watermark in the event-asserted plan and rechecks it at publication/apply. A metadata-only baseline advance invalidates it; ordinary preview/apply contracts remain unchanged.
