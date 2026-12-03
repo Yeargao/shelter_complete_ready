@@ -174,3 +174,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T05: project active report identity only when the matching current task remains done; unknown on contradictory state. Retain attested vs verified clinical distinction and exact immutable origin observation. No new clinical policy.
+
+
+- T02/T07: expose only stable IDs from existing actual admin writer 422 checks, with function-specific trace allowlist; no reason/status/authority change. T06: verify actual signed read to expiration race without changing the already implemented session contract.

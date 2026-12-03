@@ -260,20 +260,24 @@ def apply_action(db,uid,sid,action_id,month_after,current):
         db.execute("UPDATE ai_action_history SET status='undone' WHERE action_id=?",(original['action_id'],))
     else:
         changes=payload['changes']
-        if not changes or any(k not in FIELDS for k in changes):raise HTTPException(422,'不支援的欄位')
+        if not changes or any(k not in FIELDS for k in changes):
+            raise HTTPException(422,'不支援的欄位',headers={'X-Rule-ID':'ADMIN.CORRECTION.FIELD_SET'})
         for key,val in changes.items():
-            if val not in (set(HEALTH.values()) if key=='health_status' else set(TRI.values())):raise HTTPException(422,'欄位值無效')
+            if val not in (set(HEALTH.values()) if key=='health_status' else set(TRI.values())):
+                raise HTTPException(422,'欄位值無效',headers={'X-Rule-ID':'ADMIN.CORRECTION.FIELD_VALUE'})
         db.execute('UPDATE animals SET '+','.join(k+'=?' for k in changes)+' WHERE id=?',(*changes.values(),aid))
         dates=payload['dates']
         if 'deworming_date' in dates:
             d=dates['deworming_date']
-            if not before['intake_date']<=d<=current.isoformat():raise HTTPException(422,'驅蟲日期無效')
+            if not before['intake_date']<=d<=current.isoformat():
+                raise HTTPException(422,'驅蟲日期無效',headers={'X-Rule-ID':'ADMIN.CORRECTION.DEWORM_DATE_SCOPE'})
             db.execute("""INSERT INTO deworming_events(animal_id,intake_date,completed_date,source) VALUES (?,?,?,?)
                 ON CONFLICT(animal_id,intake_date) DO UPDATE SET completed_date=excluded.completed_date
                 WHERE deworming_events.completed_date!=excluded.completed_date""",(aid,before['intake_date'],d,'chat:'+action_id))
         if 'vaccination_date' in dates:
             d=date.fromisoformat(dates['vaccination_date'])
-            if d>current:raise HTTPException(422,'疫苗日期無效')
+            if d>current:
+                raise HTTPException(422,'疫苗日期無效',headers={'X-Rule-ID':'ADMIN.CORRECTION.VACCINE_DATE_FUTURE'})
             if payload.get('vaccination_correction_id'):
                 db.execute('UPDATE vaccination_records SET administered_date=?,next_due_date=? WHERE id=? AND animal_id=?',(d.isoformat(),month_after(d,12).isoformat(),payload['vaccination_correction_id'],aid))
             else:

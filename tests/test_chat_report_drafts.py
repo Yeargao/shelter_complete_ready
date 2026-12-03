@@ -272,6 +272,69 @@ class DraftTests(fixture.DialogueTests):
                                  (url.rsplit('/',1)[1],)).fetchone()[0]
                 self.assertEqual(count,1)
 
+    def test_admin_rule_receipts_share_preview_and_confirmation_validators(self):
+        import json
+        import hashlib
+        future=(date.fromisoformat(self.day)+timedelta(days=1)).isoformat()
+        cases=[
+            ('ADMIN.CORRECTION.FIELD_SET',{'changes':{'unregistered_field':'healthy'},'dates':{}}),
+            ('ADMIN.CORRECTION.FIELD_VALUE',{'changes':{'health_status':'invalid'},'dates':{}}),
+            ('ADMIN.CORRECTION.DEWORM_DATE_SCOPE',{'changes':{'health_status':'healthy','dewormed':'yes'},'dates':{'deworming_date':'2019-12-31'}}),
+            ('ADMIN.CORRECTION.DEWORM_DATE_SCOPE',{'changes':{'health_status':'healthy','dewormed':'yes'},'dates':{'deworming_date':future}}),
+            ('ADMIN.CORRECTION.VACCINE_DATE_FUTURE',{'changes':{'health_status':'healthy','vaccinated':'yes'},'dates':{'vaccination_date':future}}),
+        ]
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_events','vaccination_records','deworming_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions','consistency_dirty')}
+        for rule,mutation in cases:
+            with self.subTest(rule=rule,mutation=mutation):
+                session=uuid4().hex
+                result=self.request('POST','/api/agent/chat',{'question':self.names[0]+' 健康：健康',
+                    'session_id':session},self.manager)
+                cmd=result['turns'][-1]['command']
+                self.assertEqual(cmd['type'],'animal_action')
+                ref=hashlib.sha256(cmd['action_id'].encode()).hexdigest()
+                self.assertEqual(result['decision_trace']['steps'][-1]['receipt_ref'],ref)
+                url='/api/agent/actions/'+cmd['action_id']
+                body={'session_id':session}
+                self.request('GET','/api/ai-tools/quality?scope=health',headers=self.manager)
+                # Corrupt only the disposable persisted candidate, after
+                # normal drafting. Exercise the actual SQL writer's guards.
+                with self.main.connect() as db:
+                    old=db.execute('SELECT payload FROM ai_action_history WHERE action_id=?',(cmd['action_id'],)).fetchone()[0]
+                    payload=json.loads(old)
+                    db.execute('UPDATE ai_action_history SET payload=? WHERE action_id=?',(json.dumps({**payload,**mutation}),cmd['action_id']))
+                before=snapshot()
+                denied=self.client.post(url,json={**body,'decision':'confirm'},headers=self.staff)
+                self.assertEqual(denied.status_code,403)
+                self.assertNotIn('rule_ids',json.loads(denied.headers['X-Decision-Trace']))
+                preview=self.client.post(url+'/preview',json=body,headers=self.manager)
+                self.assertEqual(preview.status_code,422)
+                self.assertEqual(preview.headers['X-Rule-ID'],rule)
+                self.assertEqual(snapshot(),before)
+                failed=self.client.post(url,json={**body,'decision':'confirm'},headers=self.manager)
+                self.assertEqual(failed.status_code,422)
+                self.assertEqual(failed.headers['X-Rule-ID'],rule)
+                trace=json.loads(failed.headers['X-Decision-Trace'])
+                self.assertEqual(trace['rule_ids'],[rule])
+                self.assertEqual(trace['transaction_result'],'unknown')
+                self.assertEqual(trace['outcome'],'rejected')
+                self.assertNotIn('receipt_ref',trace)
+                for private in (cmd['action_id'],self.names[0],session,self.manager['Authorization'],future,'2019-12-31'):
+                    self.assertNotIn(private,failed.headers['X-Decision-Trace'])
+                self.assertEqual(snapshot(),before)
+                # Restore the original fixture payload and cancel; never
+                # confirm these intentionally invalid candidates.
+                with self.main.connect() as db:
+                    db.execute('UPDATE ai_action_history SET payload=? WHERE action_id=?',(old,cmd['action_id']))
+                cancelled=self.request('POST',url,{**body,'decision':'cancel'},self.manager)
+                self.assertEqual(cancelled['decision_trace']['receipt_ref'],ref)
+                self.assertEqual(cancelled['decision_trace']['transaction_result'],'no_new_business_write')
+        self.no_report()
+        print('CORE_ADMIN_RULE_RECEIPT_DEV cases=5 stable_rules=4 preview_rejected=5 confirmation_rejected=5 unauthorized_masked=5 rollback_unchanged=5 correlated_cancellations=5')
+
     def test_admin_correction_last_write_failure_is_atomic_and_retryable(self):
         import chat_agent
         import hashlib
@@ -1805,6 +1868,62 @@ class DraftTests(fixture.DialogueTests):
                 with self.main.connect() as db:
                     self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_action_history WHERE session_id=?',(session,)).fetchone()[0],0)
         self.no_report()
+
+    def test_typed_plan_expiry_during_verified_read_blocks_publication(self):
+        from threading import Event
+        import chat_intent as ci
+        original=ci.decode_context
+        root=f'查詢動物 #{self.ids[0]} 資料'
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        for tail in ('根據上一步查詢牠的健康狀況','根據上一步更正牠的健康登錄：健康'):
+            with self.subTest(tail=tail):
+                session=uuid4().hex
+                setup=self.request('POST','/api/agent/chat',{'question':root,'session_id':session},self.manager)
+                version=setup['session_version']
+                with self.main.connect() as db:
+                    self.assertTrue(db.execute('SELECT expires_at FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',
+                                               (session,)).fetchone()[0])
+                reached,release=Event(),Event()
+                def paused_decode(secret,authorization,token):
+                    decoded=original(secret,authorization,token)
+                    if (decoded and decoded.get('animal_id')==self.ids[0]
+                            and decoded.get('intent')=='animal_health' and not reached.is_set()):
+                        reached.set()
+                        if not release.wait(20):
+                            raise RuntimeError('typed-plan expiry barrier timed out')
+                    return decoded
+                body={'question':root+'；'+tail,'session_id':session,'expected_session_version':version}
+                def propose():
+                    with TestClient(self.main.app) as client:
+                        return client.post('/api/agent/chat',json=body,headers=self.manager)
+                with patch.object(ci,'decode_context',side_effect=paused_decode):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        pending=pool.submit(propose)
+                        try:
+                            self.assertTrue(reached.wait(20),'actual signed read did not reach barrier')
+                            # The independent committed expiration changes no
+                            # version, so version equality alone is insufficient.
+                            with self.main.connect() as db:
+                                db.execute('BEGIN IMMEDIATE')
+                                db.execute("UPDATE ai_chat_sessions SET expires_at='2020-01-01T00:00:00+08:00' WHERE user_id=1 AND session_id=?",(session,))
+                                self.assertEqual(db.execute('SELECT session_version FROM ai_chat_sessions WHERE user_id=1 AND session_id=?',(session,)).fetchone()[0],version)
+                            expired=snapshot()
+                        finally:
+                            release.set()
+                            response=pending.result(timeout=30)
+                self.assertEqual(response.status_code,409,response.text)
+                self.assertIn('對話已過期',response.json()['detail'])
+                self.assertEqual(snapshot(),expired)
+                self.request('POST','/api/agent/chat',body,self.manager,409)
+                self.assertEqual(snapshot(),expired)
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_action_history WHERE session_id=?',(session,)).fetchone()[0],0)
+        self.no_report()
+        print('CORE_TYPED_EXPIRY_DEV signed_read_barriers=2 independent_expirations=2 late_publications_rejected=2 expired_replays_rejected=2 drafts_created=0')
 
     def test_typed_plan_tampered_sibling_read_blocks_final_draft_but_not_independent_read(self):
         import chat_intent as ci

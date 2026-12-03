@@ -1,3 +1,8 @@
+## 2026-12-03 — T02/T06/T07 admin validator receipts and typed expiry
+
+- Exact 074c772bf8270e6f70a776e299088df390571c15 Chat 47083572202/backend 144173565836 success, current regression 11 tests and draft 120 tests in 11.349s; CORE_GENERATED_TASK_ID_DEV denied=13 identical_reason=1 owned_legacy=1 note_not_selector=1 ordinary_date_not_selector=1 model_calls=0. Historical diagnostic failures are not current gate evidence; paid real Gemini skipped. T08 child PASS parent PARTIAL. T05 candidate d318af5 still awaiting exact Care result.
+- T02/T07 candidate: preserve existing admin apply_action validation behavior and add four stable rule headers (field set, field value, deworm date scope, future vaccine date); trace allowlist scoped by actual function/status, no arbitrary rule or unauthorized correlation. Real HTTP preview/confirm using five deliberately invalid disposable stored candidate cases, full business snapshot unchanged, masked unauthorized/rejected receipts and correlated cancellation. T06 candidate: two real signed-read concurrent barriers (read-only plan and final correction), independently commit session expiry without version change, reject late publication/replay and create zero drafts. No new business rules, writers, data, policies, model calls or frozen edits. Graphify stale bde1b382..d318af5 ahead 101; function-registry/dialogue-state/transaction-safety leads; actual chat_agent, chat_telemetry, chat_intent and draft test sources inspected; cumulative metrics null. Exact CI pending.
+
 ## 2026-12-03 — T05 clinical/report graph scope candidate
 
 - T08 repaired candidate 074c772bf8270e6f70a776e299088df390571c15 pushed normally; first failure and real 13-rejection marker retained; latest repaired CI pending. No independent acceptance.
