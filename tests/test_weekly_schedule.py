@@ -982,6 +982,66 @@ class WeeklyTests(unittest.TestCase):
                     self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
 
 
+    def test_seeded_cross_stay_lifecycle_model(self):
+        # Deterministically generated branch choices; expected outcomes are
+        # deliberately literal and not derived from care_workflow or graph code.
+        from random import Random
+        rng=Random(20261203)
+        rows=[]
+        with self.main.connect() as db:
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=35,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+        for i in range(6):
+            outcome=('healthy','sick','injured')[i%3]
+            start_first=bool(rng.randrange(2))
+            correct=outcome!='healthy' and i<3
+            with self.subTest(case=i,outcome=outcome,start=start_first,correct=correct):
+                aid=self.request('POST','/api/animals',{'name':'Lifecycle '+str(i),'species':'dog','sex':'unknown',
+                    'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+                graph_url=f'/api/schedule/animals/{aid}/dependency-graph'
+                first_scope=self.request('GET',graph_url).json()['stay_id']
+                tid=self.add('健康狀態待確認',animal=aid)
+                path=f'/api/schedule/tasks/{tid}'
+                self.place(tid,1,start=f'{9+i//4:02d}:{15*(i%4):02d}')
+                if start_first:
+                    self.request('POST',path+'/event',{'event':'start'})
+                with self.main.connect() as db:
+                    expected_state='in_progress' if start_first else 'pending'
+                    self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],expected_state)
+                    self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(tid,)).fetchone())
+                self.request('POST',path+'/report',{'result':outcome},self.other,403)
+                self.request('POST',path+'/report',{'result':'not_a_valid_result'},self.staff,422)
+                self.request('POST',path+'/report',{'result':outcome},self.staff)
+                self.request('POST',path+'/report',{'result':outcome},self.staff)
+                child='followup:'+tid
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],1)
+                    self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],outcome)
+                    downstream=db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()
+                    self.assertEqual(downstream[0] if downstream else None,None if outcome=='healthy' else 'pending')
+                if correct:
+                    self.amendment(tid,self.staff,'healthy')
+                    with self.main.connect() as db:
+                        self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(aid,)).fetchone()[0],'healthy')
+                        self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
+                graph=self.request('GET',graph_url).json()
+                old_nodes={n['id'] for n in graph['nodes'] if n['type'] in ('report','task_instance','stay')}
+                self.request('POST',f'/api/animals/{aid}/exit',{'exit_date':MONDAY,'exit_reason':'adoption'})
+                self.assertEqual(self.request('GET',graph_url).json()['scope_status'],'no_current_stay')
+                self.request('POST',f'/api/animals/{aid}/readmit',{'intake_date':MONDAY})
+                new_graph=self.request('GET',graph_url).json()
+                self.assertNotEqual(new_graph['stay_id'],first_scope)
+                self.assertFalse(old_nodes & {n['id'] for n in new_graph['nodes']})
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT is_active,intake_date FROM animals WHERE id=?',(aid,)).fetchone()[:],(1,MONDAY))
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id=?',(tid,)).fetchone()[0],1)
+                    self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'done')
+                    if outcome!='healthy':
+                        self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
+                rows.append({'case':i,'outcome':outcome,'started':start_first,'corrected':correct,
+                             'invalid_attempts_rejected':2,'duplicate_report_count':1,'old_scope_visible':False})
+        print('CORE_LIFECYCLE_DEV '+json.dumps(rows))
+
     def test_exit_releases_active_tasks_and_preserves_completed_report(self):
         complete=self.add('健康狀態待確認')
         pending=self.add('確認驅蟲紀錄')
