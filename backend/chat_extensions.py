@@ -15,7 +15,7 @@ SCHEDULE_PREFIX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:�
 SCHEDULE_SYNTAX=re.compile(r'^(?:請\s*)?(?:幫我\s*重新排程|預覽\s*(?:重新排程|動態排程)|依照已登錄(?:的)?班表變動\s*重新排程)\s*(今天|明天|後天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
 START_SYNTAX=re.compile(r'^(?:請\s*)?幫我\s*從(今天|明天|後天|\d{4}-\d{2}-\d{2})開始重新排程\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
 SCHEDULE_EVENT_LABELS={'請假':'leave','班表更新':'shift','新緊急任務':'urgent_task'}
-EVENT_SYNTAX=re.compile(r'^(?:請\s*)?依照上次套用後已登錄(?:的)?((?:請假|班表更新|新緊急任務)(?:(?:與|及|和)(?:請假|班表更新|新緊急任務)){0,2})\s*重新排程\s*(今天|明天|後天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
+EVENT_SYNTAX=re.compile(r'^(?:請\s*)?依照上次套用後已登錄(?:的)?((?:請假|班表更新|新緊急任務)(?:(?:與|及|和)(?:請假|班表更新|新緊急任務)){0,2})(?:\s+班表日期\s*[:：]?\s*(今天|明天|後天|\d{4}-\d{2}-\d{2})\s+)?\s*重新排程\s*(今天|明天|後天|\d{4}-\d{2}-\d{2})?\s*(局部|全域)?\s*([,，]?[ \t]*(?:緊急任務優先|優先安排緊急任務|緊急優先|工時優先))?[。！!]?$',re.ASCII)
 KNOWLEDGE_PREFIX=re.compile(r'^(?:收容所)?知識庫(?:\s*[:：]\s*|\s+|$)')
 
 
@@ -25,8 +25,9 @@ def schedule_options(question,current):
         return None
     event_match=EVENT_SYNTAX.fullmatch(question)
     required_events=()
+    shift_when=None
     if event_match:
-        labels,when,scope,priority=event_match.groups()
+        labels,shift_when,when,scope,priority=event_match.groups()
         required_events=tuple(SCHEDULE_EVENT_LABELS[label] for label in re.split(r'與|及|和',labels))
         if len(required_events)!=len(set(required_events)):
             raise ValueError('事件種類不可重複；請明確指定已登錄的事件。')
@@ -42,11 +43,22 @@ def schedule_options(question,current):
         raise ValueError('排程日期無效，請輸入 YYYY-MM-DD。') from None
     if not 0<=(day-current).days<=30:
         raise ValueError('請指定今天至未來30日內的起始日；每次預覽七天。')
+    if shift_when is not None:
+        if any(kind not in ('leave','shift') for kind in required_events):
+            raise ValueError('班表日期條件僅適用請假及班表更新；請將其他事件分開核對。')
+        try:
+            shift_day=current+timedelta(days=relative_days[shift_when]) if shift_when in relative_days else date.fromisoformat(shift_when)
+        except (ValueError,OverflowError):
+            raise ValueError('班表日期無效，請輸入 YYYY-MM-DD。') from None
+        if not 0<=(shift_day-day).days<7:
+            raise ValueError('班表日期須位於所選七天排程範圍內。')
     options={'week':day,'rolling':True,'strategy':'global' if scope=='全域' else 'local',
              'priority_policy':'urgent_first' if priority and '緊急' in priority else 'coverage_first',
              'solver_budget_seconds':6.0}
     if required_events:
         options['required_events']=required_events
+    if shift_when is not None:
+        options['required_shift_day']=shift_day
     return options
 
 

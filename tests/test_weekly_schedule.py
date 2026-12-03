@@ -3169,6 +3169,85 @@ os._exit(73)
                 db.execute('DROP TRIGGER isolated_shift_event_fault')
         print('CORE_SHIFT_DATE_PROVENANCE_DEV legacy_unknown=1 inside=2 outside=1 missing=1 migration_repeats=2 rollback=1 model_calls=0')
 
+
+    def test_chat_schedule_explicit_shift_date_is_not_schedule_start(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        from chat_extensions import schedule_options
+        current=date.fromisoformat(MONDAY)
+        prefix='依照上次套用後已登錄的'
+        question=prefix+'請假與班表更新 班表日期：明天 重新排程 今天 全域'
+        parsed=schedule_options(question,current)
+        self.assertEqual((parsed['week'],parsed['required_shift_day']), (current,date.fromisoformat(TUESDAY)))
+        self.assertEqual(parsed['required_events'],('leave','shift'))
+        self.assertEqual(schedule_options(question.replace('明天',TUESDAY),current),parsed)
+        self.assertNotIn('required_shift_day',schedule_options(prefix+'請假重新排程 明天',current))
+        self.add('確認驅蟲紀錄')
+        self.week()
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','staff','staff_daily_shifts','weekly_tasks','weekly_events',
+                                      'weekly_applied','weekly_reports','weekly_plans','ai_chat_sessions')}
+        body={'session_id':uuid4().hex,'question':question,'expected_session_version':0}
+        with patch.object(chat_agent,'today',return_value=current):
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),before)
+            invalid_questions=(question.replace('明天','2026-12-01'),
+                question.replace('明天','2026-11-31'),question.replace('班表更新','新緊急任務'),
+                question+' 自動套用')
+            for invalid in invalid_questions:
+                response=self.request('POST','/api/agent/chat',{**body,'question':invalid}).json()
+                self.assertEqual(response['turns'][0]['clarification']['code'],'SCHEDULE_OPTIONS_REQUIRED')
+                self.assertNotIn('schedule_preview',response['turns'][0])
+                self.assertEqual(response['semantic_usage']['model_calls'],0)
+            self.assertEqual(snapshot(),before)
+            baseline=self.request('POST',PREVIEW).json()
+            self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
+            self.shift(staff=2,day='2026-11-25',attending=False)
+            self.shift(staff=1,day=TUESDAY,attending=True)
+            with self.main.connect() as db:
+                db.execute("INSERT INTO weekly_events(staff_id,event) VALUES (2,'leave')")
+            before=snapshot()
+            refused=self.request('POST','/api/agent/chat',body,expected=409).json()
+            self.assertIn('日期未知的紀錄不計入',refused['detail'])
+            self.assertEqual(snapshot(),before)
+            self.shift(staff=2,day=TUESDAY,attending=False)
+            before=snapshot()
+            response=self.request('POST','/api/agent/chat',body).json()
+            turn=response['turns'][0]
+            plan=turn['schedule_preview']['plan']
+            info=plan['rescheduling']
+            self.assertEqual(turn['schedule_preview']['day'],MONDAY)
+            self.assertEqual(info['required_shift_day'],TUESDAY)
+            self.assertEqual(info['required_event_counts'],{'leave':3,'shift':1})
+            self.assertEqual(info['required_exact_shift_event_counts'],{'leave':1,'shift':1})
+            self.assertEqual(info['event_evidence_scope'],'after_selected_applied_event_id_and_exact_shift_date')
+            self.assertIn('日期未知不計入',turn['answer']['answer'])
+            self.assertIn('全部現行七天約束',turn['answer']['answer'])
+            self.assertEqual(response['semantic_usage']['model_calls'],0)
+            after=snapshot()
+            self.assertEqual({k:v for k,v in before.items() if k not in ('weekly_plans','ai_chat_sessions')},
+                             {k:v for k,v in after.items() if k not in ('weekly_plans','ai_chat_sessions')})
+            self.assertEqual(len(after['weekly_plans']),len(before['weekly_plans'])+1)
+            # A subsequent actual shift writer changes event/revision evidence.
+            self.shift(staff=2,day=TUESDAY,attending=True)
+            changed=snapshot()
+            self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
+            self.assertEqual(snapshot(),changed)
+            fresh=self.request('POST','/api/agent/chat',body).json()['turns'][0]['schedule_preview']['plan']
+            self.assertEqual(fresh['rescheduling']['required_exact_shift_event_counts'],{'leave':1,'shift':2})
+            self.request('POST','/api/schedule/apply/'+fresh['plan_id'])
+            committed=snapshot()
+            self.request('POST','/api/agent/chat',body,expected=409)
+            self.assertEqual(snapshot(),committed)
+        print('CORE_EXACT_SHIFT_DATE_DEV parser_equivalence=1 invalid_grammar=4 missing_baseline=1 wrong_or_unknown_date_rejected=1 role_denied=1 exact_event_types=2 stale_apply_rejected=1 consumed_baseline_rejected=1 model_calls=0')
+
     def test_chat_schedule_event_assertion_rejects_metadata_only_baseline_advance(self):
         from datetime import date
         from uuid import uuid4

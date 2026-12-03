@@ -180,3 +180,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T02/T07: distinguish auth middleware rejection (no handler trace) from authenticated wrong-session rejection (masked handler trace). Do not modify production middleware to satisfy an incorrect test assumption. Require counted completed subtests before diagnostic success markers.
+
+
+- T12: explicit affected date is a distinct opt-in event assertion; do not reinterpret old prompts or use missing dates as evidence. Date condition does not narrow solver constraints. Reject mixed urgent/date grammar until a distinct task-date source exists.

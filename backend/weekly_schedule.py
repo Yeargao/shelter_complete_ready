@@ -1132,7 +1132,7 @@ def mount(legacy):
         return build_preview(week,rolling,priority_policy,strategy,solver_budget_seconds)
 
     def build_preview(week,rolling=False,priority_policy='coverage_first',strategy='global',
-                      solver_budget_seconds=None,*,chat_origin=None,required_events=()):
+                      solver_budget_seconds=None,*,chat_origin=None,required_events=(),required_shift_day=None):
         # Internal, explicit event assertions are not arbitrary filters or new writers.
         if required_events and (chat_origin is None or len(required_events)>3
                 or len(required_events)!=len(set(required_events))
@@ -1141,6 +1141,10 @@ def mount(legacy):
         if solver_budget_seconds is not None and (not math.isfinite(solver_budget_seconds) or not 0.1<=solver_budget_seconds<=120):
             raise HTTPException(422,'求解預算須介於 0.1 至 120 秒')
         days = week_days(week, rolling)
+        if required_shift_day is not None and (chat_origin is None or not rolling or not required_events
+                or any(e not in ('leave','shift') for e in required_events)
+                or type(required_shift_day) is not date or required_shift_day.isoformat() not in days):
+            raise HTTPException(422,'不支援的班表日期事件條件')
         if days[-1] < today().isoformat():
             raise HTTPException(409, '歷史週只供查閱')
         with legacy.lock, legacy.connect() as db:
@@ -1160,6 +1164,7 @@ def mount(legacy):
             events=None
             required_event_counts=None
             required_event_baseline=None
+            exact_shift_counts=None
             if strategy=='local' or required_events:
                 applied=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(days[0],)).fetchone()
                 if applied:
@@ -1173,6 +1178,12 @@ def mount(legacy):
                     for kind in required_events}
                 if not all(required_event_counts.values()):
                     raise HTTPException(409,'上次套用後未找到所有指定的已登錄事件；請核對實際班表及任務紀錄。')
+                if required_shift_day is not None:
+                    exact_shift_counts={kind:sum(e['event']==kind and e['staff_id'] is not None
+                        and e['shift_day']==required_shift_day.isoformat() for e in events)
+                        for kind in required_events}
+                    if not all(exact_shift_counts.values()):
+                        raise HTTPException(409,'上次套用後未找到指定班表日期的所有事件；日期未知的紀錄不計入。')
             # Only apply may persist carry-forward and population changes.
             db.execute('SAVEPOINT preview_population')
             try:
@@ -1228,6 +1239,10 @@ def mount(legacy):
                         counts['in_window' if canonical in days else 'outside_window']+=1
                 shift_dates[kind]=counts
             diagnostics['required_shift_date_counts']=shift_dates
+            if exact_shift_counts is not None:
+                diagnostics['event_evidence_scope']='after_selected_applied_event_id_and_exact_shift_date'
+                diagnostics['required_shift_day']=required_shift_day.isoformat()
+                diagnostics['required_exact_shift_event_counts']=exact_shift_counts
         diagnostics['quality']=schedule_quality(solver_tasks,changes,days,workers,shifts,priority_policy)
         for change in changes:
             if change['task_id'] in lunch_ids:
@@ -1246,6 +1261,8 @@ def mount(legacy):
                 validate_chat_session_version(db,chat_origin)
             if required_event_baseline is not None:
                 check_event_baseline(db,days[0],required_event_baseline)
+            if exact_shift_counts is not None and revision(db) not in (version,read_revision):
+                raise HTTPException(409,'班表事件或排程資料已變更，請重新預覽')
             db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
                        (plan_id,days[0],version,json.dumps(proposal)))
         result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
