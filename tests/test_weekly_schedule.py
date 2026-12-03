@@ -1001,7 +1001,8 @@ class WeeklyTests(unittest.TestCase):
                 first_scope=self.request('GET',graph_url).json()['stay_id']
                 tid=self.add('健康狀態待確認',animal=aid)
                 path=f'/api/schedule/tasks/{tid}'
-                self.place(tid,1,start=f'{9+i//4:02d}:{15*(i%4):02d}')
+                # Six non-overlapping 30-minute observations before lunch.
+                self.place(tid,1,start=f'{9+i//2:02d}:{30*(i%2):02d}')
                 if start_first:
                     self.request('POST',path+'/event',{'event':'start'})
                 with self.main.connect() as db:
