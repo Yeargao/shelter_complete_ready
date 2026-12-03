@@ -421,3 +421,7 @@ At 0011bf7a the new isolated regression reproduced that replaying an already app
 
 ## 2026-12-03 — exact 92026fa workflow closure and T09 candidate
 - Requeried PR-triggered runs for `92026fa140e0e37a362838d8531a85fad36e1e84`: 10 success / 2 failure / 0 pending. N3 47057638881 and research 47057638929 success. Other successes: 47057638898, 47057638913 (gate only), 47057638900, 47057638890, 47057638969, 47057639026, 47057639029, 47057638922. Failures: document 47057638907, Graphify 47057639100. No new index publication or formal research/release acceptance. Prior handoff captured chat 113 and care 81 weekly / 278 executions; Graphify 32/32 symbol and 7/10 related, no regression; publisher skipped. New T09 development tests await exact-head CI. No paid model calls.
+
+
+## 2026-12-03 — exact 23ef8a2 T09 development
+- Care [47059316277/job 144090504958](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47059316277/job/144090504958) checkout `23ef8a28150168a86c9523ac58f2c78950572614` success, `Ran 83 tests in 26.484s`, `OK`. Nine suite executions 3+3+83+15+27+101+14+22+12=280. `CORE_SOLVER_FIXED_CONFLICT_DEV rejected=1 unchanged=1`; `CORE_SOLVER_UNKNOWN_DEV first_unknown=1 later_unknown=1 fixed_preserved=1 late_assigned=2 no_skill_unassigned=1`. UNKNOWN injection not a wall-clock benchmark; first phase in later-UNKNOWN case real solver. T09 parent PARTIAL. Other exact workflows captured 6 success/2 failure/4 in progress; requery. New T10/T11 tests pending; no paid calls or gate changes.

@@ -1916,6 +1916,90 @@ class WeeklyTests(unittest.TestCase):
                          'local_changes':l['quality']['changed_placement_count']})
         print('CORE_LOCAL_MULTI_SCALE '+json.dumps(rows))
 
+
+    def test_multi_event_local_boundary_and_conservative_global_fallback(self):
+        # Real task update/unassign and shift events, not a fabricated event list.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("UPDATE staff SET available_hours=7,weekly_hours=35,shift_start='09:00',shift_end='17:00',break_start='12:00',break_end='13:00' WHERE id=1")
+            for animal in range(1,5):
+                if animal!=1:
+                    db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                        VALUES (?,?,'dog','healthy','yes','yes','yes','2026-11-01')""",
+                        (animal,'multi-event fixture '+str(animal)))
+                db.execute("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                    VALUES (?,'general','2026-11-01','2027-11-01')""",(animal,))
+        ids=[self.add('確認驅蟲紀錄',priority=3,animal=animal) for animal in range(1,5)]
+        a,b,c,fixed=ids
+        self.place(fixed,1,locked=True)
+        def positions():
+            with self.main.connect() as db:
+                return {r[0]:tuple(r)[1:] for r in db.execute(
+                    "SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE earliest<='2026-11-29'")}
+        def events():
+            with self.main.connect() as db:
+                return [tuple(r) for r in db.execute("""SELECT animal_id,staff_id,event FROM weekly_events
+                    WHERE id>(SELECT event_id FROM weekly_applied WHERE week=?) ORDER BY id""",(MONDAY,))]
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        initial=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        self.request('POST','/api/schedule/apply/'+initial['plan_id'])
+        original=positions()
+        self.assertEqual(set(original),set(ids))
+        self.assertTrue(all(v[:2]==(1,MONDAY) for v in original.values()),original)
+        self.assertEqual(original[fixed],(1,MONDAY,36,1))
+        self.request('PATCH','/api/schedule/tasks/'+a+'/placement',
+                     {'staff_id':None,'day':None,'start_time':None,'locked':False})
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=1,animal=2),b)
+        self.assertEqual(events(),[(1,None,'task_unassigned'),(2,None,'task_updated')])
+        before=business()
+        global_plan=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        local=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        self.assertEqual(business(),before)
+        g,l=(p['rescheduling'] for p in (global_plan,local))
+        self.assertEqual((l['scope'],l['affected_count'],l['movable_count']),('local',2,3),l)
+        self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertFalse({c,fixed}.intersection(x['task_id'] for x in local['changes']))
+        for d in (g,l):
+            q=d['quality']
+            self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(4,4,0))
+            self.assertEqual(q['original_placement_count'],3)
+            self.assertEqual(d['requested_solver_budget_seconds'],6)
+        self.assertEqual(g['quality']['observable_primary_vector'],l['quality']['observable_primary_vector'])
+        self.request('POST','/api/schedule/apply/'+local['plan_id'])
+        current=positions()
+        for tid in (c,fixed):
+            self.assertEqual(current[tid],original[tid])
+        self.assertEqual(current[a][:2],(1,MONDAY))
+        # The existing leave event identifies the employee, not the affected date.
+        # Even a Tuesday leave conservatively covers their Monday movable work.
+        self.shift(staff=1,day=TUESDAY,attending=False)
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=0,animal=1),a)
+        self.assertEqual(events(),[(None,1,'leave'),(1,None,'task_updated')])
+        before=business()
+        global2=self.request('POST',PREVIEW+'&solver_budget_seconds=6').json()
+        fallback=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        self.assertEqual(business(),before)
+        g2,f=(p['rescheduling'] for p in (global2,fallback))
+        self.assertEqual((f['scope'],f['affected_count'],f['movable_count']),
+                         ('global_fallback',3,3),f)
+        self.assertEqual(f['fallback_reason'],'all_movable_tasks_affected')
+        self.assertEqual([x['scope'] for x in f['solver_attempts']],['global'])
+        for d in (g2,f):
+            q=d['quality']
+            self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(4,4,0))
+            self.assertEqual(q['original_placement_count'],4)
+            self.assertEqual(d['requested_solver_budget_seconds'],6)
+        self.assertEqual(g2['quality']['observable_primary_vector'],f['quality']['observable_primary_vector'])
+        self.assertNotIn(fixed,{x['task_id'] for x in fallback['changes']})
+        self.request('POST','/api/schedule/apply/'+fallback['plan_id'])
+        self.assertEqual(positions()[fixed],original[fixed])
+        print('CORE_LOCAL_MULTI_EVENT_DEV '+json.dumps({
+            'local':{'affected':2,'movable':3,'global':g,'candidate':l},
+            'fallback':{'affected':3,'movable':3,'global':g2,'candidate':f},
+            'locked_preserved':1,'unchanged_boundary':1},ensure_ascii=False))
+
     def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
         from datetime import date
         from uuid import uuid4
@@ -2334,36 +2418,66 @@ class WeeklyTests(unittest.TestCase):
                     'end_of_shift_misses':late_finish,'overtime_quarters':overtime,
                     'reserved_quarters':assigned*reservation,'actual_work_quarters':actual_busy,
                     'unused_reserved_capacity_quarters':max(0,28-assigned*reservation)}
-        rows=[]
-        for name,offsets in [('normal',[0,0,0,1]),('long_tail',[0,0,0,1,2,6]),
-                             ('burst',[0,0,1,3,4,4])]:
-            rng=Random(20261203+len(rows))
-            training=[2+rng.choice(offsets) for _ in range(120)]
-            actual={tid:2+rng.choice(offsets) for tid in ids}
-            if name=='burst':
-                for tid in ids[4:8]:actual[tid]=6
-            for policy,q in [('nominal',None),('median',.5),('p90',.9)]:
-                reservation=2 if q is None else duration_estimate(2,training,quantile=q)['quarters']
-                with self.main.connect() as db:
-                    db.executemany('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',[(reservation,tid) for tid in ids])
-                started=perf_counter()
-                plan=self.request('POST',PREVIEW+'&priority_policy=urgent_first&solver_budget_seconds=2').json()
-                elapsed=round((perf_counter()-started)*1000,2)
-                self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
-                self.assertTrue(plan['plan_id'])
-                stats=replay(plan,actual,reservation)
-                self.assertLessEqual(stats['reserved_quarters'],28)
-                self.assertEqual(stats['assigned']+stats['unassigned'],count)
-                rows.append({'distribution':name,'policy':policy,'seed':20261203+len(rows)//3*3,
-                    'training_n':len(training),'evaluation_n':count,'reservation':reservation,
-                    'training_missing':0,'overshoots_all_tasks':sum(x>reservation for x in actual.values()),
-                    'actual_trace':list(actual.values()),'solver_status':plan['solver_status'],
-                    'http_elapsed_ms':elapsed,'solver_elapsed_ms':plan['rescheduling']['elapsed_ms'],**stats})
-            group=rows[-3:]
-            self.assertEqual(group[0]['actual_trace'],group[1]['actual_trace'])
-            self.assertEqual(group[0]['actual_trace'],group[2]['actual_trace'])
-            self.assertLessEqual(group[2]['overshoots_all_tasks'],group[0]['overshoots_all_tasks'])
+        def run_workload(base_seed,separate_streams=False):
+            rows=[]
+            for name,offsets in [('normal',[0,0,0,1]),('long_tail',[0,0,0,1,2,6]),
+                                 ('burst',[0,0,1,3,4,4])]:
+                seed=base_seed+len(rows)
+                rng=Random(seed)
+                training=[2+rng.choice(offsets) for _ in range(120)]
+                evaluation_rng=Random(seed+100000) if separate_streams else rng
+                actual={tid:2+evaluation_rng.choice(offsets) for tid in ids}
+                if name=='burst':
+                    for tid in ids[4:8]:actual[tid]=6
+                for policy,q in [('nominal',None),('median',.5),('p90',.9)]:
+                    reservation=2 if q is None else duration_estimate(2,training,quantile=q)['quarters']
+                    with self.main.connect() as db:
+                        db.executemany('UPDATE weekly_tasks SET quarters=? WHERE task_id=?',[(reservation,tid) for tid in ids])
+                    started=perf_counter()
+                    plan=self.request('POST',PREVIEW+'&priority_policy=urgent_first&solver_budget_seconds=2').json()
+                    elapsed=round((perf_counter()-started)*1000,2)
+                    self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
+                    self.assertTrue(plan['plan_id'])
+                    stats=replay(plan,actual,reservation)
+                    self.assertLessEqual(stats['reserved_quarters'],28)
+                    self.assertEqual(stats['assigned']+stats['unassigned'],count)
+                    rows.append({'distribution':name,'policy':policy,'seed':seed,'evaluation_seed':seed+100000 if separate_streams else None,
+                        'load':count,
+                        'training_n':len(training),'evaluation_n':count,'reservation':reservation,
+                        'training_missing':0,'overshoots_all_tasks':sum(x>reservation for x in actual.values()),
+                        'actual_trace':list(actual.values()),'solver_status':plan['solver_status'],
+                        'http_elapsed_ms':elapsed,'solver_elapsed_ms':plan['rescheduling']['elapsed_ms'],
+                        'assigned_rate':stats['assigned']/count,
+                        'planned_utilization':stats['reserved_quarters']/28,
+                        'actual_workload_ratio':stats['actual_work_quarters']/28,**stats})
+                group=rows[-3:]
+                self.assertEqual(group[0]['actual_trace'],group[1]['actual_trace'])
+                self.assertEqual(group[0]['actual_trace'],group[2]['actual_trace'])
+                self.assertLessEqual(group[2]['overshoots_all_tasks'],group[0]['overshoots_all_tasks'])
+            return rows
+
+        rows=run_workload(20261203)
         print('CORE_DURATION_PAIRED '+json.dumps(rows,ensure_ascii=False))
+        # Preserve the original nine development cases and replay the same three
+        # policies on two additional loads with separate training/evaluation streams.
+        extra=[]
+        for count,seed in ((6,20261213),(18,20261223)):
+            all_ids=[f'uncertainty-{i:02d}' for i in range(18)]
+            ids=all_ids[:count]
+            with self.main.connect() as db:
+                db.executemany("""INSERT OR IGNORE INTO weekly_tasks
+                    (task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                    VALUES (?,1,'健康狀態待確認','health:observation',?,2,?,?)""",
+                    [(tid,0 if i<2 else 3,'2027-11-01','2027-11-01') for i,tid in enumerate(all_ids)])
+                db.executemany('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',
+                    [(MONDAY,MONDAY,tid) if tid in ids else ('2027-11-01','2027-11-01',tid) for tid in all_ids])
+            workload=run_workload(seed,separate_streams=True)
+            self.assertEqual(len(workload),9)
+            self.assertTrue(all(row['load']==count for row in workload))
+            self.assertTrue(all(row['training_n']==120 and row['evaluation_n']==count for row in workload))
+            extra.extend(workload)
+        self.assertEqual(len(rows)+len(extra),27)
+        print('CORE_DURATION_MULTI_LOAD_DEV '+json.dumps(extra,ensure_ascii=False))
 
     def test_schedule_apply_final_write_failure_preserves_plan_and_business_data(self):
         import hashlib
