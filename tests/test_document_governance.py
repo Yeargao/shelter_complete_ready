@@ -483,3 +483,19 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertEqual(db.execute("SELECT count(*) FROM owner_challenge").fetchone(), (0,))
         self.assertEqual(db.execute("SELECT count(*) FROM owner_history").fetchone(), (1,))
 
+    def test_graphify_p17_exact_dispatch_preserves_existing_publication_gate(self):
+        workflow = (ROOT / ".github/workflows/graphify-index.yml").read_text()
+        predicate = "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')"
+        self.assertEqual(workflow.count(predicate), 5)
+        self.assertIn("branches: [main, 'improve/**']", workflow)
+        self.assertNotIn("'p17/**'", workflow)
+        publish = workflow.split("\n  publish:\n", 1)[1]
+        self.assertIn("needs: build", publish)
+        self.assertIn('test "$GITHUB_EVENT_NAME" = workflow_dispatch', publish)
+        self.assertIn('verify || rc=$?', publish)
+        self.assertIn('--revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17', publish)
+        self.assertIn('--output "$RUNNER_TEMP/p17-publish-audit.json" --check', publish)
+        self.assertIn('test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"', publish)
+        self.assertIn('git push origin "HEAD:refs/heads/$branch"', publish)
+        self.assertNotIn("--force", publish)
+
