@@ -67,13 +67,11 @@ def owner_bootstrap_message(payload):
                        ensure_ascii=True, allow_nan=False) + "\n").encode("ascii")
 
 
-def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
-                           trusted_signers_sha256, now, consumed_nonces):
-    """Shadow verification only; a successful result is not release authority."""
+def owner_payload_errors(payload, now):
+    """Shared structural validation at issue and consume."""
     if (
         not isinstance(payload, dict)
         or set(payload) != OWNER_BOOTSTRAP_FIELDS
-        or payload != expected
         or payload.get("kind") not in ("owner-policy-migration", "owner-policy-rollback")
         or payload.get("repo") != REPO
         or type(payload.get("pr")) is not int
@@ -95,6 +93,17 @@ def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
         or not (0 < expires - issued <= 86400)
     ):
         return ["OWNER_ATTESTATION_EXPIRED"]
+    return []
+
+
+def owner_bootstrap_errors(payload, signature, *, expected, allowed_signers,
+                           trusted_signers_sha256, now, consumed_nonces):
+    """Shadow verification only; a successful result is not release authority."""
+    errors = owner_payload_errors(payload, now)
+    if errors:
+        return errors
+    if owner_payload_errors(expected, now) or payload != expected:
+        return ["OWNER_BINDING_INVALID"]
     if not isinstance(consumed_nonces, (set, frozenset)):
         return ["OWNER_REPLAY_LEDGER_UNAVAILABLE"]
     if payload["nonce"] in consumed_nonces:
@@ -206,16 +215,7 @@ def issue_owner_shadow_challenge(db, payload, *, signer_pin, now):
     """Store a trusted runner's exact challenge, not an approval."""
     def operation():
         state = _owner_state(db, signer_pin)
-        if (
-            not isinstance(payload, dict) or set(payload) != OWNER_BOOTSTRAP_FIELDS
-            or payload.get("repo") != REPO or type(payload.get("pr")) is not int
-            or payload["pr"] != PR or not _owner_target_allowed(payload, state)
-            or not _hex_digest(payload.get("nonce"))
-            or type(now) is not int or type(payload.get("issued_at")) is not int
-            or type(payload.get("expires_at")) is not int
-            or not (payload["issued_at"] <= now < payload["expires_at"])
-            or not (0 < payload["expires_at"] - payload["issued_at"] <= 86400)
-        ):
+        if owner_payload_errors(payload, now) or not _owner_target_allowed(payload, state):
             return ["OWNER_CHALLENGE_INVALID"]
         nonce, message = payload["nonce"], owner_bootstrap_message(payload)
         if db.execute("SELECT 1 FROM owner_challenge WHERE nonce=?", (nonce,)).fetchone():
@@ -251,8 +251,9 @@ def consume_owner_shadow_challenge(db, payload, signature, *, expected,
     """Atomic shadow transition only; does not alter real policy or GitHub."""
     def operation():
         state = _owner_state(db, signer_pin)
-        if not isinstance(payload, dict) or not _hex_digest(payload.get("nonce")):
-            return ["OWNER_BINDING_INVALID"]
+        errors = owner_payload_errors(payload, now)
+        if errors:
+            return errors
         nonce = payload["nonce"]
         row = db.execute(
             "SELECT message,epoch,prior,status FROM owner_challenge WHERE nonce=?",

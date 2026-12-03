@@ -447,7 +447,13 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertEqual(self.consume(db, rollback, signed), ["OWNER_NONCE_REPLAY"])
         self.assertEqual(db.execute("SELECT active,previous,epoch FROM owner_state").fetchone(),
                          ("0" * 64, None, 2))
-        self.assertEqual(db.execute("SELECT count(*) FROM owner_history").fetchone(), (5,))
+        self.assertEqual(db.execute(
+            "SELECT event,nonce FROM owner_history ORDER BY seq").fetchall(),
+            [("enrolled", None), ("issued", stale["nonce"]),
+             ("issued", self.payload["nonce"]),
+             ("owner-policy-migration", self.payload["nonce"]),
+             ("issued", rollback["nonce"]),
+             ("owner-policy-rollback", rollback["nonce"])])
 
     def test_owner_ledger_transaction_failure_rolls_back_every_write(self):
         _, db = self.ledger()
@@ -464,4 +470,16 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         db.execute("DROP TRIGGER fail_history")
         db.commit()
         self.assertEqual(self.consume(db), [])
+
+    def test_owner_challenge_rejects_invalid_binding_before_storage(self):
+        _, db = self.ledger()
+        for key, value in [("base", "wrong"), ("scope_digest", []),
+                           ("policy_version", "bad version"), ("pr", True),
+                           ("issued_at", False), ("expires_at", 90000)]:
+            with self.subTest(key=key):
+                malformed = dict(self.payload, **{key: value})
+                self.assertEqual(self.issue(db, malformed), ["OWNER_CHALLENGE_INVALID"])
+                self.assertTrue(self.consume(db, malformed))
+        self.assertEqual(db.execute("SELECT count(*) FROM owner_challenge").fetchone(), (0,))
+        self.assertEqual(db.execute("SELECT count(*) FROM owner_history").fetchone(), (1,))
 
