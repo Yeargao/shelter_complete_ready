@@ -391,10 +391,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     original_snapshot=snapshot(db,aid)
         for index,step in enumerate(plan['steps']):
             parents=step['depends_on']
-            # Every declared parent must yield the same authorized root identity.
-            # A valid sibling is not permission to consume a missing/invalid parent.
-            failed_parents=[parent for parent in parents if verified_outputs.get(parent)!=aid]
-            selected=aid if not failed_parents else None
+            # Every declared parent must yield this step's authorized identity.
+            # An independent root never inherits an earlier root's identity.
+            target=step['animal_id']
+            failed_parents=[parent for parent in parents if verified_outputs.get(parent)!=target]
+            selected=target if not failed_parents else None
             failed_prior=([prior for prior in range(1,index+1) if verified_outputs.get(prior)!=aid]
                           if 'correction_health' in step else [])
             if failed_parents or failed_prior:

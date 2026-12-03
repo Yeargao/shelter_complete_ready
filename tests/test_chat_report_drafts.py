@@ -1575,6 +1575,45 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual([turn['command']['type'] for turn in result['turns']],['clarify'])
         self.assertEqual(snapshot(),before)
 
+    def test_typed_independent_roots_bind_only_their_own_verified_outputs(self):
+        import json
+        root0=f'查詢動物 #{self.ids[0]} 資料'
+        root1=f'查詢動物 #{self.ids[1]} 資料'
+        query=root0+'；'+root1+'；根據第1步查詢牠的疫苗紀錄；依照第2步查詢牠的疫苗紀錄'
+        def snapshot():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "llm_events"')]
+        before=snapshot()
+        for headers,expected in ((self.manager,['verified_read']*4),
+            (self.staff,['verified_read','read_not_verified','verified_read','blocked_dependency']),
+            (self.other,['read_not_verified','verified_read','blocked_dependency','verified_read'])):
+            result=self.request('POST','/api/agent/chat',{'question':query,
+                'session_id':uuid4().hex,'expected_session_version':0},headers)
+            self.assertEqual([s['depends_on'] for s in result['candidate_plan']],[[],[],[1],[2]])
+            self.assertEqual([t['plan_step_status'] for t in result['turns']],expected)
+            self.assertEqual(result['session_version'],0)
+            self.assertEqual(result['semantic_usage']['model_calls'],0)
+            for index,animal in ((0,0),(1,1),(2,0),(3,1)):
+                turn=result['turns'][index]
+                if expected[index]=='verified_read':
+                    self.assertIn(self.names[animal],json.dumps(turn.get('answer'),ensure_ascii=False))
+                else:
+                    self.assertFalse(turn.get('answer'))
+                    self.assertEqual(turn['command']['type'],'clarify')
+                    self.assertNotIn(self.names[animal],json.dumps(turn,ensure_ascii=False))
+                self.assertFalse(turn.get('command',{}).get('action_id'))
+            self.assertEqual(snapshot(),before)
+        # No cross-animal pronoun binding, and no correction from multiple roots.
+        for question in (root0+'；'+root1+'；根據第1步與第2步查詢牠的資料',
+                         root0+'；'+root1+'；根據第1步更正牠的健康登錄：健康',
+                         root0+'；'+root0+'；根據第2步更正牠的健康登錄：健康'):
+            rejected=self.request('POST','/api/agent/chat',{'question':question,
+                'session_id':uuid4().hex},self.manager)
+            self.assertEqual(rejected['plan_status'],'dependency_requires_separate_confirmation')
+            self.assertFalse(any(t.get('command',{}).get('action_id') for t in rejected['turns']))
+            self.assertEqual(snapshot(),before)
+        print('CORE_TYPED_ROOTS_DEV role_cases=3 verified_reads=8 blocked_dependents=2 rejected_plans=3 model_calls=0')
+
     def test_typed_chain_reads_and_explicit_dependent_admin_draft(self):
         import json
         question=f'查詢動物 #{self.ids[0]} 資料；根據上一步查詢牠的疫苗紀錄；根據上一步查詢牠的驅蟲紀錄'
