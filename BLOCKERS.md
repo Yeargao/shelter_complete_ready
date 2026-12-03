@@ -1,3 +1,9 @@
+## 2026-12-03 — PR #17 GUI final acceptance
+
+- BLOCKED: exact 31d1b66063f12054e06efc368e43ffefc4f283da Graphify 47131857676/job 144343419857 fresh build passed, but ordinary audit reports critical document requires review: semantic, n3, amendment; invalid_references=[], unmapped_changed_source=[]. Prior b12e23068b6b786f5e418eb91178da409dd8a399 ordinary document/Graphify same three errors; previous active branch/PR mismatch resolved. Three authoritative docs now reconcile the actual changed source; authorized maintainer must record current source-bound receipts after real review, using the latest registry after document commit. Prior recorded receipt-write restriction remains; do not bypass via another route or refresh receipts just to pass. No change to gate, source coverage or frozen assets.
+- BLOCKED: graphify-index.yml push/build/publish is scoped to main and improve/** (PR builds permitted for same-repo PRs). This PR head p17/gui-local-rescheduling is outside the publication branch pattern. Fresh artifact 15736745319 is not the committed index. Resolve via maintainer-approved branch/publisher arrangement without weakening ordinary document gate; no generated manual bypass or duplicate PR.
+- Pending: exact new browser/mobile real apply/stale test and remaining CI; no P17 independent manual device/screen-reader evidence, no strict research completion. No release authorization for PR17.
+
 
 
 ## 2026-12-03 — PR16 gate-only continuation

@@ -1,3 +1,9 @@
+## 2026-12-03 — P17 continuation and exact CI evidence
+
+- Exact b12e23068b6b786f5e418eb91178da409dd8a399: 10/12 workflows success. Browser 36/36 in 110.795s including new real local GUI preview/cancel. N3 98 pairs with zero candidate observed overflow/small targets/axe violations/page errors, 592 incomplete nodes; no manual certification. Document and Graphify failed only semantic/n3/amendment source-bound reviews; actual active branch and PR now match.
+- 31d1b66063f12054e06efc368e43ffefc4f283da: additional double-confirm guard, stale GUI apply invalidation and real mobile apply/409/duplicate/enum test. No backend or frozen change. Fresh graph build verified (178 files, 32/32 symbol and 7/10 related leads unchanged), artifact 15736745319; publication blocked. New exact CI pending.
+- Reconciled three impacted managed documents to the actual GUI/API boundary and logged limitations. No receipt edits due existing restriction; no gate bypass. P17 branch prefix is outside publisher policy; retain draft PR and document blocker. No paid calls or deployment.
+
 ## 2026-12-03 — P17 GUI local rescheduling (development candidate)
 
 - PR16 verified merged; base main ec7dfe5154e844772f82be68978fc4851645ad58. Created branch p17/gui-local-rescheduling and Draft PR #17.
