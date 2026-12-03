@@ -898,6 +898,73 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(list(db.iterdump()),before)
         print('CORE_GRAPH_DEV typed_edges_tp=2 fp=0 fn=0 groups_or=1 groups_and=1')
+
+    def test_graph_root_incarnation_scope_and_latest_report_version(self):
+        """Only the matching current root is a verified projected dependency."""
+        from urllib.parse import urlencode
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{task}/report',{'result':'sick','note':'first'},self.staff)
+        child='followup:'+task
+        foreign=self.request('POST','/api/animals',{'name':'Graph scope fixture','species':'dog','sex':'unknown',
+            'health_status':'unknown','vaccinated':'yes','sterilized':'yes','dewormed':'yes','intake_date':'2026-11-01'}).json()['id']
+        foreign_task=self.add('確認驅蟲紀錄',animal=foreign)
+        self.amendment(task,self.staff,'sick',note='second',cancel=False)
+        self.amendment(task,self.staff,'sick',note='third',cancel=False)
+        url='/api/schedule/animals/1/dependency-graph'
+        def snap():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        with self.main.connect() as db:
+            report=db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(task,)).fetchone()[0]
+            root=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(child,)).fetchone()[0]
+            unrelated=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(task,)).fetchone()[0]
+            foreign_root=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(foreign_task,)).fetchone()[0]
+            versions=[x[0] for x in db.execute('SELECT version_id FROM weekly_report_amendment_versions WHERE report_id=? ORDER BY sequence',(report,))]
+            self.assertEqual(len(versions),2)
+            self.assertEqual(db.execute('SELECT root_instance_id FROM weekly_report_dependency_instances WHERE report_id=? AND child_task_id=?',(report,child)).fetchone()[0],root)
+            # Explicitly model an ended incarnation, not another current task.
+            db.execute("""INSERT INTO weekly_task_instances(instance_id,task_id,animal_id,stay_id,provenance,observed_at,ended_at,disposition)
+                SELECT 'synthetic-ended-root',task_id,animal_id,stay_id,provenance,observed_at,observed_at,'removed_unverified'
+                FROM weekly_task_instances WHERE instance_id=?""",(root,))
+        baseline=snap()
+        graph=self.request('GET',url).json()
+        self.assertEqual(snap(),baseline)
+        report_node='report:'+report
+        expected=(report_node,'task_instance:'+root,'causal')
+        def typed(g):
+            return {(e['from'],e['to'],e['edge_type']) for e in g['edges'] if e['edge_type'] in ('causal','existence_support')}
+        self.assertEqual(typed(graph),{expected})
+        self.assertEqual({n['id'] for n in graph['nodes'] if n['type']=='report_version'},
+                         {'report_version:'+versions[-1]})
+        self.assertIn((report_node,'report_version:'+versions[-1]),
+                      {(e['from'],e['to']) for e in graph['edges'] if e['edge_type']=='data_projection'})
+        self.assertTrue(graph['support_groups'][child]['known'])
+        self.request('GET',url,headers=self.staff,expected=403)
+        for invalid in (unrelated,foreign_root,'synthetic-ended-root'):
+            with self.subTest(root=invalid):
+                # These inconsistent imports exist only in this disposable DB.
+                with self.main.connect() as db:
+                    db.execute('UPDATE weekly_report_dependency_instances SET root_instance_id=? WHERE report_id=? AND child_task_id=?',
+                               (invalid,report,child))
+                before=snap()
+                observed=self.request('GET',url).json()
+                self.assertEqual(snap(),before)
+                self.assertEqual(typed(observed),set())
+                self.assertEqual(observed['unknown']['support'],graph['unknown']['support']+1)
+                self.assertNotIn(child,observed['support_groups'])
+                walk=self.request('GET',url+'?'+urlencode({'node_id':report_node,'edge_type':'causal','direction':'downstream'})).json()
+                self.assertEqual(walk['edges'],[])
+                self.assertFalse(walk['traversal']['is_cancellation_plan'])
+                self.assertEqual(snap(),before)
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_report_dependency_instances SET root_instance_id=? WHERE report_id=? AND child_task_id=?',
+                       (root,report,child))
+        self.assertEqual(snap(),baseline)
+        self.assertEqual(typed(self.request('GET',url).json()),{expected})
+        self.assertEqual(snap(),baseline)
+        print('CORE_GRAPH_ROOT_DEV valid_edges=1 invalid_roots_rejected=3 latest_report_versions=1 unauthorized_reads_rejected=1')
+
     def test_started_child_requires_manager_and_is_reused(self):
         task=self.add('健康狀態待確認')
         self.place(task,1,start='10:00')

@@ -160,7 +160,12 @@ def current_projection(db, animal_id):
     groups={}
     for e in current_edges(db,animal_id):
         child=tasks.get(e['child_id'])
-        if e['report_id'] not in reports or not child or child[1]['instance_id']!=e['child_instance_id']:
+        root=tasks.get(e['root_task_id'])
+        # Root provenance is part of the edge, not merely an opaque label.
+        # Never expose an unrelated/ended root incarnation as verified support.
+        if (e['report_id'] not in reports or not child or
+                child[1]['instance_id']!=e['child_instance_id'] or not root or
+                root[1]['instance_id']!=e['root_instance_id']):
             unknown['support']+=1
             continue
         edge(e['edge_type'],reports[e['report_id']],child[0],'weekly_report_instance_dependencies',

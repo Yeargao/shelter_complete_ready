@@ -78,3 +78,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - 2026-12-03 — Schedule session reservation: use existing ai_chat_sessions as the ownership authority; reserve authenticated fingerprint in the initial preview transaction before releasing lock for CP-SAT, preserve version and existing dialogue data, never persist bearer token. Recheck existing expiry with version/owner at publication and apply. No new table, automatic business write or policy change. This closes a source-confirmed cross-login session-clear invalidation path; new exact-head HTTP verification pending. Session reservation is plan-associated authorization metadata, not a completed task or care transaction.
+
+
+- 2026-12-03 — T05 projection root: root incarnation is evidence, not an arbitrary identifier. Match against the already scoped current task map before exposing the edge; unknown root increments support uncertainty. This narrow read-side fix does not change shared mutation policy or claim that filtering a graph is a safe cancellation decision. Broader provenance checks in current_edges and dependency authorities remain independent work.
