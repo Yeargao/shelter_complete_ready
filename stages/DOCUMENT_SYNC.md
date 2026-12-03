@@ -115,3 +115,5 @@ Reviewed `scripts/document_sync.py` evaluate/final_errors and the current Graphi
 ## 2026-12-03 — complete diagnostics on failed ordinary audit
 
 The fresh Graphify job collects ordinary `--check` and strict `--final` registry/summary results even when `--check` returns nonzero; the ordinary failure still fails the job. The strict diagnostic retains its existing exit policy (exit 1 is a diagnostic, other nonzero exit fails). PR comparison of the same 32 fixed locator cases runs only after fresh graph validation succeeds, independently of the ordinary audit outcome. The PR base comes from the PR event, not a moving branch tip. Publisher requirements, document receipt requirements, final research acceptance and protected evidence are unchanged. A failed review still blocks publication and acceptance.
+
+The freshly validated isolated graph is also retained as an artifact on later audit/benchmark failure; the build remains failed and the publisher is skipped. No artifact is treated as a review or branch publication.

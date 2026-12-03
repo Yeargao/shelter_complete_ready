@@ -1,5 +1,10 @@
 
 
+## 2026-12-03 — T01 diagnostic recovery and extraction correction
+
+- New retrieval group requires review after workflow change, so current ordinary critical errors are semantic, care, retrieval, sync, n3, amendment (9a510ab3). Re-read the latest artifacts after any further source change; older fingerprint/blob pairs are not current. Full strict research remains blocked by other pending groups, coverage, independent labels, policies, budget and duration evidence. The 32-case locator benchmark still misses case 31 and hits only 4/10 related-file leads; no new regression, not a proof of perfect indexing. Actual graph publication requires ordinary gate success. No receipt writes or bypass.
+
+
 ## 2026-12-03 — T01 content reconciliation and remaining external review
 
 Actual source review found a stale skip-CI claim in DOCUMENT_SYNC.md and incomplete descriptions of typed plans, API previews and UI handoff. Corrected these descriptions in the authoritative documents, without modifying the review file or any gate. GitHub connector reports repository admin/push rights, which do not override the previously recorded tool restriction on writing receipts. The authorized maintainer must complete source-bound review using the *new* audit fingerprints/document blobs and dispatch the branch Graphify workflow if no push run occurs. Direct local git ls-remote returned `Could not resolve host: github.com`; gh not installed. No formal independent certification or T02 advancement.

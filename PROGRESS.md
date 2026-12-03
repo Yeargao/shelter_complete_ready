@@ -1,5 +1,10 @@
 
 
+## 2026-12-03 — T01 diagnostic recovery and extraction correction
+
+- 9a510ab396710882f1bca1b79de8dcf4ecdbf9b7: preserve both audit results and run fixed retrieval benchmark after graph validation regardless of audit failure, exact PR base, normalize HealthPage JSX closing tags. New graph fresh, previous partial extraction warning absent, 31/32 symbols and 4/10 related leads unchanged; no regression. Both audit exits 1 and publish skipped. Isolated mock shell seven exit-code pairs passed; not a substitute for CI. Actual CI artifact included diagnostic registries and benchmark; subsequent candidate also preserves validated graph artifact after failure, no publication rights changed. T01 blocked pending authorized review. No further task accepted.
+
+
 ## 2026-12-03 — T01 scoped documentation reconciliation
 
 Reviewed current PR diff and actual chat intent/agent, schedule/preview/graph, consistency audit, UI and document gate/Graphify publisher source. Corrected five managed documents to reflect observed contracts; no gate, receipts, runtime or tests changed. Prior source 96a78569: 9 success / 2 failure / 1 other or incomplete. T01 remains BLOCKED until legitimate review receipts and fresh publication are verified; no advancement to T02. No paid calls or release.

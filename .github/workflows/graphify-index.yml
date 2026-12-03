@@ -87,6 +87,7 @@ jobs:
           path: ${{ runner.temp }}/document-fresh/
           if-no-files-found: warn
       - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' }}
         with:
           name: graphify-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/graphify-out/

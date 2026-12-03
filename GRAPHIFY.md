@@ -91,3 +91,5 @@ Initial paired source 6a60af3: 31/32 symbol hits both sides; related hits 4 on b
 ## 2026-12-03 — failure diagnostics
 
 A verified fresh graph remains required. The Graphify workflow collects both ordinary and strict documentation audit outputs even when the ordinary audit fails, then propagates the original nonzero result. PR static retrieval comparison runs only after graph validation succeeds, including when the ordinary audit fails. Its evidence never changes a failed document gate or enables publication; the publisher still requires successful build. PR audit uses the event's exact base SHA, matching the static comparison. The strict exit 1 remains diagnostic in this workflow; final research acceptance remains separate. The `HealthPage.tsx` JSX closing tags were normalized without changing UI logic to address partial extraction; confirm the pinned extractor's actual result in CI.
+
+Retain the validated isolated graph as an Actions artifact even if a later review or benchmark fails; this is evidence only, not a published index. The publish job still depends on a successful build.
