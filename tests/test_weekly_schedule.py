@@ -2262,6 +2262,8 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual([(d['scope'],d['affected_count']) for d in diag['solver_attempts']],
                          [('local',1),('local_expanded',2)])
         self.assertEqual(local['solver_status'],'FEASIBLE')
+        self.assertEqual(diag['candidate_boundary_count'],1)
+        self.assertIsNone(diag['expansion_skip_reason'])
         self.assertNotIn(c,{x['task_id'] for x in local['changes']})
         changes={x['task_id']:x['after'] for x in local['changes']}
         self.assertEqual(changes[a],[1,MONDAY,36])
@@ -2297,6 +2299,8 @@ class WeeklyTests(unittest.TestCase):
                          ('global_fallback','primary_quality_not_certified',1,1,2,3),d)
         self.assertEqual([x['scope'] for x in d['solver_attempts']],
                          ['local','local_expanded','global'])
+        self.assertEqual(d['candidate_boundary_count'],1)
+        self.assertIsNone(d['expansion_skip_reason'])
         self.assertEqual(d['quality']['observable_primary_vector'],
                          baseline['rescheduling']['quality']['observable_primary_vector'])
         self.assertEqual(d['quality']['observable_primary_vector'],[-1,-6,0,0])
@@ -2317,6 +2321,50 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(business(),after)
         print('CORE_LOCAL_EXPANSION_FALLBACK_DEV '+json.dumps({
             'candidate':d,'global':baseline['rescheduling'],'stale_rejected':1},ensure_ascii=False))
+
+    def test_local_expansion_guard_boundaries(self):
+        from weekly_schedule import local_expansion_skip_reason as reason
+        cases=[
+            ((0,1,40,1.0),'no_candidate_boundary'),
+            ((32,1,34,0.01),None),
+            ((33,1,40,1.0),'boundary_cap_exceeded'),
+            ((32,1,33,1.0),'would_cover_all_movable'),
+            ((1,1,3,0.009),'expansion_budget_exhausted'),
+            ((1,1,3,0.01),None),
+            ((1,1,3,-1.0),'expansion_budget_exhausted'),
+        ]
+        for arguments,expected in cases:
+            with self.subTest(arguments=arguments):
+                self.assertEqual(reason(*arguments),expected)
+        print('CORE_LOCAL_EXPANSION_GUARD_DEV cases=7 deterministic_policy_only=1')
+
+    def test_local_expansion_skips_full_movable_scope_and_preserves_lock(self):
+        a,b,c=self._local_expansion_fixture()
+        # C remains a real locked task, so expansion to B would cover the
+        # entire movable scope. A separate global fallback is required.
+        self.place(c,2,start='10:00',locked=True)
+        def business():
+            with self.main.connect() as db:
+                return [line for line in db.iterdump() if not line.startswith('INSERT INTO "weekly_plans"')]
+        before=business()
+        opts='&solver_budget_seconds=9'
+        baseline=self.request('POST',PREVIEW+opts).json()
+        plan=self.request('POST',PREVIEW+opts+'&strategy=local').json()
+        self.assertEqual(business(),before)
+        d=plan['rescheduling']
+        self.assertEqual((d['scope'],d['initial_affected_count'],d['affected_count'],
+                          d['expanded_count'],d['movable_count'],d['candidate_boundary_count']),
+                         ('global_fallback',1,1,0,2,1),d)
+        self.assertEqual(d['expansion_skip_reason'],'would_cover_all_movable')
+        self.assertEqual([x['scope'] for x in d['solver_attempts']],['local','global'])
+        self.assertEqual(d['quality']['observable_primary_vector'],
+                         baseline['rescheduling']['quality']['observable_primary_vector'])
+        self.assertNotIn(c,{x['task_id'] for x in plan['changes']})
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT staff_id,day,start,locked FROM weekly_tasks WHERE task_id=?',
+                                              (c,)).fetchone()),(2,MONDAY,40,1))
+        print('CORE_LOCAL_EXPANSION_SKIP_DEV full_movable_scope=1 locked_preserved=1 preview_read_only=1')
 
     def test_solver_rejects_locked_pending_before_earliest_without_mutation(self):
         with self.main.connect() as db:

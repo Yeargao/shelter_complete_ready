@@ -28,6 +28,19 @@ def earliest_allows(task, day):
     return day >= task['earliest']
 
 
+def local_expansion_skip_reason(boundary_count, affected_count, movable_count, available_seconds):
+    """Explain the existing bounded expansion gate without changing its policy."""
+    if boundary_count == 0:
+        return 'no_candidate_boundary'
+    if boundary_count > 32:
+        return 'boundary_cap_exceeded'
+    if affected_count + boundary_count >= movable_count:
+        return 'would_cover_all_movable'
+    if available_seconds < 0.01:
+        return 'expansion_budget_exhausted'
+    return None
+
+
 def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
     """Offline conservative estimate, in quarter-hours, not measured labor.
 
@@ -1036,10 +1049,14 @@ def mount(legacy):
         if not reason and len(affected)>=len(movable):
             reason='all_movable_tasks_affected'
         initial_affected_count=len(affected)
+        boundary_count=None
+        expansion_skip_reason=None
 
         def expansion_fields():
             return {'initial_affected_count':initial_affected_count,
-                    'expanded_count':len(affected)-initial_affected_count}
+                    'expanded_count':len(affected)-initial_affected_count,
+                    'candidate_boundary_count':boundary_count,
+                    'expansion_skip_reason':expansion_skip_reason}
 
         def try_local(scope,limit):
             frozen=[dict(t,locked=1) if t['task_id'] in by_id and t['task_id'] not in affected else t for t in tasks]
@@ -1091,8 +1108,9 @@ def mount(legacy):
             expanded_limit=(min(3.0,time_limit/3,time_limit*2/3-(time.monotonic()-started))
                             if time_limit is not None else 3.0)
             # Never turn a second local attempt into an unbounded/full solve.
-            if (0<len(boundary)<=32 and len(affected)+len(boundary)<len(movable)
-                    and expanded_limit>=0.01):
+            boundary_count=len(boundary)
+            expansion_skip_reason=local_expansion_skip_reason(boundary_count,len(affected),len(movable),expanded_limit)
+            if expansion_skip_reason is None:
                 affected.update(boundary)
                 result,reason,_=try_local('local_expanded',expanded_limit)
                 if result is not None:

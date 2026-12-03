@@ -126,3 +126,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T07 trace distinguishes declared dependency failure from the stronger final correction all-prior guard; public reason enums/ordinals are non-authorizing. Failed read remains unknown; skipped handler only is no_business_write. No changes to operation or authorization policy.
+
+
+- T10: keep primary fallback reason and add separate expansion skip reason/count; deterministic precedence empty, cap, full scope, budget. No changed threshold or release criteria.
