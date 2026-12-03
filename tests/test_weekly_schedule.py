@@ -862,6 +862,42 @@ class WeeklyTests(unittest.TestCase):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'cancelled')
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=1').fetchone()[0],'healthy')
+    def test_graph_gold_support_types_and_explicit_boolean_groups(self):
+        import dependency_policy
+        one=self.add('健康狀態待確認')
+        two=self.add('術後健康追蹤')
+        self.place(one,1,start='10:00')
+        self.place(two,2,start='10:00')
+        self.request('POST',f'/api/schedule/tasks/{one}/report',{'result':'sick'},self.staff)
+        self.request('POST',f'/api/schedule/tasks/{two}/report',{'result':'abnormal'},self.other)
+        child='followup:'+one
+        # Identify opaque fixture IDs directly, then declare expected edge types
+        # from the two distinct clinical actions, never from graph output.
+        with self.main.connect() as db:
+            reports={t:db.execute("SELECT report_id FROM weekly_report_instances WHERE task_id=? AND status='active'",(t,)).fetchone()[0]
+                     for t in (one,two)}
+            instance=db.execute('SELECT instance_id FROM weekly_task_instances WHERE task_id=? AND ended_at IS NULL',(child,)).fetchone()[0]
+            before=list(db.iterdump())
+        expected={('report:'+reports[one],'task_instance:'+instance,'causal'),
+                  ('report:'+reports[two],'task_instance:'+instance,'existence_support')}
+        url='/api/schedule/animals/1/dependency-graph'
+        graph=self.request('GET',url).json()
+        actual={(e['from'],e['to'],e['edge_type']) for e in graph['edges'] if e['edge_type'] in ('causal','existence_support')}
+        self.assertEqual(actual,expected)
+        groups=graph['support_groups'][child]
+        self.assertTrue(groups['known'])
+        self.assertEqual(groups['groups'],[[x] for x in sorted(reports.values())])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+            self.assertEqual(dependency_policy.set_groups(db,child,reports[one],[list(reports.values())]),1)
+            before=list(db.iterdump())
+        graph=self.request('GET',url).json()
+        self.assertEqual(graph['support_groups'][child]['groups'],[sorted(reports.values())])
+        self.assertTrue(graph['support_groups'][child]['explicit'])
+        self.assertEqual(graph['support_groups'][child]['revision'],1)
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        print('CORE_GRAPH_DEV typed_edges_tp=2 fp=0 fn=0 groups_or=1 groups_and=1')
     def test_started_child_requires_manager_and_is_reused(self):
         task=self.add('健康狀態待確認')
         self.place(task,1,start='10:00')

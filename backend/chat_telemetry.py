@@ -119,6 +119,11 @@ def decision_trace(result):
             if scope in ('local','global','global_fallback'):
                 extension_status=scope
                 transaction_result='plan_metadata_only'
+        plan_step_status=turn.get('plan_step_status')
+        if plan_step_status=='verified_read' and spec and not spec.writes and stage=='read_response':
+            transaction_result='no_business_write'
+        elif plan_step_status=='awaiting_confirmation' and spec and spec.confirmation and stage=='draft_prepared':
+            transaction_result='draft_metadata_only'
         reference=receipt_ref(command.get('draft_id') or command.get('action_id')) if stage=='draft_prepared' else None
         if spec and spec.name=='preview_dynamic_schedule' and stage=='draft_prepared':
             reference=receipt_ref((turn.get('schedule_preview') or {}).get('plan',{}).get('plan_id'))
@@ -139,7 +144,7 @@ def decision_trace(result):
             'extension_status':extension_status,
             'rule_ids': None,
             'plan_step_status':turn.get('plan_step_status') if turn.get('plan_step_status') in
-                ('verified_read','read_not_verified','blocked_dependency') else None,
+                ('verified_read','read_not_verified','blocked_dependency','awaiting_confirmation') else None,
         })
     return {'schema_version': 1, 'trace_id': trace_id,
             'session_version': result.get('session_version'), 'steps': steps}
