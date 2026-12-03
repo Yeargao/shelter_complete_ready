@@ -159,3 +159,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - T10: use real paired HTTP previews and literal occupied-quarter oracle at boundary cap 32/33. Preserve all locks, out-window state and original fallback policy, do not make nondeterministic elapsed time or full optimality a test expectation.
+
+
+- T03: exercise current remote put boundary with synthetic provider and real SQL/HTTP; unresolved new objects preserved even after proven SQL rollback, actual provider ownership/version reconciliation remains open.

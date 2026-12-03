@@ -1508,6 +1508,97 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(snapshot(),state)
         print('CORE_LOCAL_PHOTO_DEV rollback_paths=2 new_files_removed=4 committed_photos_preserved=2 existing_file_preservation_observations=4 duplicate_uploads=0')
 
+    def test_remote_photo_ambiguous_put_and_sql_rollback_preserve_objects(self):
+        """Actual HTTP/SQL writers with a synthetic versioned S3-like boundary."""
+        import sqlite3
+        import care_photos
+        image=BytesIO()
+        Image.new('RGB',(4,4),'green').save(image,format='PNG')
+        photos=[base64.b64encode(image.getvalue()).decode()]
+        task=self.add('健康狀態待確認')
+        self.place(task,1,start='10:00')
+        path='/api/schedule/tasks/'+task
+        report={'result':'sick','note':'isolated remote fixture','photos':photos}
+        # Synthetic provider only. The production writer does not persist
+        # provider versions; a missing SQL reference cannot prove ownership.
+        store=Mock(spec=['put_object','delete_object','delete_objects','head_object','list_object_versions'])
+        objects={'preexisting.jpg':('version-existing',b'unrelated synthetic object')}
+        modes=['before_put','lost_ack','ok','ok','ok','ok']
+        attempts=[]
+        def put(Bucket,Key,Body,ContentType):
+            self.assertEqual(Bucket,'isolated-fake-bucket')
+            self.assertEqual(ContentType,'image/jpeg')
+            mode=modes.pop(0)
+            attempts.append((Key,mode))
+            self.assertNotIn(Key,objects)
+            if mode=='before_put':
+                raise OSError('synthetic rejected put')
+            version='synthetic-version-'+str(len(attempts))
+            objects[Key]=(version,bytes(Body))
+            if mode=='lost_ack':
+                raise OSError('synthetic lost put acknowledgement')
+            return {'VersionId':version}
+        store.put_object.side_effect=put
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def refs():
+            with self.main.connect() as db:
+                return {row[0] for row in db.execute('SELECT storage_key FROM task_photos UNION ALL SELECT storage_key FROM weekly_amendment_photos')}
+        def sql_failure(url,body,table,condition):
+            before=snapshot()
+            with self.main.connect() as db:
+                db.execute(f"""CREATE TRIGGER isolated_remote_photo_fault BEFORE INSERT ON {table}
+                    WHEN {condition} BEGIN SELECT RAISE(ABORT,'isolated remote photo fault'); END""")
+            with_trigger=snapshot()
+            try:
+                with self.assertRaisesRegex(sqlite3.IntegrityError,'isolated remote photo fault'):
+                    self.client.post(url,json=body,headers=self.staff)
+                self.assertEqual(snapshot(),with_trigger)
+            finally:
+                with self.main.connect() as db:
+                    db.execute('DROP TRIGGER isolated_remote_photo_fault')
+            self.assertEqual(snapshot(),before)
+        with patch.object(care_photos,'backend',return_value=(store,'isolated-fake-bucket')):
+            before=snapshot()
+            for expected in ('synthetic rejected put','synthetic lost put acknowledgement'):
+                with self.assertRaisesRegex(OSError,expected):
+                    self.client.post(path+'/report',json=report,headers=self.staff)
+                self.assertEqual(snapshot(),before)
+                self.assertEqual(refs(),set())
+            self.assertNotIn(attempts[0][0],objects)
+            self.assertIn(attempts[1][0],objects)
+            sql_failure(path+'/report',report,'weekly_events',"NEW.event='task_report'")
+            self.assertIn(attempts[2][0],objects)
+            self.assertEqual(refs(),set())
+            self.request('POST',path+'/report',report,self.staff)
+            self.assertEqual(refs(),{attempts[3][0]})
+            committed=snapshot()
+            self.request('POST',path+'/report',report,self.staff)
+            self.assertEqual(snapshot(),committed)
+            self.assertEqual(len(attempts),4)
+            opts=self.request('GET',path+'/amendment-options',headers=self.staff).json()
+            amendment={'report_id':opts['report_id'],'proposed_result':'sick',
+                       'proposed_note':'remote correction fixture','reason':'synthetic correction','photos':photos}
+            sql_failure(path+'/amendments',amendment,'weekly_report_events',"NEW.event_type='AMENDMENT_REQUESTED'")
+            self.assertIn(attempts[4][0],objects)
+            self.assertEqual(refs(),{attempts[3][0]})
+            result=self.request('POST',path+'/amendments',amendment,self.staff).json()
+            self.assertEqual(refs(),{attempts[3][0],attempts[5][0]})
+            committed=snapshot()
+            self.assertEqual(self.request('POST',path+'/amendments',amendment,self.staff).json(),result)
+            self.assertEqual(snapshot(),committed)
+        self.assertEqual(modes,[])
+        self.assertEqual(store.put_object.call_count,6)
+        store.delete_object.assert_not_called()
+        store.delete_objects.assert_not_called()
+        store.head_object.assert_not_called()
+        store.list_object_versions.assert_not_called()
+        self.assertEqual(objects['preexisting.jpg'],('version-existing',b'unrelated synthetic object'))
+        self.assertEqual(set(objects)-refs(),{'preexisting.jpg',attempts[1][0],attempts[2][0],attempts[4][0]})
+        self.assertEqual(len({version for version,_ in objects.values()}),len(objects))
+        print('CORE_REMOTE_PHOTO_BOUNDARY_DEV put_attempts=6 rejected_before_write=1 lost_ack=1 sql_rollbacks=2 committed_refs=2 unreferenced_new_objects=3 unrelated_preserved=1 duplicate_puts=0 delete_attempts=0 synthetic_provider=1')
+
     def test_local_photo_compensation_does_not_delete_unknown_or_replaced_file(self):
         import os
         import sqlite3
