@@ -1,3 +1,8 @@
+## 2026-12-03 — T04 reassignment/stay receipt sequence candidate
+
+- Exact 02375369c055bbffcd244efae5c6441b8f68a805 Care 47076043191/backend 144147421879 success: 101 weekly tests in 37.401s; CORE_LOCAL_PHOTO_CRASH_DEV phases=3 unreferenced_after_precommit_exit=1 committed_reference_preserved=1 integrity_ok=3 cleanup_attempts=0. T03 local crash child PASS; remote reconciliation remains PARTIAL. Latest observed 9 success/2 failure/1 in progress (N3); exact main unchanged.
+- T04 candidate: actual HTTP report preview, role reassignment, cross-actor/stale/tampered receipt rejection, idempotent replay, exit/readmission and fresh report for a new task; complete SQL snapshots for rejects and previews, literal state and report preservation checks. No runtime/schema/policy changes. Candidate assertions are not measured evidence until exact CI. Full multi-seed independent oracle and concurrency coverage still incomplete. Graphify stale bde1b382..0237536 ahead 91, transaction-safety/workflow-graph leads; actual weekly_schedule revision/placement/report and existing HTTP test inspected; cumulative lines/tokens/elapsed null.
+
 ## 2026-12-03 — T03 local hard-process-exit evidence candidate
 
 - Exact 1a69e096146c685beb7e7dab700efad478bce398 Care 47075206314/backend 144144523545 success: 100 weekly tests in 46.750s, 298 aggregate executions; CORE_GRAPH_LEGACY_ONLY_DEV unresolved_links=1 inferred_edges=0 restored=1 read_only=1. T05 legacy-only diagnostic child development PASS; parent PARTIAL. Latest inspected previous workflows 7 success/2 failure/3 in progress; recheck.

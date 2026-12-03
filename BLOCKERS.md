@@ -308,3 +308,8 @@ Local compensation candidate is limited to known active transaction rollback and
 
 
 - T03: synchronous local compensation does not prove hard-process-crash recovery. New isolated subprocess candidate measures reference/object state without deleting anything; authorized remote manifest, ownership/version and reconciliation evidence remain missing. No cleanup authorization.
+
+
+## 2026-12-03 — T04/T03 follow-up
+
+- Exact 02375369c055bbffcd244efae5c6441b8f68a805 Care 47076043191/backend 144147421879 success: 101 weekly tests in 37.401s; CORE_LOCAL_PHOTO_CRASH_DEV phases=3 unreferenced_after_precommit_exit=1 committed_reference_preserved=1 integrity_ok=3 cleanup_attempts=0. T03 local crash child PASS; remote reconciliation remains PARTIAL. Latest observed 9 success/2 failure/1 in progress (N3); exact main unchanged. T04 candidate remains unverified; six document reviews, Graphify publication, independent evaluation and other external prerequisites remain blocked. Conditional authorization only after all requirements pass.

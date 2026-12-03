@@ -1280,6 +1280,68 @@ class WeeklyTests(unittest.TestCase):
                              'invalid_attempts_rejected':2,'duplicate_report_count':1,'old_scope_visible':False})
         print('CORE_LIFECYCLE_DEV '+json.dumps(rows))
 
+    def test_report_preview_reassignment_and_stay_sequence(self):
+        """Role/receipt isolation across real HTTP assignment and stay transitions."""
+        with self.main.connect() as db:
+            db.execute("UPDATE staff SET skills=?,available_hours=2,weekly_hours=5 WHERE id=2",
+                       (json.dumps(['health:veterinary','health:observation','admin:records']),))
+        task=self.add('健康狀態待確認')
+        path='/api/schedule/tasks/'+task
+        body={'result':'healthy'}
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def state(tid):
+            with self.main.connect() as db:
+                return tuple(db.execute('SELECT state,staff_id FROM weekly_tasks WHERE task_id=?',
+                                        (tid,)).fetchone())
+        def unchanged(method,url,payload,headers,expected):
+            before=snapshot()
+            response=self.request(method,url,payload,headers,expected)
+            self.assertEqual(snapshot(),before)
+            return response
+
+        self.place(task,1)
+        self.assertEqual(state(task),('pending',1))
+        original=unchanged('POST',path+'/report-preview',body,self.staff,200).json()
+        old={**body,'expected_preview':original['preview_version']}
+        self.place(task,2,start='10:00')
+        self.assertEqual(state(task),('pending',2))
+        unchanged('POST',path+'/report-preview',body,self.staff,403)
+        unchanged('POST',path+'/report',old,self.staff,403)
+        unchanged('POST',path+'/report',old,self.other,409)
+        fresh=unchanged('POST',path+'/report-preview',body,self.other,200).json()
+        self.assertNotEqual(original['preview_version'],fresh['preview_version'])
+        confirmed={**body,'expected_preview':fresh['preview_version']}
+        unchanged('POST',path+'/report',{**confirmed,'result':'sick'},self.other,409)
+        self.request('POST',path+'/report',confirmed,self.other)
+        self.assertEqual(state(task),('done',2))
+        unchanged('POST',path+'/report',body,self.other,200)
+        with self.main.connect() as db:
+            report=tuple(db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(task,)).fetchone())
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_instances WHERE task_id=? AND status=?',
+                                        (task,'active')).fetchone()[0],1)
+        graph_url='/api/schedule/animals/1/dependency-graph'
+        prior=self.request('GET',graph_url).json()
+        self.request('POST','/api/animals/1/exit',{'exit_date':MONDAY,'exit_reason':'adoption'})
+        self.request('POST','/api/animals/1/readmit',{'intake_date':MONDAY})
+        current=self.request('GET',graph_url).json()
+        self.assertNotEqual(current['stay_id'],prior['stay_id'])
+        new_task=self.add('健康狀態待確認')
+        self.assertNotEqual(new_task,task)
+        self.place(new_task,2,start='09:00')
+        self.assertEqual(state(new_task),('pending',2))
+        new_path='/api/schedule/tasks/'+new_task
+        unchanged('POST',new_path+'/report',confirmed,self.other,409)
+        next_preview=unchanged('POST',new_path+'/report-preview',body,self.other,200).json()
+        self.request('POST',new_path+'/report',{**body,'expected_preview':next_preview['preview_version']},self.other)
+        self.assertEqual(state(new_task),('done',2))
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT * FROM weekly_reports WHERE task_id=?',(task,)).fetchone()),report)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_reports WHERE task_id IN (?,?)',
+                                        (task,new_task)).fetchone()[0],2)
+        print('CORE_REPORT_REASSIGN_STAY_DEV rejected=5 read_only_previews=3 idempotent_replays=1 committed_reports=2 stay_transitions=1')
+
     def test_exit_releases_active_tasks_and_preserves_completed_report(self):
         complete=self.add('健康狀態待確認')
         pending=self.add('確認驅蟲紀錄')
