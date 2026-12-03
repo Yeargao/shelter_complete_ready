@@ -1394,6 +1394,99 @@ class DraftTests(fixture.DialogueTests):
             self.assertEqual(db.execute('SELECT health_status FROM animals WHERE id=?',(self.ids[1],)).fetchone()[0],'unknown')
         self.assertTrue(self.request('POST',url,confirm,self.manager)['duplicate'])
 
+
+    def test_typed_correction_rechecks_snapshot_and_session_after_verified_read(self):
+        from threading import Event
+        import chat_intent as ci
+        original=ci.decode_context
+        question=f'查詢動物 #{self.ids[0]} 資料；根據上一步更正牠的健康登錄：健康'
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        for race,expected in (('animal','動物資料已變動'),('session','對話版本已更新')):
+            with self.subTest(race=race):
+                session=uuid4().hex
+                reached,release=Event(),Event()
+                def paused_decode(secret,authorization,token):
+                    decoded=original(secret,authorization,token)
+                    if (decoded and decoded.get('animal_id')==self.ids[0]
+                            and decoded.get('intent')=='animal_health' and not reached.is_set()):
+                        reached.set()
+                        if not release.wait(20):
+                            raise RuntimeError('typed-plan race barrier timed out')
+                    return decoded
+                def propose():
+                    with TestClient(self.main.app) as client:
+                        return client.post('/api/agent/chat',json={'question':question,
+                            'session_id':session,'expected_session_version':0},headers=self.manager)
+                with patch.object(ci,'decode_context',side_effect=paused_decode):
+                    with ThreadPoolExecutor(max_workers=1) as pool:
+                        pending=pool.submit(propose)
+                        try:
+                            self.assertTrue(reached.wait(20),'actual signed read did not reach barrier')
+                            if race=='animal':
+                                # Independent committed connection; no uncommitted fixture mutation.
+                                with self.main.connect() as db:
+                                    db.execute('BEGIN IMMEDIATE')
+                                    db.execute("UPDATE animals SET health_status='sick' WHERE id=?",(self.ids[0],))
+                            else:
+                                self.request('POST','/api/agent/schedule-previews/cancel',
+                                             {'session_id':session},self.manager)
+                            expected_snapshot=snapshot()
+                        finally:
+                            release.set()
+                        response=pending.result(timeout=30)
+                self.assertEqual(response.status_code,409,response.text)
+                self.assertIn(expected,response.json()['detail'])
+                self.assertEqual(snapshot(),expected_snapshot)
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM ai_action_history WHERE session_id=?',(session,)).fetchone()[0],0)
+        self.no_report()
+
+    def test_typed_plan_tampered_sibling_read_blocks_final_draft_but_not_independent_read(self):
+        import chat_intent as ci
+        original=ci.decode_context
+        with self.main.connect() as db:
+            db.execute("INSERT INTO deworming_events(animal_id,intake_date,completed_date) VALUES (?,'2020-01-01',?)",
+                       (self.ids[0],self.day))
+        question=(f'查詢動物 #{self.ids[0]} 資料；根據第1步查詢牠的疫苗紀錄；'
+                  '根據第1步查詢牠的驅蟲紀錄；根據第3步更正牠的健康登錄：健康')
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_reports','weekly_events',
+                                      'ai_action_history','ai_medical_corrections','ai_chat_sessions')}
+        before=snapshot()
+        tampered=[]
+        def corrupt_sibling(secret,authorization,token):
+            decoded=original(secret,authorization,token)
+            if decoded and decoded.get('animal_id')==self.ids[0] and decoded.get('intent')=='vaccination':
+                prefix,signature=token.rsplit('.',1)
+                wrong=prefix+'.'+('0' if signature[0]!='0' else '1')+signature[1:]
+                rejected=original(secret,authorization,wrong)
+                self.assertIsNone(rejected)
+                tampered.append(True)
+                return rejected
+            return decoded
+        with patch.object(ci,'decode_context',side_effect=corrupt_sibling):
+            result=self.request('POST','/api/agent/chat',{'question':question,'session_id':self.session,
+                'expected_session_version':0},self.manager)
+        self.assertEqual(len(tampered),1)
+        self.assertEqual([step['depends_on'] for step in result['candidate_plan']],[[],[1],[1],[3]])
+        self.assertEqual([turn['plan_step_status'] for turn in result['turns']],
+                         ['verified_read','read_not_verified','verified_read','blocked_dependency'])
+        self.assertEqual(result['plan_status'],'blocked_dependency')
+        self.assertEqual(result['session_version'],0)
+        self.assertEqual(result['semantic_usage']['model_calls'],0)
+        self.assertEqual(result['decision_trace']['steps'][2]['transaction_result'],'no_business_write')
+        self.assertIsNone(result['decision_trace']['steps'][3]['function'])
+        self.assertFalse(any(turn.get('command',{}).get('action_id') for turn in result['turns']))
+        self.assertEqual(snapshot(),before)
+        self.no_report()
+        print('CORE_TYPED_PLAN_DEV tampered_sibling=1 independent_read_verified=1 blocked_final_draft=1')
+
     def test_confirmation_receipt_correlates_without_raw_identifier(self):
         response=self.request('POST','/api/agent/chat',{'question':'回報 '+self.tids[0]+' 結果：健康','session_id':self.session},self.staff)
         cmd=response['turns'][-1]['command']

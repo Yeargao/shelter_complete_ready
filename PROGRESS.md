@@ -1,3 +1,7 @@
+## 2026-12-03 — Typed dependency race and sibling failure candidates
+
+- f3b169d root projection regression passed (1 valid, 3 invalid roots excluded, latest version only, unauthorized read refused), care 79 weekly / 274 suite executions, chat 107 drafts. Added T06 post-read animal/session race and signed sibling tampering HTTP regressions with actual verified reads, independent committed writer, DB comparison and no final draft. Exact new CI pending. No runtime, frozen evaluation, receipt, release or paid-model changes.
+
 ## 2026-12-03 — Scoped graph root incarnation candidate
 
 - aa5e8db care 78 weekly tests / 273 suite executions; all five actual report/amendment SQL fault points rolled back and retry/idempotency assertions passed. Read-only graph projection now checks exact current root identity as well as child/report; invalid root omitted and counted unknown. HTTP regression for three invalid root types and latest actual report version, candidate awaiting exact CI. Shared mutation authorities unchanged. T01/T14 blocked; twelve parents partial.
