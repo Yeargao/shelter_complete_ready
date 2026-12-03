@@ -9,6 +9,10 @@
 
 /* 收合的是暗綠色主選單，絕不影響任務池。 */
 .sidebar{transition:width .2s ease;overflow-x:hidden}
+/* A mobile 100% width must not interpolate across the desktop viewport. Keep the
+   explicit desktop collapse animation, but clamp its used width on each frame. */
+@media(min-width:681px){.app-shell .sidebar{max-width:240px}}
+@media(min-width:681px) and (max-width:800px){.app-shell .sidebar{max-width:76px}}
 .sidebar-collapse-toggle{align-self:flex-end;flex:none;background:#215061!important;color:#f2fbfb!important;padding:5px 9px!important;margin:-12px 0 14px!important;border:1px solid #42727c;border-radius:7px!important}
 .app-shell--nav-collapsed .sidebar{width:76px;padding:22px 8px}
 .app-shell--nav-collapsed .sidebar .brand{margin:0 0 25px 5px}

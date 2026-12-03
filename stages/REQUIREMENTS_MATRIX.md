@@ -234,3 +234,6 @@ DG-T09/T11/T13/T21/T22/T24 continuation: exact e7fcfff unsigned owner-review pac
 
 
 DG-T20/T25 candidate: exact c59c290 59/59 lifecycle tests, guarded anchor/revocation development fixtures verified. Add packet recomputation from exact Git objects and supplied fresh index with entire packet comparison; existing Graphify workflow integration and nine paired development workload measurements pending exact new CI. No positive real Owner approval, independently annotated workload, actual live migration or release claim. All existing parent acceptance states preserved.
+
+
+Exact 2e222fb DG-T20/T25: 61/61 lifecycle tests; paired nine synthetic development fixtures, legacy unsafe reuse 6→shadow 0 and unrelated review 1→0, unknown groups/reasons 6, large 128-path/258-contract case wall 17.217→37.726 ms, traced peak 209353→444028 B. No independent workload/historical false-positive proof. Exact c59c290 GUI-14/X-03 failed at width 768 during resource reminder viewport change; candidate bounded sidebar width and multi-frame tests pending. Preserve PARTIAL, not full accessibility or operational acceptance.

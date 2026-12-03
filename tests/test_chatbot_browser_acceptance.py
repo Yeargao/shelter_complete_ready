@@ -153,33 +153,48 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         return applied
 
     def assert_p17_reflow(self,page,region,control,label):
-        # Exercise the actual open preview/summary, not merely the initial page.
+        # Exercise the actual open preview/summary, including transient
+        # breakpoint geometry. Never wait for a layout transition to hide overflow.
         original=page.viewport_size
         widths=(320,360,390,768,1024,1280,1440)
+        sequence=widths+((390,1024) if label=='persistent_conflicts' else ())
         passed=[]
         try:
             control.focus()
-            for width in widths:
-                with self.subTest(region=label,width=width):
+            for step,width in enumerate(sequence):
+                with self.subTest(region=label,width=width,step=step):
                     page.set_viewport_size({'width':width,'height':900})
+                    frames=region.evaluate("""async el=>{
+                      const measure=()=>{
+                        const r=el.getBoundingClientRect(), controls=[...el.querySelectorAll('a,button,input,select,summary')].filter(x=>x.getClientRects().length);
+                        const sidebar=document.querySelector('.app-shell .sidebar');
+                        return {viewport:innerWidth,left:r.left,right:r.right,scroll:el.scrollWidth,client:el.clientWidth,
+                          document:document.documentElement.scrollWidth,
+                          outside:controls.map(x=>x.getBoundingClientRect()).filter(b=>b.left<r.left-1||b.right>r.right+1).length,
+                          chatOverflow:el.closest('.chat-stream')?el.closest('.chat-stream').scrollWidth-el.closest('.chat-stream').clientWidth:0,
+                          sidebarWidth:sidebar?sidebar.getBoundingClientRect().width:0};
+                      };
+                      const frames=[measure()];
+                      for(let i=0;i<3;i++){
+                        await new Promise(resolve=>requestAnimationFrame(resolve));
+                        frames.push(measure());
+                      }
+                      return frames;
+                    }""")
                     expect(region).to_be_visible()
                     expect(control).to_be_focused()
-                    geometry=region.evaluate("""el=>{
-                      const r=el.getBoundingClientRect(), controls=[...el.querySelectorAll('a,button,input,select,summary')].filter(x=>x.getClientRects().length);
-                      return {viewport:innerWidth,left:r.left,right:r.right,scroll:el.scrollWidth,client:el.clientWidth,
-                        document:document.documentElement.scrollWidth,
-                        outside:controls.map(x=>x.getBoundingClientRect()).filter(b=>b.left<r.left-1||b.right>r.right+1).length,
-                        chatOverflow:el.closest('.chat-stream')?el.closest('.chat-stream').scrollWidth-el.closest('.chat-stream').clientWidth:0};
-                    }""")
-                    self.assertLessEqual(geometry['viewport'],width+1,geometry)
-                    self.assertGreaterEqual(geometry['left'],-1,geometry)
-                    self.assertLessEqual(geometry['right'],width+1,geometry)
-                    self.assertLessEqual(geometry['scroll'],geometry['client']+1,geometry)
-                    self.assertLessEqual(geometry['document'],width+1,geometry)
-                    self.assertEqual(geometry['outside'],0,geometry)
-                    self.assertLessEqual(geometry['chatOverflow'],1,geometry)
+                    for i,geometry in enumerate(frames):
+                        self.assertLessEqual(geometry['viewport'],width+1,geometry)
+                        self.assertGreaterEqual(geometry['left'],-1,geometry)
+                        self.assertLessEqual(geometry['right'],width+1,geometry)
+                        self.assertLessEqual(geometry['scroll'],geometry['client']+1,geometry)
+                        self.assertLessEqual(geometry['document'],width+1,geometry)
+                        self.assertEqual(geometry['outside'],0,geometry)
+                        self.assertLessEqual(geometry['chatOverflow'],1,geometry)
+                        if width>=681:
+                            self.assertLessEqual(geometry['sidebarWidth'],(76 if width<=800 else 240)+1,geometry)
                     passed.append(width)
-            print('P17_REFLOW_DEV '+json.dumps({'region':label,'widths':widths,'passed_widths':passed,'all_passed':len(passed)==len(widths)},sort_keys=True))
+            print('P17_REFLOW_DEV '+json.dumps({'region':label,'widths':widths,'passed_widths':list(dict.fromkeys(passed)),'all_passed':len(passed)==len(sequence),'samples_per_width':4,'transition_steps':len(sequence)},sort_keys=True))
         finally:
             page.set_viewport_size(original)
 
