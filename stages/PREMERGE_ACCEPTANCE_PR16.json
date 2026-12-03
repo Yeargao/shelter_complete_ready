@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "pr": 16,
+  "branch": "improve/core-architecture-20261203",
+  "base_sha": "e204bed72d4729ed1b3a18a987824302b275f6ec",
+  "runtime_source_sha": "13325f7656ed40a6cee3c188cdce0eb684bae909",
+  "generated_graph_commit": "836468007b8500a9034b0300e6cb85e48e186ca0",
+  "source_fingerprint": "cbdcf60d019cc573c809646607d9084901a60eb945ce76af152fd7867e556a76",
+  "status": "conditional_operational_release_blocked_manual_evidence_and_final_ci",
+  "scope": "User requests UX and Graphify completion, then operational merge after real physical device and screen-reader evidence. N2/N3 formal research acceptance remains separate and unverified; no research criteria changed.",
+  "graphify": {
+    "status": "published_verified",
+    "run_id": 47122135823,
+    "artifact_id": 15730661946,
+    "source_files": 178,
+    "nodes": 3119,
+    "edges": 7412,
+    "graph_sha256": "39b7919aa59ccaef1eabb2e38595356154faeeee8ccc5c94f24d20a6086b45aa",
+    "graph_blob": "276cdd34bd0042d12aae1ee2129d8a9feddae48e",
+    "generated_tree": "905f4d6d71d0033d63bfd326a60e0cac2c39bc47",
+    "changed_paths": 199,
+    "non_generated_changed_paths": 0,
+    "symbol_hits": 32,
+    "symbol_total": 32,
+    "related_hits": 7,
+    "related_total": 10
+  },
+  "browser": {
+    "run_id": 47122135688,
+    "job_id": 144308652712,
+    "tests_passed": 35,
+    "tests_total": 35,
+    "duration_seconds": 96.089,
+    "accessibility_tree_modal_isolation": "passed",
+    "physical_device": false,
+    "screen_reader_speech": false
+  },
+  "source_workflows": [
+    {
+      "name": "Chatbot natural-language development baseline",
+      "run_id": 47122135694,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "run_id": 47122135823,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 47122135821,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "run_id": 47122135715,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 47122135971,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chat agent regression",
+      "run_id": 47122135759,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "run_id": 47122135764,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot semantic router pilot",
+      "run_id": 47122135955,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "run_id": 47122135799,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "run_id": 47122135688,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot research validation",
+      "run_id": 47122136107,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "N3 responsive UX",
+      "run_id": 47122135794,
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "physical_device": {
+    "status": "pending_actual_observations",
+    "records": []
+  },
+  "screen_reader": {
+    "status": "pending_actual_spoken_feedback",
+    "records": []
+  },
+  "restrictions": {
+    "merge_main": false,
+    "production_deploy": false,
+    "production_database_write": false,
+    "paid_model_calls": false,
+    "skip_tests": false
+  },
+  "notes": [
+    "Generated commit was verified to contain only graphify-out changes, with exact graph and metadata Git blob hashes matching the downloaded fresh CI artifact.",
+    "Bot-generated head had 12 action_required PR checks; this non-source evidence commit requests fresh normal CI without changing source graph fingerprint.",
+    "Current source N3 workflow status is recorded as observed; no pass inferred from previous source or ongoing run.",
+    "Physical device and screen reader are external evidence, not interchangeable with Chromium CDP or responsive captures. PR16 production-only scope is not yet enabled."
+  ]
+}

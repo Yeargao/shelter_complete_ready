@@ -713,3 +713,7 @@ Administrative replay fix: on source 0011bf7a the next pending preview became st
 
 ## 2026-12-03 — exact 28219c2 duration inventory
 - Care [47067126379/job 144116892008](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47067126379/job/144116892008) PASS, 94/94 weekly in 39.318s, 291 aggregate executions. `CORE_DURATION_EVIDENCE_DEV observed_pair=1 no_start=1 reset_start=1 eligible_real_labor=0 read_only=1 missing_schema=1`. Actual isolated HTTP writers and CLI read-only byte preservation. No measured real labor, no solver policy change. Earliest start child pending exact CI.
+
+## 2026-12-03 — PR16 UX isolation and Graphify publication
+
+- PR16 UX-only 13325f7 exact browser 47122135688/144308652712 passed 35/35 in 96.089s, including actual Chromium Accessibility Tree and nested report/camera modal isolation; Document and Graphify ordinary builds passed. N3 responsive source run 47122135794 at observation: completed/success; paired drag passed. Committed Graphify 8364680 verified parent 13325f7, 199 generated-only paths, 178 indexed files/3119 nodes/7412 edges, exact fresh artifact 15730661946 graph and metadata blobs match. Latest bot head checks action_required. Add PR16 non-source premerge manifest to trigger exact final CI, preserve historical PR12 manifest. Physical device/screen reader speech observations still missing; no N2 work, no strict gate change, no merge, no provider deploy.
