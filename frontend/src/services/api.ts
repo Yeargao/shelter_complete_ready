@@ -2,6 +2,8 @@ import type { Animal, AnimalInput } from "../types";
 
 const base = import.meta.env.VITE_API_URL || "";
 
+export class ApiError extends Error { constructor(message:string, public readonly status:number){super(message);this.name="ApiError";} }
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(base + path, {
     ...options,
@@ -15,7 +17,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       message = `請求失敗（${response.status}）`;
     }
-    throw new Error(message);
+    throw new ApiError(message,response.status);
   }
   const data=await response.json();
   if(options?.method&&['POST','PATCH','PUT','DELETE'].includes(options.method.toUpperCase())&&!/\/summary|\/photos|\/preview|\/answer|\/photo-analysis|\/photo-compare/.test(path))window.dispatchEvent(new Event('shelter-data-changed'));
@@ -63,8 +65,10 @@ export type Week = {days:string[]; event_id:number; workers:Staff[]; shifts:Week
 export type ScheduleStrategy = 'global'|'local';
 export type SchedulePriorityPolicy = 'coverage_first'|'urgent_first';
 export type SchedulePreviewRequest = {day:string;strategy:ScheduleStrategy;priorityPolicy:SchedulePriorityPolicy};
-export type ReschedulingDiagnostics = {scope?:'global'|'local'|'global_fallback';affected_count?:number;movable_count?:number;expanded_count?:number;fallback_reason?:string|null;solver_attempts?:{scope?:string}[]};
-export type Plan = {origin?:'chat';priority_policy?:SchedulePriorityPolicy;rescheduling?:ReschedulingDiagnostics;gui_request?:SchedulePreviewRequest;plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
+export type SchedulePlanFeedback = 'cancelled'|'stale'|'unknown';
+export type ScheduleQuality = {pending_count?:number;assigned_count?:number;late_assigned_count?:number;unassigned_urgent_task_ids?:string[]};
+export type ReschedulingDiagnostics = {quality?:ScheduleQuality;scope?:'global'|'local'|'global_fallback';affected_count?:number;movable_count?:number;expanded_count?:number;fallback_reason?:string|null;solver_attempts?:{scope?:string}[]};
+export type Plan = {origin?:'chat';strategy?:ScheduleStrategy;days?:string[];priority_policy?:SchedulePriorityPolicy;rescheduling?:ReschedulingDiagnostics;gui_request?:SchedulePreviewRequest;plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
 export type AuditFinding={animal_id:number;name:string;kind:string;detail:string;source:string};
 export type PhotoMatch={animal_id:number;name:string;is_active:number;source:string;task_id:string|null;photo_id:string|null;score:number};
 export type PhotoObservation={species:'dog'|'cat'|'other'|'unknown';breed:string;coat_color:string;visible_features:string[];observation:string;image_quality:'clear'|'limited'|'unusable'};
@@ -120,7 +124,7 @@ export const api = {
   week:(week:string)=>request<Week>(`/api/schedule/week?week=${week}&rolling=true`),
   previewWeek:(week:string,options:{strategy?:ScheduleStrategy;priorityPolicy?:SchedulePriorityPolicy}={})=>request<Plan>('/api/schedule/preview?'+new URLSearchParams({week,rolling:'true',strategy:options.strategy??'global',priority_policy:options.priorityPolicy??'coverage_first'}),{method:'POST'}),
   applyWeek:(id:string)=>request<object>(`/api/schedule/apply/${id}`,{method:'POST'}),
-  cancelChatPreview:(id:string)=>request<{ok:boolean}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
+  cancelChatPreview:(id:string)=>request<{ok:boolean;status:'cancelled'|'no_op'}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
   place:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean})=>request<object>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement`,{method:'PATCH',body:JSON.stringify(body)}),
   createWeeklyTask:(body:object)=>request<object>('/api/schedule/tasks',{method:'POST',body:JSON.stringify(body)}),
   saveShift:(s:WeeklyShift)=>request<object>(`/api/schedule/shifts/${s.id}/${s.day}`,{method:'PUT',body:JSON.stringify(s)}),

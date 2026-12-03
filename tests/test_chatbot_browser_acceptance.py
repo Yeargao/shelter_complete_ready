@@ -166,6 +166,13 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         plan,card=self.send(manager,'預覽重新排程 今天 局部')
         self.assertIn('尚未套用',plan['answer']['answer'])
         self.assertTrue(plan['schedule_preview']['plan']['plan_id'])
+        schedule=plan['schedule_preview']['plan']
+        self.assertEqual(schedule['strategy'],'local')
+        self.assertEqual(len(schedule['days']),7)
+        expect(card.get_by_role('region',name='排程預覽摘要')).to_be_visible()
+        expect(card).to_contain_text('最後已知：等待確認套用')
+        expect(card).to_contain_text('已指派但逾期')
+        expect(card).to_contain_text('局部重新排程')
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）').click()
         expect(manager).to_have_url(re.compile(r'/resources$'))
@@ -174,6 +181,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         section.get_by_role('button',name='取消',exact=True).click()
         expect(section).to_have_count(0)
         self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',plan['schedule_preview']['plan']['plan_id']),[])
+        manager.get_by_role('button',name='收容所助理').click()
+        expect(card).to_contain_text('本次排程預覽已取消；已儲存的員工設定不受影響。')
+        expect(card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）')).to_have_count(0)
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.assertEqual(self.reports(),0)
 

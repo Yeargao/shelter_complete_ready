@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
+import { api, ApiError, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
 import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalendar';
 import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
@@ -37,6 +37,7 @@ export default function ResourcePage() {
  const [eligibleOnly,setEligibleOnly]=useState(false);
  const [plans,setPlans]=useStored<Record<string,Plan>>('resource-plans',{});
  const [savedPlans,setSavedPlans]=useStored<Record<string,boolean>>('resource-saved-plans',{});
+ const [planFeedback,setPlanFeedback]=useStored<Record<string,SchedulePlanFeedback>>('resource-plan-feedback',{});
  const plan=plans[day];
  const setPlan=(value:Plan|undefined)=>setPlans(p=>{const next={...p};if(value)next[day]=value;else delete next[day];return next});
  const [selected,setSelected]=useState<WeeklyTask>();
@@ -77,8 +78,8 @@ export default function ResourcePage() {
   apply.reset();
   preview.mutate({request:{day,strategy,priorityPolicy},previousId:plan?.plan_id,previousOrigin:plan?.origin});
  };
- const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();},onSettled:()=>{applyInFlight.current=false;}});
- const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(_,id)=>setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)))});
+ const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();},onError:(error,id)=>setPlanFeedback(p=>({...p,[id]:error instanceof ApiError&&error.status===409?'stale':'unknown'})),onSettled:()=>{applyInFlight.current=false;}});
+ const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(result,id)=>{setPlanFeedback(p=>({...p,[id]:result.status==='cancelled'?'cancelled':'unknown'}));setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)));},onError:(_,id)=>setPlanFeedback(p=>({...p,[id]:'unknown'}))});
  const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
@@ -200,7 +201,8 @@ export default function ResourcePage() {
  };
  const navigating=preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending;
  const requestMismatch=!!plan&&plan.origin!=='chat'&&(!plan.gui_request||plan.gui_request.day!==day||plan.gui_request.strategy!==strategy||plan.gui_request.priorityPolicy!==priorityPolicy);
- const failedGuiApply=!!plan&&plan.origin!=='chat'&&apply.isError&&apply.variables===plan.plan_id;
+ const currentFeedback=plan?.plan_id?planFeedback[plan.plan_id]:undefined;
+ const failedGuiApply=!!plan&&((apply.isError&&apply.variables===plan.plan_id)||currentFeedback==='stale'||currentFeedback==='unknown'||currentFeedback==='cancelled');
  const diagnostic=plan?.rescheduling;
  const requestedStrategy=plan?.gui_request?.strategy??(plan?.origin==='chat'?(diagnostic?.scope==='global_fallback'?'local':diagnostic?.scope):undefined);
  const requestedPolicy=plan?.gui_request?.priorityPolicy??plan?.priority_policy;
@@ -292,7 +294,7 @@ export default function ResourcePage() {
      {diagnostic?.scope==='global_fallback'&&<p role="status">本次未取得符合條件的局部方案；下方為全域備援預覽。原因：{diagnostic.fallback_reason??'未提供'}</p>}
      {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
      {requestMismatch&&<p role="status">此方案不是目前選擇的排程設定，請重新預覽後再確認儲存。</p>}
-     {failedGuiApply&&<p role="status">此方案套用未成功，請重新預覽後再確認儲存。</p>}
+     {failedGuiApply&&<p role="status">{currentFeedback==='stale'?'此方案套用未成功，請重新預覽後再確認儲存。':currentFeedback==='cancelled'?'此方案已取消，請重新預覽。':'此方案操作結果未確認，請查閱目前排程並重新預覽；不要重試原方案。'}</p>}
      <p className="muted">以下依本次變更清單計算，不代表全部任務的排程成效。</p>
      <div className="ux-stats ux-progress-panel"><span>新指派 <b>{planRows.filter(c=>c.before[0]===null&&c.after[0]!==null).length}</b></span><span>移回任務池 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]===null).length}</b></span><span>重新安排 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}</b></span></div>
      <div className="ux-comparison"><span>變更任務中未指派數</span><strong>{planRows.filter(c=>c.before[0]===null).length} → {planRows.filter(c=>c.after[0]===null).length}</strong></div>

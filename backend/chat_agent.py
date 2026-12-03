@@ -568,7 +568,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         f'已排入但逾期 {quality["late_assigned_count"]} 項，'
                         f'未指派緊急任務 {len(quality["unassigned_urgent_task_ids"])} 項。'
                         f'求解狀態：{plan["solver_status"]}。'
-                        '尚未套用，也未修改班表；請到資源配置逐項核對後確認儲存。')
+                        '本次排程方案尚未套用；先前已儲存的員工設定不受影響。請到資源配置核對後確認儲存。')
                 if info.get('fallback_reason'):
                     detail+=' 局部回退原因：'+info['fallback_reason']+'。'
                 sources=['weekly_schedule.preview / CP-SAT / '+info['scope']]

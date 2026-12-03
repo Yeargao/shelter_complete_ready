@@ -1267,7 +1267,7 @@ def mount(legacy):
                        (plan_id,days[0],version,json.dumps(proposal)))
         result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
                 'changes':changes,'solver_status':status,'priority_policy':priority_policy,
-                'rescheduling':diagnostics}
+                'strategy':strategy,'days':days,'rescheduling':diagnostics}
         if chat_origin is not None:
             result['origin']='chat'
         return result
