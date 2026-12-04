@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "pr": 18,
+  "branch": "improve/p17-global-impact-reminder",
+  "base_sha": "b4bc98496df21871f69c38ea61932a0f56ff003b",
+  "runtime_source_sha": "bd588e5e1d28deacd416a814639b7adfc5a375f2",
+  "checkpoint_repair_sha": "9ee318ed5521784d8bc7c723930f6ff39c484047",
+  "status": "route_lifecycle_repair_pending_ci",
+  "scope": "Global resource impact reminder and usage guide; no research certification.",
+  "requirements": [
+    {
+      "requirement": "Global manager reminder and seven-width usage guide with regression controls removed",
+      "status": "implemented_pending_ci"
+    }
+  ],
+  "observed_evidence": [
+    {
+      "name": "Document consistency",
+      "run_id": 47263955720,
+      "head_sha": "9ee318ed5521784d8bc7c723930f6ff39c484047",
+      "conclusion": "success"
+    }
+  ],
+  "graphify": {
+    "status": "new_source_rebuild_pending",
+    "source_sha": "bd588e5e1d28deacd416a814639b7adfc5a375f2",
+    "generated_graph_commit": "ca4967551a190084451e20dec09d4965ac62c3ab",
+    "run_id": 47267336818,
+    "build_job_id": 144821084811,
+    "publish_job_id": 144821387004,
+    "source_fingerprint": "e150647f239637790e45ef4da859bb4e272acf62f52b541a11ba0cc0cc1f8bc7",
+    "source_files": 181,
+    "nodes": 3382,
+    "edges": 8112,
+    "graph_sha256": "1d4161d3d8c4c7ed2c62f774ac2350129ac82c0ad8b4224196fa9edfdece8c4a",
+    "changed_paths": 202,
+    "non_generated_changed_paths": 0
+  },
+  "restrictions": {
+    "merge_main": true,
+    "production_deploy": true,
+    "production_database_write": false,
+    "paid_model_calls": false,
+    "skip_tests": false
+  },
+  "notes": [
+    "No other workflow success inferred; graph publisher must build, validate and publish normally. This file is non-indexed evidence, not a review receipt.",
+    "Bot-generated head checks are action_required; use a normal non-indexed evidence commit to trigger final exact-head CI. No gate or test changes.",
+    "Do not merge until fresh graph and final exact head CI. Keep existing focus assertions; real pending read test added.",
+    "Restored syntax source index rebuilt and published; generated-only compare verified. This evidence-only commit requests exact-head tests; no assertion or runtime changes.",
+    "Exact-head browser run 47267676650: 42 tests, one failure at pending request count (0 != 1), all seven persistent-conflict reflow widths passed. Python regex \\Z is not a JavaScript end anchor; Playwright serializes regexes to its JS driver. Use portable $ anchor, preserve all assertions and optional empty query. No runtime changes.",
+    "Run 47277071260: 42 tests, one error Route.continue_: Route is already handled! Keep interception callback alive until pending-state assertions finish, release within callback once, then unregister. Preserve all assertions. New CI required."
+  ],
+  "source_workflows": [
+    {
+      "name": "Chatbot isolated browser acceptance",
+      "run_id": 47267342712,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "N3 responsive UX",
+      "run_id": 47267342731,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot semantic router pilot",
+      "run_id": 47267342867,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chat agent regression",
+      "run_id": 47267342845,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Amendment operational acceptance",
+      "run_id": 47267342806,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "run_id": 47267342748,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 47267342772,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "run_id": 47267342708,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "run_id": 47267342775,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 47267342760,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "run_id": 47267342816,
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "name": "Chatbot research validation",
+      "run_id": 47267342704,
+      "status": "in_progress",
+      "conclusion": null
+    }
+  ],
+  "prior_failed_head": {
+    "sha": "c5a10d221f6b4fbc635dcc3085608cacf252d4ce",
+    "run_id": 47264533078,
+    "job_id": 144811946099,
+    "tests_executed": 42,
+    "failed_subtests": 9,
+    "reason": "persistent_conflicts focus lost"
+  },
+  "syntax_failure": {
+    "sha": "8deca980ae68cc2239377e5e61c231e34a2bdb6d",
+    "browser_run": 47265902178,
+    "care_run": 47265902259,
+    "line": 1161,
+    "reason": "unterminated string literal; duplicated tail from replacement expansion",
+    "restored_from": "59d9f62261c01994ef3be04a58d1122de11e6206"
+  },
+  "dlms_round8": {
+    "source_sha": "6516e436cfce36941b27374ef59ed76e19dad963",
+    "generated_graph_commit": "befa663907d52fea836898fb7a696fafc4c386f8",
+    "status": "published_graph_and_source_checks_observed_final_ci_pending",
+    "local_isolated_tests": {
+      "document_sync": "34/34",
+      "graphify_retrieval": "11/11"
+    },
+    "observed_evidence": [
+      {
+        "name": "Document consistency",
+        "run_id": 47324832624,
+        "conclusion": "success"
+      },
+      {
+        "name": "Graphify code index (pull_request)",
+        "run_id": 47324832600,
+        "conclusion": "success"
+      },
+      {
+        "name": "Graphify code index (push and publish)",
+        "run_id": 47324823349,
+        "conclusion": "success"
+      }
+    ],
+    "graphify": {
+      "source_fingerprint": "abd649341194322c90484eb194a22463a9a0475d62cd7bbae3d44d2d641ace90",
+      "source_files": 181,
+      "nodes": 3499,
+      "edges": 8411,
+      "graph_sha256": "5b46fcd1aeaf02274726fcf09d610e16ed6ce500c54e424543dee3bd492134e7",
+      "changed_paths": 202,
+      "non_generated_changed_paths": 0
+    },
+    "notes": [
+      "The generated-only bot head returned action_required checks. This non-indexed evidence-only commit requests ordinary exact-head CI; no gate or test changes.",
+      "No merge, deployment or research acceptance is asserted. Other source checks and final exact-head CI must be verified."
+    ]
+  }
+}

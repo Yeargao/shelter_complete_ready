@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
+Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,7 +20,7 @@ Static extraction only; verify all edges against source.
 - LoginInput — `backend/main.py:L41`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
-- Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L179`
+- Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .login() — `tests/test_agent_live_api.py:L25`
@@ -93,7 +93,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
 - frontend/src/components/common/ShelterChat.tsx — L66, L68, L229, L235 (4 matches)
-- frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
+- frontend/src/components/common/SmartPanels.tsx — L36, L82, L96, L131 (6 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)

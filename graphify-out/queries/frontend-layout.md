@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
+Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
 
-Matched 106 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -32,15 +32,15 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
-- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L36`
-- run() — `frontend/src/pages/AgentEvaluation.tsx:L41`
-- Evaluation — `frontend/src/pages/AgentEvaluation.tsx:L35`
-- examples — `frontend/src/pages/AgentEvaluation.tsx:L7`
-- FlowGraph() — `frontend/src/pages/AgentEvaluation.tsx:L21`
-- renderNode() — `frontend/src/pages/AgentEvaluation.tsx:L23`
-- Metric — `frontend/src/pages/AgentEvaluation.tsx:L34`
+- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
+- examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
+- FlowGraph() — `frontend/src/pages/AgentEvaluation.tsx:L19`
+- renderNode() — `frontend/src/pages/AgentEvaluation.tsx:L21`
 - AnimalCreate.tsx — `frontend/src/pages/AnimalCreate.tsx:L1`
 - AnimalCreate() — `frontend/src/pages/AnimalCreate.tsx:L2`
+- AnimalDetail.tsx — `frontend/src/pages/AnimalDetail.tsx:L1`
+- AnimalDetail() — `frontend/src/pages/AnimalDetail.tsx:L13`
+- healthLabel() — `frontend/src/pages/AnimalDetail.tsx:L12`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -65,14 +65,14 @@ Static extraction only; verify all edges against source.
 - timelineLayout.ts → timelineColumns() (contains; EXTRACTED)
 - timelineColumns() → flush() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
-- AgentEvaluation.tsx → Evaluation (contains; EXTRACTED)
 - AgentEvaluation.tsx → examples (contains; EXTRACTED)
 - AgentEvaluation.tsx → FlowGraph() (contains; EXTRACTED)
-- AgentEvaluation.tsx → Metric (contains; EXTRACTED)
-- AgentEvaluation() → run() (contains; EXTRACTED)
 - AgentEvaluation() → FlowGraph() (calls; EXTRACTED)
 - FlowGraph() → renderNode() (contains; EXTRACTED)
 - AnimalCreate.tsx → AnimalCreate() (contains; EXTRACTED)
+- AnimalDetail.tsx → AnimalDetail() (contains; EXTRACTED)
+- AnimalDetail.tsx → healthLabel() (contains; EXTRACTED)
+- AnimalDetail() → healthLabel() (calls; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)

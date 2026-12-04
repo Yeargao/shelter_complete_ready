@@ -65,6 +65,23 @@ export function ConsistencySync(){
  },[qc]);
  return null;
 }
+// Read-only, shared resource projection; keep it active even outside the resource page.
+export function ResourceImpactReminder(){
+ const qc=useQueryClient();
+ const query=useQuery({queryKey:['resource-impact'],queryFn:()=>api.resourceImpact(),refetchInterval:15000,refetchOnWindowFocus:true});
+ useEffect(()=>{
+  const sync=()=>void qc.invalidateQueries({queryKey:['resource-impact']});
+  window.addEventListener('shelter-data-changed',sync);
+  return()=>window.removeEventListener('shelter-data-changed',sync);
+ },[qc]);
+ const tasks=query.data?.affected_task_count??0,days=query.data?.over_capacity_day_count??0;
+ if(!query.isError&&!tasks&&!days)return null;
+ return <section className="panel space-y-2" aria-label="全站資源衝突提醒">
+  <p role="status" aria-live="polite"><strong>資源變更影響提醒</strong> · {query.isError?'目前衝突狀態未知，請重新檢查。':`未解決：${tasks} 項受影響任務、${days} 個工時超額員工日。${query.isFetching?'（重新檢查中）':''}`}</p>
+  <p>請核對受影響的任務及班表；系統不會自動重排。</p>
+  <div className="smart-inline"><Link to="/resources#resource-impact">查看及處理資源衝突</Link>{query.isError&&<button type="button" className="secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>重新檢查</button>}</div>
+ </section>;
+}
 export function QualityPanel({scope='all',animalId}:{scope?:'all'|'health'|'resources';animalId?:number}){
  const id='quality:'+scope+':'+(animalId??'all');
  const query=useConsistency();

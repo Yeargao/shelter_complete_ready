@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
+Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
 
 Matched 100 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -18,7 +18,7 @@ Static extraction only; verify all edges against source.
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
-- .test_literal_endpoint() — `tests/test_document_sync.py:L145`
+- .test_literal_endpoint() — `tests/test_document_sync.py:L763`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L436`
@@ -98,8 +98,8 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
 - frontend/src/components/common/ShelterChat.tsx — L74, L96, L199 (3 matches)
-- frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
+- frontend/src/components/common/SmartPanels.tsx — L56, L71, L103, L136 (4 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)
-- frontend/src/pages/AgentEvaluation.tsx — L44 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L18, L21 (2 matches)

@@ -99,7 +99,7 @@ def capture(out, historical_model_page):
                             expect(page.get_by_role('heading',name='離所競爭風險模型')).to_be_visible(timeout=120000)
                         else:
                             expect(page).to_have_url(ORIGIN+'/ai-tools',timeout=90000)
-                            expect(page.get_by_role('heading',name='AI 評估')).to_be_visible(timeout=90000)
+                            expect(page.get_by_role('heading',name='使用說明',exact=True)).to_be_visible(timeout=90000)
                             expect(page.get_by_role('heading',name='離所競爭風險模型')).to_have_count(0)
                     page.evaluate('document.fonts.ready')
                     if fonts:
