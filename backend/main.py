@@ -219,10 +219,21 @@ class ProfileInput(BaseModel):
 def row(r):
  d=dict(r);d.update(stay_id=d['id'],intake_at=d['intake_date'],stay_days=max(0,(date.today()-date.fromisoformat(d['intake_date'])).days),dataset_scope='synthetic_demo',data_notes=['此動物為固定亂數種子產生的展示資料，不是真實收容所紀錄。']);return d
 
+def adoption_source_ids(c):
+ if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='adoption_dog_features'").fetchone():return set()
+ return {r[0] for r in c.execute('SELECT animal_id FROM adoption_dog_features')}
+
+def animal_display_row(r, source_ids):
+ d=row(r)
+ if d['id'] in source_ids:
+  d.update(dataset_scope='manydogs_research_demo',data_notes=['犬隻行為及來源人口特徵取自 ManyDogs 1 研究資料；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])
+ return d
+
 def get_animal(id):
- with connect() as c:r=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
- if not r:raise HTTPException(404,'動物不存在')
- return row(r)
+ with connect() as c:
+  r=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
+  if not r:raise HTTPException(404,'動物不存在')
+  return animal_display_row(r,adoption_source_ids(c))
 
 def resource_totals(animals, food_rate, care_minutes):
  """Use per-animal stored estimates; fall back only for records not yet enriched."""
@@ -235,13 +246,16 @@ def healthz():
  return {'status':'ok','health_catboost':'retired','adoption_catboost':'retired','occupancy_catboost':'retired'}
 @app.get('/api/animals')
 def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
- with connect() as c:rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
- return [row(r) for r in rows]
+ with connect() as c:
+  rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
+  source_ids=adoption_source_ids(c)
+ return [animal_display_row(r,source_ids) for r in rows]
 @app.get('/api/animals/exited')
 def exited_animals(q:str=''):
  with connect() as c:
   rows=c.execute('SELECT * FROM animals WHERE is_active=0 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) ORDER BY exit_date DESC,id DESC',('%'+q+'%','%'+q+'%')).fetchall()
- return [row(r) for r in rows]
+  source_ids=adoption_source_ids(c)
+ return [animal_display_row(r,source_ids) for r in rows]
 
 @app.get('/api/animals/{id}/stays')
 def animal_stays(id:int):
