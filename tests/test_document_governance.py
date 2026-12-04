@@ -862,6 +862,59 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
                          [("enrolled", 0), ("advanced", 0), ("advanced", 0),
                           ("advanced", 0), ("advanced", 0), ("signer-revoked", 1)])
 
+    def test_external_anchor_rejects_temp_checkpoint_hiding_revocation(self):
+        _, db = self.ledger()
+        _, anchor = self.anchor(db)
+        scope = self.scope_payload()
+        self.assertEqual(self.anchored_issue(db, anchor, scope), [])
+        self.assertEqual(self.consume(db, scope, self.scope_sign(scope, "temp-anchor"),
+                                      anchor_db=anchor), [])
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_SCOPE_REVIEW_RECORDED")
+        # Preserve an authentic, earlier enabled checkpoint in TEMP.
+        anchor.execute("CREATE TEMP TABLE owner_anchor_checkpoint AS "
+                       "SELECT * FROM main.owner_anchor_checkpoint")
+        anchor.commit()
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin),
+                         ["OWNER_ANCHOR_UNAVAILABLE"])
+        self.assertEqual(anchor.execute("SELECT MAX(disabled) FROM main.owner_anchor_checkpoint").fetchone(), (0,))
+        anchor.execute("DROP TABLE temp.owner_anchor_checkpoint")
+        anchor.commit()
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin), [])
+        anchor.execute("CREATE TEMP TABLE owner_anchor_checkpoint AS "
+                       "SELECT * FROM main.owner_anchor_checkpoint WHERE disabled=0")
+        anchor.commit()
+        before = review.owner_ledger_digest(db)
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_ANCHOR_UNAVAILABLE")
+        self.assertEqual(self.anchored_issue(db, anchor, dict(scope, nonce="8" * 64)),
+                         ["OWNER_ANCHOR_UNAVAILABLE"])
+        self.assertEqual(review.owner_ledger_digest(db), before)
+        self.assertEqual(anchor.execute("SELECT MAX(disabled) FROM main.owner_anchor_checkpoint").fetchone(), (1,))
+        anchor.execute("DROP TABLE temp.owner_anchor_checkpoint")
+        anchor.commit()
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_SIGNER_REVOKED")
+
+    def test_external_anchor_rejects_temp_ledger_and_attached_stores(self):
+        _, db = self.ledger()
+        _, anchor = self.anchor(db)
+        before = review.owner_ledger_digest(db)
+        db.execute("CREATE TEMP TABLE owner_state AS SELECT * FROM main.owner_state")
+        db.commit()
+        self.assertEqual(self.anchored_issue(db, anchor), ["OWNER_ANCHOR_UNAVAILABLE"])
+        self.assertEqual(self.anchored_status(db, anchor, self.scope_payload()),
+                         "OWNER_ANCHOR_UNAVAILABLE")
+        db.execute("DROP TABLE temp.owner_state")
+        db.commit()
+        self.assertEqual(review.owner_ledger_digest(db), before)
+        anchor.execute("ATTACH DATABASE ':memory:' AS other")
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin),
+                         ["OWNER_ANCHOR_UNAVAILABLE"])
+        self.assertEqual(self.anchored_issue(db, anchor), ["OWNER_ANCHOR_UNAVAILABLE"])
+        anchor.execute("DETACH DATABASE other")
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        with sqlite3.connect(":memory:") as volatile:
+            self.assertEqual(review.owner_anchor_revoke_signer(volatile, signer_pin=self.pin),
+                             ["OWNER_ANCHOR_UNAVAILABLE"])
+
     def test_external_anchor_injected_second_commit_failure_blocks_future_operations(self):
         class FailingAnchor(sqlite3.Connection):
             fail = False

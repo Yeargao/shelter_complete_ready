@@ -242,17 +242,23 @@ def owner_ledger_digest(db):
     return fingerprint({"schema": [list(row) for row in schema], "tables": tables})
 
 
+def _owner_store_path(connection):
+    """Require a dedicated persistent store without alternate SQL namespaces."""
+    databases = connection.execute("PRAGMA database_list").fetchall()
+    main = next((row[2] for row in databases if row[1] == "main"), "")
+    if not main or any(row[1] not in ("main", "temp") for row in databases):
+        raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
+    # SQLite resolves unqualified names against TEMP before main. A stale
+    # TEMP checkpoint could hide signer revocation or redirect durable writes.
+    if connection.execute("SELECT 1 FROM sqlite_temp_master LIMIT 1").fetchone():
+        raise ValueError("OWNER_STORE_TEMP_SCHEMA")
+    return Path(main).resolve(strict=True)
+
+
 def _anchor_separate(db, anchor_db):
     if db is anchor_db:
         raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
-    paths = []
-    for connection in (db, anchor_db):
-        databases = connection.execute("PRAGMA database_list").fetchall()
-        main = next((row[2] for row in databases if row[1] == "main"), "")
-        if not main or any(row[1] not in ("main", "temp") for row in databases):
-            raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
-        paths.append(Path(main).resolve(strict=True))
-    if paths[0].samefile(paths[1]):
+    if _owner_store_path(db).samefile(_owner_store_path(anchor_db)):
         raise ValueError("OWNER_ANCHOR_NOT_SEPARATE")
 
 
@@ -319,6 +325,10 @@ def owner_anchor_revoke_signer(anchor_db, *, signer_pin):
     """
     if anchor_db.in_transaction:
         return ["OWNER_LEDGER_TRANSACTION_REQUIRED"]
+    try:
+        _owner_store_path(anchor_db)
+    except (OSError, sqlite3.Error, ValueError):
+        return ["OWNER_ANCHOR_UNAVAILABLE"]
     try:
         anchor_db.execute("BEGIN IMMEDIATE")
         row = _anchor_latest(anchor_db)

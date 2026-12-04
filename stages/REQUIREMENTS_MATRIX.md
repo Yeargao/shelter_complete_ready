@@ -237,3 +237,5 @@ DG-T20/T25 candidate: exact c59c290 59/59 lifecycle tests, guarded anchor/revoca
 
 
 Exact 2e222fb DG-T20/T25: 61/61 lifecycle tests; paired nine synthetic development fixtures, legacy unsafe reuse 6→shadow 0 and unrelated review 1→0, unknown groups/reasons 6, large 128-path/258-contract case wall 17.217→37.726 ms, traced peak 209353→444028 B. No independent workload/historical false-positive proof. Exact c59c290 GUI-14/X-03 failed at width 768 during resource reminder viewport change; candidate bounded sidebar width and multi-frame tests pending. Preserve PARTIAL, not full accessibility or operational acceptance.
+
+Exact 2e8bddd browser 41/41 with 768px transition repair, weekly 117/117 and lifecycle 61/61; 10/12 workflows success, ordinary review/publication still blocked. DG-T09/T11/T13/T21/T22/T24 candidate adds two SQLite namespace negative fixtures (TEMP checkpoint masking revocation; TEMP ledger/attached/volatile stores), exact CI pending. No real independent identity, migration, review or production acceptance claim.
