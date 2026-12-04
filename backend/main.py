@@ -1102,6 +1102,8 @@ def analyze_animal_photo(body:PhotoAnalysisInput, request:Request):
  return analyze_input(connect,body,'intake')
 
 from adoption_routes import router as adoption_router
+app.state.adoption_connect=connect
+app.state.adoption_db_path=DB
 app.include_router(adoption_router)
 
 from ai_tools import mount as mount_ai_tools
