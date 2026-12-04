@@ -322,3 +322,5 @@ P17 D-03 follow-up: if existing occupied intervals are incomplete or out of rang
 領養 API 只允許管理者，現階段因原論文映射未確認而拒絕推薦（503）。不修改動物、入離所、照護、派工或資料庫；原四大照護規則及資料保持。資料稽核與研究阻礙見 [research/adoption/README.md](research/adoption/README.md)。
 
 CI environment repair: constrain OpenTelemetry API to the last known passing version (1.45.3) through backend/constraints.txt. FastAPI 0.165.1 with newly resolved 1.46.0 raised get_logger TypeError in both new and existing HTTP tests. No care business logic or criteria changed; new results pending.
+
+Adoption data preparation is offline/read-only; the shared 14-factor scoring module preserves missingness and emits coverage denominators. The 80-dog dry-run manifest does not create shelter records. Existing clinical and scheduling rules unchanged.
