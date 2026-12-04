@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e20060dad9081ddcb23af0d8805d9ddc765045ce`
 
 Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -9,7 +9,7 @@ Static extraction only; verify all edges against source.
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
-- handled() — `backend/chat_agent.py:L511`
+- handled() — `backend/chat_agent.py:L512`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
@@ -18,9 +18,9 @@ Static extraction only; verify all edges against source.
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L169`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L208`
-- submitMove() — `frontend/src/pages/ResourcePage.tsx:L145`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L170`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L202`
+- submitMove() — `frontend/src/pages/ResourcePage.tsx:L141`
 - HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
@@ -40,7 +40,7 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L746`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L723`
 
 ## Edges
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
@@ -85,20 +85,21 @@ Static extraction only; verify all edges against source.
 - TouchDragHandle() → finish() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/App.tsx — L105, L108, L121 (3 matches)
+- frontend/src/App.tsx — L106, L109, L122 (3 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L34, L49, L50, L51 (13 matches)
 - frontend/src/components/common/CameraCapture.tsx — L96, L97, L99, L100 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
-- frontend/src/components/common/LeaveEditor.tsx — L14, L16, L18, L19 (7 matches)
+- frontend/src/components/common/LeaveEditor.tsx — L18, L20, L22, L23 (7 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L83, L90, L108, L109 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L68, L69, L70, L218 (18 matches)
-- frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L82 (6 matches)
+- frontend/src/components/common/ShelterChat.tsx — L69, L71, L72, L219 (17 matches)
+- frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L13 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L40, L50, L311, L312 (73 matches)
+- frontend/src/pages/ResourcePage.tsx — L40, L50, L291, L292 (70 matches)
 - frontend/src/pages/StaffHome.tsx — L108, L114, L116, L117 (30 matches)

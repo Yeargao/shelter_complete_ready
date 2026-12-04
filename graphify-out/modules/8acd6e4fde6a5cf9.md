@@ -1,6 +1,6 @@
 # backend/cleanup_long_stay.py
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e20060dad9081ddcb23af0d8805d9ddc765045ce`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.

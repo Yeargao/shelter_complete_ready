@@ -1,6 +1,6 @@
 # .github/workflows/reversible-care-regression.yml
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e20060dad9081ddcb23af0d8805d9ddc765045ce`
 
 ## Purpose
 CI workflow.
@@ -26,20 +26,20 @@ Keep branch safety, pinned provenance and permissions; never force push.
 - ref — `.github/workflows/reversible-care-regression.yml:L21`
 - python-version — `.github/workflows/reversible-care-regression.yml:L24`
 - run — `.github/workflows/reversible-care-regression.yml:L25`
-- name — `.github/workflows/reversible-care-regression.yml:L27`
+- name — `.github/workflows/reversible-care-regression.yml:L28`
 - push — `.github/workflows/reversible-care-regression.yml:L3`
-- if — `.github/workflows/reversible-care-regression.yml:L35`
+- if — `.github/workflows/reversible-care-regression.yml:L36`
 - branches — `.github/workflows/reversible-care-regression.yml:L4`
-- frontend — `.github/workflows/reversible-care-regression.yml:L47`
-- runs-on — `.github/workflows/reversible-care-regression.yml:L48`
-- defaults — `.github/workflows/reversible-care-regression.yml:L49`
+- frontend — `.github/workflows/reversible-care-regression.yml:L48`
+- runs-on — `.github/workflows/reversible-care-regression.yml:L49`
 - paths-ignore — `.github/workflows/reversible-care-regression.yml:L5`
-- run — `.github/workflows/reversible-care-regression.yml:L50`
-- working-directory — `.github/workflows/reversible-care-regression.yml:L51`
-- steps — `.github/workflows/reversible-care-regression.yml:L52`
-- node-version — `.github/workflows/reversible-care-regression.yml:L58`
-- cache — `.github/workflows/reversible-care-regression.yml:L59`
-- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L60`
+- defaults — `.github/workflows/reversible-care-regression.yml:L50`
+- run — `.github/workflows/reversible-care-regression.yml:L51`
+- working-directory — `.github/workflows/reversible-care-regression.yml:L52`
+- steps — `.github/workflows/reversible-care-regression.yml:L53`
+- node-version — `.github/workflows/reversible-care-regression.yml:L59`
+- cache — `.github/workflows/reversible-care-regression.yml:L60`
+- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L61`
 
 ## Cross-module dependency leads
 - No static cross-module edge found; verify imports and callers.

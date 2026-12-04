@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e20060dad9081ddcb23af0d8805d9ddc765045ce`
 
 Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -81,25 +81,25 @@ Static extraction only; verify all edges against source.
 - chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
 - decision_endpoint() → decorate() (indirect_call; INFERRED)
 - Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
+- main.py → adoption_routes.py (imports_from; EXTRACTED)
 - main.py → ai_tools.py (imports_from; EXTRACTED)
-- main.py → mount() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L8, L112, L148 (3 matches)
+- frontend/src/services/api.ts — L8, L113, L149 (3 matches)
+- backend/adoption_routes.py — L21, L26 (2 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
-- backend/chat_agent.py — L498, L506, L1572, L1580 (9 matches)
+- backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
 - backend/main.py — L58, L233, L236, L240 (46 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
 - backend/weekly_schedule.py — L817, L847, L870, L938 (29 matches)
-- frontend/src/App.tsx — L60, L84 (2 matches)
+- frontend/src/App.tsx — L61, L85 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
-- frontend/src/components/common/ShelterChat.tsx — L76, L98, L201 (3 matches)
-- frontend/src/components/common/SmartPanels.tsx — L56, L71, L103, L136 (4 matches)
+- frontend/src/components/common/ShelterChat.tsx — L78, L202 (2 matches)
+- frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L18, L21 (2 matches)

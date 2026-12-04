@@ -1,6 +1,6 @@
 # intent-router
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e20060dad9081ddcb23af0d8805d9ddc765045ce`
 
 Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -11,36 +11,36 @@ Static extraction only; verify all edges against source.
 - OperationEvent — `backend/chat_intent.py:L337`
 - shelter_chat.py — `backend/shelter_chat.py:L1`
 - test_chat_agent.py — `backend/test_chat_agent.py:L1`
-- ActionInput — `backend/chat_agent.py:L300`
-- admin_action_preview_state() — `backend/chat_agent.py:L316`
-- admin_action_projection() — `backend/chat_agent.py:L327`
-- admin_action_session() — `backend/chat_agent.py:L310`
-- AdminActionInput — `backend/chat_agent.py:L304`
-- AdminPreviewInput — `backend/chat_agent.py:L307`
-- AgentInput — `backend/chat_agent.py:L295`
-- apply_action() — `backend/chat_agent.py:L244`
-- describe_edit() — `backend/chat_agent.py:L187`
-- draft() — `backend/chat_agent.py:L196`
-- dump() — `backend/chat_agent.py:L56`
-- explicit_report_task_ids() — `backend/chat_agent.py:L40`
-- migrate() — `backend/chat_agent.py:L125`
-- _migrate() — `backend/chat_agent.py:L136`
-- mount() — `backend/chat_agent.py:L344`
-- action() — `backend/chat_agent.py:L1605`
-- cancel_reports() — `backend/chat_agent.py:L1670`
-- cancel_schedule_previews() — `backend/chat_agent.py:L1573`
-- care_guide() — `backend/chat_agent.py:L499`
-- chat() — `backend/chat_agent.py:L508`
-- extension_answer() — `backend/chat_agent.py:L537`
-- extension_version() — `backend/chat_agent.py:L531`
-- handled() — `backend/chat_agent.py:L511`
-- checked_session_version() — `backend/chat_agent.py:L356`
-- evaluation() — `backend/chat_agent.py:L1684`
-- message() — `backend/chat_agent.py:L354`
-- preview_admin_action() — `backend/chat_agent.py:L1581`
-- report_draft() — `backend/chat_agent.py:L1636`
-- run_typed_read_plan() — `backend/chat_agent.py:L370`
-- session_version() — `backend/chat_agent.py:L382`
+- ActionInput — `backend/chat_agent.py:L301`
+- admin_action_preview_state() — `backend/chat_agent.py:L317`
+- admin_action_projection() — `backend/chat_agent.py:L328`
+- admin_action_session() — `backend/chat_agent.py:L311`
+- AdminActionInput — `backend/chat_agent.py:L305`
+- AdminPreviewInput — `backend/chat_agent.py:L308`
+- AgentInput — `backend/chat_agent.py:L296`
+- apply_action() — `backend/chat_agent.py:L245`
+- describe_edit() — `backend/chat_agent.py:L188`
+- draft() — `backend/chat_agent.py:L197`
+- dump() — `backend/chat_agent.py:L57`
+- explicit_report_task_ids() — `backend/chat_agent.py:L41`
+- migrate() — `backend/chat_agent.py:L126`
+- _migrate() — `backend/chat_agent.py:L137`
+- mount() — `backend/chat_agent.py:L345`
+- action() — `backend/chat_agent.py:L1606`
+- cancel_reports() — `backend/chat_agent.py:L1671`
+- cancel_schedule_previews() — `backend/chat_agent.py:L1574`
+- care_guide() — `backend/chat_agent.py:L500`
+- chat() — `backend/chat_agent.py:L509`
+- extension_answer() — `backend/chat_agent.py:L538`
+- extension_version() — `backend/chat_agent.py:L532`
+- handled() — `backend/chat_agent.py:L512`
+- checked_session_version() — `backend/chat_agent.py:L357`
+- evaluation() — `backend/chat_agent.py:L1685`
+- message() — `backend/chat_agent.py:L355`
+- preview_admin_action() — `backend/chat_agent.py:L1582`
+- report_draft() — `backend/chat_agent.py:L1637`
+- run_typed_read_plan() — `backend/chat_agent.py:L371`
+- session_version() — `backend/chat_agent.py:L383`
 
 ## Edges
 - chat_agent.py → ActionInput (contains; EXTRACTED)
