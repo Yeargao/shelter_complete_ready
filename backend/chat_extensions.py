@@ -20,7 +20,7 @@ EVENT_SYNTAX=re.compile(r'^(?:請\s*)?依照上次套用後已登錄(?:的)?((?:
 KNOWLEDGE_PREFIX=re.compile(r'^(?:收容所)?知識庫(?:\s*[:：]\s*|\s+|$)')
 
 
-def schedule_options(question,current):
+def schedule_options(question,current,*,allow_local=True):
     """Explicit request only; all unsupported modifiers fail closed."""
     if not SCHEDULE_PREFIX.match(question):
         return None
@@ -35,7 +35,7 @@ def schedule_options(question,current):
     else:
         match=SCHEDULE_SYNTAX.fullmatch(question) or START_SYNTAX.fullmatch(question)
         if not match:
-            raise ValueError('請使用「預覽重新排程 明天 局部」或「依照上次套用後已登錄的請假與新緊急任務重新排程 今天 局部 緊急優先」。不會自行修改班表或套用排程。')
+            raise ValueError('請使用「預覽重新排程 明天 全域」或「依照上次套用後已登錄的請假與新緊急任務重新排程 今天 全域 緊急優先」。不會自行修改班表或套用排程。')
         when,scope,priority=match.groups()
     try:
         relative_days={None:0,'今天':0,'明天':1,'後天':2}
@@ -53,7 +53,9 @@ def schedule_options(question,current):
             raise ValueError('班表日期無效，請輸入 YYYY-MM-DD。') from None
         if not 0<=(shift_day-day).days<7:
             raise ValueError('班表日期須位於所選七天排程範圍內。')
-    options={'week':day,'rolling':True,'strategy':'global' if scope=='全域' else 'local',
+    if scope=='局部' and not allow_local:
+        raise ValueError('局部重新排程暫停使用；請明確要求全域預覽。')
+    options={'week':day,'rolling':True,'strategy':'global' if scope=='全域' or not allow_local else 'local',
              'priority_policy':'urgent_first' if priority and '緊急' in priority else 'coverage_first',
              'solver_budget_seconds':6.0}
     if required_events:
