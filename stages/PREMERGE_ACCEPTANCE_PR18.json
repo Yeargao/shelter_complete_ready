@@ -140,5 +140,44 @@
     "line": 1161,
     "reason": "unterminated string literal; duplicated tail from replacement expansion",
     "restored_from": "59d9f62261c01994ef3be04a58d1122de11e6206"
+  },
+  "dlms_round8": {
+    "source_sha": "6516e436cfce36941b27374ef59ed76e19dad963",
+    "generated_graph_commit": "befa663907d52fea836898fb7a696fafc4c386f8",
+    "status": "published_graph_and_source_checks_observed_final_ci_pending",
+    "local_isolated_tests": {
+      "document_sync": "34/34",
+      "graphify_retrieval": "11/11"
+    },
+    "observed_evidence": [
+      {
+        "name": "Document consistency",
+        "run_id": 47324832624,
+        "conclusion": "success"
+      },
+      {
+        "name": "Graphify code index (pull_request)",
+        "run_id": 47324832600,
+        "conclusion": "success"
+      },
+      {
+        "name": "Graphify code index (push and publish)",
+        "run_id": 47324823349,
+        "conclusion": "success"
+      }
+    ],
+    "graphify": {
+      "source_fingerprint": "abd649341194322c90484eb194a22463a9a0475d62cd7bbae3d44d2d641ace90",
+      "source_files": 181,
+      "nodes": 3499,
+      "edges": 8411,
+      "graph_sha256": "5b46fcd1aeaf02274726fcf09d610e16ed6ce500c54e424543dee3bd492134e7",
+      "changed_paths": 202,
+      "non_generated_changed_paths": 0
+    },
+    "notes": [
+      "The generated-only bot head returned action_required checks. This non-indexed evidence-only commit requests ordinary exact-head CI; no gate or test changes.",
+      "No merge, deployment or research acceptance is asserted. Other source checks and final exact-head CI must be verified."
+    ]
   }
 }
