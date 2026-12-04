@@ -1131,6 +1131,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(saved).to_contain_text('技能不符',timeout=30000)
         self.assertEqual(assignment(),before[0])
         self.assertNotIn('health:observation',json.loads(skills()[0][0]))
+        global_reminder=manager.get_by_role('region',name='全站資源衝突提醒')
+        expect(global_reminder).to_contain_text('未解決：',timeout=30000)
         saved.get_by_role('button',name='稍後處理').click()
         manager.reload()
         reminder=manager.locator('#resource-impact')
@@ -1140,6 +1142,10 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(affected).to_contain_text(self.name)
         expect(affected).to_contain_text('技能不符')
         self.assert_p17_reflow(manager,reminder,reminder.get_by_role('button',name='重新檢查資源衝突'),'persistent_conflicts')
+        manager.goto(ORIGIN+'/')
+        expect(global_reminder).to_contain_text('未解決：',timeout=30000)
+        global_reminder.get_by_role('link',name='查看及處理資源衝突').click()
+        expect(affected).to_be_visible(timeout=30000)
         manager.get_by_role('button',name='收容所助理').click()
         expect(manager.get_by_role('region',name='目前資源衝突')).to_be_visible()
         manager.get_by_role('link',name='查看資源影響與處理選項').click()
@@ -1155,6 +1161,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(affected).to_have_count(0,timeout=30000)
         current=self.api(manager,'GET','/api/schedule/resource-impact?staff_id='+str(self.staff))
         self.assertNotIn(self.task_id,{t['task_id'] for t in current['affected_tasks']})
+        all_current=self.api(manager,'GET','/api/schedule/resource-impact')
+        tasks,days=all_current['affected_task_count'],all_current['over_capacity_day_count']
+        if tasks or days:
+            expect(global_reminder).to_contain_text(f'未解決：{tasks} 項受影響任務、{days} 個工時超額員工日。',timeout=30000)
+        else:
+            expect(global_reminder).to_have_count(0,timeout=30000)
         self.assertEqual(assignment(),before[0])
         self.assertIn('health:observation',json.loads(skills()[0][0]))
         self.assertEqual(requests,[])

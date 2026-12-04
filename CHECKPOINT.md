@@ -1,3 +1,8 @@
+## 2026-12-04 — P17 follow-up: global resource conflict reminder
+
+Base main `b4bc98496df21871f69c38ea61932a0f56ff003b`; PR #17 merged. Active follow-up branch `improve/p17-global-impact-reminder`. User reported that changes still do not trigger reminders. Existing ResourcePage has a collapsed current-impact section, and ShelterChat shows the impact only when open. The global notification center covers amendments/reversals, not resource conflicts. Add a manager-only, read-only main-content reminder using the existing shared resource-impact query, immediate invalidation on shelter-data-changed and 15-second polling/focus recheck. Show unresolved counts or unknown state and a link to existing details; do not mutate tasks, automatically reschedule, or introduce new APIs/model calls. Extend existing P17 browser regression for save, reload, cross-page navigation, and repair. Graphify metadata source 7de671a529773da35d989ae28106efdadb8fe047; compare against base returned no non-generated changes in available response; used frontend-components and frontend-backend-api index leads plus actual App, SmartPanels, ResourcePage, NotificationCenter, ShelterChat, API and browser test. Retrieval aggregate unknown/null; index must be rebuilt by existing CI for the new source. Exact CI, fresh graph, review, production authorization and deployment not yet verified. N2/N3 research gates unchanged.
+
+
 # Active Checkpoint (2026-12-03 — P17 GUI local rescheduling)
 
 - Active branch: p17/gui-local-rescheduling
