@@ -74,6 +74,14 @@ jobs:
           mkdir -p "$RUNNER_TEMP/base-graph" "$RUNNER_TEMP/document-fresh"
           base="${BASE_SHA:-$(git rev-parse origin/main)}"
           git archive "$base" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
+          # Rebuild an exact stale base source with the same pinned extractor.
+          if ! python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/base-graph/graphify-out" --revision "$base" verify; then
+            git worktree add --detach "$RUNNER_TEMP/base-checkout" "$base"
+            (cd "$RUNNER_TEMP/base-checkout" && python scripts/build_graphify_index.py --output "$RUNNER_TEMP/base-rebuilt")
+            git worktree remove "$RUNNER_TEMP/base-checkout"
+            mv "$RUNNER_TEMP/base-graph/graphify-out" "$RUNNER_TEMP/base-graph/committed-stale"
+            mv "$RUNNER_TEMP/base-rebuilt" "$RUNNER_TEMP/base-graph/graphify-out"
+          fi
           python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
       - uses: actions/upload-artifact@v4
         if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
