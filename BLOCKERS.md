@@ -1,7 +1,7 @@
 # Active blockers — 2026-12-04 scheduling UI and employee dialogs
 
 - Prior HEAD 2ad2f12ac088f5b642c4b83a3fb46dbae7ac0d99: four failing workflows (Graphify, document consistency, isolated browser, reversible care). Scoped corrections committed for checkpoint, dialog centering and isolated chat schema. New exact-head build and full regression evidence pending; no new test pass claimed.
-- Changed source requires normal Graphify index publisher and document-sync checks. No fabricated review receipt.
+- Head 99218860d26696e0009bb70139f22139c9525980 passed 11/12 workflows (including N3, Graphify, document consistency, care regression). Browser run 47349384794 failed 14 geometry subtests with uniform +12px vertical offset. Scoped specificity repair addresses inherited sibling margin; new CI pending. Fresh graph artifact for prior head 15850351401, not proof of new-head acceptance. No fabricated review receipt.
 - Production merge/deployment requires exact-head required checks and PR-specific authorization per repository governance.
 
 ---
