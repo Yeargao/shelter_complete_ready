@@ -50,3 +50,7 @@ backend/reset_backups/
 *.bak
 *.user_backup
 backend/*.before_*.sqlite3
+
+# Adoption research raw participant records and local artifacts
+/data/adoption/
+/artifacts/adoption*/

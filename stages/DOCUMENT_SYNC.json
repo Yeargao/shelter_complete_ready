@@ -123,7 +123,10 @@
         "backend/adoption_human.py",
         "research/adoption/prepare_human.py",
         "backend/adoption_service.py",
-        "tests/test_adoption_human.py"
+        "tests/test_adoption_human.py",
+        ".github/workflows/adoption-research.yml",
+        "tests/test_adoption_import.py",
+        "tests/test_adoption_native_smoke.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
