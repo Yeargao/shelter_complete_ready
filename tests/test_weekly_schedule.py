@@ -2628,6 +2628,156 @@ os._exit(73)
             self.assertEqual(assignments(),old_assignments)
         print('P17_IMPACT_SKILL_DEV future_scope=1 readonly=1 scoped_full_equal=1 stale=1 start_denied=1 duplicate_events=0 solver_calls=0')
 
+    def test_preview_multiperiod_leave_transaction_and_conflict(self):
+        self.week()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start,state,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,?,'pending',?)""",[
+                ('leave-first',MONDAY,MONDAY,MONDAY,36,1),
+                ('leave-boundary',MONDAY,MONDAY,MONDAY,37,0),
+                ('leave-second',MONDAY,MONDAY,MONDAY,40,0),
+                ('leave-other-date',TUESDAY,TUESDAY,TUESDAY,36,0),
+            ])
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES ('leave-probe',1,'確認驅蟲紀錄','admin:records',3,1,?,?)""",(MONDAY,MONDAY))
+        def snap():
+            with self.main.connect() as db:return tuple(db.iterdump())
+        def select(sql):
+            with self.main.connect() as db:return [tuple(r) for r in db.execute(sql)]
+        endpoint='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':False,'intervals':[['10:00','10:15'],['09:00','09:15']]}
+        before=snap()
+        # Read-only validation, boundaries, non-overlapping intervals and RBAC.
+        for invalid in (
+            {'full_day':True,'intervals':[['09:00','09:15']]},
+            {'intervals':[['09:00','09:30'],['09:15','09:45']]},
+            {'intervals':[['09:30','09:15']]},
+            {'intervals':[['08:45','09:00']]},
+            {'intervals':[['09:01','09:15']]},
+            {'intervals':[['','09:15']]},
+            {'intervals':[['10:45','11:15']]},
+        ):
+            with self.subTest(invalid=invalid):
+                self.request('POST',endpoint+'/impact-preview',invalid,expected=422)
+        self.request('POST',endpoint+'/impact-preview',body,headers=self.staff,expected=403)
+        self.request('PUT',endpoint,body,headers=self.staff,expected=403)
+        self.request('PUT',endpoint,body,expected=409)
+        p=self.request('POST',endpoint+'/impact-preview',body).json()
+        self.assertEqual(snap(),before)
+        self.assertEqual(p['before_capacity_quarters'],5)
+        self.assertEqual(p['after_capacity_quarters'],4)
+        affected={t['task_id']:t for t in p['impact']['affected_tasks']}
+        self.assertIn('SCHEDULE.LEAVE',affected['leave-first']['rule_ids'])
+        self.assertIn('SCHEDULE.LEAVE',affected['leave-second']['rule_ids'])
+        self.assertTrue(affected['leave-first']['fixed'])
+        self.assertNotIn('leave-boundary',affected)
+        self.assertNotIn('leave-other-date',affected)
+        # A different intervening write invalidates the earlier preview.
+        alt={'full_day':True,'intervals':[]}
+        p_alt=self.request('POST',endpoint+'/impact-preview',alt).json()
+        self.request('PUT',endpoint,{**alt,'expected_preview':p_alt['preview_version']})
+        self.request('PUT',endpoint,{**body,'expected_preview':p['preview_version']},expected=409)
+        p=self.request('POST',endpoint+'/impact-preview',body).json()
+        tasks=select('SELECT task_id,staff_id,day,start,state,locked FROM weekly_tasks ORDER BY task_id')
+        defaults=select('SELECT * FROM staff ORDER BY id')
+        shifts=select('SELECT * FROM staff_daily_shifts')
+        self.request('PUT',endpoint,{**body,'expected_preview':p['preview_version']})
+        self.assertEqual(select('SELECT * FROM staff ORDER BY id'),defaults)
+        self.assertEqual(select('SELECT * FROM staff_daily_shifts'),shifts)
+        self.assertEqual(select('SELECT task_id,staff_id,day,start,state,locked FROM weekly_tasks ORDER BY task_id'),tasks)
+        unchanged=snap()
+        self.assertFalse(self.request('PUT',endpoint,{**body,'expected_preview':p['preview_version']}).json()['changed'])
+        self.assertEqual(snap(),unchanged)
+        week=self.request('GET',WEEK).json()
+        by_day={(r['id'],r['day']):r for r in week['shifts']}
+        self.assertEqual(by_day[1,MONDAY]['leave']['intervals'],[['09:00','09:15'],['10:00','10:15']])
+        self.assertEqual(by_day[1,TUESDAY]['leave']['intervals'],[])
+        self.assertEqual(by_day[1,MONDAY]['daily_capacity_hours'],1)
+        impact=self.request('GET','/api/schedule/resource-impact').json()
+        self.assertTrue({'leave-first','leave-second'}<={t['task_id'] for t in impact['affected_tasks']})
+        place='/api/schedule/tasks/leave-probe/placement'
+        proposed={'staff_id':1,'day':MONDAY,'start_time':'10:00','locked':True}
+        p=self.request('POST',place+'-preview',proposed).json()
+        self.assertIn('SCHEDULE.LEAVE',{b['rule_id'] for b in p['blockers']})
+        self.request('PATCH',place,{**proposed,'expected_preview':p['preview_version']},expected=422)
+        proposed['start_time']='10:15'
+        p=self.request('POST',place+'-preview',proposed).json()
+        self.assertTrue(p['application_available'],p)
+        self.request('PATCH',place,{**proposed,'expected_preview':p['preview_version']})
+        cancelled={'full_day':False,'intervals':[]}
+        p=self.request('POST',endpoint+'/impact-preview',cancelled).json()
+        self.request('PUT',endpoint,{**cancelled,'expected_preview':p['preview_version']})
+        self.assertEqual(len(select('SELECT * FROM staff_leave_history')),3)
+        current=self.request('GET','/api/schedule/resource-impact').json()
+        self.assertFalse({'leave-first','leave-second'}&{t['task_id'] for t in current['affected_tasks']})
+
+    def test_direct_multiperiod_leave_cas_idempotency_and_rollback(self):
+        import sqlite3
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+
+        endpoint='/api/schedule/leave/1/'+MONDAY
+        def read_revision():
+            return self.request('GET',WEEK).json()['leave_revision']
+        def business():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        def counts():
+            with self.main.connect() as db:
+                return tuple(db.execute('SELECT COUNT(*) FROM '+t).fetchone()[0]
+                             for t in ('staff_leave_history','weekly_events','weekly_plans'))
+        def assignments():
+            with self.main.connect() as db:
+                return tuple(tuple(row) for row in db.execute('SELECT * FROM weekly_tasks ORDER BY task_id'))
+        token=read_revision()
+        before=business()
+        tasks=assignments()
+        start=counts()
+        partial={'full_day':False,'intervals':[['09:00','09:15'],['10:00','10:15']]}
+        other={'full_day':True,'intervals':[]}
+        self.request('PUT',endpoint,{**partial,'expected_revision':token},headers=self.staff,expected=403)
+        self.request('PUT',endpoint,{**partial,'intervals':[['09:00','09:30'],['09:15','09:45']],
+                                     'expected_revision':token},expected=422)
+        self.assertEqual(business(),before)
+        barrier=Barrier(2)
+        def send(body):
+            barrier.wait(timeout=10)
+            return self.client.put(endpoint,json={**body,'expected_revision':token},headers=self.manager)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            first,second=pool.submit(send,partial),pool.submit(send,other)
+            a,b=first.result(timeout=30),second.result(timeout=30)
+        self.assertEqual(sorted([a.status_code,b.status_code]),[200,409])
+        winner=partial if a.status_code==200 else other
+        loser=other if a.status_code==200 else partial
+        self.assertEqual(counts(),(start[0]+1,start[1]+1,start[2]))
+        self.assertEqual(assignments(),tasks)
+        unchanged=business()
+        self.assertFalse(self.request('PUT',endpoint,{**winner,'expected_revision':token}).json()['changed'])
+        self.assertEqual(business(),unchanged)
+        self.request('PUT',endpoint,{**loser,'expected_revision':token},expected=409)
+        self.assertEqual(business(),unchanged)
+        new_token=read_revision()
+        # Inject a real SQLite statement failure after the leave and history
+        # writes. The enclosing transaction must roll back all three writes.
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER reject_leave_event BEFORE INSERT ON weekly_events
+                WHEN NEW.event='leave' BEGIN SELECT RAISE(ABORT,'injected event failure'); END""")
+        before=business()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.client.put(endpoint,json={**loser,'expected_revision':new_token},headers=self.manager)
+        self.assertEqual(business(),before)
+        with self.main.connect() as db:
+            db.execute('DROP TRIGGER reject_leave_event')
+        self.request('PUT',endpoint,{**loser,'expected_revision':new_token})
+        self.assertEqual(counts(),(start[0]+2,start[1]+2,start[2]))
+        current=self.request('GET',WEEK).json()
+        row=next(r for r in current['shifts'] if r['id']==1 and r['day']==MONDAY)
+        self.assertEqual(row['leave'],loser)
+        self.request('PUT',endpoint,{'full_day':False,'intervals':[],
+                                     'expected_revision':current['leave_revision']})
+        self.assertEqual(counts(),(start[0]+3,start[1]+3,start[2]))
+        self.assertEqual(assignments(),tasks)
+
     def test_p17_resource_impact_shift_capacity_and_candidate_scope(self):
         self.week()
         # Two unfinished work items and a completed item occupy three quarters.
@@ -2888,19 +3038,403 @@ os._exit(73)
             self.assertEqual(assignments(),original)
         print('P17_X04_COMPOSITE_DEV '+json.dumps({'staff':2,'exact_dates':3,'states':3,'solver_calls':0,'measurements':measurements},sort_keys=True))
 
+    def test_local_no_plan_http_contract(self):
+        # Real HTTP and SQLite, no solver substitution. A known empty schedule
+        # fixture uses a seeded watermark; this does not test global apply.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET is_active=0 WHERE id=1")
+        def snapshot():
+            with self.main.connect() as db:
+                return tuple(db.iterdump())
+        self.week()
+        before=snapshot()
+        missing=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(missing['solver_status'],'UNKNOWN')
+        self.assertEqual(missing['rescheduling']['fallback_reason'],'missing_applied_baseline')
+        self.assertEqual(missing['rescheduling']['solver_attempts'],[])
+        self.assertIsNone(missing['plan_id'])
+        self.assertEqual(missing['changes'],[])
+        self.assertEqual(snapshot(),before)
+        with self.main.connect() as db:
+            event=db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events').fetchone()[0]
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',
+                       (MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+        endpoint='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':False,'intervals':[['10:00','10:15']]}
+        rev=self.week()['leave_revision']
+        self.request('PUT',endpoint,{**body,'expected_revision':rev})
+        before=snapshot()
+        noop=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(noop['solver_status'],'NO_CHANGE',noop)
+        self.assertTrue(noop['rescheduling']['no_change'])
+        self.assertEqual(noop['rescheduling']['solver_attempts'],[])
+        self.assertIsNone(noop['plan_id'])
+        self.assertEqual(noop['changes'],[])
+        self.assertEqual(snapshot(),before)
+
+        # Cancellation also releases capacity without invoking a solver or
+        # changing placements, and a repeated preview stays read-only.
+        rev=self.week()['leave_revision']
+        self.request('PUT',endpoint,{'full_day':False,'intervals':[],'expected_revision':rev})
+        before=snapshot()
+        for _ in range(2):
+            cancelled=self.request('POST',PREVIEW+'&strategy=local').json()
+            self.assertEqual(cancelled['solver_status'],'NO_CHANGE',cancelled)
+            self.assertIsNone(cancelled['plan_id'])
+            self.assertEqual(cancelled['rescheduling']['solver_attempts'],[])
+            self.assertEqual(snapshot(),before)
+
+    def test_local_does_not_requeue_unrelated_historical_followup(self):
+        # The historical task belongs to an active animal. The local leave
+        # request has no new conflict; only explicit global optimization may
+        # use the legacy overdue carry-forward behavior.
+        self.week()
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,day,staff_id,start)
+                VALUES ('followup:past',1,'健康問題追蹤','health:veterinary',0,4,'2026-11-22','2026-11-22',2,40)""")
+            event=db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events').fetchone()[0]
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',
+                       (MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+        rev=self.week()['leave_revision']
+        self.request('PUT','/api/schedule/leave/1/'+MONDAY,{
+            'full_day':False,'intervals':[['10:00','10:15']],'expected_revision':rev})
+        with self.main.connect() as db:
+            before=tuple(db.iterdump())
+        plan=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(plan['solver_status'],'NO_CHANGE',plan)
+        self.assertEqual(plan['rescheduling']['solver_attempts'],[])
+        self.assertIsNone(plan['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.iterdump()),before)
+            self.assertIsNone(db.execute("SELECT 1 FROM weekly_tasks WHERE task_id='carry:followup:past'").fetchone())
+
+    def test_local_preview_rejects_concurrent_baseline_and_revision_change(self):
+        # Real HTTP/SQLite with a controlled interleaving at the actual
+        # read-only conflict checker, not a substitute for a CP-SAT test.
+        import weekly_schedule
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET is_active=0 WHERE id=1')
+            db.execute("INSERT INTO weekly_events(staff_id,event,shift_day) VALUES (1,'leave',?)",(MONDAY,))
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',
+                       (MONDAY,0,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+        self.week()
+        actual=weekly_schedule.current_conflicts
+        for kind in ('watermark','revision','baseline_body'):
+            with self.subTest(kind=kind):
+                def interleave(*args,**kwargs):
+                    result=actual(*args,**kwargs)
+                    with self.main.connect() as db:
+                        if kind=='watermark':
+                            db.execute('UPDATE weekly_applied SET event_id=(SELECT MAX(id) FROM weekly_events) WHERE week=?',(MONDAY,))
+                        elif kind=='baseline_body':
+                            db.execute("UPDATE weekly_applied SET body=? WHERE week=?",(json.dumps({'changes':[]}),MONDAY))
+                        else:
+                            db.execute("INSERT INTO weekly_events(staff_id,event,shift_day) VALUES (1,'leave',?)",(MONDAY,))
+                    return result
+                with patch.object(weekly_schedule,'current_conflicts',side_effect=interleave) as check:
+                    self.request('POST',PREVIEW+'&strategy=local',expected=409)
+                self.assertEqual(check.call_count,1)
+                with self.main.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_plans').fetchone()[0],0)
+
+    def test_local_apply_rejects_stale_or_legacy_watermark(self):
+        # Seed a proposal solely to exercise the real HTTP apply transaction.
+        # This is not evidence of a solver-generated feasible proposal.
+        self.week()
+        with self.main.connect() as db:
+            db.execute("INSERT INTO weekly_events(staff_id,event,shift_day) VALUES (1,'leave',?)",(MONDAY,))
+            event=db.execute('SELECT MAX(id) FROM weekly_events').fetchone()[0]
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',
+                       (MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+        revision=self.week()['leave_revision']
+        proposal={'strategy':'local','status':'FEASIBLE','changes':[], 'days':self.week()['days']}
+        import hashlib
+        with self.main.connect() as db:
+            baseline=dict(db.execute('SELECT * FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone())
+        digest=hashlib.sha256(json.dumps(baseline,sort_keys=True).encode()).hexdigest()
+        for plan_id, body in (('legacy-local',proposal),
+                ('stale-local',dict(proposal,local_event_baseline=0,local_baseline_digest=digest)),
+                ('legacy-digest',dict(proposal,local_event_baseline=event)),
+                ('stale-body',dict(proposal,local_event_baseline=event,local_baseline_digest='0'*64))):
+            with self.subTest(plan_id=plan_id):
+                with self.main.connect() as db:
+                    db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',(plan_id,MONDAY,revision,json.dumps(body)))
+                    before=tuple(db.iterdump())
+                self.request('POST','/api/schedule/apply/'+plan_id,headers=self.staff,expected=403)
+                self.request('POST','/api/schedule/apply/'+plan_id,expected=409)
+                with self.main.connect() as db:
+                    self.assertEqual(tuple(db.iterdump()),before)
+
+    def test_local_task_event_provenance_and_additive_rollback(self):
+        import sqlite3
+        from weekly_schema import ensure_task_event_id
+        with sqlite3.connect(':memory:') as db:
+            db.execute('CREATE TABLE weekly_events(id INTEGER PRIMARY KEY, animal_id INTEGER, event TEXT)')
+            db.execute("INSERT INTO weekly_events VALUES (1,1,'task_created')")
+            db.commit()
+            db.execute('BEGIN')
+            ensure_task_event_id(db)
+            db.rollback()
+            self.assertNotIn('task_id',{r[1] for r in db.execute('PRAGMA table_info(weekly_events)')})
+            for _ in range(2):
+                ensure_task_event_id(db)
+            self.assertEqual(db.execute('SELECT * FROM weekly_events').fetchone(),(1,1,'task_created',None))
+        tid=self.add('確認驅蟲紀錄',priority=3)
+        self.assertEqual(self.add('確認驅蟲紀錄',priority=1),tid)
+        self.place(tid,1,locked=False)
+        self.request('PATCH',f'/api/schedule/tasks/{tid}/placement',
+                     {'staff_id':None,'day':None,'start_time':None,'locked':False})
+        with self.main.connect() as db:
+            events=[tuple(r) for r in db.execute('SELECT animal_id,event,task_id FROM weekly_events WHERE task_id=? ORDER BY id',(tid,))]
+            self.assertIn(events[0][1],('task_created','task_updated'))
+            self.assertEqual(events[-2:],[(1,'task_updated',tid),(1,'task_unassigned',tid)])
+            self.assertTrue(all(aid==1 and key==tid for aid,_,key in events))
+
+    def test_local_task_state_events_provenance_and_no_unrelated_start_repair(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (1,'general','2026-11-01','2027-11-01')")
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,?,0)""",
+                [(tid,MONDAY,TUESDAY,MONDAY,start) for tid,start in [('state-a',36),('state-b',40)]])
+            event=db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events').fetchone()[0]
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',(MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+        url='/api/schedule/tasks/state-a'
+        self.request('POST',url+'/event',{'event':'start'})
+        with self.main.connect() as db:
+            snapshot=tuple(db.iterdump())
+        result=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(result['solver_status'],'NO_CHANGE',result)
+        self.assertEqual(result['rescheduling']['exact_event_task_ids'],['state-a'])
+        self.assertEqual(result['rescheduling']['solver_attempts'],[])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.iterdump()),snapshot)
+        self.request('POST',url+'/event',{'event':'reset_start'})
+        self.request('POST',url+'/event',{'event':'delay','earliest':TUESDAY})
+        self.request('PATCH',url+'/placement',{'staff_id':None,'day':None,'start_time':None,'locked':False})
+        with self.main.connect() as db:
+            events=[tuple(r) for r in db.execute('SELECT event,task_id FROM weekly_events WHERE id>? ORDER BY id',(event,))]
+            self.assertEqual(events,[('start','state-a'),('task_start_reset','state-a'),('delay','state-a'),('task_unassigned','state-a')])
+            self.assertEqual(tuple(db.execute("SELECT state,staff_id,day,start FROM weekly_tasks WHERE task_id='state-b'").fetchone()),('pending',1,MONDAY,40))
+
+    def test_local_applied_backlog_snapshot_and_no_change(self):
+        # Seed a plan to exercise actual apply/SQLite and a no-solver L0 path.
+        # This is NOT a CP-SAT-generated proposal or a solver acceptance test.
+        self.week()
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due)
+                VALUES ('old-backlog',1,'確認驅蟲紀錄','admin:records',3,1,?,?)""",(MONDAY,MONDAY))
+        week=self.week()
+        proposal={'strategy':'global','status':'FEASIBLE','changes':[], 'days':week['days']}
+        with self.main.connect() as db:
+            db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',('seed-backlog',MONDAY,week['leave_revision'],json.dumps(proposal)))
+        self.request('POST','/api/schedule/apply/seed-backlog')
+        with self.main.connect() as db:
+            saved=json.loads(db.execute('SELECT body FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone()[0])
+            self.assertEqual(set(saved['backlog_snapshot']),{'old-backlog'})
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM weekly_plans WHERE plan_id='seed-backlog'").fetchone()[0],0)
+        self.request('POST','/api/schedule/apply/seed-backlog',expected=409)
+        rev=self.week()['leave_revision']
+        self.request('PUT','/api/schedule/leave/1/'+MONDAY,{
+            'full_day':False,'intervals':[['10:00','10:15']],'expected_revision':rev})
+        with self.main.connect() as db:
+            before=tuple(db.iterdump())
+        result=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(result['solver_status'],'NO_CHANGE',result)
+        self.assertEqual(result['rescheduling']['preserved_backlog_task_ids'],['old-backlog'])
+        self.assertEqual(result['rescheduling']['quality']['pending_count'],1)
+        self.assertEqual(result['rescheduling']['quality']['assigned_count'],0)
+        self.assertIsNone(result['plan_id'])
+        self.assertEqual(result['rescheduling']['solver_attempts'],[])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.iterdump()),before)
+
+    def test_local_cross_window_watermark_isolation(self):
+        # Two overlapping rolling windows. A leave in B but outside A must
+        # not be acknowledged for B when A is independently applied.
+        self.week()
+        outside='2026-11-30'
+        b_days=self.request('GET','/api/schedule/week?week='+TUESDAY+'&rolling=true').json()['days']
+        self.assertIn(outside,b_days)
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (1,'general','2026-11-01','2027-11-01')")
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES ('cross-window',1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,36,1)""",(outside,outside,outside))
+            event=db.execute('SELECT MAX(id) FROM weekly_events').fetchone()[0]
+            for start in (MONDAY,TUESDAY):
+                db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',(start,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+        revision=self.week()['leave_revision']
+        self.request('PUT','/api/schedule/leave/1/'+outside,
+                     {'full_day':True,'intervals':[],'expected_revision':revision})
+        week=self.week()
+        before_a=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(before_a['solver_status'],'NO_CHANGE',before_a)
+        proposal={'strategy':'global','status':'FEASIBLE','changes':[],'days':week['days']}
+        with self.main.connect() as db:
+            db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',('cross-a',MONDAY,week['leave_revision'],json.dumps(proposal)))
+        self.request('POST','/api/schedule/apply/cross-a')
+        with self.main.connect() as db:
+            marks={r['week']:r['event_id'] for r in db.execute('SELECT week,event_id FROM weekly_applied')}
+            self.assertGreater(marks[MONDAY],event)
+            self.assertEqual(marks[TUESDAY],event)
+            before=tuple(db.iterdump())
+        result=self.request('POST','/api/schedule/preview?week='+TUESDAY+'&rolling=true&strategy=local').json()
+        self.assertEqual(result['solver_status'],'UNKNOWN',result)
+        self.assertIsNone(result['plan_id'])
+        self.assertEqual(result['rescheduling']['fallback_reason'],'fixed_or_nonmovable_conflict')
+        self.assertIn('cross-window',result['rescheduling']['unresolved_task_ids'])
+        self.assertEqual(result['rescheduling']['solver_attempts'],[])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.iterdump()),before)
+
+    def test_schedule_apply_validates_full_window_and_rejects_forged_unlock(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (1,'general','2026-11-01','2027-11-01')")
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES ('locked-boundary',1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,36,1)""",(MONDAY,MONDAY,MONDAY))
+        week=self.week()
+        proposal={'strategy':'global','status':'FEASIBLE','changes':[],'days':week['days']}
+        change={'task_id':'locked-boundary','before':[1,MONDAY,36],'after':[1,MONDAY,37],'reason':None,'unlock_lunch':True}
+        for key,body in [('fake-unlock',dict(proposal,changes=[change])),
+                         ('wrong-window',dict(proposal,days=[TUESDAY]))]:
+            with self.subTest(key=key):
+                with self.main.connect() as db:
+                    db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',(key,MONDAY,week['leave_revision'],json.dumps(body)))
+                    before=tuple(db.iterdump())
+                self.request('POST','/api/schedule/apply/'+key,expected=409)
+                with self.main.connect() as db:
+                    self.assertEqual(tuple(db.iterdump()),before)
+        self.request('PUT','/api/schedule/leave/1/'+MONDAY,
+                     {'full_day':True,'intervals':[],'expected_revision':week['leave_revision']})
+        revision=self.week()['leave_revision']
+        with self.main.connect() as db:
+            db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',('invalid-empty',MONDAY,revision,json.dumps(proposal)))
+            before=tuple(db.iterdump())
+        self.request('POST','/api/schedule/apply/invalid-empty',expected=409)
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.iterdump()),before)
+
+    def test_local_seeded_apply_rollback_competing_plans_and_replay(self):
+        """Actual HTTP/SQLite apply; seeded feasible swap, not a solver proof."""
+        import hashlib
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        self.week()
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (1,'general','2026-11-01','2027-11-01')")
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,?,0)""",
+                [(tid,MONDAY,MONDAY,MONDAY,start) for tid,start in [('swap-a',36),('swap-b',40)]])
+            event=db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events').fetchone()[0]
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',
+                       (MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+            baseline=dict(db.execute('SELECT * FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone())
+        week=self.week()
+        digest=hashlib.sha256(json.dumps(baseline,sort_keys=True).encode()).hexdigest()
+        changes=[{'task_id':tid,'before':[1,MONDAY,before],'after':[1,MONDAY,after],'reason':None}
+                 for tid,before,after in [('swap-a',36,40),('swap-b',40,36)]]
+        proposal={'strategy':'local','status':'FEASIBLE','changes':changes,'days':week['days'],
+                  'local_event_baseline':event,'local_baseline_digest':digest}
+        with self.main.connect() as db:
+            db.executemany('INSERT INTO weekly_plans VALUES (?,?,?,?)',
+                           [(key,MONDAY,week['leave_revision'],json.dumps(proposal)) for key in ('swap-first','swap-other')])
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(r) for r in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_reports','weekly_plans','weekly_applied')}
+        before=snapshot()
+        self.request('POST','/api/schedule/apply/swap-first',headers=self.staff,expected=403)
+        self.assertEqual(snapshot(),before)
+        # Abort at final business write, after both simultaneous placements.
+        with self.main.connect() as db:
+            db.execute("""CREATE TRIGGER fixture_round6_apply_failure BEFORE INSERT ON weekly_applied
+                          BEGIN SELECT RAISE(ABORT,'fixture rollback'); END""")
+        try:
+            with TestClient(self.main.app,raise_server_exceptions=False) as client:
+                response=client.post('/api/schedule/apply/swap-first',headers=self.manager)
+            self.assertEqual(response.status_code,500,response.text)
+            self.assertEqual(snapshot(),before)
+        finally:
+            with self.main.connect() as db:
+                db.execute('DROP TRIGGER fixture_round6_apply_failure')
+        barrier=Barrier(2,timeout=10)
+        def submit(key):
+            barrier.wait()
+            return key,self.client.post('/api/schedule/apply/'+key,headers=self.manager).status_code
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures=[pool.submit(submit,key) for key in ('swap-first','swap-other')]
+            outcomes=dict(f.result(timeout=15) for f in futures)
+        self.assertEqual(sorted(outcomes.values()),[200,409],outcomes)
+        with self.main.connect() as db:
+            placements={r[0]:tuple(r)[1:] for r in db.execute("SELECT task_id,staff_id,day,start,locked FROM weekly_tasks WHERE task_id LIKE 'swap-%'")}
+            self.assertEqual(placements,{'swap-a':(1,MONDAY,40,0),'swap-b':(1,MONDAY,36,0)})
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_plans').fetchone()[0],1)
+            self.assertEqual(db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(MONDAY,)).fetchone()[0],event)
+        after=snapshot()
+        for key in outcomes:
+            self.request('POST','/api/schedule/apply/'+key,expected=409)
+            self.assertEqual(snapshot(),after)
+
+    def test_local_fixed_earliest_no_solver_no_plan(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("INSERT OR IGNORE INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date) VALUES (1,'general','2026-11-01','2027-11-01')")
+            db.execute("UPDATE weekly_tasks SET state='cancelled'")
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,staff_id,day,start,locked)
+                VALUES ('fixed-too-early',1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,36,1)""",(TUESDAY,TUESDAY,MONDAY))
+            event=db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events').fetchone()[0]
+            db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',(MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+            before=tuple(db.iterdump())
+        result=self.request('POST',PREVIEW+'&strategy=local').json()
+        self.assertEqual(result['solver_status'],'UNKNOWN',result)
+        self.assertIsNone(result['plan_id'])
+        self.assertEqual(result['changes'],[])
+        self.assertEqual(result['rescheduling']['solver_attempts'],[])
+        self.assertEqual(result['rescheduling']['fallback_reason'],'fixed_or_nonmovable_conflict')
+        self.assertIn('fixed-too-early',result['rescheduling']['unresolved_task_ids'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.iterdump()),before)
+        self.place('fixed-too-early',1,day=TUESDAY,locked=True)
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute("SELECT day,earliest,locked FROM weekly_tasks WHERE task_id='fixed-too-early'").fetchone()),(TUESDAY,TUESDAY,1))
+
     def test_local_preview_requires_baseline_and_preserves_revision_contract(self):
         task=self.add('確認驅蟲紀錄')
         self.place(task,1,locked=False)
         first=self.request('POST',PREVIEW+'&strategy=local').json()
-        self.assertEqual(first['rescheduling']['scope'],'global_fallback',first)
+        self.assertEqual(first['rescheduling']['scope'],'local',first)
         self.assertEqual(first['rescheduling']['fallback_reason'],'missing_applied_baseline')
-        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        self.assertEqual(first['solver_status'],'UNKNOWN')
+        self.assertIsNone(first['plan_id'])
+        self.assertEqual(first['rescheduling']['solver_attempts'],[])
+        explicit=self.request('POST',PREVIEW+'&strategy=global').json()
+        self.assertEqual(explicit['rescheduling']['scope'],'global')
+        self.assertIn(explicit['solver_status'],('OPTIMAL','FEASIBLE'))
+        self.request('POST','/api/schedule/apply/'+explicit['plan_id'])
         self.shift()
         plan=self.request('POST',PREVIEW+'&strategy=local').json()
-        self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
-        self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
-        if plan['rescheduling']['scope']=='local':
-            self.assertEqual(plan['solver_status'],'FEASIBLE')
+        self.assertEqual(plan['rescheduling']['scope'],'local')
+        self.assertFalse(any(a['scope']=='global' for a in plan['rescheduling']['solver_attempts']))
+        if plan['solver_status']=='FEASIBLE':
+            self.assertIsNotNone(plan['plan_id'])
+        else:
+            self.assertIn(plan['solver_status'],('UNKNOWN','NO_CHANGE'))
+            self.assertIsNone(plan['plan_id'])
+            plan=self.request('POST',PREVIEW+'&strategy=global').json()
+            self.assertEqual(plan['rescheduling']['scope'],'global')
+            self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
         self.shift(attending=True)
         self.request('POST','/api/schedule/apply/'+plan['plan_id'],expected=409)
 
@@ -2919,11 +3453,17 @@ os._exit(73)
             self.assertEqual(sum(x['assigned'] for x in q['priority_counts'].values()),q['assigned_count'])
             self.assertLessEqual(q['changed_placement_count'],q['original_placement_count'])
             self.assertGreaterEqual(p['rescheduling']['elapsed_ms'],0)
-            self.assertTrue(p['rescheduling']['solver_attempts'])
+            if p['plan_id']:
+                self.assertTrue(p['rescheduling']['solver_attempts'])
         self.assertEqual(baseline['rescheduling']['quality']['pending_count'],local['rescheduling']['quality']['pending_count'])
-        if local['rescheduling']['scope']=='local':
+        self.assertEqual(local['rescheduling']['scope'],'local')
+        self.assertFalse(any(a['scope']=='global' for a in local['rescheduling']['solver_attempts']))
+        if local['plan_id']:
             self.assertEqual(local['rescheduling']['quality']['late_assigned_count'],0)
             self.assertEqual(local['rescheduling']['quality']['pending_count'],local['rescheduling']['quality']['assigned_count'])
+        else:
+            self.assertIn(local['solver_status'],('UNKNOWN','NO_CHANGE'))
+            self.assertEqual(local['changes'],[])
         print('CORE_PAIRED_LOCAL '+json.dumps({'global':baseline['rescheduling'],'local':local['rescheduling']},ensure_ascii=False))
         self.request('POST',PREVIEW+'&solver_budget_seconds=0',expected=422)
 
@@ -2961,6 +3501,45 @@ os._exit(73)
         with self.main.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone()),old[preserved])
         print('CORE_PAIRED_LOCAL_SUCCESS '+json.dumps({'global':baseline['rescheduling'],'local':diag},ensure_ascii=False))
+
+    def test_dated_leave_repairs_only_affected_day_with_old_unrelated_lateness(self):
+        # Actual HTTP, CP-SAT and isolated DB. The Tuesday placement is already
+        # late before Monday leave; the repair must not move or reject it.
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET dewormed='yes' WHERE id=1")
+            db.execute("""INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date)
+                VALUES (2,'Unrelated date fixture','dog','healthy','yes','yes','yes','2026-11-01')""")
+            db.executemany("""INSERT INTO vaccination_records(animal_id,vaccine_type,administered_date,next_due_date)
+                VALUES (?,'general','2026-11-01','2027-11-01')""",[(1,),(2,)])
+            db.execute("UPDATE staff SET skills=?,available_hours=1.25 WHERE id=2",
+                       ('["health:observation","admin:records"]',))
+        self.shift(staff=1,day=MONDAY,attending=True)
+        self.shift(staff=1,day=TUESDAY,attending=True)
+        self.shift(staff=2,day=MONDAY,attending=True)
+        repair=self.add('確認驅蟲紀錄',priority=3,animal=1)
+        preserved=self.add('確認驅蟲紀錄',priority=3,animal=2)
+        self.place(repair,1,day=MONDAY,locked=True)
+        self.place(preserved,1,day=TUESDAY,locked=True)
+        first=self.request('POST',PREVIEW).json()
+        self.request('POST','/api/schedule/apply/'+first['plan_id'])
+        # Fixture-only: make both existing placements movable without injecting
+        # an unrelated animal event after the recorded applied baseline.
+        with self.main.connect() as db:
+            db.execute('UPDATE weekly_tasks SET locked=0 WHERE task_id IN (?,?)',(repair,preserved))
+            old=tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone())
+        self.shift(staff=1,day=MONDAY,attending=False)
+        plan=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
+        diag=plan['rescheduling']
+        self.assertEqual(diag['scope'],'local',diag)
+        self.assertEqual(diag['initial_affected_count'],1,diag)
+        self.assertIsNone(diag['fallback_reason'])
+        self.assertEqual(diag['quality']['late_assigned_count'],1,diag)
+        self.assertTrue(all(c['task_id']!=preserved for c in plan['changes']),plan)
+        self.assertTrue(any(c['task_id']==repair and c['after'][0]==2 and c['after'][1]==MONDAY
+                            for c in plan['changes']),plan)
+        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',(preserved,)).fetchone()),old)
 
     def test_local_global_paired_multi_scale_development_workloads(self):
         # Three increasing, paired development fixtures. No runtime speed threshold:
@@ -3066,8 +3645,7 @@ os._exit(73)
         for tid in (c,fixed):
             self.assertEqual(current[tid],original[tid])
         self.assertEqual(current[a][:2],(1,MONDAY))
-        # The existing leave event identifies the employee, not the affected date.
-        # Even a Tuesday leave conservatively covers their Monday movable work.
+        # A dated Tuesday leave must not broaden a Monday task update.
         self.shift(staff=1,day=TUESDAY,attending=False)
         self.assertEqual(self.add('確認驅蟲紀錄',priority=0,animal=1),a)
         self.assertEqual(events(),[(None,1,'leave'),(1,None,'task_updated')])
@@ -3076,22 +3654,23 @@ os._exit(73)
         fallback=self.request('POST',PREVIEW+'&strategy=local&solver_budget_seconds=6').json()
         self.assertEqual(business(),before)
         g2,f=(p['rescheduling'] for p in (global2,fallback))
-        self.assertEqual((f['scope'],f['affected_count'],f['movable_count']),
-                         ('global_fallback',3,3),f)
-        self.assertEqual(f['fallback_reason'],'all_movable_tasks_affected')
-        self.assertEqual([x['scope'] for x in f['solver_attempts']],['global'])
+        self.assertEqual((f['scope'],f['affected_count'],f['movable_count']),('local',1,3),f)
+        self.assertEqual(fallback['solver_status'],'FEASIBLE')
+        self.assertIsNotNone(fallback['plan_id'])
+        self.assertFalse(any(x['scope']=='global' for x in f['solver_attempts']))
         for d in (g2,f):
             q=d['quality']
             self.assertEqual((q['assigned_count'],q['pending_count'],q['late_assigned_count']),(4,4,0))
             self.assertEqual(q['original_placement_count'],4)
             self.assertEqual(d['requested_solver_budget_seconds'],6)
         self.assertEqual(g2['quality']['observable_primary_vector'],f['quality']['observable_primary_vector'])
-        self.assertNotIn(fixed,{x['task_id'] for x in fallback['changes']})
+        self.assertFalse({b,c,fixed}.intersection(x['task_id'] for x in fallback['changes']))
         self.request('POST','/api/schedule/apply/'+fallback['plan_id'])
-        self.assertEqual(positions()[fixed],original[fixed])
+        for tid in (b,c,fixed):
+            self.assertEqual(positions()[tid],current[tid])
         print('CORE_LOCAL_MULTI_EVENT_DEV '+json.dumps({
             'local':{'affected':2,'movable':3,'global':g,'candidate':l},
-            'fallback':{'affected':3,'movable':3,'global':g2,'candidate':f},
+            'dated_local':{'affected':1,'movable':3,'global':g2,'candidate':f},
             'locked_preserved':1,'unchanged_boundary':1},ensure_ascii=False))
 
 
@@ -3175,33 +3754,35 @@ os._exit(73)
         plan=self.request('POST',PREVIEW+opts+'&strategy=local').json()
         self.assertEqual(business(),before)
         d=plan['rescheduling']
-        self.assertEqual((d['scope'],d['fallback_reason'],d['initial_affected_count'],
-                          d['expanded_count'],d['affected_count'],d['movable_count']),
-                         ('global_fallback','primary_quality_not_certified',1,1,2,3),d)
-        self.assertEqual([x['scope'] for x in d['solver_attempts']],
-                         ['local','local_expanded','global'])
+        self.assertEqual((d['scope'],d['initial_affected_count'],d['expanded_count'],d['affected_count'],d['movable_count']),
+                         ('local',1,1,2,3),d)
+        self.assertEqual(plan['solver_status'],'UNKNOWN')
+        self.assertIsNone(plan['plan_id'])
+        self.assertEqual(plan['changes'],[])
+        self.assertEqual([x['scope'] for x in d['solver_attempts']],['local','local_expanded'])
+        self.assertEqual(d['expansion_skip_reason'],'would_cover_all_movable')
         self.assertEqual(d['candidate_boundary_count'],1)
-        self.assertIsNone(d['expansion_skip_reason'])
-        self.assertEqual(d['quality']['observable_primary_vector'],
-                         baseline['rescheduling']['quality']['observable_primary_vector'])
-        self.assertEqual(d['quality']['observable_primary_vector'],[-1,-6,0,0])
-        self.assertEqual((d['quality']['assigned_count'],d['quality']['pending_count']), (2,3))
-        self.assertEqual(d['quality']['unassigned_urgent_task_ids'],[])
-        changes={x['task_id']:x['after'] for x in plan['changes']}
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_plans').fetchone()[0],1)
+        g=baseline['rescheduling']
+        self.assertEqual(g['quality']['observable_primary_vector'],[-1,-6,0,0])
+        self.assertEqual((g['quality']['assigned_count'],g['quality']['pending_count']), (2,3))
+        self.assertEqual(g['quality']['unassigned_urgent_task_ids'],[])
+        changes={x['task_id']:x['after'] for x in baseline['changes']}
         self.assertEqual(changes[a],[1,MONDAY,36])
         self.assertEqual(changes[b],[None,None,None])
         self.assertNotIn(c,changes)
-        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        stale=self.request('POST',PREVIEW+opts+'&strategy=global').json()
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
         with self.main.connect() as db:
             rows={r[0]:tuple(r)[1:] for r in db.execute(
                 "SELECT task_id,staff_id,day,start FROM weekly_tasks WHERE task_id IN (?,?,?)",(a,b,c))}
         self.assertEqual(rows,{a:(1,MONDAY,36),b:(None,None,None),c:(2,MONDAY,40)})
-        # Other preview has the original revision, not a second write authority.
         after=business()
-        self.request('POST','/api/schedule/apply/'+baseline['plan_id'],expected=409)
+        self.request('POST','/api/schedule/apply/'+stale['plan_id'],expected=409)
         self.assertEqual(business(),after)
-        print('CORE_LOCAL_EXPANSION_FALLBACK_DEV '+json.dumps({
-            'candidate':d,'global':baseline['rescheduling'],'stale_rejected':1},ensure_ascii=False))
+        print('CORE_LOCAL_EXPANSION_REJECTED_DEV '+json.dumps({
+            'candidate':d,'global':g,'stale_rejected':1},ensure_ascii=False))
 
     def test_local_expansion_guard_boundaries(self):
         from weekly_schedule import local_expansion_skip_reason as reason
@@ -3235,13 +3816,14 @@ os._exit(73)
         d=plan['rescheduling']
         self.assertEqual((d['scope'],d['initial_affected_count'],d['affected_count'],
                           d['expanded_count'],d['movable_count'],d['candidate_boundary_count']),
-                         ('global_fallback',1,1,0,2,1),d)
+                         ('local',1,1,0,2,1),d)
         self.assertEqual(d['expansion_skip_reason'],'would_cover_all_movable')
-        self.assertEqual([x['scope'] for x in d['solver_attempts']],['local','global'])
-        self.assertEqual(d['quality']['observable_primary_vector'],
-                         baseline['rescheduling']['quality']['observable_primary_vector'])
-        self.assertNotIn(c,{x['task_id'] for x in plan['changes']})
-        self.request('POST','/api/schedule/apply/'+plan['plan_id'])
+        self.assertEqual([x['scope'] for x in d['solver_attempts']],['local'])
+        self.assertEqual(plan['solver_status'],'UNKNOWN')
+        self.assertIsNone(plan['plan_id'])
+        self.assertEqual(plan['changes'],[])
+        self.assertNotIn(c,{x['task_id'] for x in baseline['changes']})
+        self.request('POST','/api/schedule/apply/'+baseline['plan_id'])
         with self.main.connect() as db:
             self.assertEqual(tuple(db.execute('SELECT staff_id,day,start,locked FROM weekly_tasks WHERE task_id=?',
                                               (c,)).fetchone()),(2,MONDAY,40,1))
@@ -3314,22 +3896,24 @@ os._exit(73)
             plans[strategy]=(plan,round((perf_counter()-started)*1000,2))
             self.assertEqual(business(),before)
         g,l=(plans[k][0]['rescheduling'] for k in ('global','local'))
-        self.assertEqual(l['scope'],'global_fallback',l)
-        self.assertEqual((l['initial_affected_count'],l['candidate_boundary_count'],l['movable_count']),
-                         (1,size,size+2),l)
-        if size==32:
-            self.assertIsNone(l['expansion_skip_reason'],l)
-            self.assertEqual(l['expanded_count'],32)
-            self.assertEqual([a['scope'] for a in l['solver_attempts']],['local','local_expanded','global'])
-        else:
-            self.assertEqual(l['expansion_skip_reason'],'boundary_cap_exceeded')
-            self.assertEqual(l['expanded_count'],0)
-            self.assertEqual([a['scope'] for a in l['solver_attempts']],['local','global'])
+        self.assertEqual(l['scope'],'local',l)
+        self.assertEqual((l['initial_affected_count'],l['movable_count']),(1,size+2),l)
+        self.assertEqual(plans['local'][0]['solver_status'],'UNKNOWN')
+        self.assertIsNone(plans['local'][0]['plan_id'])
+        self.assertEqual(plans['local'][0]['changes'],[])
+        self.assertLessEqual(l['expanded_count'],9)
+        self.assertLessEqual(len(l['solver_attempts']),3)
+        self.assertTrue(all(a['scope'] in ('local','local_expanded') and a['affected_count']<l['movable_count']
+                            for a in l['solver_attempts']))
+        self.assertGreaterEqual(len(l['solver_attempts']),2,l)
+        self.assertEqual(l['solver_attempts'][1]['candidate_boundary_count'],size)
+        self.assertEqual(len(l['solver_attempts'][1]['added_task_ids']),1)
         self.assertEqual(g['quality']['pending_count'],l['quality']['pending_count'])
         self.assertEqual(l['quality']['pending_count'],size+3)
         for plan,_ in plans.values():
             self.assertFalse(set(preserved).intersection(c['task_id'] for c in plan['changes']))
-        self.request('POST','/api/schedule/apply/'+plans['local'][0]['plan_id'])
+        stale=self.request('POST',PREVIEW+'&strategy=global&priority_policy=urgent_first&solver_budget_seconds=9').json()
+        self.request('POST','/api/schedule/apply/'+plans['global'][0]['plan_id'])
         # Independent occupied-quarter and capacity check of the committed
         # selected-window placements, not an assumption of global optimality.
         occupied=defaultdict(set)
@@ -3354,9 +3938,9 @@ os._exit(73)
                 assigned+=1
             self.assertEqual({row['task_id']:tuple(row) for row in db.execute(
                 "SELECT * FROM weekly_tasks WHERE task_id IN ('cap-fixed','cap-outside')")},preserved)
-        self.assertEqual(assigned,l['quality']['assigned_count'])
+        self.assertEqual(assigned,g['quality']['assigned_count'])
         committed=business()
-        self.request('POST','/api/schedule/apply/'+plans['global'][0]['plan_id'],expected=409)
+        self.request('POST','/api/schedule/apply/'+stale['plan_id'],expected=409)
         self.assertEqual(business(),committed)
         print('CORE_LOCAL_REAL_BOUNDARY_DEV '+json.dumps({'boundary':size,
             'initial':l['initial_affected_count'],'expanded':l['expanded_count'],
@@ -3388,13 +3972,13 @@ os._exit(73)
         with self.main.connect() as db:
             db.execute('UPDATE weekly_tasks SET earliest=?,due=? WHERE task_id=?',(TUESDAY,TUESDAY,tid))
             before=list(db.iterdump())
-        for strategy in ('global','local'):
-            with self.subTest(strategy=strategy):
-                res=self.request('POST',PREVIEW+'&strategy='+strategy,expected=409).json()
-                self.assertIn('固定任務已不可行',res['detail'])
-                self.assertIn(tid,res['detail'])
-                with self.main.connect() as db:
-                    self.assertEqual(list(db.iterdump()),before)
+        res=self.request('POST',PREVIEW+'&strategy=global',expected=409).json()
+        self.assertIn('固定任務已不可行',res['detail'])
+        self.assertIn(tid,res['detail'])
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
+        # The local UNKNOWN/no-plan contract is independently exercised by
+        # test_local_fixed_earliest_no_solver_no_plan using an applied baseline.
         # Authorized repair through existing placement route, not optimizer
         # silently unlocking or rewriting the pending task.
         self.place(tid,1,day=TUESDAY,locked=True)
@@ -3405,7 +3989,45 @@ os._exit(73)
             self.assertEqual(tuple(db.execute(
                 'SELECT day,earliest,locked FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()),
                 (TUESDAY,TUESDAY,1))
-        print('CORE_FIXED_EARLIEST_DEV rejected=2 unchanged=2 legal_repair=1')
+        print('CORE_FIXED_EARLIEST_DEV global_rejected=1 unchanged=1 legal_repair=1')
+
+    def test_chat_local_no_plan_does_not_claim_solver_or_draft(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        with self.main.connect() as db:
+            db.execute("UPDATE animals SET is_active=0 WHERE id=1")
+            chat_agent.migrate(db)
+        self.week()
+        def snapshot():
+            with self.main.connect() as db:
+                return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
+                        for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports','weekly_plans')}
+        body={'session_id':uuid4().hex,'question':'預覽重新排程 今天 局部'}
+        with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            before=snapshot()
+            self.request('POST','/api/agent/chat',body,self.staff,expected=403)
+            for status in ('UNKNOWN','NO_CHANGE'):
+                result=self.request('POST','/api/agent/chat',body).json()
+                item=result['turns'][0]
+                plan=item['schedule_preview']['plan']
+                trace=result['decision_trace']['steps'][0]
+                self.assertEqual(plan['solver_status'],status)
+                self.assertIsNone(plan['plan_id'])
+                self.assertEqual(plan['rescheduling']['solver_attempts'],[])
+                self.assertIn('未求解',item['answer']['answer'])
+                self.assertFalse(any('CP-SAT' in source for source in item['answer']['sources']))
+                self.assertEqual(trace['outcome'],'cancelled_or_noop')
+                self.assertEqual(trace['transaction_result'],'no_business_write')
+                self.assertIsNone(trace['receipt_ref'])
+                self.assertEqual(result['semantic_usage']['model_calls'],0)
+                self.assertEqual(snapshot(),before)
+                if status=='UNKNOWN':
+                    with self.main.connect() as db:
+                        event=db.execute('SELECT COALESCE(MAX(id),0) FROM weekly_events').fetchone()[0]
+                        db.execute('INSERT INTO weekly_applied VALUES (?,?,?,?,?)',
+                                   (MONDAY,event,'FEASIBLE','{}',MONDAY+'T08:00:00+08:00'))
+                    before=snapshot()
 
     def test_natural_language_schedule_preview_reuses_solver_and_apply_revision(self):
         from datetime import date
@@ -3428,7 +4050,7 @@ os._exit(73)
                 self.assertNotIn('schedule_preview',result['turns'][0])
             self.request('POST','/api/agent/chat',{**body,'expected_session_version':1},expected=409)
             self.assertEqual(snapshot(),before)
-            result=self.request('POST','/api/agent/chat',body).json()
+            result=self.request('POST','/api/agent/chat',{**body,'question':'預覽重新排程 今天 全域'}).json()
             item=result['turns'][0]
             self.assertEqual(item['schedule_preview']['day'],MONDAY)
             self.assertEqual(result['semantic_usage']['model_calls'],0)
@@ -3439,7 +4061,7 @@ os._exit(73)
             self.assertIn(plan['solver_status'],('OPTIMAL','FEASIBLE'))
             self.assertEqual(plan['priority_policy'],'coverage_first')
             self.assertEqual(plan['origin'],'chat')
-            self.assertIn(plan['rescheduling']['scope'],('local','global_fallback'))
+            self.assertEqual(plan['rescheduling']['scope'],'global')
             after=snapshot()
             self.assertEqual({k:v for k,v in after.items() if k!='weekly_plans'},
                              {k:v for k,v in before.items() if k!='weekly_plans'})
@@ -3724,7 +4346,7 @@ os._exit(73)
                 return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
                         for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports')}
         def preview():
-            return self.request('POST','/api/agent/chat',{'session_id':session,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+            return self.request('POST','/api/agent/chat',{'session_id':session,'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             before=snapshot()
             pid=preview()
@@ -3817,7 +4439,7 @@ os._exit(73)
                                       'weekly_applied','weekly_plans')}
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             plan=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
-                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']
+                'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']
             self.assertTrue(plan['plan_id'])
             self.assertTrue(plan['changes'])
             before=snapshot()
@@ -3870,7 +4492,7 @@ os._exit(73)
                                       'weekly_reports','weekly_applied','weekly_plans')}
         def preview(session):
             return self.request('POST','/api/agent/chat',{'session_id':session,
-                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+                'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             session=uuid4().hex
             pid=preview(session)
@@ -3954,7 +4576,7 @@ os._exit(73)
             chat_agent.migrate(db)
             db.execute("INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date) VALUES (2,'New','dog','healthy','no','no','no','2026-11-01')")
         def preview():
-            return self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+            return self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             pid=preview()
             with self.main.connect() as db:

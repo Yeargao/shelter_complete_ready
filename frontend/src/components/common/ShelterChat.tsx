@@ -27,20 +27,20 @@ type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?
 type Turn={schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 const scheduleReasons:Record<string,string>={
- missing_applied_baseline:'此起始日尚無已套用的排程基準，改以全域求解。',
- unknown_event_scope:'部分事件無法確認受影響範圍，改以全域求解。',
- no_event_or_unassigned_work:'未找到可單獨處理的事件或待指派範圍，改以全域求解。',
- all_movable_tasks_affected:'所有可移動任務均受影響，改以全域求解。',
- primary_quality_not_certified:'局部方案仍有未指派或逾期的可移動任務，未符合既有局部品質條件，改以全域求解。',
- local_infeasible:'局部限制下未取得可行解，改以全域求解。'
+ missing_applied_baseline:'此起始日尚無已套用的排程基準。',
+ unknown_event_scope:'部分事件無法確認受影響範圍。',
+ no_event_or_unassigned_work:'未找到可單獨處理的事件或待指派範圍。',
+ all_movable_tasks_affected:'所有可移動任務均受影響。',
+ primary_quality_not_certified:'局部方案仍有未指派或逾期的可移動任務，未符合既有局部品質條件。',
+ local_infeasible:'局部限制下未取得可行解。'
 };
 function ScheduleCard({day,plan,feedback,saved,busy,onOpen,onCancel,onInspect}:{day:string;plan:Plan;feedback?:SchedulePlanFeedback;saved:boolean;busy:boolean;onOpen:()=>void;onCancel:()=>void;onInspect:()=>void}){
  const info=plan.rescheduling,quality=info?.quality;
  const canApply=!!plan.plan_id&&['OPTIMAL','FEASIBLE'].includes(plan.solver_status);
  const state=saved?'applied':feedback??(canApply?'pending':'unavailable');
- const status=state==='applied'?'已套用':state==='cancelled'?'已取消':state==='stale'?'已失效':state==='unknown'?'操作結果未確認':state==='pending'?'最後已知：等待確認套用':'無可套用方案';
+ const status=state==='applied'?'已套用':state==='cancelled'?'已取消':state==='stale'?'已失效':state==='unknown'?'操作結果未確認':state==='pending'?'最後已知：等待確認套用':plan.solver_status==='NO_CHANGE'?'無需調整':'無可套用方案';
  const strategy=plan.strategy??(info?.scope==='global_fallback'?'local':info?.scope);
- const actual=info?.scope==='global_fallback'?'回退全域':info?.scope==='global'?'全域':info?.scope==='local'?'局部':'未提供';
+ const actual=info?.scope==='local'&&info.solver_attempts?.length===0?'局部影響檢查（未求解）':info?.scope==='global_fallback'?'回退全域':info?.scope==='global'?'全域':info?.scope==='local'?'局部':'未提供';
  const policy=plan.priority_policy==='urgent_first'?'緊急任務優先':plan.priority_policy==='coverage_first'?'工時優先（coverage_first）':'未提供';
  const solution=plan.solver_status==='FEASIBLE'?'可行解（尚未證明最佳）':plan.solver_status==='OPTIMAL'?(info?.scope==='local'?'局部最佳解（非全域最佳）':info?.scope==='global'||info?.scope==='global_fallback'?'全域最佳解':'最佳解（範圍未提供）'):plan.solver_status||'未提供';
  const changes=plan.changes;
@@ -59,7 +59,9 @@ function ScheduleCard({day,plan,feedback,saved,busy,onOpen,onCancel,onInspect}:{
    <div><dt>實際求解</dt><dd>{actual}</dd></div><div><dt>優先策略</dt><dd>{policy}</dd></div>
    <div><dt>求解狀態</dt><dd>{solution}（{plan.solver_status||'未提供'}）</dd></div>
   </dl>
-  {info?.scope==='global_fallback'&&<p>{scheduleReasons[info.fallback_reason??'']??'局部未取得符合條件的方案，已改用全域求解；詳細原因請查看技術資訊。'}</p>}
+  {info?.scope==='global_fallback'&&<p>{scheduleReasons[info.fallback_reason??'']??'局部未取得符合條件的方案。'}已改用全域求解（歷史方案）。</p>}
+  {info?.scope==='local'&&plan.solver_status==='UNKNOWN'&&<p>{scheduleReasons[info.fallback_reason??'']??'尚未取得可套用的局部方案。'}請核對衝突，或明確要求全域預覽。</p>}
+  {info?.preserved_backlog_task_ids?.length? <p>保留未受影響的舊待指派任務：{info.preserved_backlog_task_ids.length} 項。</p>:null}
   {changes&&<p>{changes.length===0?'本次方案沒有既有任務指派變更。':`本次方案：新增指派 ${changes.filter(c=>c.before[0]===null&&c.after[0]!==null).length}、解除指派 ${changes.filter(c=>c.before[0]!==null&&c.after[0]===null).length}、重新安排 ${changes.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}。`}</p>}
   <p>{state==='applied'?(changes?.length?'新排程已生效，任務指派已更新。':'新排程已生效，本次無指派變更。'):state==='cancelled'?'本次排程預覽已取消；已儲存的員工設定不受影響。':state==='stale'?'設定或任務已變更／預覽已過期，請重新計算。':state==='unknown'?'尚未確認操作結果，請查閱目前排程；不要重試原方案。':state==='pending'?'已產生排程方案；新任務指派尚未套用。已儲存的員工設定不受本次預覽影響。':'目前沒有可供確認的排程方案。'}</p>
   <div className="chat-schedule-actions">

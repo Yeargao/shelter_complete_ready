@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
 
-Matched 100 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -22,21 +22,21 @@ Static extraction only; verify all edges against source.
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L436`
-- allocate() — `backend/main.py:L794`
-- analyze_animal_photo() — `backend/main.py:L1083`
+- allocate() — `backend/main.py:L809`
+- analyze_animal_photo() — `backend/main.py:L1100`
 - animal() — `backend/main.py:L339`
-- animal_deworming() — `backend/main.py:L506`
+- animal_deworming() — `backend/main.py:L513`
 - animal_stays() — `backend/main.py:L247`
-- animal_vaccinations() — `backend/main.py:L500`
+- animal_vaccinations() — `backend/main.py:L507`
 - AnimalExitInput — `backend/main.py:L200`
 - AnimalInput — `backend/main.py:L187`
 - AnimalReadmitInput — `backend/main.py:L205`
 - animals() — `backend/main.py:L237`
 - auth_guard() — `backend/main.py:L67`
-- batch_reassign() — `backend/main.py:L1070`
-- BatchRequest — `backend/main.py:L1065`
-- build_tasks() — `backend/main.py:L691`
-- change_task() — `backend/main.py:L536`
+- batch_reassign() — `backend/main.py:L1087`
+- BatchRequest — `backend/main.py:L1082`
+- build_tasks() — `backend/main.py:L698`
+- change_task() — `backend/main.py:L543`
 - check_stay_preview() — `backend/main.py:L270`
 - connect() — `backend/main.py:L104`
 - create_animal() — `backend/main.py:L341`
@@ -85,19 +85,19 @@ Static extraction only; verify all edges against source.
 - main.py → mount() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L8, L111, L143 (3 matches)
+- frontend/src/services/api.ts — L8, L112, L148 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
-- backend/chat_agent.py — L498, L506, L1565, L1573 (9 matches)
+- backend/chat_agent.py — L498, L506, L1572, L1580 (9 matches)
 - backend/main.py — L58, L233, L236, L240 (46 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
-- backend/weekly_schedule.py — L772, L802, L825, L892 (27 matches)
+- backend/weekly_schedule.py — L817, L847, L870, L938 (29 matches)
 - frontend/src/App.tsx — L60, L84 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
-- frontend/src/components/common/ShelterChat.tsx — L74, L96, L199 (3 matches)
+- frontend/src/components/common/ShelterChat.tsx — L76, L98, L201 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L71, L103, L136 (4 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)

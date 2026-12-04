@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
 
-Matched 106 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 109 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -19,7 +19,7 @@ Static extraction only; verify all edges against source.
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
-- ensure_weekly_schema() — `backend/weekly_schedule.py:L2143`
+- ensure_weekly_schema() — `backend/weekly_schedule.py:L2343`
 - P17 read-only migration analysis. The current document gate retains authority. — `scripts/document_governance.py:L1`
 - Compare only annotated case-level keys. Role denial has a separate scope. — `tests/nl_development_metrics.py:L101`
 - run_case() — `tests/run_hybrid_scenarios.py:L306`

@@ -135,11 +135,15 @@ def decision_trace(result):
             if receipt.get('status') in ('found','not_found','denied'):
                 extension_status=receipt['status']
                 transaction_result='no_business_write'
-        elif spec and spec.name=='preview_dynamic_schedule' and stage=='draft_prepared':
-            scope=(turn.get('schedule_preview') or {}).get('plan',{}).get('rescheduling',{}).get('scope')
+        elif spec and spec.name=='preview_dynamic_schedule' and stage in ('draft_prepared','cancelled_or_noop'):
+            plan=(turn.get('schedule_preview') or {}).get('plan',{})
+            scope=plan.get('rescheduling',{}).get('scope')
             if scope in ('local','global','global_fallback'):
                 extension_status=scope
-                transaction_result='plan_metadata_only'
+                if stage=='draft_prepared' and plan.get('plan_id'):
+                    transaction_result='plan_metadata_only'
+                elif stage=='cancelled_or_noop' and not plan.get('plan_id') and plan.get('solver_status') in ('NO_CHANGE','UNKNOWN'):
+                    transaction_result='no_business_write'
         plan_step_status=turn.get('plan_step_status')
         if plan_step_status=='verified_read' and spec and not spec.writes and stage=='read_response':
             transaction_result='no_business_write'

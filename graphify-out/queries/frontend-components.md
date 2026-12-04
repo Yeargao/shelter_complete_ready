@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
 
-Matched 245 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 268 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -93,13 +93,13 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
 - frontend/src/components/common/Labels.tsx — L1, L2, L3, L4 (4 matches)
+- frontend/src/components/common/LeaveEditor.tsx — L5 (1 matches)
 - frontend/src/components/common/LlmUsage.tsx — L16 (1 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L8 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
-- frontend/src/components/common/ScheduleCalendar.tsx — L19, L21 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L77 (1 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L22, L24 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L79 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (7 matches)
 - frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
-- frontend/src/components/common/aiStatus.ts — L20 (1 matches)
-- frontend/src/components/common/assignmentPresentation.ts — L3 (1 matches)
+- frontend/src/components/common/TouchDragHandle.tsx — L8 (1 matches)

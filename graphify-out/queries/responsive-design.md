@@ -1,33 +1,34 @@
 # responsive-design
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
 
-Matched 22 nodes; showing 22 nodes and up to 40 adjacent edges.
+Matched 23 nodes; showing 23 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - ScheduleCalendar.tsx — `frontend/src/components/common/ScheduleCalendar.tsx:L1`
-- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L21`
+- ScheduleCalendar() — `frontend/src/components/common/ScheduleCalendar.tsx:L24`
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - calendar — `:?`
 - frontend_src_mobile — `:?`
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L558`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L947`
-- DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
-- .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
-- .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
-- .end() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
-- .reason() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
-- .start() — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
-- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L19`
-- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L27`
-- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L42`
-- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
-- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L45`
-- ScheduleColumn — `frontend/src/components/common/ScheduleCalendar.tsx:L9`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L949`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L589`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L978`
+- DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
+- .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
+- .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
+- .end() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
+- .reason() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
+- .start() — `frontend/src/components/common/ScheduleCalendar.tsx:L12`
+- .touch() — `frontend/src/components/common/ScheduleCalendar.tsx:L19`
+- priorityName — `frontend/src/components/common/ScheduleCalendar.tsx:L22`
+- clearTarget() — `frontend/src/components/common/ScheduleCalendar.tsx:L30`
+- gridOffset() — `frontend/src/components/common/ScheduleCalendar.tsx:L45`
+- slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
+- taskEnd() — `frontend/src/components/common/ScheduleCalendar.tsx:L48`
+- ScheduleColumn — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -39,6 +40,7 @@ Static extraction only; verify all edges against source.
 - DragControls → .end() (method; EXTRACTED)
 - DragControls → .reason() (method; EXTRACTED)
 - DragControls → .start() (method; EXTRACTED)
+- DragControls → .touch() (method; EXTRACTED)
 - ScheduleCalendar() → clearTarget() (contains; EXTRACTED)
 - ScheduleCalendar() → gridOffset() (contains; EXTRACTED)
 - ScheduleCalendar() → slotHeight() (contains; EXTRACTED)
@@ -58,6 +60,9 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar.tsx → displayTaskLabel() (imports; EXTRACTED)
 - ScheduleCalendar.tsx → timelineLayout.ts (imports_from; EXTRACTED)
 - ScheduleCalendar.tsx → timelineColumns() (imports; EXTRACTED)
+- ScheduleCalendar.tsx → TouchDragHandle.tsx (imports_from; EXTRACTED)
+- ScheduleCalendar.tsx → TouchDrag (imports; EXTRACTED)
+- ScheduleCalendar.tsx → TouchDragHandle() (imports; EXTRACTED)
 - ScheduleCalendar.tsx → frontend_src_pages_resourceboard (imports_from; EXTRACTED)
 - ScheduleCalendar.tsx → api.ts (imports_from; EXTRACTED)
 - ScheduleCalendar.tsx → WeeklyShift (imports; EXTRACTED)
@@ -66,10 +71,6 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() → gridTime() (calls; EXTRACTED)
 - ScheduleCalendar() → timeGrid() (calls; EXTRACTED)
 - ScheduleCalendar() → displayTaskLabel() (calls; EXTRACTED)
-- ScheduleCalendar() → timelineColumns() (calls; EXTRACTED)
-- taskEnd() → timeGrid() (calls; EXTRACTED)
-- ResourcePage.tsx → ScheduleCalendar.tsx (imports_from; EXTRACTED)
-- ResourcePage.tsx → priorityName (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
@@ -77,7 +78,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
 - frontend/src/index.css — L3, L11, L14, L15 (22 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
-- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (16 matches)
+- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (29 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (18 matches)
 - frontend/src/ux.css — L11, L12, L14, L21 (15 matches)
 - frontend/src/App.tsx — L44 (1 matches)
@@ -86,5 +87,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalDetail.tsx — L31, L34, L35 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L14 (1 matches)
-- frontend/src/pages/ResourcePage.tsx — L89, L90 (2 matches)
+- frontend/src/pages/ResourcePage.tsx — L96, L97, L98 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)

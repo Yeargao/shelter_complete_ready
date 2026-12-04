@@ -295,7 +295,7 @@ def mount(legacy,populate,week_days,catalog,quarters):
             db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
                 VALUES (?,?,?,?,?,?,?,?,?)""",(tid,body.animal_id,body.label,skill,0 if urgent else 3,quarters(hours),body.earliest.isoformat(),body.due.isoformat(),'智慧助理：管理者確認'))
             db.execute('INSERT INTO weekly_new_tasks VALUES (?)',(tid,))
-            db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',(body.animal_id,'urgent_task' if urgent else 'task_created'))
+            db.execute('INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,?,?)',(body.animal_id,'urgent_task' if urgent else 'task_created',tid))
         return {'message':'任務已建立，尚未指派員工；可到資源配置預覽排程。'}
     @router.get('/monitor')
     def monitor(request:Request):
@@ -372,7 +372,7 @@ def mount(legacy,populate,week_days,catalog,quarters):
                 db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
                     VALUES (?,?,?,?,?,?,?,?,?)""",(tid,aid,label,skill,0 if urgent else 3,quarters(hours),today.isoformat(),(today+timedelta(days=1)).isoformat(),'自訂工作流程：管理者確認'))
                 db.execute('INSERT INTO weekly_new_tasks VALUES (?)',(tid,))
-                db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',(aid,'urgent_task' if urgent else 'task_created'))
+                db.execute('INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,?,?)',(aid,'urgent_task' if urgent else 'task_created',tid))
                 created.append(tid)
             db.execute("UPDATE smart_inbox SET state='applied' WHERE id=?",(item,))
         return {'created':created,'message':f'已新增 {len(created)} 筆任務'}

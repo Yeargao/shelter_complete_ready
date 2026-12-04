@@ -445,6 +445,13 @@ def add_staff(item:StaffInput,expected_preview:str|None=None):
  return {'id':cur.lastrowid,**item.model_dump()}
 
 def staff_edit_blocker(c,id,item):
+  # Date-specific leave must remain within the effective work shift after default edits.
+  from staff_leave import LeaveInput, normalize
+  for r in c.execute("""SELECT l.payload FROM staff_daily_leave l
+      LEFT JOIN staff_daily_shifts d ON d.staff_id=l.staff_id AND d.day=l.day
+      WHERE l.staff_id=? AND l.day>=? AND d.staff_id IS NULL""",(id,WORK_DATE.isoformat())):
+   try:normalize(LeaveInput(**json.loads(r['payload'])),item.model_dump(),time_quarter)
+   except HTTPException:return '預設班表將超出既有請假區間；請先修改該日請假'
   # Removing a qualification must not silently leave today's pending work
   # assigned to a worker who can no longer perform it.
   todays=c.execute('''SELECT a.label FROM assignment_snapshot a
@@ -735,11 +742,14 @@ def quarter(hours):
 
 SHELTER_LUNCH = (46,54)  # 11:30–13:30
 
-def shift_break_windows(w):
+def shift_break_windows(w, *, include_leave=True):
  begin,end=time_quarter(w['shift_start']),time_quarter(w['shift_end'])
  breaks=[SHELTER_LUNCH]
  if w.get('break_start') and w.get('break_end'):
   breaks.append((time_quarter(w['break_start']),time_quarter(w['break_end'])))
+ if include_leave:
+  from staff_leave import leave_breaks
+  breaks.extend(leave_breaks(w,time_quarter))
  merged=[]
  for lo,hi in sorted(breaks):
   lo,hi=max(begin,lo),min(end,hi)
@@ -747,6 +757,11 @@ def shift_break_windows(w):
   if merged and lo<=merged[-1][1]:merged[-1]=(merged[-1][0],max(hi,merged[-1][1]))
   else:merged.append((lo,hi))
  return merged
+
+def staff_for_day(c,w,day):
+ from staff_leave import get_leave
+ override=c.execute("SELECT * FROM staff_daily_shifts WHERE staff_id=? AND day=?",(w["id"],day)).fetchone()
+ return {**w,**(dict(override) if override else {}),"leave":get_leave(c,w["id"],day)}
 
 def effective_capacity(w):
  if not w['attending']:return 0
@@ -847,6 +862,7 @@ def _resources_locked(p:ResourceRequest):
  count=len(animals);daily_food,care=resource_totals(animals,p.food_rate,p.care_minutes);cost=count*p.unit_cost
  work_date=WORK_DATE.isoformat()
  with connect() as c:
+  workers=[staff_for_day(c,w,work_date) for w in workers]
   existing=schedule_fixed(c,work_date)
   generated_ids={r['task_id'] for r in c.execute('SELECT task_id FROM generated_tasks')}
  tasks=[t for t in build_tasks(animals,overrides) if t['label']!='疫苗施打' or not t['due_date'] or t['due_date']<=work_date]
@@ -1029,7 +1045,7 @@ def _reassign_in_tx(c,task_id,item):
   c.execute('UPDATE assignment_snapshot SET staff_id=NULL,staff_name=NULL,start_time=NULL,end_time=NULL,locked=1 WHERE task_id=?',(task_id,))
   return {'task_id':task_id,'staff_id':None,'status':'unassigned'}
  staff=c.execute('SELECT * FROM staff WHERE id=?',(item.staff_id,)).fetchone()
- if not staff or not staff['attending']:raise HTTPException(422,'員工不存在或未出勤')
+ if not staff:raise HTTPException(422,'員工不存在或未出勤')
  if staff['name']=='王助理':raise HTTPException(422,'專責飼料管理員不可派此類任務')
  catalog=TASK_CATALOG.get(task['label'])
  if not catalog or catalog[1] not in json.loads(staff['skills']):raise HTTPException(422,'員工不具備任務技能資格')
@@ -1038,7 +1054,8 @@ def _reassign_in_tx(c,task_id,item):
  except (ValueError,TypeError):raise HTTPException(422,'日期必須為 YYYY-MM-DD')
  if target_date!=WORK_DATE.isoformat():raise HTTPException(422,'目前僅支援目標工作日單日派工')
  rows=[dict(r) for r in c.execute('SELECT * FROM assignment_snapshot WHERE date=? AND staff_id=? AND task_id<>?',(target_date,item.staff_id,task_id))]
- w=staff_row(staff);length=quarter(task['hours'])
+ w=staff_for_day(c,staff_row(staff),target_date);length=quarter(task['hours'])
+ if not w['attending']:raise HTTPException(422,'員工不存在或未出勤')
  if sum(quarter(r['hours']) for r in rows)+length>effective_capacity(w):raise HTTPException(409,'超過員工當日可用工時上限')
  if item.start_time:
   try:

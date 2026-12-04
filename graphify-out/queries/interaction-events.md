@@ -1,12 +1,14 @@
 # interaction-events
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
 
-Matched 49 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
+- TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
+- TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
 - handled() — `backend/chat_agent.py:L511`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
@@ -16,8 +18,9 @@ Static extraction only; verify all edges against source.
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L167`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L192`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L169`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L208`
+- submitMove() — `frontend/src/pages/ResourcePage.tsx:L145`
 - HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
@@ -37,12 +40,10 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L715`
-- .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L385`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
-- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L435`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L746`
 
 ## Edges
+- TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
@@ -70,19 +71,18 @@ Static extraction only; verify all edges against source.
 - submit() → _event() (calls; EXTRACTED)
 - submit() → amendment_note() (calls; EXTRACTED)
 - submit() → hashlib (calls; EXTRACTED)
+- ScheduleCalendar.tsx → TouchDragHandle.tsx (imports_from; EXTRACTED)
+- ScheduleCalendar.tsx → TouchDragHandle() (imports; EXTRACTED)
+- ScheduleCalendar() → TouchDragHandle() (calls; EXTRACTED)
 - ShelterChat() → confirm() (contains; EXTRACTED)
 - confirm() → syncStatuses() (calls; EXTRACTED)
 - confirm() → executeCommand() (calls; EXTRACTED)
-- ResourcePage() → confirmSetting() (contains; EXTRACTED)
-- NoRedirect → HTTPRedirectHandler (inherits; EXTRACTED)
-- Scenario → .confirm_draft() (method; EXTRACTED)
-- .confirm_draft() → .request() (calls; EXTRACTED)
-- .execute() → .confirm_draft() (calls; EXTRACTED)
-- DialogueTests → .confirm() (method; EXTRACTED)
-- .confirm() → .request() (calls; EXTRACTED)
-- .test_manager_different_animals_keep_drafts() → .confirm() (calls; EXTRACTED)
-- .test_manager_mixed_query_and_update() → .confirm() (calls; EXTRACTED)
-- RecoveryTests → .submit() (method; EXTRACTED)
+- TouchDragHandle.tsx → TouchDrag (contains; EXTRACTED)
+- TouchDragHandle.tsx → TouchSlot (contains; EXTRACTED)
+- TouchDragHandle.tsx → react (imports_from; EXTRACTED)
+- TouchDragHandle() → clear() (contains; EXTRACTED)
+- TouchDragHandle() → down() (contains; EXTRACTED)
+- TouchDragHandle() → finish() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L105, L108, L121 (3 matches)
@@ -90,13 +90,15 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L96, L97, L99, L100 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
+- frontend/src/components/common/LeaveEditor.tsx — L14, L16, L18, L19 (7 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
-- frontend/src/components/common/ScheduleCalendar.tsx — L79, L86, L104, L105 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L66, L67, L68, L216 (18 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L83, L90, L108, L109 (4 matches)
+- frontend/src/components/common/ShelterChat.tsx — L68, L69, L70, L218 (18 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L82 (6 matches)
+- frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L38, L48, L292, L296 (68 matches)
+- frontend/src/pages/ResourcePage.tsx — L40, L50, L311, L312 (73 matches)
 - frontend/src/pages/StaffHome.tsx — L108, L114, L116, L117 (30 matches)

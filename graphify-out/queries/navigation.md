@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -31,9 +31,9 @@ Static extraction only; verify all edges against source.
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
-- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L347`
-- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L352`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L512`
+- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L378`
+- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L383`
+- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L543`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 - .routes() — `tests/test_document_governance.py:L1253`
@@ -85,14 +85,14 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → review_care_fact() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L80, L148 (2 matches)
+- frontend/src/services/api.ts — L81, L153 (2 matches)
 - frontend/src/App.tsx — L8, L13, L15, L16 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L66, L68, L229, L235 (4 matches)
+- frontend/src/components/common/ShelterChat.tsx — L68, L70, L231, L237 (4 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L82, L96, L131 (6 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
@@ -100,4 +100,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L13, L19 (2 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)
+- frontend/src/pages/ResourcePage.tsx — L339, L344, L397 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L46, L47, L118, L126 (5 matches)

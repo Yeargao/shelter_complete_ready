@@ -20,7 +20,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     throw new ApiError(message,response.status);
   }
   const data=await response.json();
-  if(options?.method&&['POST','PATCH','PUT','DELETE'].includes(options.method.toUpperCase())&&!/\/summary|\/photos|\/preview|\/answer|\/photo-analysis|\/photo-compare|\/impact-preview/.test(path))window.dispatchEvent(new Event('shelter-data-changed'));
+  if(options?.method&&['POST','PATCH','PUT','DELETE'].includes(options.method.toUpperCase())&&data?.changed!==false&&!/\/summary|\/photos|\/preview|\/answer|\/photo-analysis|\/photo-compare|\/impact-preview|\/placement-preview/.test(path))window.dispatchEvent(new Event('shelter-data-changed'));
   return data;
 }
 
@@ -59,8 +59,9 @@ export type WeeklyTask = {
  withdrawal?:{allowed:boolean;reason:string|null;requires_review:boolean;can_correct:boolean;can_request?:boolean;report_id?:string|null;cancel_count?:number;retain_count?:number};
 };
 export type Placement = [number|null,string|null,number|null];
-export type WeeklyShift = Staff & {day:string;assignable_hours?:number;daily_capacity_hours?:number;break_windows?:[string,string][]};
-export type Week = {days:string[]; event_id:number; workers:Staff[]; shifts:WeeklyShift[]; tasks:WeeklyTask[];
+export type StaffLeave = {full_day:boolean;intervals:[string,string][]};
+export type WeeklyShift = Staff & {day:string;leave?:StaffLeave;assignable_hours?:number;daily_capacity_hours?:number;break_windows?:[string,string][]};
+export type Week = {days:string[]; event_id:number; leave_revision?:string|null; workers:Staff[]; shifts:WeeklyShift[]; tasks:WeeklyTask[];
  schedule_status:string|null;overdue:Pick<WeeklyTask,'task_id'|'label'|'due'|'day'|'animal_name'>[]};
 export type ScheduleStrategy = 'global'|'local';
 export type SchedulePriorityPolicy = 'coverage_first'|'urgent_first';
@@ -69,10 +70,10 @@ export type ResourceImpactDay = {staff_id:number;staff_name:string|null;day:stri
 export type ResourceImpactTask = {task_id:string;animal_id:number;animal_name:string;label:string;skill:string;quarters:number;staff_id:number;staff_name:string|null;day:string;start_time:string|null;end_time:string|null;state:string;locked:boolean;fixed:boolean;rule_ids:string[]};
 export type ResourceCandidate = {task_id:string;animal_id:number;animal_name:string;label:string;skill:string;quarters:number;priority:number;earliest:string;due:string|null;workers:{staff_id:number;staff_name:string;skill_qualified:boolean;max_remaining_quarters:number|null;compatible_days:string[];unknown_time_days:string[]}[]};
 export type ResourceImpact = {analysis_start:string;analysis_end:string;analysis_days:string[];candidate_days:string[];scope:string;daily:ResourceImpactDay[];affected_tasks:ResourceImpactTask[];candidates:ResourceCandidate[];affected_task_count:number;over_capacity_day_count:number;checked_assignment_count:number;candidate_checks:number;solver_calls:number;elapsed_ms:number};
-export type ResourceImpactPreview = {operation:'change_staff'|'add_staff'|'change_shift';preview_version:string;before_daily:ResourceImpactDay[];impact:ResourceImpact;skills_added:string[];skills_removed:string[];write_blocker:string|null;confirmation_required:boolean};
+export type ResourceImpactPreview = {operation:'change_staff'|'add_staff'|'change_shift'|'change_leave';preview_version:string;before_daily:ResourceImpactDay[];impact:ResourceImpact;skills_added:string[];skills_removed:string[];write_blocker:string|null;confirmation_required:boolean};
 export type SchedulePlanFeedback = 'cancelled'|'stale'|'unknown';
 export type ScheduleQuality = {pending_count?:number;assigned_count?:number;late_assigned_count?:number;unassigned_urgent_task_ids?:string[]};
-export type ReschedulingDiagnostics = {quality?:ScheduleQuality;scope?:'global'|'local'|'global_fallback';affected_count?:number;movable_count?:number;expanded_count?:number;fallback_reason?:string|null;solver_attempts?:{scope?:string}[]};
+export type ReschedulingDiagnostics = {quality?:ScheduleQuality;scope?:'global'|'local'|'global_fallback';affected_count?:number;movable_count?:number;expanded_count?:number;fallback_reason?:string|null;solver_attempts?:{scope?:string}[];preserved_backlog_task_ids?:string[]};
 export type Plan = {origin?:'chat';strategy?:ScheduleStrategy;days?:string[];priority_policy?:SchedulePriorityPolicy;rescheduling?:ReschedulingDiagnostics;gui_request?:SchedulePreviewRequest;plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
 export type AuditFinding={animal_id:number;name:string;kind:string;detail:string;source:string};
 export type PhotoMatch={animal_id:number;name:string;is_active:number;source:string;task_id:string|null;photo_id:string|null;score:number};
@@ -130,10 +131,14 @@ export const api = {
   previewWeek:(week:string,options:{strategy?:ScheduleStrategy;priorityPolicy?:SchedulePriorityPolicy}={})=>request<Plan>('/api/schedule/preview?'+new URLSearchParams({week,rolling:'true',strategy:options.strategy??'global',priority_policy:options.priorityPolicy??'coverage_first'}),{method:'POST'}),
   applyWeek:(id:string)=>request<object>(`/api/schedule/apply/${id}`,{method:'POST'}),
   cancelChatPreview:(id:string)=>request<{ok:boolean;status:'cancelled'|'no_op'}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
-  place:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean})=>request<object>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement`,{method:'PATCH',body:JSON.stringify(body)}),
+  previewPlacement:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean})=>request<{preview_version:string;blockers:{reason:string}[];application_available:boolean}>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement-preview`,{method:'POST',body:JSON.stringify(body)}),
+  place:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean;expected_preview?:string})=>request<object>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement`,{method:'PATCH',body:JSON.stringify(body)}),
   createWeeklyTask:(body:object)=>request<object>('/api/schedule/tasks',{method:'POST',body:JSON.stringify(body)}),
   resourceImpact:(scope:{staffId?:number;day?:string}={})=>request<ResourceImpact>('/api/schedule/resource-impact?'+new URLSearchParams({...(scope.staffId===undefined?{}:{staff_id:String(scope.staffId)}),...(scope.day?{day:scope.day}:{})})),
   previewStaffImpact:(staff:Staff)=>request<ResourceImpactPreview>(staff.id?'/api/schedule/staff/'+staff.id+'/impact-preview':'/api/schedule/staff/impact-preview',{method:'POST',body:JSON.stringify(staff)}),
+  previewLeaveImpact:(id:number,day:string,leave:StaffLeave)=>request<ResourceImpactPreview>(`/api/schedule/leave/${id}/${day}/impact-preview`,{method:'POST',body:JSON.stringify(leave)}),
+  saveLeave:(id:number,day:string,leave:StaffLeave,version:string)=>request<{ok:boolean;changed:boolean}>(`/api/schedule/leave/${id}/${day}`,{method:'PUT',body:JSON.stringify({...leave,expected_preview:version})}),
+  saveLeaveFromRevision:(id:number,day:string,leave:StaffLeave,revision:string)=>request<{ok:boolean;changed:boolean}>(`/api/schedule/leave/${id}/${day}`,{method:'PUT',body:JSON.stringify({...leave,expected_revision:revision})}),
   previewShiftImpact:(s:WeeklyShift)=>request<ResourceImpactPreview>(`/api/schedule/shifts/${s.id}/${s.day}/impact-preview`,{method:'POST',body:JSON.stringify(s)}),
   saveShift:(s:WeeklyShift,expectedPreview?:string)=>request<object>(`/api/schedule/shifts/${s.id}/${s.day}`,{method:'PUT',body:JSON.stringify({...s,...(expectedPreview?{expected_preview:expectedPreview}:{})})}),
   resolveIssue:(id:string)=>request<object>('/api/schedule/tasks/'+encodeURIComponent(id)+'/resolve',{method:'POST'}),
