@@ -1,3 +1,11 @@
+# Active blockers — 2026-12-05 adoption readiness
+
+- A-B01: full paper behind subscription; abstract five/seven class contradiction, original feature mapping, human class scoring and compatibility matrix unverified. No verified author model.
+- A-B02: pinned ManyDogs source has 55/704 fully observed 100-item C-BARQ rows; actual necessary feature subset and >=80 valid inference records not established. No synthetic behavior imputation or database import.
+- A-B03: training source files/license details, compatible bundle, training and inference, questionnaire, isolated transactional import, 80 dogs, UI accessibility and exact-head CI remain unaccepted. Current page/API fail closed. No production release.
+
+---
+
 # Active blockers — 2026-12-04 scheduling UI and employee dialogs
 
 - Prior HEAD 2ad2f12ac088f5b642c4b83a3fb46dbae7ac0d99: four failing workflows (Graphify, document consistency, isolated browser, reversible care). Scoped corrections committed for checkpoint, dialog centering and isolated chat schema. New exact-head build and full regression evidence pending; no new test pass claimed.

@@ -57,3 +57,7 @@ Old offline rule-estimate and global demo-reset implementations, preview CSV, re
 ### 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 Draft PR #16 only; not yet deployed. Managers can ask 「預覽重新排程 今天 局部」 or 「幫我從明天開始重新排程，緊急任務優先」, then review and explicitly save in 資源配置. Staff/manager can ask 「知識庫：健康照護」 or 「知識庫：傷病治療尚未康復的下一步」; role-restricted operations and unknown topics are handled without inventing answers. See [N2](stages/N2_SEMANTIC_ARCHITECTURE.md), [care guide](CARE_WORKFLOW_GUIDE.md), [matrix](stages/REQUIREMENTS_MATRIX.md) and [tests](TEST_EVIDENCE.md).
+
+## 領養媒合（開發中，尚未驗收）
+
+[ManyDogs / adoption readiness](research/adoption/README.md) 記錄固定資料版本、缺失檢查及研究阻礙。新增管理者領養入口，模型未驗證時回傳 503；現有展示資料及四大照護流程不變。

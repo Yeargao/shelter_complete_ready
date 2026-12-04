@@ -317,3 +317,6 @@ P17 D-03 follow-up: if existing occupied intervals are incomplete or out of rang
 ## 2026-12-04：排程介面操作變更（待 CI 驗證）
 
 員工資料及請假採置中彈出視窗；儲存仍遵循原確認流程。重新排程採全域預覽、檢查任務變動、確認儲存。局部排程暫停，舊更正申請及未解決資源衝突的前端入口移除；既有歷史紀錄、照護更正新流程和後端安全檢查不刪除。
+
+## 領養研究隔離（待驗收）
+領養 API 只允許管理者，現階段因原論文映射未確認而拒絕推薦（503）。不修改動物、入離所、照護、派工或資料庫；原四大照護規則及資料保持。資料稽核與研究阻礙見 [research/adoption/README.md](research/adoption/README.md)。

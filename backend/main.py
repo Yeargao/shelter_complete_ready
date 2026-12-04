@@ -1101,6 +1101,9 @@ def analyze_animal_photo(body:PhotoAnalysisInput, request:Request):
  if request.state.user_id!=1:raise HTTPException(403,'僅管理者可辨識建檔照片')
  return analyze_input(connect,body,'intake')
 
+from adoption_routes import router as adoption_router
+app.include_router(adoption_router)
+
 from ai_tools import mount as mount_ai_tools
 app.include_router(mount_ai_tools(sys.modules[__name__]))
 

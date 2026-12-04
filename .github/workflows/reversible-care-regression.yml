@@ -24,6 +24,7 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'hypothesis>=6.100,<7'
       - run: python -m compileall -q backend tests
+      - run: python -m unittest discover -s tests -p test_adoption_readiness.py -v
       - name: Cold start and retired prediction routes without prediction dependencies
         run: |
           python -c "import importlib.util; assert all(importlib.util.find_spec(x) is None for x in ('catboost','lightgbm'))"

@@ -104,7 +104,10 @@
         "tests/test_care_workflow_dialogue.py",
         "tests/test_chat_workflows.py",
         "backend/requirements.txt",
-        "tests/test_cold_start.py"
+        "tests/test_cold_start.py",
+        "backend/adoption_routes.py",
+        "tests/test_adoption_readiness.py",
+        "research/adoption/audit_manydogs.py"
       ],
       "authorities": [
         "backend/care_workflow.py",

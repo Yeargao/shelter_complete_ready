@@ -94,6 +94,7 @@ export type ClinicalDatePreview={fingerprint:string;before:Record<string,unknown
 export type ClinicalVoidPreview={fingerprint:string;blockers:string[];records:ClinicalRecord[];clinical_changes:Record<string,unknown>;cancellations:{task:{task_id:string;label:string;staff_id:number|null;quarters:number}}[];preserved_independent_doses:{key:Record<string,unknown>;record:Record<string,unknown>}[]};
 export type CareGuide={groups:{group:string;nodes:{id:string;label:string;priority:number|null}[];edges:{source:string;result:string;title:string;target:string;condition:string|null}[]}[];capabilities:{name:string;roles:string[];writes:boolean;confirmation:boolean}[]};
 export const api = {
+  adoptionQuestionnaire:()=>request<never>('/api/adoption/questionnaire'),
   careGuide:()=>request<CareGuide>('/api/agent/care-guide'),
   clinicalVoidPreview:(id:string)=>request<ClinicalVoidPreview>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-void/preview`),
   voidClinicalRecord:(id:string,body:{reason:string;evidence_reference:string;fingerprint:string;idempotency_key:string})=>request<{ok:boolean;status:string;task_remains_completed:boolean}>(`/api/schedule/care-facts/${encodeURIComponent(id)}/clinical-void`,{method:'POST',body:JSON.stringify(body)}),
