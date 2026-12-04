@@ -1,8 +1,8 @@
 # browser-acceptance
 
-Source SHA: `3e4ead11777b1c26438c46f45ebd2a410f482650`
+Source SHA: `8deca980ae68cc2239377e5e61c231e34a2bdb6d`
 
-Matched 102 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 36 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -32,15 +32,15 @@ Static extraction only; verify all edges against source.
 - StaffReport — `frontend/src/components/common/ShelterChat.tsx:L26`
 - Turn — `frontend/src/components/common/ShelterChat.tsx:L27`
 - ChatbotBrowserAcceptance — `tests/test_chatbot_browser_acceptance.py:L26`
-- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L700`
-- .api() — `tests/test_chatbot_browser_acceptance.py:L126`
-- .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L141`
-- .assert_p17_reflow() — `tests/test_chatbot_browser_acceptance.py:L155`
-- .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L94`
-- .make_draft() — `tests/test_chatbot_browser_acceptance.py:L133`
-- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L728`
-- .page() — `tests/test_chatbot_browser_acceptance.py:L109`
-- .place_from_pool() — `tests/test_chatbot_browser_acceptance.py:L406`
+- confirm() — `tests/test_chatbot_browser_acceptance.py:L1229`
+- open_resource() — `tests/test_chatbot_browser_acceptance.py:L1280`
+- plan() — `tests/test_chatbot_browser_acceptance.py:L1273`
+- preview() — `tests/test_chatbot_browser_acceptance.py:L1218`
+- reopen() — `tests/test_chatbot_browser_acceptance.py:L1286`
+- capture() — `tests/test_chatbot_visual_regression.py:L40`
+- compare() — `tests/test_chatbot_visual_regression.py:L88`
+- Capture real application pages with only the chatbot overlay hidden. The fixed… — `tests/test_chatbot_visual_regression.py:L1`
+- replay_font_assets() — `tests/test_chatbot_visual_regression.py:L16`
 
 ## Edges
 - ShelterChat.tsx → agentRequest() (contains; EXTRACTED)
@@ -77,9 +77,9 @@ Static extraction only; verify all edges against source.
 - send() → syncStatuses() (calls; EXTRACTED)
 - stop() → restoreQuestion() (calls; EXTRACTED)
 - test_chatbot_browser_acceptance.py → ChatbotBrowserAcceptance (contains; EXTRACTED)
-- ChatbotBrowserAcceptance → .amendment_form() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .api() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .apply_draft() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .assert_p17_reflow() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .clean_business_fixture() (method; EXTRACTED)
-- ChatbotBrowserAcceptance → .make_draft() (method; EXTRACTED)
+- test_chatbot_browser_acceptance.py → confirm() (contains; EXTRACTED)
+- test_chatbot_browser_acceptance.py → open_resource() (contains; EXTRACTED)
+- test_chatbot_browser_acceptance.py → plan() (contains; EXTRACTED)
+- test_chatbot_browser_acceptance.py → preview() (contains; EXTRACTED)
+- test_chatbot_browser_acceptance.py → reopen() (contains; EXTRACTED)
+- test_chatbot_visual_regression.py → capture() (contains; EXTRACTED)

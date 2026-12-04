@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `3e4ead11777b1c26438c46f45ebd2a410f482650`
+Source SHA: `8deca980ae68cc2239377e5e61c231e34a2bdb6d`
 
-Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 77 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -30,10 +30,6 @@ Static extraction only; verify all edges against source.
 - .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L1772`
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
-- login() — `tests/test_chatbot_browser_acceptance.py:L59`
-- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L347`
-- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L352`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L512`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 - .routes() — `tests/test_document_governance.py:L1253`
@@ -41,6 +37,10 @@ Static extraction only; verify all edges against source.
 - .test_module_navigation_local_import_locations_are_not_graph_edges() — `tests/test_graphify_retrieval.py:L103`
 - .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L155`
 - RecoveryPropertiesUnavailable — `tests/test_recovery_properties.py:L10`
+- .login() — `tests/test_weekly_schedule.py:L66`
+- .test_chat_schedule_preview_rejects_new_login_and_exact_expiry() — `tests/test_weekly_schedule.py:L3759`
+- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L3854`
+- .test_photo_commit_constraint_failure_rolls_back_and_compensates_both_routes() — `tests/test_weekly_schedule.py:L1806`
 
 ## Edges
 - login() → LoginInput (references; EXTRACTED)
@@ -49,6 +49,8 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
+- .test_chat_schedule_preview_rejects_new_login_and_exact_expiry() → .login() (calls; EXTRACTED)
+- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() → .login() (calls; EXTRACTED)
 - main.py → login() (contains; EXTRACTED)
 - main.py → LoginInput (contains; EXTRACTED)
 - login() → refresh_consistency_safely() (calls; EXTRACTED)
@@ -81,8 +83,6 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → read_amendment_notification() (contains; EXTRACTED)
 - mount_recovery_routes() → reject_amendment() (contains; EXTRACTED)
 - mount_recovery_routes() → reversal_notification_read() (contains; EXTRACTED)
-- mount_recovery_routes() → reversal_notifications() (contains; EXTRACTED)
-- mount_recovery_routes() → review_care_fact() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L80, L148 (2 matches)

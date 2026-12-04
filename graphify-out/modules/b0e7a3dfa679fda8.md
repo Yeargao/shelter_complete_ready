@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `3e4ead11777b1c26438c46f45ebd2a410f482650`
+Source SHA: `8deca980ae68cc2239377e5e61c231e34a2bdb6d`
 
 ## Purpose
 Regression or research test code.
@@ -53,7 +53,6 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - out: `tests/nl_development_metrics.py` (imports)
 - out: `tests/test_agent_live_api.py` (imports)
 - out: `tests/test_chat_workflows.py` (indirect_call)
-- out: `tests/test_chatbot_browser_acceptance.py` (indirect_call)
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 32 of 33 candidate locations. Verify runtime resolution.
@@ -95,4 +94,3 @@ Showing 32 of 33 candidate locations. Verify runtime resolution.
 - `tests/test_agent_live_api.py`
 - `tests/test_chat_report_drafts.py`
 - `tests/test_chat_workflows.py`
-- `tests/test_chatbot_browser_acceptance.py`

@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `3e4ead11777b1c26438c46f45ebd2a410f482650`
+Source SHA: `8deca980ae68cc2239377e5e61c231e34a2bdb6d`
 
-Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,8 +13,6 @@ Static extraction only; verify all edges against source.
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L947`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
@@ -41,6 +39,8 @@ Static extraction only; verify all edges against source.
 - AnimalDetail.tsx — `frontend/src/pages/AnimalDetail.tsx:L1`
 - AnimalDetail() — `frontend/src/pages/AnimalDetail.tsx:L13`
 - healthLabel() — `frontend/src/pages/AnimalDetail.tsx:L12`
+- tri() — `frontend/src/pages/AnimalDetail.tsx:L11`
+- AnimalList.tsx — `frontend/src/pages/AnimalList.tsx:L1`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -72,7 +72,9 @@ Static extraction only; verify all edges against source.
 - AnimalCreate.tsx → AnimalCreate() (contains; EXTRACTED)
 - AnimalDetail.tsx → AnimalDetail() (contains; EXTRACTED)
 - AnimalDetail.tsx → healthLabel() (contains; EXTRACTED)
+- AnimalDetail.tsx → tri() (contains; EXTRACTED)
 - AnimalDetail() → healthLabel() (calls; EXTRACTED)
+- AnimalDetail() → tri() (calls; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -81,8 +83,6 @@ Static extraction only; verify all edges against source.
 - main.py → calendar (imports; EXTRACTED)
 - App.tsx → AgentEvaluation.tsx (imports_from; EXTRACTED)
 - App.tsx → AgentEvaluation() (imports; EXTRACTED)
-- App.tsx → AnimalCreate.tsx (imports_from; EXTRACTED)
-- App.tsx → AnimalCreate() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)

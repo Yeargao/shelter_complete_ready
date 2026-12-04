@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `3e4ead11777b1c26438c46f45ebd2a410f482650`
+Source SHA: `8deca980ae68cc2239377e5e61c231e34a2bdb6d`
 
-Matched 49 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 41 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -37,13 +37,14 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L715`
-- .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L385`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
-- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L435`
+- confirm() — `tests/test_chatbot_browser_acceptance.py:L1229`
+- .submit() — `tests/test_recovery_routes.py:L62`
+- .test_http_submit_and_owner_filter() — `tests/test_recovery_routes.py:L66`
+- .test_confirmed_performed_keeps_fact_protected() — `tests/test_recovery_v3.py:L208`
 
 ## Edges
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
+- .test_http_submit_and_owner_filter() → .submit() (calls; EXTRACTED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
@@ -82,7 +83,6 @@ Static extraction only; verify all edges against source.
 - .confirm() → .request() (calls; EXTRACTED)
 - .test_manager_different_animals_keep_drafts() → .confirm() (calls; EXTRACTED)
 - .test_manager_mixed_query_and_update() → .confirm() (calls; EXTRACTED)
-- RecoveryTests → .submit() (method; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L105, L108, L121 (3 matches)
