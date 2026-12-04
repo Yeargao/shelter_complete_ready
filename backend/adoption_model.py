@@ -22,6 +22,7 @@ REFERENCE_CENTERS = (
 CLASS_LABELS = ("vigorous_and_spirited","calm_and_compliant","energetic_and_trainable",
                 "anxious_but_trainable","energetic_and_assertive")
 FILES = ("dog_model.json","preprocessing.json","metrics.json","golden_cases.json")
+HUMAN_FILES = ("questionnaire.json","human_profile.json","compatibility.json")
 def sha256(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -49,9 +50,9 @@ class DogModel:
         if (m["bundle_version"]!=BUNDLE_VERSION or m["method"]!=METHOD
                 or m["feature_schema_version"]!=SCHEMA_VERSION or m["xgboost_version"]!=xgb.__version__):
             raise ValueError("Incompatible model bundle")
-        if set(m["sha256"])!=set(FILES):
+        if set(m["sha256"]) not in (set(FILES),set(FILES+HUMAN_FILES)):
             raise ValueError("Incomplete bundle")
-        for name in FILES:
+        for name in m["sha256"]:
             if sha256((directory/name).read_bytes())!=m["sha256"][name]:
                 raise ValueError("Bundle digest mismatch: "+name)
         self.preprocessing=read_json(directory/"preprocessing.json")

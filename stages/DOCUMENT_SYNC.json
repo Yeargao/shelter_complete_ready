@@ -119,7 +119,11 @@
         "research/adoption/verify_bundle.py",
         "research/adoption/requirements-train.txt",
         "research/adoption/import_demo.py",
-        "tests/test_adoption_model_contract.py"
+        "tests/test_adoption_model_contract.py",
+        "backend/adoption_human.py",
+        "research/adoption/prepare_human.py",
+        "backend/adoption_service.py",
+        "tests/test_adoption_human.py"
       ],
       "authorities": [
         "backend/care_workflow.py",

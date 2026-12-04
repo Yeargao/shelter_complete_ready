@@ -29,3 +29,9 @@ python research/adoption/import_demo.py --manifest data/adoption/selected80.json
 python research/adoption/import_demo.py --manifest data/adoption/selected80.json --db data/adoption/manydogs-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
 ```
 Fresh isolated DB only; original seed/production DB is untouched. No fabricated clinical events. On first backend start, existing init/clinical/schedule rules derive tasks for unknown facts. Imported study sterilization status retained; names/intake dates synthetic and marked. Full clinical consistency and existing UI provenance not yet verified. Set SHELTER_DB_PATH to the isolated output only when launching a disposable demo. No production cutover.
+
+## Human profiles and explicit engineering extension
+```sh
+python research/adoption/prepare_human.py --data data/adoption --dog-bundle artifacts/adoption --out artifacts/adoption-complete
+```
+300 original English items, 60 per domain. Explicit assumption: mean keyed response divided by 5 matches source score increments, then 5*score-1 maps to 0–4. Human data provides development-partition tertiles, not supervised labels; ties and no qualifying profile handled deterministically. Low E is a proxy for low emotional expression. Equal-weight five-dimensional cosine follows the directional mapping in section 5.1, not the incomplete section 5.3 formula. Table 6 is descriptive, not compatibility ground truth. Complete bundle includes and validates human profile, questionnaire and compatibility version/hash. No user records retained. Actual dataset training and API/GUI acceptance pending.
