@@ -1,7 +1,7 @@
 # Active checkpoint — 2026-12-05 ManyDogs adoption readiness
 
 - Active branch: improve/manydogs-adoption
-- Active PR: pending creation
+- Active PR: 21
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
