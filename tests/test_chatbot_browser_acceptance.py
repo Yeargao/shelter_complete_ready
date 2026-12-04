@@ -538,6 +538,32 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 if password=='02':
                     self.api(page, 'GET', '/api/schedule/overview', expected=403)
 
+    def test_adoption_readiness_role_and_reflow(self):
+        manager = self.page('01')
+        before = self.query_db('SELECT id, is_active, health_status, sterilized FROM animals ORDER BY id')
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        nav.get_by_role('link', name='領養', exact=True).click()
+        expect(manager.get_by_role('heading', name='領養', exact=True)).to_be_visible()
+        expect(manager.get_by_role('alert').filter(has_text='原論文問卷')).to_be_visible()
+        for width in (320, 360, 390, 768, 1024, 1280, 1440):
+            with self.subTest(width=width):
+                manager.set_viewport_size({'width':width,'height':900})
+                expect(manager.get_by_role('button', name='重新檢查')).to_be_visible()
+                self.assertTrue(manager.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'))
+                self.assertTrue(manager.locator('#main-content').evaluate('(e) => e.scrollWidth <= e.clientWidth + 1'))
+        self.api(manager, 'GET', '/api/adoption/questionnaire', expected=503)
+        payload = {'questionnaire_version':'unverified','answers':{'item':3}}
+        self.api(manager, 'POST', '/api/adoption/recommendations', payload, expected=503)
+        employee = self.page('02')
+        expect(employee.get_by_role('navigation', name='主要導覽').get_by_role('link', name='領養', exact=True)).to_have_count(0)
+        employee.goto(ORIGIN + '/adoption')
+        expect(employee.get_by_role('heading', name='領養', exact=True)).to_have_count(0)
+        self.api(employee, 'GET', '/api/adoption/questionnaire', expected=403)
+        self.api(employee, 'POST', '/api/adoption/recommendations', payload, expected=403)
+        response = employee.request.get(ORIGIN + '/api/adoption/questionnaire')
+        self.assertEqual(response.status,401)
+        self.assertEqual(self.query_db('SELECT id, is_active, health_status, sterilized FROM animals ORDER BY id'), before)
+
     def test_n3_animal_filters_and_exit_cancel(self):
         manager = self.page('01', mobile=True)
         manager.goto(ORIGIN + '/animals')

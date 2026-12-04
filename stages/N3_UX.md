@@ -194,3 +194,5 @@ User requested removal of the Chatbot regression section from the AI page and re
 
 ## 2026-12-05 — adoption readiness (pending)
 Only manager navigation and an isolated adoption page are added; no shared CSS/layout changes. Page explains simulated data, reports model unavailable and does not solicit answers or rank dogs before verified questionnaire/mapping. Existing role routes unchanged. Seven-width and browser acceptance not yet executed for candidate.
+
+Added real isolated browser acceptance case for the new page at 320/360/390/768/1024/1280/1440 CSS px, manager/staff/unauthenticated API boundaries and unchanged animal fields. Not yet executed; no WCAG certification.

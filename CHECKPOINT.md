@@ -8,6 +8,7 @@
 - NF state: NOT_STARTED
 - N3 early-start authorization: USER_2026-11-29
 - Base main: fa3be273e8ded5569ee2a4a56f2a740e4e7859f8
+- Prior readiness commit: e20060dad9081ddcb23af0d8805d9ddc765045ce; draft PR #21 created. Twelve PR workflows triggered; no completion established. Add actual isolated browser coverage at all seven widths, role/HTTP checks, and read-only animal snapshot assertion. Current exact head pending CI.
 - Scope: owner requested adoption specification implementation. Data coverage audit and fail-closed manager-only adoption page/API; no import, model training, production writes, paid API or deployment. Original source mapping and model still blocked; see BLOCKERS and research/adoption/README.md. Tests added, not yet run. No merge authorization for this specific PR.
 - Graphify-first: metadata source 8261e4abbde1f005271ecace14d9a2eca502550c differs from base in runtime and tests, so stale. Consulted navigation and frontend-backend-api, checked App.tsx, backend/main.py, services/api.ts, historical Austin tool, auth and document/workflow sources directly. Retrieval counts/tokens/time unavailable. Existing publisher runs improve/**. Preserve historical evidence and strict gates.
 
