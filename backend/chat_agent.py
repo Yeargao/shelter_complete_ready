@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 import chat_intent as ci
 import chat_telemetry
 import chat_extensions
+from local_schedule_policy import local_schedule_enabled
 import dialogue_state as dst
 import chat_workflow_queries as workflow_queries
 import care_workflow as care
@@ -548,7 +549,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             else:
                 semantic.resolve_function('preview_dynamic_schedule',role)
                 try:
-                    options=chat_extensions.schedule_options(raw,today())
+                    options=chat_extensions.schedule_options(raw,today(),allow_local=local_schedule_enabled())
                 except ValueError as exc:
                     item=message(raw,str(exc))
                     item['clarification']={'code':'SCHEDULE_OPTIONS_REQUIRED','slot':'schedule_options','source':'schedule_parser'}
