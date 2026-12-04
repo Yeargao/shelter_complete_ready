@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `f7bc3da93c3ccbe94fff211f124b692a3480e47c`
+Source SHA: `c790355d1f04a68a3b9ae4345595f986af3b2524`
 
-Matched 89 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 90 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -12,7 +12,7 @@ Static extraction only; verify all edges against source.
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
 - adoption_routes.py — `backend/adoption_routes.py:L1`
-- unavailable() — `backend/adoption_routes.py:L17`
+- unavailable() — `backend/adoption_routes.py:L16`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
 - login() — `frontend/src/App.tsx:L73`
@@ -50,16 +50,23 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
+- adoption_routes.py → load_service() (contains; EXTRACTED)
 - adoption_routes.py → questionnaire() (contains; EXTRACTED)
 - adoption_routes.py → RecommendationInput (contains; EXTRACTED)
 - adoption_routes.py → recommendations() (contains; EXTRACTED)
-- adoption_routes.py → require_manager() (contains; EXTRACTED)
+- adoption_routes.py → service() (contains; EXTRACTED)
+- adoption_routes.py → AdoptionService (imports; EXTRACTED)
 - adoption_routes.py → fastapi (imports_from; EXTRACTED)
+- adoption_routes.py → functools (imports_from; EXTRACTED)
+- adoption_routes.py → hashlib (imports; EXTRACTED)
+- adoption_routes.py → logging (imports; EXTRACTED)
+- adoption_routes.py → os (imports; EXTRACTED)
+- adoption_routes.py → pathlib (imports_from; EXTRACTED)
 - adoption_routes.py → pydantic (imports_from; EXTRACTED)
 - adoption_routes.py → typing (imports_from; EXTRACTED)
-- questionnaire() → unavailable() (calls; EXTRACTED)
-- Isolated research-readiness boundary; no database or model side effects. → adoption_routes.py (rationale_for; EXTRACTED)
+- Manager-only read-only adoption API; explicit opt-in + isolated DB required. → adoption_routes.py (rationale_for; EXTRACTED)
 - recommendations() → unavailable() (calls; EXTRACTED)
+- service() → unavailable() (calls; EXTRACTED)
 - main.py → adoption_routes.py (imports_from; EXTRACTED)
 - main.py → login() (contains; EXTRACTED)
 - main.py → LoginInput (contains; EXTRACTED)
@@ -76,16 +83,9 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → new_local_photo_writes() (calls; EXTRACTED)
 - mount_recovery_routes() → read() (calls; EXTRACTED)
 - mount_recovery_routes() → amendment_notifications() (contains; EXTRACTED)
-- mount_recovery_routes() → amendment_options() (contains; EXTRACTED)
-- mount_recovery_routes() → amendment_photo() (contains; EXTRACTED)
-- mount_recovery_routes() → apply_amendment() (contains; EXTRACTED)
-- mount_recovery_routes() → clinical_date_amend() (contains; EXTRACTED)
-- mount_recovery_routes() → clinical_date_preview() (contains; EXTRACTED)
-- mount_recovery_routes() → clinical_records() (contains; EXTRACTED)
-- mount_recovery_routes() → clinical_void_apply() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L81, L154 (2 matches)
+- frontend/src/services/api.ts — L81, L157 (2 matches)
 - frontend/src/App.tsx — L9, L14, L16, L17 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
@@ -95,6 +95,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L72, L234 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
+- frontend/src/pages/AdoptionPage.tsx — L27 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `f7bc3da93c3ccbe94fff211f124b692a3480e47c`
+Source SHA: `c790355d1f04a68a3b9ae4345595f986af3b2524`
 
 Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -60,7 +60,7 @@ Static extraction only; verify all edges against source.
 - main.py → build_tasks() (contains; EXTRACTED)
 - main.py → change_task() (contains; EXTRACTED)
 - main.py → check_stay_preview() (contains; EXTRACTED)
-- main.py → connect() (contains; EXTRACTED)
+- main.py → connect() (indirect_call; INFERRED)
 - main.py → create_animal() (contains; EXTRACTED)
 - main.py → create_profile() (contains; EXTRACTED)
 - add_staff() → connect() (calls; EXTRACTED)
@@ -85,8 +85,8 @@ Static extraction only; verify all edges against source.
 - main.py → ai_tools.py (imports_from; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L8, L113, L149 (3 matches)
-- backend/adoption_routes.py — L21, L26 (2 matches)
+- frontend/src/services/api.ts — L8, L116, L152 (3 matches)
+- backend/adoption_routes.py — L39, L43 (2 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
 - backend/main.py — L58, L233, L236, L240 (46 matches)
