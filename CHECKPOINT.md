@@ -1,9 +1,26 @@
+# Active Checkpoint (2026-12-04 — PR18 global impact reminder and usage guide)
+
+- Active branch: improve/p17-global-impact-reminder
+- Active PR: 18
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: b4bc98496df21871f69c38ea61932a0f56ff003b
+- Production release authorization: not granted for PR #18; require matching CI and explicit owner approval.
+- Status: draft; prior reminder CI document check failed; latest combined source CI and graph rebuild pending.
+
+## 2026-12-04 — PR #18 usage guide
+
+User requested removal of the Chatbot regression section from the AI page and renaming AI 評估 to 使用說明. Remove the evaluation control/results, its frontend-only state/request and unused desktop-only hiding rule at all widths; retain the three existing guide sections, /ai-tools route, /evaluation redirect, manager role gate, backend isolated evaluation and every CI workflow. Strengthen the existing UI regression from hidden to absent at all seven widths; update source assertion and candidate heading in the paired N3 capture without weakening any thresholds or historical baseline. Graphify metadata source daddb02f40216dd97b6d9f28b97372d31a96a625; compare to 02da9214b0620bfc5f4ed40bbc28e33af3ea600a returned 202 generated-only changes. Used navigation and frontend-components index leads and actual page/App/CSS, test and document authority map. Retrieval totals unavailable/null. New exact CI and graph publication required. No backend or paid model changes.
+
 ## 2026-12-04 — P17 follow-up: global resource conflict reminder
 
 Base main `b4bc98496df21871f69c38ea61932a0f56ff003b`; PR #17 merged. Active follow-up branch `improve/p17-global-impact-reminder`. User reported that changes still do not trigger reminders. Existing ResourcePage has a collapsed current-impact section, and ShelterChat shows the impact only when open. The global notification center covers amendments/reversals, not resource conflicts. Add a manager-only, read-only main-content reminder using the existing shared resource-impact query, immediate invalidation on shelter-data-changed and 15-second polling/focus recheck. Show unresolved counts or unknown state and a link to existing details; do not mutate tasks, automatically reschedule, or introduce new APIs/model calls. Extend existing P17 browser regression for save, reload, cross-page navigation, and repair. Graphify metadata source 7de671a529773da35d989ae28106efdadb8fe047; compare against base returned no non-generated changes in available response; used frontend-components and frontend-backend-api index leads plus actual App, SmartPanels, ResourcePage, NotificationCenter, ShelterChat, API and browser test. Retrieval aggregate unknown/null; index must be rebuilt by existing CI for the new source. Exact CI, fresh graph, review, production authorization and deployment not yet verified. N2/N3 research gates unchanged.
 
 
-# Active Checkpoint (2026-12-03 — P17 GUI local rescheduling)
+# Historical Checkpoint (2026-12-03 — P17 GUI local rescheduling)
 
 - Active branch: p17/gui-local-rescheduling
 - Active PR: 17

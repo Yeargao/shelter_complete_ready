@@ -41,10 +41,13 @@ assert.match(resource,/api\.applyWeek/);
 assert.doesNotMatch(resource,/needsForecast|api\.forecast/);
 assert.doesNotMatch(api,/stage2Evaluation|\/api\/model\/evaluation/);
 assert.match(app,/<Route path="\/evaluation" element=\{<Navigate to=\{manager\?"\/ai-tools":"\/"\} replace\/>\}/);
-assert.match(agentPage,/<h1>AI 評估<\/h1>/);
+assert.match(agentPage,/<h1>使用說明<\/h1>/);
+assert.match(app,/\['\/ai-tools','使用說明','✦','使用說明'\]/);
+assert.doesNotMatch(agentPage,/Chatbot 回歸測試|desktop-hidden-evaluation|\/api\/agent\/evaluate|測試案例/);
+for(const title of ['收容所助理｜功能與權限','新手使用指南','四大照護流程'])assert.ok(agentPage.includes(title));
 assert.equal(fs.existsSync(path.join(root,'pages/EvaluationPage.tsx')),false);
 assert.match(css,/\.weekly-board/);
-console.log('Overlap-column behavior, TSX parsing, task ID reporting and retired model route and current AI evaluation wiring passed');
+console.log('Overlap-column behavior, TSX parsing, task ID reporting and retired model route and current usage guide wiring passed');
 
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'../package.json'),'utf8'));
 const lock=JSON.parse(fs.readFileSync(path.join(root,'../package-lock.json'),'utf8'));

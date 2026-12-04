@@ -7,12 +7,12 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import { NavLink,Route,Routes,Navigate,useLocation } from 'react-router-dom';
 import AnimalCreate from './pages/AnimalCreate';import AnimalDetail from './pages/AnimalDetail';import AnimalList from './pages/AnimalList';import Dashboard from './pages/Dashboard';import HealthPage from './pages/HealthPage';import ResourcePage from './pages/ResourcePage';import StaffHome from './pages/StaffHome';
-const links=[['/','總覽','▦','總覽'],['/animals','動物列表','♧','動物'],['/health','健康行政核對','♡','健康核對'],['/resources','資源配置','◈','派工'],['/ai-tools','AI 評估','✦','AI 評估']];
+const links=[['/','總覽','▦','總覽'],['/animals','動物列表','♧','動物'],['/health','健康行政核對','♡','健康核對'],['/resources','資源配置','◈','派工'],['/ai-tools','使用說明','✦','使用說明']];
 const staffLinks=[['/','照護人員工作台','▦','工作台'],['/animals','動物列表','♧','動物']];
 function pageLabel(path:string,manager:boolean){
  if(path==='/animals/new'&&manager)return '新增動物';
  if(/^\/animals\/[^/]+$/.test(path))return '動物詳細資料';
- if(path==='/evaluation'&&manager)return 'AI 評估';
+ if(path==='/evaluation'&&manager)return '使用說明';
  return (manager?links:staffLinks).find(([to])=>to===path)?.[1]??(manager?'總覽':'照護人員工作台');
 }
 export default function App(){

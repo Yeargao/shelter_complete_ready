@@ -1047,7 +1047,18 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(employee).to_have_value(str(self.staff))
         self.assertEqual(self.reports(), 0)
         manager.goto(ORIGIN + '/ai-tools')
-        expect(manager.get_by_text('Chatbot 回歸測試', exact=True)).not_to_be_visible()
+        for width in (320,360,390,768,1024,1280,1440):
+            manager.set_viewport_size({'width':width,'height':844})
+            expect(manager.get_by_role('heading',name='使用說明',exact=True)).to_be_visible()
+            expect(manager.locator('nav a[href="/ai-tools"]')).to_have_attribute('aria-label','使用說明')
+            expect(manager.get_by_text('Chatbot 回歸測試',exact=True)).to_have_count(0)
+            expect(manager.get_by_text('四大照護流程',exact=True)).to_be_visible()
+            expect(manager.get_by_text('新手使用指南',exact=True)).to_be_visible()
+            expect(manager.get_by_role('button',name='執行測試',exact=True)).to_have_count(0)
+            expect(manager.get_by_role('button',name='重新測試',exact=True)).to_have_count(0)
+        manager.goto(ORIGIN+'/evaluation')
+        expect(manager).to_have_url(ORIGIN+'/ai-tools')
+        expect(manager.get_by_role('heading',name='使用說明',exact=True)).to_be_visible()
 
     def test_p17_chat_cancel_unknown_result_never_confirms_or_retries(self):
         manager = self.page('01', mobile=True)
