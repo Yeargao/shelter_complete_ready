@@ -589,7 +589,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             f'{event_labels[k]} {v} 筆' for k,v in info['required_exact_shift_event_counts'].items())+'；日期未知不計入。'
                     else:
                         detail+='事件紀錄不代表特定班表日期；'
-                    detail+='仍依現行七天約束檢查，不僅限指定事件。'
+                    detail+='仍依全部現行七天約束檢查，不僅限指定事件。'
                     sources.append('weekly_events / selected weekly_applied event_id')
                     date_counts=info.get('required_shift_date_counts',{})
                     if date_counts:

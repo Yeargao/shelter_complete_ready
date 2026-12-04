@@ -1093,8 +1093,10 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
 
     def test_p17_chat_cancel_unknown_result_never_confirms_or_retries(self):
         manager = self.page('01', mobile=True)
-        turn, card = self.send(manager, '預覽重新排程 今天 局部')
+        turn, card = self.send(manager, '預覽重新排程 今天 全域')
+        self.assertEqual(turn['schedule_preview']['plan']['rescheduling']['scope'], 'global')
         plan_id = turn['schedule_preview']['plan']['plan_id']
+        self.assertTrue(plan_id, turn['answer']['answer'])
         cancel = card.get_by_role('button', name='取消本次預覽')
         calls = []
         def disconnect(route):

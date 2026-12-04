@@ -4346,7 +4346,7 @@ os._exit(73)
                 return {table:[tuple(row) for row in db.execute('SELECT * FROM '+table+' ORDER BY rowid')]
                         for table in ('animals','weekly_tasks','weekly_events','weekly_applied','weekly_reports')}
         def preview():
-            return self.request('POST','/api/agent/chat',{'session_id':session,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+            return self.request('POST','/api/agent/chat',{'session_id':session,'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             before=snapshot()
             pid=preview()
@@ -4439,7 +4439,7 @@ os._exit(73)
                                       'weekly_applied','weekly_plans')}
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             plan=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,
-                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']
+                'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']
             self.assertTrue(plan['plan_id'])
             self.assertTrue(plan['changes'])
             before=snapshot()
@@ -4492,7 +4492,7 @@ os._exit(73)
                                       'weekly_reports','weekly_applied','weekly_plans')}
         def preview(session):
             return self.request('POST','/api/agent/chat',{'session_id':session,
-                'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+                'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             session=uuid4().hex
             pid=preview(session)
@@ -4576,7 +4576,7 @@ os._exit(73)
             chat_agent.migrate(db)
             db.execute("INSERT INTO animals(id,name,species,health_status,vaccinated,dewormed,sterilized,intake_date) VALUES (2,'New','dog','healthy','no','no','no','2026-11-01')")
         def preview():
-            return self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
+            return self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天 全域'}).json()['turns'][0]['schedule_preview']['plan']['plan_id']
         with patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
             pid=preview()
             with self.main.connect() as db:
