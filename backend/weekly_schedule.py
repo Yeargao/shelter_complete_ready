@@ -23,7 +23,7 @@ from weekly_schema import migrate_schema
 import staff_leave
 from consistency_audit import rule_finding
 from task_instance_graph import assignment_conflicts, current_projection, scoped_walk
-from local_schedule_policy import (local_unresolved_tasks, staff_event_scope,
+from local_schedule_policy import (local_schedule_enabled, local_unresolved_tasks, staff_event_scope,
                                    current_conflicts, expansion_candidates, task_event_scope,
                                    backlog_snapshot, validate_candidate_changes, candidate_conflicts)
 
@@ -1480,6 +1480,8 @@ def mount(legacy):
 
     def build_preview(week,rolling=False,priority_policy='coverage_first',strategy='global',
                       solver_budget_seconds=None,*,chat_origin=None,required_events=(),required_shift_day=None):
+        if strategy == 'local' and not local_schedule_enabled():
+            raise HTTPException(409,'局部重新排程暫停使用，請重新預覽全域排程')
         # Internal, explicit event assertions are not arbitrary filters or new writers.
         if required_events and (chat_origin is None or len(required_events)>3
                 or len(required_events)!=len(set(required_events))
@@ -1731,6 +1733,8 @@ def mount(legacy):
                            or ('unlock_lunch' in c and type(c['unlock_lunch']) is not bool)
                            for c in proposal['changes'])):
                 raise HTTPException(409, '此預覽沒有可套用的可行解')
+            if proposal.get('strategy') == 'local' and not local_schedule_enabled():
+                raise HTTPException(409,'局部重新排程暫停使用，請重新預覽全域排程')
             origin=proposal.get('chat_origin')
             allowed={plan['revision']}
             if origin is not None:

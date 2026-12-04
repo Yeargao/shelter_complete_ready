@@ -218,7 +218,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assert_p17_reflow(employee,long_card.locator('.chat-answer'),long_card.get_by_text('資料來源',exact=True),'plain_long_answer')
         manager=self.page('01')
         before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
-        plan,card=self.send(manager,'預覽重新排程 今天 局部')
+        paused,paused_card=self.send(manager,'預覽重新排程 今天 局部')
+        self.assertNotIn('schedule_preview',paused)
+        expect(paused_card).to_contain_text('局部重新排程暫停使用')
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        plan,card=self.send(manager,'預覽重新排程 今天 全域')
         if not plan['schedule_preview']['plan']['plan_id']:
             self.assertIn(plan['schedule_preview']['plan']['solver_status'],('UNKNOWN','NO_CHANGE'))
             expect(card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）')).to_have_count(0)
@@ -227,7 +231,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertIn('尚未套用',plan['answer']['answer'])
         self.assertTrue(plan['schedule_preview']['plan']['plan_id'])
         schedule=plan['schedule_preview']['plan']
-        self.assertIn(schedule['strategy'],('local','global'))
+        self.assertEqual(schedule['strategy'],'global')
         self.assertEqual(len(schedule['days']),7)
         expect(card.get_by_role('region',name='排程預覽摘要')).to_be_visible()
         expect(card).to_contain_text('最後已知：等待確認套用')
@@ -267,38 +271,22 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(manager.get_by_label('排程日期')).to_have_value(self.day)
         button = manager.get_by_role('button', name='七天最佳化派工', exact=True)
         expect(button).to_be_enabled(timeout=30000)
-        manager.get_by_label('排程方式', exact=True).select_option('local')
+        expect(manager.get_by_label('排程方式', exact=True)).to_have_count(0)
         manager.get_by_label('最佳化政策', exact=True).select_option('urgent_first')
         sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
         before = self.query_db(sql, self.task_id)
         writes = []
         manager.on('request', lambda r: writes.append(r.url) if
                    r.method == 'POST' and '/api/schedule/apply/' in r.url else None)
-        with manager.expect_response(lambda r: '/api/schedule/preview?' in r.url
-                                     and r.request.method == 'POST', timeout=120000) as response:
-            button.click()
-        self.assertEqual(response.value.status, 200, response.value.text())
-        payload = response.value.json()
-        self.assertEqual(payload['rescheduling']['scope'], 'local')
-        self.assertEqual(payload['solver_status'], 'UNKNOWN')
-        self.assertEqual(payload['rescheduling']['solver_attempts'], [])
-        self.assertEqual(payload['rescheduling']['fallback_reason'], 'missing_applied_baseline')
-        self.assertIsNone(payload['plan_id'])
         plans_before=self.query_db('SELECT plan_id FROM weekly_plans ORDER BY plan_id')
-        section = manager.locator('.weekly-plan')
-        expect(section).to_contain_text('請求模式：局部重新排程')
-        expect(section).to_contain_text('實際求解範圍：局部 (local)')
-        expect(section).to_contain_text('missing_applied_baseline')
-        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
-        section.get_by_role('button', name='取消', exact=True).click()
+        self.api(manager,'POST','/api/schedule/preview?week='+self.day+'&rolling=true&strategy=local',expected=409)
+        section=manager.locator('.weekly-plan')
         expect(section).to_have_count(0)
-        self.assertEqual(self.query_db(sql, self.task_id), before)
-        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
-                                       self.day), [])
-        self.assertEqual(writes, [])
+        self.assertEqual(self.query_db(sql,self.task_id),before)
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',self.day),[])
+        self.assertEqual(writes,[])
         self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans ORDER BY plan_id'),plans_before)
         # A separate explicit global preview retains real plan/cancellation and RBAC checks.
-        manager.get_by_label('排程方式',exact=True).select_option('global')
         with manager.expect_response(lambda r: '/api/schedule/preview?' in r.url
                                      and r.request.method=='POST', timeout=120000) as global_response:
             button.click()
@@ -322,7 +310,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db(sql, self.task_id), before)
         self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
                                        self.day), [])
-        print('P17_GUI_LOCAL_DEV missing_baseline_no_plan=1 explicit_global=1 '
+        print('P17_GUI_GLOBAL_ONLY_DEV local_paused_no_plan=1 explicit_global=1 '
               'cancel_unchanged=1 unauthorized_denied=1 invalid_date_denied=1')
 
     def test_gui_schedule_preview_options_without_chat(self):
@@ -332,44 +320,33 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
         strategy=manager.get_by_label('排程方式',exact=True)
         policy=manager.get_by_label('最佳化政策',exact=True)
-        expect(strategy).to_have_value('global')
+        expect(strategy).to_have_count(0)
         expect(policy).to_have_value('coverage_first')
         button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
         expect(button).to_be_enabled(timeout=30000)
         before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
         calls=[]
         manager.on('request',lambda r:calls.append(r.url) if '/api/agent/chat' in r.url or '/api/schedule/apply/' in r.url else None)
-        strategy.select_option('local')
         policy.select_option('urgent_first')
         with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
             button.click()
         self.assertEqual(response.value.status,200,response.value.text())
         from urllib.parse import urlparse, parse_qs
         params=parse_qs(urlparse(response.value.url).query)
-        self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':['local'],'priority_policy':['urgent_first']})
+        self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':['global'],'priority_policy':['urgent_first']})
         payload=response.value.json()
         section=manager.locator('.weekly-plan')
-        expect(section).to_contain_text('請求模式：局部重新排程')
-        expect(section).to_contain_text('政策：緊急任務優先')
-        scope=payload['rescheduling']['scope']
-        self.assertEqual(scope,'local')
-        expect(section).to_contain_text('(local)')
-        self.assertFalse(any(a['scope']=='global' for a in payload['rescheduling']['solver_attempts']))
-        if payload['solver_status'] in ('UNKNOWN','NO_CHANGE'):
-            self.assertIsNone(payload['plan_id'])
-            expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
-            if payload['solver_status']=='UNKNOWN':
-                expect(section).to_contain_text(payload['rescheduling']['fallback_reason'])
-            else:
-                self.assertEqual(payload['rescheduling']['solver_attempts'],[])
-        else:
-            self.assertIn(payload['solver_status'],('FEASIBLE','OPTIMAL'))
-            self.assertTrue(payload['plan_id'])
+        self.assertEqual(payload['rescheduling']['scope'],'global')
+        expect(section.get_by_role('heading',name='任務變動')).to_be_visible()
+        for removed in ('預覽來源：','實際求解範圍：','請求模式：','以下依本次變更清單計算'):
+            expect(section).not_to_contain_text(removed)
+        self.assertIn(payload['solver_status'],('FEASIBLE','OPTIMAL'))
+        self.assertTrue(payload['plan_id'])
         expect(section).to_contain_text('受影響任務')
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         policy.select_option('coverage_first')
         expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
-        expect(section).to_contain_text('請重新預覽')
+        expect(section.get_by_role('button',name='確認儲存')).to_have_attribute('title','請重新預覽後再確認儲存')
         section.get_by_role('button',name='取消',exact=True).click()
         expect(section).to_have_count(0)
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
@@ -1109,6 +1086,19 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(calls, ['POST'])
         self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?', plan_id), [(plan_id,)])
 
+    def assert_centered_editor(self,page,dialog):
+        original=page.viewport_size
+        for width in (320,360,390,768,1024,1280,1440):
+            with self.subTest(dialog=dialog.get_attribute('aria-label'),width=width):
+                page.set_viewport_size({'width':width,'height':844})
+                expect(dialog).to_be_visible()
+                rect=dialog.evaluate('(el)=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,scroll:el.scrollWidth,client:el.clientWidth}}')
+                self.assertLessEqual(abs(rect['x']+rect['w']/2-rect['vw']/2),2,rect)
+                self.assertLessEqual(abs(rect['y']+rect['h']/2-rect['vh']/2),2,rect)
+                self.assertGreaterEqual(rect['y'],0,rect)
+                self.assertLessEqual(rect['scroll'],rect['client']+1,rect)
+        page.set_viewport_size(original)
+
     def test_employee_leave_management_persists_and_preserves_assignments(self):
         manager = self.page('01', mobile=True)
         manager.goto(ORIGIN + '/employees')
@@ -1159,6 +1149,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(edit).to_be_enabled(timeout=30000)
         edit.click()
         expect(dialog).to_be_visible()
+        self.assert_centered_editor(manager,dialog)
         for i, (start, end) in enumerate((('09:00', '09:15'), ('10:00', '10:15')), 1):
             dialog.get_by_role('button', name='＋ 新增請假時段', exact=True).click()
             dialog.get_by_label(f'第 {i} 段開始', exact=True).fill(start)
@@ -1192,8 +1183,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
         settings = manager.locator('.employee-settings')
         settings.get_by_role('button', name='新增員工', exact=True).click()
+        dialog=manager.get_by_role('dialog',name='新增員工',exact=True)
+        expect(dialog).to_be_visible()
+        self.assert_centered_editor(manager,dialog)
         name = self.name + 'New'
-        settings.get_by_label('員工姓名').fill(name)
+        dialog.get_by_label('員工姓名').fill(name)
         settings.get_by_label('健康觀察', exact=True).check()
         settings.get_by_role('button', name='預覽員工設定影響').click()
         preview = settings.get_by_role('region', name='設定變更影響預覽')
@@ -1253,51 +1247,22 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(assignment(),before[0])
         self.assertNotIn('health:observation',json.loads(skills()[0][0]))
         global_reminder=manager.get_by_role('region',name='全站資源衝突提醒')
-        expect(global_reminder).to_contain_text('未解決：',timeout=30000)
+        expect(global_reminder).to_have_count(0)
+        current=self.api(manager,'GET','/api/schedule/resource-impact?staff_id='+str(self.staff))
+        self.assertIn(self.task_id,{item['task_id'] for item in current['affected_tasks']})
         saved.get_by_role('button',name='稍後處理').click()
         manager.reload()
         manager.get_by_role('button',name='重新排程',exact=True).click()
-        manager.get_by_role('link',name='前往每日班表檢查個別任務').click()
-        reminder=manager.locator('#resource-impact')
-        affected=reminder.locator('[data-impact-task-id="'+self.task_id+'"]')
-        expect(affected).to_be_visible(timeout=30000)
-        expect(affected).to_contain_text(self.name)
-        expect(affected).to_contain_text('技能不符')
-        recheck=reminder.get_by_role('button',name='重新檢查資源衝突')
-        # Hold a real read request to exercise the background-pending focus contract.
-        expect(recheck).to_be_enabled(timeout=30000)
-        pending=[]
-        released=False
-        def hold_impact(route):
-            pending.append(route)
-            # Keep the handler alive until the pending-state assertions finish.
-            while not released:
-                manager.wait_for_timeout(20)
-            route.continue_()
-        # Playwright transports Python regexes to JavaScript; use a portable end anchor.
-        pattern=re.compile(r'/api/schedule/resource-impact[?]?$')
-        manager.route(pattern,hold_impact)
-        try:
-            recheck.click()
-            expect(recheck).to_have_attribute('aria-disabled','true')
-            expect(recheck).to_be_focused()
-            self.assert_p17_reflow(manager,reminder,recheck,'persistent_conflicts')
-            self.assertEqual(len(pending),1)
-        finally:
-            released=True
-            try:
-                expect(recheck).to_be_enabled(timeout=30000)
-            finally:
-                manager.unroute(pattern,hold_impact)
-        manager.goto(ORIGIN+'/')
-        expect(global_reminder).to_contain_text('未解決：',timeout=30000)
-        global_reminder.get_by_role('link',name='查看及處理資源衝突').click()
-        expect(affected).to_be_visible(timeout=30000)
+        expect(manager.get_by_role('button',name='七天最佳化派工')).to_be_visible()
+        expect(manager.get_by_label('最佳化政策',exact=True)).to_have_count(0)
+        expect(manager.locator('#resource-impact')).to_have_count(0)
+        expect(manager.get_by_text('未解決資源衝突',exact=False)).to_have_count(0)
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.locator('#resource-impact,.legacy-correction-panel')).to_have_count(0)
+        expect(global_reminder).to_have_count(0)
         manager.get_by_role('button',name='收容所助理').click()
-        expect(manager.get_by_role('region',name='目前資源衝突')).to_be_visible()
-        manager.get_by_role('link',name='查看資源影響與處理選項').click()
-        expect(affected).to_be_visible()
-        expect(affected).to_contain_text(self.name)
+        expect(manager.get_by_role('region',name='目前資源衝突')).to_have_count(0)
+        manager.get_by_role('button',name='關閉聊天').click()
         manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
         editor.click()
         settings.get_by_label('健康觀察',exact=True).check()
@@ -1305,16 +1270,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(preview).to_be_visible(timeout=30000)
         preview.get_by_role('button',name='儲存員工設定').click()
         expect(saved).to_contain_text('員工設定已儲存',timeout=30000)
-        manager.goto(ORIGIN+'/resources#resource-impact')
-        expect(affected).to_have_count(0,timeout=30000)
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.locator('#resource-impact,.legacy-correction-panel')).to_have_count(0)
         current=self.api(manager,'GET','/api/schedule/resource-impact?staff_id='+str(self.staff))
-        self.assertNotIn(self.task_id,{t['task_id'] for t in current['affected_tasks']})
-        all_current=self.api(manager,'GET','/api/schedule/resource-impact')
-        tasks,days=all_current['affected_task_count'],all_current['over_capacity_day_count']
-        if tasks or days:
-            expect(global_reminder).to_contain_text(f'未解決：{tasks} 項受影響任務、{days} 個工時超額員工日。',timeout=30000)
-        else:
-            expect(global_reminder).to_have_count(0,timeout=30000)
+        self.assertNotIn(self.task_id,{item['task_id'] for item in current['affected_tasks']})
+        expect(global_reminder).to_have_count(0)
         self.assertEqual(assignment(),before[0])
         self.assertIn('health:observation',json.loads(skills()[0][0]))
         self.assertEqual(requests,[])
@@ -1328,7 +1288,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
         strategy=manager.get_by_label('排程方式',exact=True)
         policy=manager.get_by_label('最佳化政策',exact=True)
-        expect(strategy).to_have_value('global')
+        expect(strategy).to_have_count(0)
         expect(policy).to_have_value('coverage_first')
         button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
         section=manager.locator('.weekly-plan')
@@ -1354,15 +1314,15 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 section.get_by_role('button',name='確認儲存').evaluate('(el)=>{el.click();el.click()}')
             self.assertEqual(response.value.status,status,response.value.text())
         first=preview('global')
-        expect(section).to_contain_text('請求模式：全域最佳化')
-        expect(section).to_contain_text('政策：任務覆蓋率優先')
-        expect(section).to_contain_text('(global)')
+        expect(section.get_by_role('heading',name='任務變動')).to_be_visible()
+        for removed in ('請求模式：','政策：','實際求解範圍：'):
+            expect(section).not_to_contain_text(removed)
         before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
         shift={'attending':False,'shift_start':'08:00','shift_end':'17:00','break_start':'12:00','break_end':'13:00','scheduled_hours':0,'available_hours':8}
         shift_url='/api/schedule/shifts/'+str(self.staff)+'/'+self.day
         self.api(manager,'PUT',shift_url,shift)
         confirm(first['plan_id'],409)
-        expect(section).to_contain_text('此方案套用未成功，請重新預覽後再確認儲存。')
+        expect(section.get_by_role('button',name='確認儲存')).to_have_attribute('title','請重新預覽後再確認儲存')
         expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.api(manager,'PUT',shift_url,{**shift,'attending':True})
@@ -1371,21 +1331,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(section.get_by_role('button',name='確認儲存')).to_have_count(0)
         expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
         self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',baseline['plan_id']),[])
-        strategy.select_option('local')
         before_local=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
-        local=preview('local')
-        expect(section).to_contain_text('請求模式：局部重新排程')
-        self.assertEqual(local['rescheduling']['scope'],'local')
-        self.assertFalse(any(a['scope']=='global' for a in local['rescheduling']['solver_attempts']))
-        selected=local
+        self.api(manager,'POST','/api/schedule/preview?week='+self.day+'&rolling=true&strategy=local',expected=409)
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before_local)
+        self.assertEqual(sum('/api/schedule/apply/' in url for url in requests),2,requests)
+        selected=preview('global')
         expected_previews=3
-        if local['solver_status'] in ('UNKNOWN','NO_CHANGE'):
-            self.assertIsNone(local['plan_id'])
-            self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before_local)
-            self.assertEqual(sum('/api/schedule/apply/' in url for url in requests),2,requests)
-            strategy.select_option('global')
-            selected=preview('global')
-            expected_previews+=1
         confirm(selected['plan_id'],200)
         expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
         self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',selected['plan_id']),[])

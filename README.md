@@ -43,6 +43,10 @@
 在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`；不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。
 
 
+## 2026-12-04 排程介面簡化（開發分支，尚未驗收）
+
+依本次需求，員工重新排程僅顯示任務變動與排程操作；局部求解預設停用，保留演算法及隔離測試。全域排程仍須預覽後明確確認，舊局部草案不可套用。移除舊版更正申請及未解決資源衝突的前端入口與全站提醒，不刪除歷史業務資料。員工及請假編輯使用共用置中對話框。
+
 ## Historical notes — not current release status
 
 ### 2026-12-01 — PR #14 additional retired demo assets

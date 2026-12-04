@@ -5,6 +5,12 @@ import json
 import time
 
 
+
+def local_schedule_enabled():
+    """Opt-in for isolated research; operational local scheduling is paused."""
+    import os
+    return os.getenv('SHELTER_ENABLE_LOCAL_SCHEDULING', '0') == '1'
+
 def staff_event_scope(events):
     """Return (unscoped staff IDs, exact staff/day pairs).
 
