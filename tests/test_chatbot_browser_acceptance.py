@@ -248,6 +248,60 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.assertEqual(self.reports(),0)
 
+    def test_aa_p17_gui_missing_baseline_fallback_and_denied_requests(self):
+        # This sorts before any other browser test. The workflow creates a
+        # new synthetic database. Never delete a baseline to force fallback.
+        from datetime import date, timedelta
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
+                                       self.day), [])
+        manager = self.page('01')
+        manager.goto(ORIGIN + '/resources')
+        expect(manager.get_by_role('heading', name='資源配置')).to_be_visible()
+        expect(manager.get_by_label('排程日期')).to_have_value(self.day)
+        button = manager.get_by_role('button', name='七天最佳化派工', exact=True)
+        expect(button).to_be_enabled(timeout=30000)
+        manager.get_by_label('排程方式', exact=True).select_option('local')
+        manager.get_by_label('最佳化政策', exact=True).select_option('urgent_first')
+        sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
+        before = self.query_db(sql, self.task_id)
+        writes = []
+        manager.on('request', lambda r: writes.append(r.url) if
+                   r.method == 'POST' and '/api/schedule/apply/' in r.url else None)
+        with manager.expect_response(lambda r: '/api/schedule/preview?' in r.url
+                                     and r.request.method == 'POST', timeout=120000) as response:
+            button.click()
+        self.assertEqual(response.value.status, 200, response.value.text())
+        payload = response.value.json()
+        self.assertEqual(payload['rescheduling']['scope'], 'global_fallback')
+        self.assertEqual(payload['rescheduling']['fallback_reason'], 'missing_applied_baseline')
+        self.assertTrue(payload['plan_id'])
+        section = manager.locator('.weekly-plan')
+        expect(section).to_contain_text('請求模式：局部重新排程')
+        expect(section).to_contain_text('實際求解範圍：全域備援 (global_fallback)')
+        expect(section).to_contain_text('missing_applied_baseline')
+        section.get_by_role('button', name='取消', exact=True).click()
+        expect(section).to_have_count(0)
+        self.assertEqual(self.query_db(sql, self.task_id), before)
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
+                                       self.day), [])
+        self.assertEqual(writes, [])
+        # Use actual authenticated HTTP rejection paths, not mocked responses.
+        plan = '/api/schedule/apply/' + payload['plan_id']
+        query = '/api/schedule/preview?week=' + self.day + '&rolling=true&strategy=local'
+        employee = self.page('02')
+        self.api(employee, 'POST', query, expected=403)
+        self.api(employee, 'POST', plan, expected=403)
+        self.assertEqual(manager.request.post(ORIGIN + query).status, 401)
+        self.api(manager, 'POST', '/api/schedule/preview?week=not-a-date', expected=422)
+        past = (date.fromisoformat(self.day) - timedelta(days=14)).isoformat()
+        self.api(manager, 'POST', '/api/schedule/preview?week=' + past + '&rolling=true',
+                 expected=409)
+        self.assertEqual(self.query_db(sql, self.task_id), before)
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
+                                       self.day), [])
+        print('P17_GUI_FALLBACK_DEV missing_baseline=1 real_global_fallback=1 '
+              'cancel_unchanged=1 unauthorized_denied=1 invalid_date_denied=1')
+
     def test_gui_schedule_preview_options_without_chat(self):
         # Real HTTP preview, no synthetic solver result and no business apply.
         manager=self.page('01')
