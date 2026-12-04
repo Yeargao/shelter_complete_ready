@@ -1102,6 +1102,57 @@ def run_inventory_binding(runs, base, head):
                              r.get("conclusion")] for p, r in latest.items()})
 
 
+def inspect_owner_branch_protection(protection, *, context, app_id):
+    """Classic branch-protection evidence only, never an Owner or release approval.
+
+    The expected context and GitHub App ID must come from the independently
+    protected verifier configuration, not the candidate or the live response.
+    Missing or ambiguous settings are blocking. Existing legacy gate stays intact.
+    """
+    errors = []
+    if (not isinstance(context, str) or not context.strip() or context != context.strip()
+            or type(app_id) is not int or app_id <= 0):
+        errors.append("OWNER_CHECK_IDENTITY_REQUIRED")
+    if not isinstance(protection, dict):
+        errors.append("OWNER_BRANCH_PROTECTION_UNAVAILABLE")
+        protection = {}
+    def flag(section, key="enabled"):
+        value = protection.get(section)
+        return value.get(key) if isinstance(value, dict) else None
+    if flag("enforce_admins") is not True:
+        errors.append("OWNER_ADMIN_ENFORCEMENT_REQUIRED")
+    if flag("allow_force_pushes") is not False:
+        errors.append("OWNER_FORCE_PUSH_NOT_PROVEN_DISABLED")
+    if flag("allow_deletions") is not False:
+        errors.append("OWNER_BRANCH_DELETION_NOT_PROVEN_DISABLED")
+    status = protection.get("required_status_checks")
+    if not isinstance(status, dict) or status.get("strict") is not True:
+        errors.append("OWNER_STRICT_STATUS_CHECKS_REQUIRED")
+    checks = status.get("checks") if isinstance(status, dict) else None
+    if not isinstance(checks, list) or any(not isinstance(row, dict) for row in checks):
+        errors.append("OWNER_CHECK_INVENTORY_UNAVAILABLE")
+    else:
+        matches = [row for row in checks if row.get("context") == context]
+        if (len(matches) != 1 or type(matches[0].get("app_id")) is not int
+                or matches[0]["app_id"] != app_id or type(app_id) is not int or app_id <= 0):
+            errors.append("OWNER_REQUIRED_APP_CHECK_MISSING_OR_AMBIGUOUS")
+    pr = protection.get("required_pull_request_reviews")
+    if not isinstance(pr, dict):
+        errors.append("OWNER_PULL_REQUEST_REQUIRED")
+    else:
+        bypass = pr.get("bypass_pull_request_allowances")
+        # Require explicit empty actor lists; an incomplete response is not proof.
+        if not isinstance(bypass, dict) or any(
+            bypass.get(kind) != [] for kind in ("users", "teams", "apps")
+        ):
+            errors.append("OWNER_PR_BYPASS_NOT_PROVEN_DISABLED")
+    return {"format": "p17-owner-classic-branch-protection/v1", "repo": REPO,
+            "branch": "main", "expected_context": context, "expected_app_id": app_id,
+            "errors": sorted(set(errors)), "classic_protection_matches": not errors,
+            "independent_verifier_required": True, "ruleset_review_required": True,
+            "review_accepted": False, "release_authorized": False}
+
+
 def collect(report):
     head, base = report["revision"], report["base"]
     pr = api("pulls/17")
@@ -1209,6 +1260,10 @@ def main():
                        help="recompute unsigned material from exact Git objects and fresh index")
     modes.add_argument("--inspect-owner-recovery", action="store_true",
                        help="read-only recovery snapshot inspection; never authorizes")
+    modes.add_argument("--inspect-owner-branch-protection", action="store_true",
+                       help="read-only classic branch rule diagnostic; never authorizes")
+    parser.add_argument("--required-check-context")
+    parser.add_argument("--required-check-app-id", type=int)
     parser.add_argument("--ledger-snapshot", type=Path)
     parser.add_argument("--anchor-snapshot", type=Path)
     parser.add_argument("--backup-snapshot", type=Path)
@@ -1220,6 +1275,28 @@ def main():
     args = parser.parse_args()
     recovery_args = (args.ledger_snapshot, args.anchor_snapshot, args.backup_snapshot,
                      args.trusted_checkpoint)
+    identity_args = (args.required_check_context, args.required_check_app_id)
+    if args.inspect_owner_branch_protection:
+        if (not all(value is not None for value in identity_args)
+                or any(recovery_args)
+                or any((args.registry, args.index, args.compare_owner_packet,
+                        args.expected_base, args.expected_head))):
+            parser.error("branch inspection requires independently pinned context and App ID")
+        try:
+            protection = api("branches/main/protection")
+        except (OSError, ValueError, TypeError, subprocess.CalledProcessError):
+            protection = None
+        report = inspect_owner_branch_protection(
+            protection, context=args.required_check_context, app_id=args.required_check_app_id)
+        try:
+            with args.output.open("x", encoding="utf-8") as output:
+                output.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        except OSError:
+            return 2
+        print(json.dumps(report))
+        return int(bool(report["errors"]))
+    if any(value is not None for value in identity_args):
+        parser.error("required check identity arguments require branch inspection")
     if args.inspect_owner_recovery:
         if (not all((args.ledger_snapshot, args.anchor_snapshot, args.trusted_checkpoint))
                 or any((args.registry, args.index, args.compare_owner_packet,

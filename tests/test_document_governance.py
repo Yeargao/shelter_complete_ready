@@ -623,6 +623,78 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertIn('git push origin "HEAD:refs/heads/$branch"', publish)
         self.assertNotIn("--force", publish)
 
+    def test_owner_classic_protection_requires_exact_app_identity(self):
+        protection = {
+            "enforce_admins": {"enabled": True},
+            "allow_force_pushes": {"enabled": False},
+            "allow_deletions": {"enabled": False},
+            "required_status_checks": {"strict": True, "checks": [
+                {"context": "owner-governance", "app_id": 42},
+                {"context": "consistency", "app_id": 15368},
+            ]},
+            "required_pull_request_reviews": {
+                "bypass_pull_request_allowances": {"users": [], "teams": [], "apps": []}
+            },
+        }
+        def inspect(value=protection, **overrides):
+            return review.inspect_owner_branch_protection(value, **(
+                {"context": "owner-governance", "app_id": 42} | overrides))
+        result = inspect()
+        self.assertEqual(result["errors"], [])
+        self.assertTrue(result["classic_protection_matches"])
+        self.assertFalse(result["release_authorized"])
+        self.assertFalse(result["review_accepted"])
+        self.assertTrue(result["ruleset_review_required"])
+        for wrong in (None, -1, 43, True, "42"):
+            changed = copy.deepcopy(protection)
+            changed["required_status_checks"]["checks"][0]["app_id"] = wrong
+            self.assertFalse(inspect(changed)["classic_protection_matches"])
+        self.assertFalse(inspect(app_id=-1)["classic_protection_matches"])
+        self.assertFalse(inspect(context="consistency")["classic_protection_matches"])
+        for checks in ([], None, [{"context": "owner-governance", "app_id": 42}] * 2):
+            changed = copy.deepcopy(protection)
+            changed["required_status_checks"]["checks"] = checks
+            self.assertFalse(inspect(changed)["classic_protection_matches"])
+        changed = copy.deepcopy(protection)
+        del changed["required_status_checks"]["checks"]
+        changed["required_status_checks"]["contexts"] = ["owner-governance"]
+        self.assertFalse(inspect(changed)["classic_protection_matches"])
+
+    def test_owner_classic_protection_denies_missing_enforcement_or_bypass(self):
+        protection = {
+            "enforce_admins": {"enabled": True},
+            "allow_force_pushes": {"enabled": False},
+            "allow_deletions": {"enabled": False},
+            "required_status_checks": {"strict": True, "checks": [
+                {"context": "owner-governance", "app_id": 42}]},
+            "required_pull_request_reviews": {
+                "bypass_pull_request_allowances": {"users": [], "teams": [], "apps": []}
+            },
+        }
+        for section in protection:
+            changed = copy.deepcopy(protection)
+            del changed[section]
+            result = review.inspect_owner_branch_protection(
+                changed, context="owner-governance", app_id=42)
+            self.assertFalse(result["classic_protection_matches"], section)
+        for section in ("enforce_admins", "allow_force_pushes", "allow_deletions"):
+            changed = copy.deepcopy(protection)
+            changed[section]["enabled"] = not changed[section]["enabled"]
+            self.assertFalse(review.inspect_owner_branch_protection(
+                changed, context="owner-governance", app_id=42)["classic_protection_matches"])
+        for kind in ("users", "teams", "apps"):
+            for value in (None, [{"id": 123}]):
+                changed = copy.deepcopy(protection)
+                changed["required_pull_request_reviews"]["bypass_pull_request_allowances"][kind] = value
+                self.assertFalse(review.inspect_owner_branch_protection(
+                    changed, context="owner-governance", app_id=42)["classic_protection_matches"])
+        changed = copy.deepcopy(protection)
+        changed["required_status_checks"]["strict"] = False
+        self.assertFalse(review.inspect_owner_branch_protection(
+            changed, context="owner-governance", app_id=42)["classic_protection_matches"])
+        self.assertFalse(review.inspect_owner_branch_protection(
+            None, context="owner-governance", app_id=42)["classic_protection_matches"])
+
     def test_job_evidence_exact_attempt_and_expected_offline_skip(self):
         contract = review.job_contract()
         self.assertEqual(set(contract), review.REQUIRED | {
