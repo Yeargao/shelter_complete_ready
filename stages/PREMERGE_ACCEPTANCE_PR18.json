@@ -5,7 +5,7 @@
   "base_sha": "b4bc98496df21871f69c38ea61932a0f56ff003b",
   "runtime_source_sha": "e807a0561f8272916ebb7f0b0c116377ead67745",
   "checkpoint_repair_sha": "9ee318ed5521784d8bc7c723930f6ff39c484047",
-  "status": "browser_focus_regression_repair_pending_exact_ci",
+  "status": "test_syntax_repair_pending_ci",
   "scope": "Global resource impact reminder and usage guide; no research certification.",
   "requirements": [
     {
@@ -22,7 +22,7 @@
     }
   ],
   "graphify": {
-    "status": "previous_source_published_new_source_rebuild_pending",
+    "status": "new_source_rebuild_pending",
     "source_sha": "3e4ead11777b1c26438c46f45ebd2a410f482650",
     "generated_graph_commit": "c79df6b733e98ed93627c2473325faae9d3d3ee5",
     "run_id": 47264152117,
@@ -129,5 +129,13 @@
     "tests_executed": 42,
     "failed_subtests": 9,
     "reason": "persistent_conflicts focus lost"
+  },
+  "syntax_failure": {
+    "sha": "8deca980ae68cc2239377e5e61c231e34a2bdb6d",
+    "browser_run": 47265902178,
+    "care_run": 47265902259,
+    "line": 1161,
+    "reason": "unterminated string literal; duplicated tail from replacement expansion",
+    "restored_from": "59d9f62261c01994ef3be04a58d1122de11e6206"
   }
 }

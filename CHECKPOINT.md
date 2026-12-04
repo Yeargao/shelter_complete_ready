@@ -24,6 +24,8 @@ Base main `b4bc98496df21871f69c38ea61932a0f56ff003b`; PR #17 merged. Active foll
 
 2026-12-04 PR18 browser repair: exact c5a10d2 browser run 47264533078/job 144811946099 executed 42 tests; 9 subtest focus failures in persistent_conflicts (all seven widths and two transition steps), all other reported test cases passed. Usage guide test passed. The resource-impact recheck previously used native disabled during shared background fetch, which can remove keyboard focus. Keep it focusable via aria-disabled and guard/coalesce read-only refetch; hold a real GET in browser acceptance to verify pending focus across all existing width/geometry assertions. Existing test criteria remain. No backend, scheduling, paid model, or database change. Fresh Graphify and latest CI required. No merge until green.
 
+2026-12-04 PR18 CI repair: 8deca98 introduced an unterminated Python string and duplicated trailing source during an automated text replacement. Browser run 47265902178 and reversible care run 47265902259 both reported SyntaxError at line 1161. Restore full test source from 59d9f62, replace only the route matcher with a literal anchored regex matching an optional empty query, and retain the original focus and all other assertions. Do not use the corrupted source as the restoration baseline. New CI and Graphify required; no tests skipped or results fabricated.
+
 ---
 
 # Historical Checkpoint (2026-12-03 — P17 GUI local rescheduling)
