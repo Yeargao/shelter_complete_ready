@@ -1,3 +1,13 @@
+# Active checkpoint — 2026-12-04 排程及員工編輯介面修正
+
+- Branch: `fix/schedule-ui-employee-dialogs`; base main: `1216bdc549ff2894c5a129fdaaa71fd72d34d33d`.
+- Runtime and regression cases committed; PR CI and actual browser evidence pending. N2/N3 remain in progress; NF not started.
+- Default-off local scheduling flag; existing local solver and isolated regression retained. Global preview/confirmation remains. Retire legacy correction and resource-conflict UI, not historical records or server safety checks. Shared centered employee/leave dialog.
+- Graphify-first retrieval: base metadata source `8261e4abbde1f005271ecace14d9a2eca502550c`; comparison to base found only TEST_EVIDENCE.md outside generated index. Read navigation, frontend-components/layout/design-system indices and relevant source. New branch index requires normal CI publisher; retrieval timing/token counts unavailable.
+- Local shell remote DNS unavailable; no local test success claimed. No production DB access, paid API, merge or deployment. PR-specific release authorization and exact required CI evidence still required.
+
+---
+
 # Active Checkpoint (2026-12-04 — offline feature integration)
 
 - Active branch: improve/offline-integration
