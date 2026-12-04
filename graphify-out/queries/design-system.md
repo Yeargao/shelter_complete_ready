@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `464dd4dd8843c7c417d95ef1c1fc13b17647cae7`
+Source SHA: `6e21ec8685372c8b2fb4ba8947cc50265dd94dbf`
 
 Matched 7 nodes; showing 7 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.

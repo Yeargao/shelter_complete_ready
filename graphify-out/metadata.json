@@ -1,7 +1,7 @@
 {
-  "source_sha": "464dd4dd8843c7c417d95ef1c1fc13b17647cae7",
-  "source_fingerprint": "7708f17412c239436951b5d4c897dcbb57d0c26ad2b7fae4890cc6c9cd317eb4",
-  "derived_pages_sha256": "37aac98b031cf672bfae022a5486ada24486684d009adba6e73fbf3f95d1b9c5",
+  "source_sha": "6e21ec8685372c8b2fb4ba8947cc50265dd94dbf",
+  "source_fingerprint": "f54c1bbb85de72d3609ffc53bb1f4edf0fb7648dee87f7360598664e18e009a3",
+  "derived_pages_sha256": "726c45090b6d94cefbf5c4401be73266fbb5bc3284ac7801031ae89d44b0af0c",
   "manifest_version": 1,
   "graphify_upstream_sha": "5d962d2da8a9d8f50d632aaa8686d63dcf2450ff",
   "graphify_version": "0.9.123",
