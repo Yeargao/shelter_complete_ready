@@ -1,9 +1,10 @@
 # Module catalog
 
-Source SHA: `c790355d1f04a68a3b9ae4345595f986af3b2524`
+Source SHA: `e7f35ce068a7a78824a5a86be6dbaa85e924eea6`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
+- [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
@@ -160,7 +161,9 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/schedule_drag_metrics.py](modules/18f428ed3415d6e4.md) — Regression or research test code.
 - [tests/test_adoption_features.py](modules/d554bd2cc8500da0.md) — Regression or research test code.
 - [tests/test_adoption_human.py](modules/bf515299d32c97ff.md) — Regression or research test code.
+- [tests/test_adoption_import.py](modules/d7b886b75aa6a27a.md) — Regression or research test code.
 - [tests/test_adoption_model_contract.py](modules/e9d9f6b436f18e1d.md) — Regression or research test code.
+- [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.

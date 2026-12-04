@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `c790355d1f04a68a3b9ae4345595f986af3b2524`
+Source SHA: `e7f35ce068a7a78824a5a86be6dbaa85e924eea6`
 
-Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -21,33 +21,35 @@ Static extraction only; verify all edges against source.
 - .test_literal_endpoint() — `tests/test_document_sync.py:L763`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
-- add_staff() — `backend/main.py:L436`
-- allocate() — `backend/main.py:L809`
-- analyze_animal_photo() — `backend/main.py:L1100`
-- animal() — `backend/main.py:L339`
-- animal_deworming() — `backend/main.py:L513`
-- animal_stays() — `backend/main.py:L247`
-- animal_vaccinations() — `backend/main.py:L507`
+- add_staff() — `backend/main.py:L450`
+- adoption_source_ids() — `backend/main.py:L222`
+- allocate() — `backend/main.py:L823`
+- analyze_animal_photo() — `backend/main.py:L1114`
+- animal() — `backend/main.py:L353`
+- animal_deworming() — `backend/main.py:L527`
+- animal_display_row() — `backend/main.py:L226`
+- animal_stays() — `backend/main.py:L261`
+- animal_vaccinations() — `backend/main.py:L521`
 - AnimalExitInput — `backend/main.py:L200`
 - AnimalInput — `backend/main.py:L187`
 - AnimalReadmitInput — `backend/main.py:L205`
-- animals() — `backend/main.py:L237`
+- animals() — `backend/main.py:L248`
 - auth_guard() — `backend/main.py:L67`
-- batch_reassign() — `backend/main.py:L1087`
-- BatchRequest — `backend/main.py:L1082`
-- build_tasks() — `backend/main.py:L698`
-- change_task() — `backend/main.py:L543`
-- check_stay_preview() — `backend/main.py:L270`
+- batch_reassign() — `backend/main.py:L1101`
+- BatchRequest — `backend/main.py:L1096`
+- build_tasks() — `backend/main.py:L712`
+- change_task() — `backend/main.py:L557`
+- check_stay_preview() — `backend/main.py:L284`
 - connect() — `backend/main.py:L104`
-- create_animal() — `backend/main.py:L341`
-- create_profile() — `backend/main.py:L390`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
+- main.py → adoption_source_ids() (contains; EXTRACTED)
 - main.py → allocate() (contains; EXTRACTED)
 - main.py → analyze_animal_photo() (contains; EXTRACTED)
 - main.py → animal() (contains; EXTRACTED)
 - main.py → animal_deworming() (contains; EXTRACTED)
+- main.py → animal_display_row() (contains; EXTRACTED)
 - main.py → animal_stays() (contains; EXTRACTED)
 - main.py → animal_vaccinations() (contains; EXTRACTED)
 - main.py → AnimalExitInput (contains; EXTRACTED)
@@ -61,21 +63,18 @@ Static extraction only; verify all edges against source.
 - main.py → change_task() (contains; EXTRACTED)
 - main.py → check_stay_preview() (contains; EXTRACTED)
 - main.py → connect() (indirect_call; INFERRED)
-- main.py → create_animal() (contains; EXTRACTED)
-- main.py → create_profile() (contains; EXTRACTED)
 - add_staff() → connect() (calls; EXTRACTED)
 - analyze_animal_photo() → connect() (indirect_call; INFERRED)
 - animal_deworming() → connect() (calls; EXTRACTED)
 - animal_stays() → connect() (calls; EXTRACTED)
 - animal_vaccinations() → connect() (calls; EXTRACTED)
+- animals() → adoption_source_ids() (calls; EXTRACTED)
+- animals() → animal_display_row() (calls; EXTRACTED)
 - animals() → connect() (calls; EXTRACTED)
 - batch_reassign() → BatchRequest (references; EXTRACTED)
 - batch_reassign() → connect() (calls; EXTRACTED)
 - build_tasks() → connect() (calls; EXTRACTED)
 - change_task() → connect() (calls; EXTRACTED)
-- create_animal() → AnimalInput (references; EXTRACTED)
-- create_animal() → connect() (calls; EXTRACTED)
-- create_profile() → connect() (calls; EXTRACTED)
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - mount() → decision_endpoint() (calls; EXTRACTED)
 - chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
@@ -83,13 +82,14 @@ Static extraction only; verify all edges against source.
 - Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
 - main.py → adoption_routes.py (imports_from; EXTRACTED)
 - main.py → ai_tools.py (imports_from; EXTRACTED)
+- main.py → mount() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L8, L116, L152 (3 matches)
 - backend/adoption_routes.py — L39, L43 (2 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
-- backend/main.py — L58, L233, L236, L240 (46 matches)
+- backend/main.py — L58, L244, L247, L253 (46 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
