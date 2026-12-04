@@ -313,3 +313,7 @@ Exact 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73: care run 47141938109/backend job
 
 
 P17 D-03 follow-up: if existing occupied intervals are incomplete or out of range, the candidate projection conservatively returns `unknown_time_days` rather than treating the interval as free, even when remaining quarters suffice. No change to scheduling or placement writer policy. New independent HTTP development cases are pending exact CI.
+
+## 2026-12-04：排程介面操作變更（待 CI 驗證）
+
+員工資料及請假採置中彈出視窗；儲存仍遵循原確認流程。重新排程採全域預覽、檢查任務變動、確認儲存。局部排程暫停，舊更正申請及未解決資源衝突的前端入口移除；既有歷史紀錄、照護更正新流程和後端安全檢查不刪除。
