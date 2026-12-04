@@ -1,6 +1,6 @@
 # Active blockers — 2026-12-04 scheduling UI and employee dialogs
 
-- Local remote DNS unavailable; build, browser geometry and regression verification rely on PR GitHub Actions. No test pass claimed yet.
+- Prior HEAD 2ad2f12ac088f5b642c4b83a3fb46dbae7ac0d99: four failing workflows (Graphify, document consistency, isolated browser, reversible care). Scoped corrections committed for checkpoint, dialog centering and isolated chat schema. New exact-head build and full regression evidence pending; no new test pass claimed.
 - Changed source requires normal Graphify index publisher and document-sync checks. No fabricated review receipt.
 - Production merge/deployment requires exact-head required checks and PR-specific authorization per repository governance.
 

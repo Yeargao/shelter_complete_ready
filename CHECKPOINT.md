@@ -1,10 +1,17 @@
 # Active checkpoint — 2026-12-04 排程及員工編輯介面修正
 
-- Branch: `fix/schedule-ui-employee-dialogs`; base main: `1216bdc549ff2894c5a129fdaaa71fd72d34d33d`.
-- Runtime and regression cases committed; PR CI and actual browser evidence pending. N2/N3 remain in progress; NF not started.
+- Active branch: fix/schedule-ui-employee-dialogs
+- Active PR: 20
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 1216bdc549ff2894c5a129fdaaa71fd72d34d33d
+- Prior exact head `2ad2f12ac088f5b642c4b83a3fb46dbae7ac0d99`: 8/12 workflows successful; Graphify 47345996988 and document consistency 47345996866 rejected malformed current checkpoint; browser 47345996916 had 14 centering subtest failures across seven widths; care regression 47345996471 had one missing chat schema error in 133 weekly tests. Fix scoped dialog geometry, initialize actual chat migration in isolated fixture before snapshot, and restore canonical checkpoint fields. Preserve all thresholds and cases; new exact-head CI pending.
 - Default-off local scheduling flag; existing local solver and isolated regression retained. Global preview/confirmation remains. Retire legacy correction and resource-conflict UI, not historical records or server safety checks. Shared centered employee/leave dialog.
 - Graphify-first retrieval: base metadata source `8261e4abbde1f005271ecace14d9a2eca502550c`; comparison to base found only TEST_EVIDENCE.md outside generated index. Read navigation, frontend-components/layout/design-system indices and relevant source. New branch index requires normal CI publisher; retrieval timing/token counts unavailable.
-- Local shell remote DNS unavailable; no local test success claimed. No production DB access, paid API, merge or deployment. PR-specific release authorization and exact required CI evidence still required.
+- User requested PR #20 repair to merge/deployment readiness on 2026-12-04. No production DB access, paid API, merge or deployment performed in this repair commit. Require matching operational CI; strict research acceptance separate. Graphify retrieval used INDEX, frontend-layout and dialogue-state (source 8261e4abbde1f005271ecace14d9a2eca502550c, stale for changed source); verified ResourceBoard.css, ux.css, test_weekly_schedule.py, chat_agent.py, document_sync.py, AGENTS and deployment policy directly. Retrieval token/time unavailable; fresh CI artifact pending.
 
 ---
 

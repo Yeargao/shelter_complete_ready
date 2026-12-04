@@ -3044,6 +3044,10 @@ os._exit(73)
         from uuid import uuid4
         import chat_agent
         from chat_extensions import schedule_options
+        # The fixture swaps main.DB after the application router was mounted.
+        # Initialize the same schema mount() creates, before the read-only snapshot.
+        with self.main.connect() as db:
+            chat_agent.migrate(db)
         with self.main.connect() as db:
             before=list(db.iterdump())
         with patch.dict('os.environ', {'SHELTER_ENABLE_LOCAL_SCHEDULING':'0'}), patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
