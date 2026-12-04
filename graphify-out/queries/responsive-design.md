@@ -1,8 +1,8 @@
 # responsive-design
 
-Source SHA: `8deca980ae68cc2239377e5e61c231e34a2bdb6d`
+Source SHA: `bd588e5e1d28deacd416a814639b7adfc5a375f2`
 
-Matched 19 nodes; showing 19 nodes and up to 40 adjacent edges.
+Matched 22 nodes; showing 22 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,6 +13,9 @@ Static extraction only; verify all edges against source.
 - frontend_src_mobile — `:?`
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L558`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L947`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`

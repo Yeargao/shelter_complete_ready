@@ -1,11 +1,11 @@
-# Graph Report - shelter-graph-ys0o5rry  (2026-12-04)
+# Graph Report - shelter-graph-p5zs8ipl  (2026-12-04)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 3315 nodes · 7888 edges · 164 communities (109 shown, 55 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 204 edges (avg confidence: 0.85)
+- 3382 nodes · 8112 edges · 152 communities (105 shown, 47 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 212 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
@@ -22,9 +22,9 @@
 - Community 10
 - Community 11
 - Community 12
-- Community 13
 - Community 14
 - Community 15
+- Community 16
 - Community 17
 - Community 18
 - Community 19
@@ -47,7 +47,6 @@
 - Community 36
 - Community 37
 - Community 38
-- Community 39
 - Community 40
 - Community 41
 - Community 42
@@ -126,13 +125,12 @@
 - Community 115
 - Community 116
 - Community 117
-- Community 118
-- Community 119
 - Community 120
+- Community 121
 - Community 122
 - Community 123
 - Community 124
-- Community 125
+- Community 126
 - Community 127
 - Community 128
 - Community 129
@@ -143,110 +141,111 @@
 - Community 134
 - Community 135
 - Community 136
-- Community 137
-- Community 138
+- Community 139
 - Community 140
-- Community 143
+- Community 141
 - Community 144
-- Community 146
-- Community 154
 
 ## God Nodes (most connected - your core abstractions)
 1. `WeeklyTests` - 133 edges
 2. `DraftTests` - 121 edges
 3. `mount()` - 90 edges
 4. `chat()` - 71 edges
-5. `OwnerBootstrapShadowTest` - 51 edges
-6. `V4Tests` - 43 edges
-7. `send()` - 43 edges
-8. `ResourcePage()` - 37 edges
-9. `RecoveryTests` - 34 edges
-10. `connect()` - 33 edges
+5. `ChatbotBrowserAcceptance` - 55 edges
+6. `OwnerBootstrapShadowTest` - 51 edges
+7. `V4Tests` - 43 edges
+8. `send()` - 43 edges
+9. `ResourcePage()` - 37 edges
+10. `RecoveryTests` - 34 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `compare()` --indirect_call--> `signature()`  [INFERRED]
-  backend/ai_tools.py → tests/test_report_history.py
+- `_workflow_evaluation()` --uses--> `Scenario`  [INFERRED]
+  backend/agent_evaluation.py → tests/run_hybrid_scenarios.py
+- `outcome()` --calls--> `classify()`  [INFERRED]
+  tests/test_weekly_schedule.py → backend/tools/inspect_duration_evidence.py
+- `_workflow_evaluation()` --calls--> `run_new()`  [INFERRED]
+  backend/agent_evaluation.py → tests/run_amendment_workflows.py
 - `submit()` --indirect_call--> `move()`  [INFERRED]
   tests/test_weekly_schedule.py → backend/weekly_schedule.py
-- `chat()` --indirect_call--> `legacy()`  [INFERRED]
-  backend/chat_agent.py → tests/test_document_governance.py
 - `ask_single()` --indirect_call--> `legacy()`  [INFERRED]
   backend/shelter_chat.py → tests/test_document_governance.py
-- `observed_parameters()` --calls--> `decode_context()`  [INFERRED]
-  tests/nl_development_metrics.py → backend/chat_intent.py
 
 ## Import Cycles
 - None detected.
 
-## Communities (164 total, 55 thin omitted)
+## Communities (152 total, 47 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.06
-Nodes (79): add_staff(), allocate(), analyze_animal_photo(), animal(), animal_deworming(), animal_stays(), animal_vaccinations(), AnimalExitInput (+71 more)
+Nodes (78): add_staff(), allocate(), analyze_animal_photo(), animal(), animal_deworming(), animal_stays(), animal_vaccinations(), AnimalExitInput (+70 more)
 
 ### Community 1 - "Community 1"
-Cohesion: 0.05
-Nodes (45): audit(), clip_model(), clip_vector(), cosine(), image_signature(), mount(), manager(), photos() (+37 more)
+Cohesion: 0.06
+Nodes (6): backend(), save(), ArchiveTest, MissingDueDateTests, DemoRosterTest, Monday
 
 ### Community 2 - "Community 2"
-Cohesion: 0.06
-Nodes (4): current_edges(), reachable(), RecoveryTests, V3Tests
+Cohesion: 0.09
+Nodes (9): turn(), ChatbotBrowserAcceptance, decide(), login(), reports(), send(), assignment(), skills() (+1 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (13): compact_indexes(), git(), main(), module_indexes(), page_hashes(), python_import_leads(), source_leads(), write_json() (+5 more)
-
-### Community 4 - "Community 4"
 Cohesion: 0.09
 Nodes (10): DiagnosticTest, expected(), OwnerBootstrapShadowTest, commit(), worker(), check(), worker(), rotate() (+2 more)
 
+### Community 4 - "Community 4"
+Cohesion: 0.06
+Nodes (42): evaluate_workflows(), ActionInput, admin_action_preview_state(), admin_action_projection(), admin_action_session(), AdminActionInput, AdminPreviewInput, AgentInput (+34 more)
+
 ### Community 5 - "Community 5"
-Cohesion: 0.05
-Nodes (52): AmendmentPhotos(), EvidencePhoto(), priorityName, ScheduleColumn, addDays(), gridTime(), lunchBreak, Photo() (+44 more)
+Cohesion: 0.07
+Nodes (35): knowledge_receipt(), knowledge_source_file_hashes(), compact_indexes(), git(), main(), module_indexes(), page_hashes(), python_import_leads() (+27 more)
 
 ### Community 6 - "Community 6"
-Cohesion: 0.07
-Nodes (20): migrate(), migrate(), migrate(), migrate(), migrate(), migrate(), audit(), metrics() (+12 more)
+Cohesion: 0.05
+Nodes (29): adjacentQuarterHourPairs(), DailyTimeline(), fmt(), minutes(), priorityColor(), Props, TimelineTask, DragControls (+21 more)
 
 ### Community 7 - "Community 7"
 Cohesion: 0.08
 Nodes (4): AggregateProjectionTests, V4Tests, IndependentDoseTests, ClinicalScopeTests
 
 ### Community 9 - "Community 9"
-Cohesion: 0.07
-Nodes (23): operation_hash(), knowledge_receipt(), knowledge_source_file_hashes(), _encode(), _hash(), migrate(), verify(), main() (+15 more)
+Cohesion: 0.11
+Nodes (52): mount(), animal_photos(), apply(), as_task(), audit_task(), authorized_chat_origin(), build_preview(), cancel_chat_preview() (+44 more)
 
 ### Community 10 - "Community 10"
-Cohesion: 0.10
-Nodes (31): AnimalForm(), defaults, aiGuidance(), guidance, CarePhotoHistory(), Thumbnail(), useChatPageContext(), LlmUsage() (+23 more)
+Cohesion: 0.07
+Nodes (18): main(), migrate(), inspect(), apply(), download(), diagnose(), source_evidence(), classify() (+10 more)
 
 ### Community 11 - "Community 11"
-Cohesion: 0.08
-Nodes (34): choices(), matching_labels(), next_text(), allowed(), describe_next(), display_label(), next_task(), outcomes() (+26 more)
+Cohesion: 0.09
+Nodes (19): fingerprint_database(), graph_fixture(), main(), allocate(), build(), describe(), family(), validate() (+11 more)
 
-### Community 13 - "Community 13"
-Cohesion: 0.05
-Nodes (45): env, if, runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group (+37 more)
+### Community 12 - "Community 12"
+Cohesion: 0.06
+Nodes (3): DraftTests, prepare(), send()
 
 ### Community 14 - "Community 14"
 Cohesion: 0.06
-Nodes (45): GEMINI_API_KEY, GOOGLE_API_KEY, LLM_ENABLED, OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, SHELTER_AUTH_PASSWORDS, SHELTER_MODEL_MODE, SHELTER_PHOTO_BUCKET (+37 more)
+Nodes (41): AmendmentPhotos(), EvidencePhoto(), hours(), impactRules, ImpactSummary(), SettingInput, SettingPreview, skills (+33 more)
 
 ### Community 15 - "Community 15"
+Cohesion: 0.09
+Nodes (33): read_chat(), result_title(), resolve(), blocked(), dates(), encode_context(), followup(), has() (+25 more)
+
+### Community 16 - "Community 16"
+Cohesion: 0.05
+Nodes (45): env, if, runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group (+37 more)
+
+### Community 17 - "Community 17"
+Cohesion: 0.06
+Nodes (45): GEMINI_API_KEY, GOOGLE_API_KEY, LLM_ENABLED, OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, SHELTER_AUTH_PASSWORDS, SHELTER_MODEL_MODE, SHELTER_PHOTO_BUCKET (+37 more)
+
+### Community 18 - "Community 18"
 Cohesion: 0.13
 Nodes (31): ancestor(), cli(), config_payload(), created_seconds(), decide_deployment(), digest(), document_path(), evidence_path() (+23 more)
 
-### Community 17 - "Community 17"
+### Community 19 - "Community 19"
 Cohesion: 0.09
 Nodes (6): GovernanceTest, candidate(), legacy(), OwnerOperationalPlanTest, tree(), AnnualTests
-
-### Community 18 - "Community 18"
-Cohesion: 0.09
-Nodes (31): read_chat(), result_title(), resolve(), blocked(), dates(), encode_context(), followup(), has() (+23 more)
-
-### Community 19 - "Community 19"
-Cohesion: 0.08
-Nodes (18): prior_operation(), graph_integrity(), evaluate(), git(), inventory(), main(), capture(), seed_workbench() (+10 more)
 
 ### Community 20 - "Community 20"
 Cohesion: 0.05
@@ -257,200 +256,188 @@ Cohesion: 0.05
 Nodes (43): runs-on, steps, timeout-minutes, BASE, GRAPHIFY_BACKEND, GRAPHIFY_QUERY_LOG_DISABLE, HEAD_BRANCH, PR_NUMBER (+35 more)
 
 ### Community 22 - "Community 22"
-Cohesion: 0.11
-Nodes (32): decode_context(), audit(), candidates(), Check, Command, Handover, ManualTask, migrate() (+24 more)
+Cohesion: 0.09
+Nodes (16): evaluate(), git(), inventory(), main(), capture(), seed_workbench(), compare(), incomplete_inventory() (+8 more)
 
 ### Community 23 - "Community 23"
-Cohesion: 0.08
-Nodes (35): consistencyKey, encodePhoto(), ErrorText(), Fold(), message(), PhotoComparison(), QualityPanel(), Recommendation (+27 more)
+Cohesion: 0.07
+Nodes (38): photoFile(), consistencyKey, ConsistencySync(), encodePhoto(), ErrorText(), Fold(), message(), PhotoComparison() (+30 more)
 
 ### Community 24 - "Community 24"
-Cohesion: 0.08
-Nodes (23): asserted_execution(), injury_observation(), model_choice(), SemanticClassification, validate_classification(), handled(), agent_mode(), validate_tool() (+15 more)
+Cohesion: 0.11
+Nodes (21): facts(), select(), summary(), observation(), canonical(), config_id(), count_event(), day_key() (+13 more)
 
 ### Community 25 - "Community 25"
-Cohesion: 0.06
-Nodes (38): runs-on, steps, strategy, timeout-minutes, jobs, isolated, paired-analysis, mode (+30 more)
+Cohesion: 0.08
+Nodes (28): asserted_execution(), choices(), injury_observation(), matching_labels(), model_choice(), next_text(), SemanticClassification, validate_classification() (+20 more)
 
 ### Community 26 - "Community 26"
-Cohesion: 0.10
-Nodes (27): _anchor_error(), _anchor_latest(), _anchor_separate(), consume_owner_shadow_challenge(), operation(), _hex_digest(), init_owner_rollback_anchor(), issue_owner_shadow_challenge() (+19 more)
+Cohesion: 0.11
+Nodes (30): decode_context(), audit(), candidates(), Handover, ManualTask, migrate(), mount(), ack() (+22 more)
 
 ### Community 27 - "Community 27"
 Cohesion: 0.10
-Nodes (25): bind(), plan(), apply_replay(), apply_withdrawal_replay(), build_preview(), downstream(), fact(), fact_review_preview() (+17 more)
+Nodes (24): bind(), plan(), downstream(), _availability(), _current(), _exists(), expand(), _instance() (+16 more)
 
 ### Community 28 - "Community 28"
+Cohesion: 0.09
+Nodes (24): api(), binding(), candidate_runs(), _canonical_rotation_signer(), check_job_evidence(), check_runs(), collect(), collect_job_evidence() (+16 more)
+
+### Community 29 - "Community 29"
+Cohesion: 0.07
+Nodes (11): apply(), _active(), record_dependency(), record_submission(), record_withdrawal(), bind(), bind_edge(), bind_report() (+3 more)
+
+### Community 30 - "Community 30"
+Cohesion: 0.06
+Nodes (38): runs-on, steps, strategy, timeout-minutes, jobs, isolated, paired-analysis, mode (+30 more)
+
+### Community 31 - "Community 31"
+Cohesion: 0.11
+Nodes (31): fact(), field_snapshot(), acknowledge_amendment_notice(), amendment_notices(), add(), apply(), _apply(), reconcile() (+23 more)
+
+### Community 32 - "Community 32"
 Cohesion: 0.06
 Nodes (37): runs-on, steps, timeout-minutes, GEMINI_API_KEY, GOOGLE_API_KEY, LLM_ENABLED, jobs, contract (+29 more)
 
-### Community 29 - "Community 29"
-Cohesion: 0.11
-Nodes (18): fingerprint_database(), graph_fixture(), main(), allocate(), build(), describe(), family(), validate() (+10 more)
-
-### Community 30 - "Community 30"
-Cohesion: 0.12
-Nodes (7): _workflow_evaluation(), guard_rate(), metric(), pct(), score(), Scenario, DialogueTests
-
-### Community 32 - "Community 32"
-Cohesion: 0.10
-Nodes (11): main(), migrate(), inspect(), apply(), download(), main(), main(), collect() (+3 more)
-
 ### Community 33 - "Community 33"
+Cohesion: 0.09
+Nodes (24): _anchor_error(), _anchor_latest(), _anchor_separate(), consume_owner_shadow_challenge(), _hex_digest(), init_owner_rollback_anchor(), init_owner_shadow_ledger(), issue_owner_shadow_challenge() (+16 more)
+
+### Community 34 - "Community 34"
+Cohesion: 0.11
+Nodes (24): acknowledge(), active_report(), apply_replay(), apply_withdrawal_replay(), build_preview(), cancel_pending_task(), capture_effects(), check_approval() (+16 more)
+
+### Community 35 - "Community 35"
+Cohesion: 0.08
+Nodes (3): current_edges(), reachable(), V3Tests
+
+### Community 37 - "Community 37"
+Cohesion: 0.09
+Nodes (16): main(), resolve_schema(), validate_endpoints(), load_candidate(), compare_parameters(), final_parameters(), normalize_expected(), observed_parameters() (+8 more)
+
+### Community 38 - "Community 38"
 Cohesion: 0.06
 Nodes (35): env, runs-on, steps, timeout-minutes, concurrency, cancel-in-progress, group, GEMINI_API_KEY (+27 more)
 
-### Community 34 - "Community 34"
-Cohesion: 0.09
-Nodes (19): explicit_report_task_ids(), _canonical(), _clinical_date(), collect(), _owned(), parse_canonical(), _parts(), query_requests() (+11 more)
+### Community 40 - "Community 40"
+Cohesion: 0.11
+Nodes (24): allowed(), describe_next(), display_label(), next_task(), outcomes(), result_code(), workflow_graph(), edge() (+16 more)
 
-### Community 35 - "Community 35"
-Cohesion: 0.10
-Nodes (20): api(), binding(), candidate_runs(), _canonical_rotation_signer(), check_job_evidence(), check_runs(), collect(), collect_job_evidence() (+12 more)
-
-### Community 36 - "Community 36"
-Cohesion: 0.09
-Nodes (3): collect(), guide(), WorkflowDialogueTests
-
-### Community 38 - "Community 38"
+### Community 41 - "Community 41"
 Cohesion: 0.15
 Nodes (12): AttemptLedger, BudgetDenied, load_allocation(), unsigned(), verify_append_only(), authorized(), committed_ledger(), main() (+4 more)
 
-### Community 39 - "Community 39"
+### Community 42 - "Community 42"
 Cohesion: 0.10
 Nodes (27): PageContext, readChatPageContext(), agentRequest(), AnimalAction, managerQuestions, newId(), origins, ScheduleCard() (+19 more)
 
-### Community 40 - "Community 40"
-Cohesion: 0.07
-Nodes (13): ScheduleCalendar(), gridOffset(), slotHeight(), taskEnd(), timeGrid(), hours(), ImpactSummary(), ResourcePage() (+5 more)
+### Community 43 - "Community 43"
+Cohesion: 0.12
+Nodes (21): recompute_owner_review_packet(), active_state(), append_only_errors(), audit(), blob(), changes(), check_append_history(), check_reference() (+13 more)
 
-### Community 41 - "Community 41"
+### Community 44 - "Community 44"
+Cohesion: 0.09
+Nodes (3): collect(), guide(), WorkflowDialogueTests
+
+### Community 45 - "Community 45"
+Cohesion: 0.11
+Nodes (20): dependencies, lucide-react@^0.468.0, react@^18.3.1, react-dom@^18.3.1, react-router-dom@^6.28.0, @tanstack/react-query@^5.59.0, aiGuidance(), guidance (+12 more)
+
+### Community 47 - "Community 47"
 Cohesion: 0.09
 Nodes (3): WeeklyTests, write(), commit()
 
-### Community 42 - "Community 42"
-Cohesion: 0.10
-Nodes (5): inspect(), diagnose(), source_evidence(), ChatbotBrowserAcceptance, Monday
+### Community 48 - "Community 48"
+Cohesion: 0.11
+Nodes (22): audit(), clip_model(), clip_vector(), cosine(), image_signature(), mount(), manager(), photos() (+14 more)
 
-### Community 43 - "Community 43"
+### Community 49 - "Community 49"
+Cohesion: 0.07
+Nodes (7): new_local_photo_writes(), track(), write(), mount_recovery_routes(), amendment_photo(), submit_amendment(), report()
+
+### Community 50 - "Community 50"
+Cohesion: 0.12
+Nodes (23): CameraCapture(), close(), select(), startCamera(), stopTracks(), takePhoto(), cameraError(), preparePhoto() (+15 more)
+
+### Community 51 - "Community 51"
 Cohesion: 0.07
 Nodes (30): runs-on, steps, run, defaults, runs-on, steps, jobs, backend (+22 more)
 
-### Community 44 - "Community 44"
+### Community 52 - "Community 52"
 Cohesion: 0.17
 Nodes (9): events(), insert(), ReportHistoryTests, fails(), replay(), signature(), setup(), submit() (+1 more)
 
-### Community 46 - "Community 46"
+### Community 54 - "Community 54"
+Cohesion: 0.14
+Nodes (21): evaluate(), apply_test(), conflict(), context_test(), date_test(), denied(), duplicate(), execute() (+13 more)
+
+### Community 55 - "Community 55"
+Cohesion: 0.10
+Nodes (12): validate(), analyze(), analyze_input(), Observation, PhotoAnalysisInput, amendment_note(), empty_note(), current_projection() (+4 more)
+
+### Community 56 - "Community 56"
+Cohesion: 0.21
+Nodes (19): amend(), bind_origins(), digest(), dump(), exists(), get_row(), key_of(), _last_observation() (+11 more)
+
+### Community 57 - "Community 57"
 Cohesion: 0.09
 Nodes (27): devDependencies, autoprefixer@^10.4.0, postcss@^8.4.0, tailwindcss@^3.4.0, @types/react@^18.3.0, @types/react-dom@^18.3.0, typescript@^5.6.0, vite@^5.4.0 (+19 more)
 
-### Community 47 - "Community 47"
-Cohesion: 0.13
-Nodes (21): CameraCapture(), close(), select(), startCamera(), stopTracks(), takePhoto(), cameraError(), photoFile() (+13 more)
-
-### Community 48 - "Community 48"
-Cohesion: 0.14
-Nodes (19): active_state(), append_only_errors(), audit(), blob(), changes(), check_append_history(), check_reference(), digest() (+11 more)
-
-### Community 49 - "Community 49"
-Cohesion: 0.11
-Nodes (6): fixture(), backend(), save(), SemanticClassificationTests, ensure_shift_event_day(), migrate_schema()
-
-### Community 50 - "Community 50"
-Cohesion: 0.08
-Nodes (5): read(), mount_recovery_routes(), amendment_photo(), compare_animal_photos(), photo()
-
-### Community 51 - "Community 51"
-Cohesion: 0.11
-Nodes (20): field_snapshot(), acknowledge_amendment_notice(), amendment_notices(), add(), apply(), _field_effect(), _field_plan(), _latest() (+12 more)
-
-### Community 52 - "Community 52"
-Cohesion: 0.14
-Nodes (19): evaluate_workflows(), mount(), cancel_reports(), chat(), extension_version(), checked_session_version(), evaluation(), message() (+11 more)
-
-### Community 53 - "Community 53"
-Cohesion: 0.15
-Nodes (24): apply(), acknowledge(), active_report(), cancel_pending_task(), capture_effects(), check_approval(), decide(), dump() (+16 more)
-
-### Community 54 - "Community 54"
+### Community 58 - "Community 58"
 Cohesion: 0.17
 Nodes (18): report_date_rule(), report_draft(), cancel_session(), clinical_hash(), confirm(), dump(), live_status(), load() (+10 more)
 
-### Community 55 - "Community 55"
-Cohesion: 0.26
-Nodes (19): amend(), bind_origins(), digest(), dump(), exists(), get_row(), key_of(), _last_observation() (+11 more)
-
-### Community 56 - "Community 56"
-Cohesion: 0.14
-Nodes (23): mount(), audit_task(), authorized_chat_origin(), cancel_chat_preview(), check_placement(), edit_staff_impact_preview(), ensure_weekly_schema(), move() (+15 more)
-
-### Community 57 - "Community 57"
-Cohesion: 0.16
-Nodes (16): record_dependency(), build_withdrawal_plan(), child_decisions(), completed_replay(), dependencies(), independent_clinical_source(), link(), preview_fingerprint() (+8 more)
-
-### Community 58 - "Community 58"
-Cohesion: 0.20
-Nodes (19): assignment_conflicts(), earliest_allows(), local_expansion_skip_reason(), daily_limit(), eligible(), fixed_task(), local_solve(), expansion_fields() (+11 more)
-
 ### Community 59 - "Community 59"
+Cohesion: 0.12
+Nodes (16): App(), links, pageLabel(), staffLinks, ResourceImpactReminder(), AgentEvaluation(), examples, FlowGraph() (+8 more)
+
+### Community 60 - "Community 60"
 Cohesion: 0.08
 Nodes (23): GEMINI_API_KEY, GOOGLE_API_KEY, LLM_ENABLED, OMP_NUM_THREADS, OPENBLAS_NUM_THREADS, jobs, replay-fixed-history, name (+15 more)
 
-### Community 60 - "Community 60"
-Cohesion: 0.19
-Nodes (18): evaluate(), apply_test(), conflict(), context_test(), date_test(), denied(), duplicate(), execute() (+10 more)
-
 ### Community 61 - "Community 61"
-Cohesion: 0.17
-Nodes (19): ActionInput, admin_action_preview_state(), admin_action_projection(), admin_action_session(), AdminActionInput, AdminPreviewInput, AgentInput, apply_action() (+11 more)
+Cohesion: 0.21
+Nodes (19): assignment_conflicts(), earliest_allows(), daily_limit(), eligible(), fixed_task(), local_solve(), expansion_fields(), try_local() (+11 more)
 
 ### Community 62 - "Community 62"
+Cohesion: 0.19
+Nodes (14): AmendmentCard(), useChatPageContext(), NotificationCenter(), taipeiToday(), ErrorView(), displayTaskLabel(), healthGroupTitle, healthTaskLabels (+6 more)
+
+### Community 63 - "Community 63"
 Cohesion: 0.18
 Nodes (10): acceptance_snapshot(), classifications(), clustered_interval(), compare(), reduction(), summarize(), timings(), validated_index() (+2 more)
 
-### Community 64 - "Community 64"
-Cohesion: 0.13
-Nodes (4): RouteTests, V3HTTPTests, V4HTTPTests, VoidHTTPTests
-
 ### Community 65 - "Community 65"
-Cohesion: 0.13
-Nodes (13): App(), links, pageLabel(), staffLinks, ConsistencySync(), ResourceImpactReminder(), queryClient, AgentEvaluation() (+5 more)
+Cohesion: 0.19
+Nodes (15): build_withdrawal_plan(), child_decisions(), completed_replay(), dependencies(), independent_clinical_source(), link(), preview_fingerprint(), restore_clinical() (+7 more)
 
 ### Community 66 - "Community 66"
-Cohesion: 0.16
-Nodes (15): catalogue(), changed_symbols(), symbols(), visit(), decorative_radius(), dependency_ancestors(), dependency_paths(), is_governance() (+7 more)
+Cohesion: 0.17
+Nodes (15): AnimalForm(), defaults, CarePhotoHistory(), Thumbnail(), AnimalCreate(), AnimalDetail(), healthLabel(), tri() (+7 more)
 
-### Community 67 - "Community 67"
-Cohesion: 0.24
-Nodes (20): apply(), as_task(), build_preview(), check_event_baseline(), clock(), create_task(), current_resource_impact(), event_state() (+12 more)
-
-### Community 68 - "Community 68"
-Cohesion: 0.15
-Nodes (13): dependencies, lucide-react@^0.468.0, react@^18.3.1, react-dom@^18.3.1, react-router-dom@^6.28.0, @tanstack/react-query@^5.59.0, AmendmentCard(), NotificationCenter() (+5 more)
-
-### Community 69 - "Community 69"
-Cohesion: 0.22
-Nodes (12): committed_index_current(), dirty_sources(), eligible(), git(), main(), manifest(), query(), neighbor_order() (+4 more)
-
-### Community 72 - "Community 72"
+### Community 70 - "Community 70"
 Cohesion: 0.12
 Nodes (4): ask(), preview(), now(), preview()
 
+### Community 71 - "Community 71"
+Cohesion: 0.20
+Nodes (11): _canonical(), _clinical_date(), collect(), _owned(), parse_canonical(), _parts(), query_requests(), _resolve() (+3 more)
+
+### Community 72 - "Community 72"
+Cohesion: 0.22
+Nodes (5): from_surgery(), SemanticClassificationTests, SharedMigrationTests, ensure_shift_event_day(), migrate_schema()
+
 ### Community 74 - "Community 74"
-Cohesion: 0.19
-Nodes (10): adjacentQuarterHourPairs(), DailyTimeline(), fmt(), minutes(), priorityColor(), Props, TimelineTask, TimeColumn (+2 more)
+Cohesion: 0.22
+Nodes (10): audit(), metrics(), migrate(), insert(), key(), replay(), scope_column(), scope_expr() (+2 more)
 
 ### Community 75 - "Community 75"
 Cohesion: 0.13
 Nodes (14): compilerOptions, allowImportingTsExtensions, isolatedModules, jsx, lib, module, moduleResolution, noEmit (+6 more)
 
 ### Community 77 - "Community 77"
-Cohesion: 0.27
-Nodes (10): _availability(), _current(), _exists(), expand(), _instance(), _manual_or_report(), _order(), register() (+2 more)
-
-### Community 79 - "Community 79"
-Cohesion: 0.21
-Nodes (5): classify(), diagnose(), inventory(), timestamp(), outcome()
+Cohesion: 0.19
+Nodes (7): decision_endpoint(), decorate(), call(), decision_trace(), measured(), call(), receipt_ref()
 
 ### Community 80 - "Community 80"
 Cohesion: 0.29
@@ -461,56 +448,60 @@ Cohesion: 0.17
 Nodes (12): GEMINI_API_KEY, GOOGLE_API_KEY, LLM_ENABLED, SHELTER_AUTH_PASSWORDS, SHELTER_MODEL_MODE, SHELTER_PHOTO_BUCKET, SHELTER_REQUIRE_OBJECT_STORAGE, VITE_API_URL (+4 more)
 
 ### Community 84 - "Community 84"
-Cohesion: 0.18
-Nodes (11): repetitions, run_real_gemini, workflow_dispatch, default, description, options, type, default (+3 more)
+Cohesion: 0.24
+Nodes (5): _encode(), _hash(), migrate(), verify(), FunctionRegistryTests
 
 ### Community 85 - "Community 85"
 Cohesion: 0.18
-Nodes (11): with, cache, cache-dependency-path, fetch-depth, if-no-files-found, name, node-version, path (+3 more)
+Nodes (11): repetitions, run_real_gemini, workflow_dispatch, default, description, options, type, default (+3 more)
 
 ### Community 86 - "Community 86"
 Cohesion: 0.18
-Nodes (10): if, needs, runs-on, timeout-minutes, jobs, frontend-build, name, permissions (+2 more)
+Nodes (11): with, cache, cache-dependency-path, fetch-depth, if-no-files-found, name, node-version, path (+3 more)
 
 ### Community 87 - "Community 87"
 Cohesion: 0.18
-Nodes (11): tested_sha, on, pull_request, push, workflow_dispatch, branches, branches, default (+3 more)
+Nodes (10): if, needs, runs-on, timeout-minutes, jobs, frontend-build, name, permissions (+2 more)
 
 ### Community 88 - "Community 88"
+Cohesion: 0.18
+Nodes (11): tested_sha, on, pull_request, push, workflow_dispatch, branches, branches, default (+3 more)
+
+### Community 89 - "Community 89"
 Cohesion: 0.18
 Nodes (11): with, cache, cache-dependency-path, fetch-depth, if-no-files-found, name, node-version, path (+3 more)
 
 ### Community 91 - "Community 91"
 Cohesion: 0.20
-Nodes (9): name, on, pull_request, push, permissions, contents, branches, branches (+1 more)
+Nodes (9): migrate(), migrate(), migrate(), migrate(), migrate(), migrate(), migrate(), migrate() (+1 more)
 
 ### Community 92 - "Community 92"
 Cohesion: 0.20
-Nodes (10): runs-on, run, defaults, runs-on, runs-on, jobs, backend, frontend (+2 more)
+Nodes (9): name, on, pull_request, push, permissions, contents, branches, branches (+1 more)
 
 ### Community 93 - "Community 93"
+Cohesion: 0.20
+Nodes (10): runs-on, run, defaults, runs-on, runs-on, jobs, backend, frontend (+2 more)
+
+### Community 94 - "Community 94"
 Cohesion: 0.33
 Nodes (10): steps, steps, steps, steps, continue-on-error, if, name, run (+2 more)
 
-### Community 94 - "Community 94"
+### Community 95 - "Community 95"
 Cohesion: 0.20
 Nodes (9): runs-on, runs-on, timeout-minutes, jobs, budget-contract, dry-run, name, permissions (+1 more)
 
-### Community 95 - "Community 95"
+### Community 96 - "Community 96"
 Cohesion: 0.20
 Nodes (10): with, if-no-files-found, merge-multiple, name, node-version, path, pattern, persist-credentials (+2 more)
 
-### Community 96 - "Community 96"
+### Community 97 - "Community 97"
 Cohesion: 0.20
 Nodes (10): with, if-no-files-found, merge-multiple, name, path, pattern, persist-credentials, python-version (+2 more)
 
-### Community 97 - "Community 97"
-Cohesion: 0.33
-Nodes (9): animal_photos(), report_in_transaction(), report_preview(), report_preview_snapshot(), report_preview_version(), revision(), rows(), staff_identity() (+1 more)
-
 ### Community 98 - "Community 98"
-Cohesion: 0.36
-Nodes (7): AnimalList(), setHealth(), setQ(), setSpecies(), setStay(), setTask(), update()
+Cohesion: 0.42
+Nodes (6): day_range(), execute(), hours(), overlap(), period_bounds(), staff_metrics()
 
 ### Community 99 - "Community 99"
 Cohesion: 0.25
@@ -521,118 +512,106 @@ Cohesion: 0.22
 Nodes (8): buildCommand, main, git, deploymentEnabled, installCommand, outputDirectory, rewrites, $schema
 
 ### Community 102 - "Community 102"
-Cohesion: 0.29
-Nodes (5): new_local_photo_writes(), track(), write(), submit_amendment(), report()
-
-### Community 103 - "Community 103"
-Cohesion: 0.36
-Nodes (5): validate(), analyze(), analyze_input(), Observation, PhotoAnalysisInput
-
-### Community 104 - "Community 104"
 Cohesion: 0.39
 Nodes (4): advance_turn(), draft_decision(), Phase, transition()
 
-### Community 105 - "Community 105"
+### Community 103 - "Community 103"
 Cohesion: 0.29
 Nodes (3): duration_estimate(), replay(), run_workload()
 
-### Community 106 - "Community 106"
+### Community 104 - "Community 104"
 Cohesion: 0.25
 Nodes (7): jobs, pilot, name, permissions, contents, runs-on, timeout-minutes
 
-### Community 107 - "Community 107"
+### Community 105 - "Community 105"
 Cohesion: 0.25
 Nodes (8): CHATBOT_PILOT_REPORT, GEMINI_API_KEY, GOOGLE_API_KEY, LLM_DATA_APPROVED, LLM_ENABLED, LLM_MAX_REQUESTS_PER_DAY, LLM_MAX_REQUESTS_PER_MINUTE, env
 
-### Community 108 - "Community 108"
+### Community 106 - "Community 106"
 Cohesion: 0.43
 Nodes (8): steps, steps, steps, if, name, run, uses, working-directory
 
-### Community 109 - "Community 109"
+### Community 107 - "Community 107"
 Cohesion: 0.25
 Nodes (8): plan, base, gate_changed, head, runtime_changed, outputs, runs-on, timeout-minutes
 
+### Community 111 - "Community 111"
+Cohesion: 0.29
+Nodes (7): cancel-in-progress, group, real-gemini, concurrency, if, runs-on, timeout-minutes
+
 ### Community 112 - "Community 112"
 Cohesion: 0.29
-Nodes (3): current_projection(), scoped_walk(), dependency_graph()
+Nodes (7): on, pull_request, push, workflow_dispatch, branches, branches, paths-ignore
 
 ### Community 113 - "Community 113"
 Cohesion: 0.29
-Nodes (7): cancel-in-progress, group, real-gemini, concurrency, if, runs-on, timeout-minutes
+Nodes (7): mock-workflow, mode, runs-on, strategy, timeout-minutes, fail-fast, matrix
 
 ### Community 114 - "Community 114"
 Cohesion: 0.29
 Nodes (7): on, pull_request, push, workflow_dispatch, branches, branches, paths-ignore
 
 ### Community 115 - "Community 115"
-Cohesion: 0.29
-Nodes (7): mock-workflow, mode, runs-on, strategy, timeout-minutes, fail-fast, matrix
-
-### Community 116 - "Community 116"
-Cohesion: 0.29
-Nodes (7): on, pull_request, push, workflow_dispatch, branches, branches, paths-ignore
-
-### Community 117 - "Community 117"
 Cohesion: 0.43
 Nodes (7): steps, steps, steps, id, name, run, uses
 
-### Community 118 - "Community 118"
+### Community 116 - "Community 116"
 Cohesion: 0.38
 Nodes (3): AmendmentContract, build_test(), test()
 
-### Community 119 - "Community 119"
-Cohesion: 0.33
-Nodes (4): _active(), record_submission(), record_withdrawal(), bind()
+### Community 117 - "Community 117"
+Cohesion: 0.40
+Nodes (3): query(), neighbor_order(), rank()
 
-### Community 127 - "Community 127"
+### Community 123 - "Community 123"
+Cohesion: 0.70
+Nodes (5): _workflow_evaluation(), guard_rate(), metric(), pct(), score()
+
+### Community 126 - "Community 126"
 Cohesion: 0.40
 Nodes (5): BEFORE, GH_TOKEN, HEAD, TESTED_SHA, env
 
-### Community 128 - "Community 128"
+### Community 127 - "Community 127"
 Cohesion: 0.40
 Nodes (5): if, needs, runs-on, timeout-minutes, evidence
 
-### Community 132 - "Community 132"
+### Community 131 - "Community 131"
 Cohesion: 0.70
 Nodes (4): fault(), files(), fk_connection(), snapshot()
 
-### Community 133 - "Community 133"
-Cohesion: 0.50
-Nodes (3): add(), rule_finding(), block()
-
-### Community 134 - "Community 134"
+### Community 132 - "Community 132"
 Cohesion: 0.50
 Nodes (4): AGENT_BACKEND_DIR, CHATBOT_TEST_GEMINI_API_KEY, RESEARCH_REPETITIONS, env
 
-### Community 135 - "Community 135"
+### Community 133 - "Community 133"
 Cohesion: 0.50
 Nodes (4): needs, runs-on, timeout-minutes, historical-analysis
 
-### Community 136 - "Community 136"
+### Community 134 - "Community 134"
 Cohesion: 0.50
 Nodes (4): paired-analysis, needs, runs-on, timeout-minutes
 
-### Community 143 - "Community 143"
+### Community 139 - "Community 139"
 Cohesion: 0.83
 Nodes (3): fault(), files(), snapshot()
 
 ## Knowledge Gaps
-- **55 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **47 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `DraftTests` connect `Community 12` to `Community 160`, `Community 89`, `Community 161`, `Community 36`, `Community 37`, `Community 9`, `Community 42`, `Community 139`, `Community 16`, `Community 145`, `Community 146`, `Community 18`, `Community 147`, `Community 148`, `Community 149`, `Community 150`, `Community 151`, `Community 121`?**
-  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+- **Why does `WeeklyTests` connect `Community 47` to `Community 1`, `Community 130`, `Community 131`, `Community 8`, `Community 137`, `Community 10`, `Community 138`, `Community 139`, `Community 140`, `Community 142`, `Community 143`, `Community 144`, `Community 145`, `Community 36`, `Community 53`, `Community 61`, `Community 70`, `Community 103`, `Community 110`, `Community 122`, `Community 124`?**
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
 - **Are the 15 inferred relationships involving `mount()` (e.g. with `PhotoAnalysisInput` and `build_preview()`) actually correct?**
   _`mount()` has 15 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Community 0` be split into smaller, more focused modules?**
-  _Cohesion score 0.05648625429553265 - nodes in this community are weakly interconnected._
-- **Why does `WeeklyTests` connect `Community 41` to `Community 3`, `Community 132`, `Community 131`, `Community 8`, `Community 141`, `Community 142`, `Community 143`, `Community 144`, `Community 152`, `Community 153`, `Community 154`, `Community 155`, `Community 31`, `Community 45`, `Community 58`, `Community 72`, `Community 79`, `Community 105`, `Community 111`, `Community 124`, `Community 125`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+  _Cohesion score 0.05679824561403509 - nodes in this community are weakly interconnected._
+- **Why does `DraftTests` connect `Community 12` to `Community 1`, `Community 37`, `Community 39`, `Community 44`, `Community 141`, `Community 13`, `Community 15`, `Community 108`, `Community 118`, `Community 119`, `Community 90`?**
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
 - **Should `Community 1` be split into smaller, more focused modules?**
-  _Cohesion score 0.050957481337228175 - nodes in this community are weakly interconnected._
-- **Why does `mount()` connect `Community 56` to `Community 0`, `Community 1`, `Community 97`, `Community 67`, `Community 133`, `Community 102`, `Community 103`, `Community 112`, `Community 49`, `Community 50`, `Community 18`, `Community 52`, `Community 22`, `Community 58`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+  _Cohesion score 0.0593607305936073 - nodes in this community are weakly interconnected._
+- **Why does `ChatbotBrowserAcceptance` connect `Community 2` to `Community 1`?**
+  _High betweenness centrality (0.035) - this node is a cross-community bridge._
 - **Should `Community 2` be split into smaller, more focused modules?**
-  _Cohesion score 0.05924978687127025 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0867579908675799 - nodes in this community are weakly interconnected._
