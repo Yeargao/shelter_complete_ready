@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
-Matched 227 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 247 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -97,7 +97,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/NotificationCenter.tsx — L8 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L19, L21 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L33 (1 matches)
+- frontend/src/components/common/ShelterChat.tsx — L77 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
 - frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)

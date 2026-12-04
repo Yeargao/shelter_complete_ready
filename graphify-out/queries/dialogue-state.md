@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
 Matched 58 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,11 +16,11 @@ Static extraction only; verify all edges against source.
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - _slot_text() — `backend/chat_amendment.py:L31`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
-- find_slot() — `backend/main.py:L742`
-- eligible_slot() — `backend/main.py:L928`
-- cancel_chat_session() — `backend/weekly_schedule.py:L1316`
+- find_slot() — `backend/main.py:L760`
+- eligible_slot() — `backend/main.py:L946`
+- cancel_chat_session() — `backend/weekly_schedule.py:L1535`
 - slot() — `backend/weekly_schedule.py:L120`
-- validate_chat_session_version() — `backend/weekly_schedule.py:L1291`
+- validate_chat_session_version() — `backend/weekly_schedule.py:L1510`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L43`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1622`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1105`
@@ -33,9 +33,9 @@ Static extraction only; verify all edges against source.
 - .test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu() — `tests/test_chat_report_drafts.py:L1013`
 - .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1179`
 - .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L675`
-- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L4162`
-- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L3384`
-- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L3525`
+- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L4491`
+- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L3713`
+- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L3854`
 - clinical_hash() — `backend/chat_drafts.py:L91`
 - confirm() — `backend/chat_drafts.py:L204`
 - dump() — `backend/chat_drafts.py:L25`

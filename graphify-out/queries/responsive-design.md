@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
 Matched 22 nodes; showing 22 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -11,11 +11,11 @@ Static extraction only; verify all edges against source.
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - calendar — `:?`
 - frontend_src_mobile — `:?`
-- responsive-baseline — `.github/workflows/n3-ux.yml:L21`
+- responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L751`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L391`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L780`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L558`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L947`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L10`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L13`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L15`
@@ -73,9 +73,9 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
-- frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (6 matches)
+- frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (11 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
-- frontend/src/index.css — L3, L11, L19, L22 (20 matches)
+- frontend/src/index.css — L3, L11, L14, L15 (22 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (16 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (18 matches)
@@ -86,5 +86,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalDetail.tsx — L31, L34, L35 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L14 (1 matches)
-- frontend/src/pages/ResourcePage.tsx — L40, L41 (2 matches)
+- frontend/src/pages/ResourcePage.tsx — L89, L90 (2 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)

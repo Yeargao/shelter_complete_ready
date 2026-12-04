@@ -1,6 +1,6 @@
 # .github/workflows/reversible-care-regression.yml
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
 ## Purpose
 CI workflow.
@@ -13,34 +13,33 @@ Keep branch safety, pinned provenance and permissions; never force push.
 - name — `.github/workflows/reversible-care-regression.yml:L1`
 - pull_request — `.github/workflows/reversible-care-regression.yml:L10`
 - branches — `.github/workflows/reversible-care-regression.yml:L11`
-- paths-ignore — `.github/workflows/reversible-care-regression.yml:L12`
-- workflow_dispatch — `.github/workflows/reversible-care-regression.yml:L17`
-- permissions — `.github/workflows/reversible-care-regression.yml:L18`
-- contents — `.github/workflows/reversible-care-regression.yml:L19`
+- workflow_dispatch — `.github/workflows/reversible-care-regression.yml:L12`
+- permissions — `.github/workflows/reversible-care-regression.yml:L13`
+- contents — `.github/workflows/reversible-care-regression.yml:L14`
+- jobs — `.github/workflows/reversible-care-regression.yml:L15`
+- backend — `.github/workflows/reversible-care-regression.yml:L16`
+- runs-on — `.github/workflows/reversible-care-regression.yml:L17`
+- steps — `.github/workflows/reversible-care-regression.yml:L18`
+- uses — `.github/workflows/reversible-care-regression.yml:L19`
 - on — `.github/workflows/reversible-care-regression.yml:L2`
-- jobs — `.github/workflows/reversible-care-regression.yml:L20`
-- backend — `.github/workflows/reversible-care-regression.yml:L21`
-- runs-on — `.github/workflows/reversible-care-regression.yml:L22`
-- steps — `.github/workflows/reversible-care-regression.yml:L23`
-- uses — `.github/workflows/reversible-care-regression.yml:L24`
-- with — `.github/workflows/reversible-care-regression.yml:L25`
-- ref — `.github/workflows/reversible-care-regression.yml:L26`
-- python-version — `.github/workflows/reversible-care-regression.yml:L29`
+- with — `.github/workflows/reversible-care-regression.yml:L20`
+- ref — `.github/workflows/reversible-care-regression.yml:L21`
+- python-version — `.github/workflows/reversible-care-regression.yml:L24`
+- run — `.github/workflows/reversible-care-regression.yml:L25`
+- name — `.github/workflows/reversible-care-regression.yml:L27`
 - push — `.github/workflows/reversible-care-regression.yml:L3`
-- run — `.github/workflows/reversible-care-regression.yml:L30`
-- name — `.github/workflows/reversible-care-regression.yml:L32`
-- if — `.github/workflows/reversible-care-regression.yml:L38`
+- if — `.github/workflows/reversible-care-regression.yml:L33`
 - branches — `.github/workflows/reversible-care-regression.yml:L4`
+- frontend — `.github/workflows/reversible-care-regression.yml:L45`
+- runs-on — `.github/workflows/reversible-care-regression.yml:L46`
+- defaults — `.github/workflows/reversible-care-regression.yml:L47`
+- run — `.github/workflows/reversible-care-regression.yml:L48`
+- working-directory — `.github/workflows/reversible-care-regression.yml:L49`
 - paths-ignore — `.github/workflows/reversible-care-regression.yml:L5`
-- frontend — `.github/workflows/reversible-care-regression.yml:L50`
-- runs-on — `.github/workflows/reversible-care-regression.yml:L51`
-- defaults — `.github/workflows/reversible-care-regression.yml:L52`
-- run — `.github/workflows/reversible-care-regression.yml:L53`
-- working-directory — `.github/workflows/reversible-care-regression.yml:L54`
-- steps — `.github/workflows/reversible-care-regression.yml:L55`
-- node-version — `.github/workflows/reversible-care-regression.yml:L61`
-- cache — `.github/workflows/reversible-care-regression.yml:L62`
-- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L63`
+- steps — `.github/workflows/reversible-care-regression.yml:L50`
+- node-version — `.github/workflows/reversible-care-regression.yml:L56`
+- cache — `.github/workflows/reversible-care-regression.yml:L57`
+- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L58`
 
 ## Cross-module dependency leads
 - No static cross-module edge found; verify imports and callers.
