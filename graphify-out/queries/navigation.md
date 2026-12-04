@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
-Matched 78 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -21,6 +21,7 @@ Static extraction only; verify all edges against source.
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L179`
+- Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .login() — `tests/test_agent_live_api.py:L25`
 - .test_removed_routes() — `tests/test_agent_live_api.py:L144`
@@ -30,17 +31,16 @@ Static extraction only; verify all edges against source.
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
-- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L180`
-- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L185`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L345`
+- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L347`
+- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L352`
+- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L512`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
+- .routes() — `tests/test_document_governance.py:L1253`
+- Reuse existing synthetic graph fixtures; only exercise new decision routes. — `tests/test_document_governance.py:L1249`
 - .test_module_navigation_local_import_locations_are_not_graph_edges() — `tests/test_graphify_retrieval.py:L103`
 - .test_query_bounded_and_module_navigation() — `tests/test_graphify_retrieval.py:L155`
 - RecoveryPropertiesUnavailable — `tests/test_recovery_properties.py:L10`
-- .login() — `tests/test_weekly_schedule.py:L66`
-- .test_chat_schedule_preview_rejects_new_login_and_exact_expiry() — `tests/test_weekly_schedule.py:L3430`
-- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L3525`
 
 ## Edges
 - login() → LoginInput (references; EXTRACTED)
@@ -49,8 +49,6 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
-- .test_chat_schedule_preview_rejects_new_login_and_exact_expiry() → .login() (calls; EXTRACTED)
-- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() → .login() (calls; EXTRACTED)
 - main.py → login() (contains; EXTRACTED)
 - main.py → LoginInput (contains; EXTRACTED)
 - login() → refresh_consistency_safely() (calls; EXTRACTED)
@@ -83,16 +81,18 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → read_amendment_notification() (contains; EXTRACTED)
 - mount_recovery_routes() → reject_amendment() (contains; EXTRACTED)
 - mount_recovery_routes() → reversal_notification_read() (contains; EXTRACTED)
+- mount_recovery_routes() → reversal_notifications() (contains; EXTRACTED)
+- mount_recovery_routes() → review_care_fact() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L67, L132 (2 matches)
+- frontend/src/services/api.ts — L80, L148 (2 matches)
 - frontend/src/App.tsx — L8, L13, L15, L16 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L170, L171 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L66, L68, L229, L235 (4 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)

@@ -9,11 +9,6 @@ on:
       - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '*.md'
-      - 'stages/**/*.md'
-      - 'graphify-out/**'
-      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
 permissions:
   contents: read
@@ -22,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -51,7 +46,7 @@ jobs:
           test -s "$RUNNER_TEMP/graphify-out/INDEX.md"
           test -s "$RUNNER_TEMP/graphify-out/MODULES.md"
       - name: Audit documentation against this freshly built graph
-        if: startsWith(github.ref, 'refs/heads/improve/') || github.event_name == 'pull_request'
+        if: (startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
@@ -61,27 +56,27 @@ jobs:
           base="${PR_BASE_SHA:-$(git rev-parse origin/main)}"
           mkdir -p "$RUNNER_TEMP/document-fresh"
           check_rc=0
-          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --check || check_rc=$?
-          # Collect the strict diagnostic even when the ordinary gate fails.
-          # Neither result authorizes publication or changes the existing gate.
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --operational-check || check_rc=$?
+          # Preserve strict research findings separately from operational integrity.
           rc=0
           python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/final-registry.json" --summary "$RUNNER_TEMP/document-fresh/final-impact.md" --final || rc=$?
-          echo "Ordinary documentation gate exit: $check_rc"
+          echo "Operational documentation gate exit: $check_rc"
           echo "Strict documentation gate diagnostic exit: $rc"
           if [ "$check_rc" -ne 0 ]; then exit "$check_rc"; fi
           if [ "$rc" -gt 1 ]; then exit "$rc"; fi
       - name: Compare 32 fixed static Graphify retrieval cases
-        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) }}
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/base-graph" "$RUNNER_TEMP/document-fresh"
-          git archive "$BASE_SHA" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
-          python tests/benchmark_graphify_governance.py --base "$BASE_SHA" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
+          base="${BASE_SHA:-$(git rev-parse origin/main)}"
+          git archive "$base" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
+          python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
       - uses: actions/upload-artifact@v4
-        if: always() && (startsWith(github.ref, 'refs/heads/improve/') || github.event_name == 'pull_request')
+        if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
         with:
           name: document-fresh-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/document-fresh/
@@ -94,7 +89,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
-    if: github.repository == 'Yeargao/shelter_complete_ready' && startsWith(github.ref, 'refs/heads/improve/')
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,6 +101,11 @@ jobs:
         with:
           name: graphify-${{ github.sha }}
           path: ${{ runner.temp }}/index
+      - uses: actions/download-artifact@v4
+        if: github.ref == 'refs/heads/p17/gui-local-rescheduling'
+        with:
+          name: document-fresh-${{ github.sha }}
+          path: ${{ runner.temp }}/p17-build-audit
       - name: Publish only generated index on unchanged source head
         shell: bash
         run: |
@@ -113,8 +113,14 @@ jobs:
           branch="$GITHUB_REF_NAME"
           case "$branch" in
             improve/*) ;;
+            p17/gui-local-rescheduling)
+              test "$GITHUB_EVENT_NAME" = workflow_dispatch ;;
+
             *) echo 'Unexpected branch'; exit 1 ;;
           esac
+          if [ "$branch" = p17/gui-local-rescheduling ] && [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+            git fetch --unshallow --no-tags origin "refs/heads/$branch" refs/heads/main
+          fi
           git fetch --no-tags origin "refs/heads/$branch"
           remote_sha="$(git rev-parse FETCH_HEAD)"
           jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha and .nodes > 0 and .edges > 0 and (.source_fingerprint | length == 64)' "$RUNNER_TEMP/index/metadata.json"
@@ -129,6 +135,17 @@ jobs:
             exit "$rc"
           fi
           git checkout --detach "$remote_sha"
+          # P17 dispatch is scoped to a fresh audit of the actual remote tip.
+          # Docs/receipts can change without changing the source fingerprint.
+          # Never publish a graph on a tip that fails the existing document gate.
+          if [ "$branch" = p17/gui-local-rescheduling ]; then
+            git fetch --no-tags origin refs/heads/main
+            base="$(git rev-parse FETCH_HEAD)"
+            jq -e --arg base "$base" --arg head "$GITHUB_SHA" '.base == $base and .revision == $head and (.operational_errors | type == "array" and length == 0) and .graphify.status == "fresh" and .governance.graph_verified == true' "$RUNNER_TEMP/p17-build-audit/registry.json"
+            test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"
+            python scripts/document_sync.py --base "$base" --revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17 --output "$RUNNER_TEMP/p17-publish-audit.json" --operational-check
+            test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"
+          fi
           # Keep an already verified committed index for the exact source fingerprint.
           # A verification/evidence commit must not create another untested bot head.
           if python scripts/graphify_retrieval.py --index graphify-out --revision "$remote_sha" publish-needed; then

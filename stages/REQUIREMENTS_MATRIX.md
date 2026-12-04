@@ -155,3 +155,98 @@ All PARTIAL. Source candidate bc2d7751475f62edb3ba8829ab758320945b184f; latest r
 T01 locator scoring and neighbor selection, T05/T10 occupied-quarter checks and affected-shift lookup, T06 typed read fan-out, T07/T08 schedule clarification receipts, T11 estimation-policy input validation, T12 relative date handling and T13 role denial have development evidence. The T02–T13 partial candidates still require independent full-scope evaluation. T14 remains blocked by prerequisite gates.
 
 T02–T04 / T07 follow-up: an applied administrative correction replay previously advanced session_version and invalidated a different pending preview. Two replays now keep the second preview usable and produce one persisted correction per confirmed action. This regression supplements the preview, transaction and trace requirements.
+
+
+## PR #17 supplement — operational feature scope (2026-12-03)
+
+Source attachments: Shelter_Local_Rescheduling_GUI_Spec_P17.md SHA256 0a75abac0f7d033b53b3c0a32de2346786e244dcd5998d90f5196ea0830c192c; P17_Chatbot_Resource_Impact_Addendum.md SHA256 cdee756096e4f5bce8ae8fe52374176f86d2862a0c854572f1550873b27d49f9. P17-A and GUI-01..15 preserved; P17-B/C/D new. This is a scoped operational development matrix, not a replacement or weakening of the frozen research requirements.
+
+| IDs | Current candidate and evidence | State |
+|---|---|---|
+| GUI-01–15 | Original real local/global preview, policy, apply, revision, duplicate and no-chat coverage; pre-addendum 0a2715ff2d7208be88e34b46cec737352b783500 browser 37/37; new integration CI required | PARTIAL |
+| B-01 | Plain text wrapping and safe React rendering; full long-message layout checks pending | PARTIAL |
+| B-02 | Typed schedule dates/strategy/scope/quality/status, localized fallback; existing real local/global CP-SAT coverage and modified browser handoff test | PARTIAL |
+| B-03–04 | Confirmed local feedback vs unknown, handoff and cancellation; exact new browser pending | PARTIAL |
+| C-01 | Real HTTP future and current skill loss, exact scoped projection, preserved assignment | Development test PASS at 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73; full GUI pending |
+| C-02 | Real HTTP proposed new staff, no write before confirm, candidate/duplicate create and no assignment | Development test PASS; full UI pending |
+| C-03–05 | Daily override/quarter capacity, leave/zero, completed occupancy, deduplicated related task reasons; real shift fixture 5→0 capacity, 3 occupied | Development test PASS for fixture; additional capacity/time combinations pending |
+| C-06–08 | Read-only snapshots, stale CAS, legacy rejection preserved, one event, no solver/placement write, denied invalid start and manual placement; addendum browser skill cancel/save case pending | PARTIAL |
+| D-01–02 | Query-only current projection; reload/manual/save refresh and repair test, scoped/full comparison verified in one HTTP fixture; GUI pending | PARTIAL |
+| D-03 | Individual skill/capacity/free-window/deadline candidate projection, no joint feasibility claim; additional fragmented-time and unknown cases pending | PARTIAL |
+| X-01–02 | RBAC, CAS, duplicate create and real existing regression passed care 47141938109 and amendment 47141938159; all exact workflows required | PARTIAL |
+| X-03 | Existing 7-width N3 captures; current responsive job pending and explicit new-state/manual assistive tests unverified | PARTIAL |
+| X-04 | Exact cfa4fff: two staff, three dates, three states full/scoped/daily and urgent candidate equivalence; 117 weekly tests passed; 0 solver calls; full 0.49–0.54 ms, per-staff 0.33–0.40 ms; larger independent paired workload still pending | PARTIAL |
+
+Source 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73; no full PR17 or research acceptance. No automatic dispatch, paid model or release authorization. See [N3 UX](N3_UX.md), [care authority](../CARE_WORKFLOW_GUIDE.md), [evidence](../TEST_EVIDENCE.md), [blockers](../BLOCKERS.md).
+
+
+### P17 addendum CI observation — 2026-12-03
+Tested source: `8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73` (not the subsequent repair).
+- 12 workflows finished: 9 passed, 3 failed (browser, document consistency, Graphify).
+- Care: [run 47141938109](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47141938109), job 144379518981; 113/113 weekly tests passed, 52.285s; new-staff, skill scope and shift capacity impact markers passed, including no solver calls for preview, unchanged assignments, stale/duplicate rejection and preservation of completed work.
+- Browser: [run 47141938313](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47141938313), job 144379738550; 37/38, 273.763s. Chat handoff passed. Resource-impact case failed at the final broad employee-name absence locator (11 matches remained). The reminder also renders legitimate candidate and capacity rows. This failure alone does not prove the target conflict remained or was cleared. Repair uses an exact affected-task ID row, checks its presence and reason before restoration and disappearance after restoration, and adds API verification of the same task ID; existing assignment, restored skill and zero solver/chat/apply assertions remain. New-head rerun required; no pass claimed.
+- Responsive: [run 47141938122](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47141938122), job 144379519967; 98 pairs, zero overflow/small-target/axe violations/page errors; 585 axe incomplete checks, all located. Drag job 144379519621 passed. Physical device, screen-reader use and all new interactive states at every width are not independently verified.
+- [Graphify run 47141938199](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47141938199): graph rebuilt, 178 files/3175 nodes/7535 edges, 32/32 and 7/10 retrieval checks, no regressions, artifact 15742929617. Workflow failed on semantic/care/n3/amendment review receipts; publish skipped. [Document run 47141938968](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47141938968) failed on the same receipts. No receipt fabrication, gate bypass, merge, deploy, or production changes. Branch remains outside the existing improve/** publisher scope. New-head evidence pending.
+
+
+P17 continuation: exact 76ce4871 browser 38/38, including B handoff and C/D exact task identity after repair, N3 98 pairs passed; D-03, C-03/C-06, D-02 and X-01/X-04 receive additional fragmented/unknown-time, override, legacy rejection, manual repair and concurrent CAS tests. These additions remain pending exact-head CI, not final scope acceptance.
+
+### P17 exact 9e143cb evidence update (2026-12-04 Asia/Taipei)
+
+See TEST_EVIDENCE.md for exact run/job IDs and full limits. All 10 operational/research-regression workflow checks passed, two governance checks failed. Scope remains partial until the original specifications and ordinary/final gates are satisfied.
+
+| ID | Newly verified evidence / remaining scope |
+|---|---|
+| GUI-01–04, GUI-07–09, GUI-11–12, GUI-15 | Real global/local GUI queries, policy selection, stale/duplicate guard, cancel/apply and actual Chatbot status; 39 browser tests; no model attempts in new chat status case. |
+| GUI-05–06, GUI-10, GUI-13 | Existing backend true-local/quality/fallback, enum/permission and placement regressions; not all failure branches independently exercised via GUI. |
+| GUI-14, B-01, X-03 | Four open regions x seven widths passed focus/overflow checks; 98 initial paired captures passed; physical/spoken assistive and per-state manual accessibility still unverified. |
+| B-02–04 | Typed plan, real handoff, actual cancel/stale/apply verified; unknown network-result and every no-change/failure/quality branch still not independently tested. |
+| C-01–02 | Six resource HTTP tests include new staff and skill loss, unchanged placement, exact reminder identity and restoration in browser; new staff GUI case not separately verified. |
+| C-03–05 | Leave/zero, default versus override, completed occupancy, fragmented/unknown interval, multiple reasons and capacity deficit tests; remaining combinations not independently exhaustive. |
+| C-06–08, D-01–03 | Read-only snapshots, rejected/stale/duplicate/concurrent confirmation, manual repair with unrelated conflict retained, no solver, real cancel/save/reload/restore; no blanket joint feasibility claim. |
+| X-01–02 | 116 weekly, 39 browser, existing amendment, care, hybrid, semantic, chat, research and other functional regressions passed at tested source. |
+| X-04 | Scoped/full equality on exercised fixtures, solver_calls=0; wider composite workload, independent paired performance measurements and equivalence not established. |
+
+No formal review receipt, protected research change, or release approval in this update.
+
+### P17-DG v1.0 (part of P17)
+
+| DG test | Reproducible evidence | Scope of verification |
+|---|---|---|
+| T01–02 | test_t01, test_t02 in tests/test_document_governance.py | Decoration vs safety visibility and new consumers; legacy review still enforced |
+| T03–04 | test_t03_t04, original RBAC/schedule/transaction HTTP suites | Transitive eligibility, role and DB contract impact |
+| T05–07 | test_t05, test_t06_t07, test_bounded_graph_impact | Progress-only, shared, dynamic, additions/removals, renames, cycles |
+| T08–13 | test_t08, test_t09_t10_t11_t13_t21_t22, test_t12_t24 | Scope, impersonation, revocation, migration, stale head/base and protected authority; positive identity mocked |
+| T14–18 | test_t14_t15, test_t16, test_t17, test_t18, test_graphify_retrieval.py | Freshness, determinism, history, references, generated bytes; real rebuild required |
+| T19–20 | test_t19, CI audit/bytewise repeat, local document_sync --base/--revision | Exact candidate, missing/skipped/failed workflows, shared CLI; check actual candidate separately |
+| T21–22 | test_t09_t10_t11_t13_t21_t22, document_review.py | Mock scoped reviewer passes; real independent owner/protection/approval BLOCKED |
+| T23 | Original A–D matrix above; isolated browser, N3, weekly, security and existing workflows | Latest complete set and manual/independent items required |
+| T24 | test_t12_t24 plus Git receipt blob comparison with initial ca3193e9 | Shadow rollback/dry-run; formal migration not activated |
+| T25 | test_t25 plus candidate vs baseline timed CLI and offline build | 750-node cyclic graph; record measured costs in delivery evidence |
+
+The trusted owner must accept classification, dependencies and any transition. The initial four failed content reviews are not classified as unrelated. External reviewer/independent evaluation, research and release gates remain outstanding.
+
+
+P17 exact cfa4fff evidence: 12/12 workflows terminal, 10 success and 2 failures (ordinary document and Graphify review). Weekly 117/117 (53.260s), browser 41/41 (270.926s), four reflow regions x seven widths, N3 98 paired captures with zero candidate observed overflow, small-target diagnostic, axe violating nodes and page errors; 585 incomplete observations still not manually resolved. Governance lifecycle 51/51 (0.522s). DG-T06/T08/T13/T20 and T22 review preparation extended with an unsigned, exact-head review packet and negative tests; actual new CI pending. No DG-T22 positive real approval or DG-T24 live migration, no independent research/operational release claim.
+
+
+DG-T09/T11/T13/T21/T22/T24 continuation: exact e7fcfff unsigned owner-review packet generated (54/54 lifecycle tests), no approval. Add guarded external rollback-anchor and signer disable fixtures, actual new CI pending. External independent storage/authority, recovery/rotation, live cutover, and strict research acceptance remain BLOCKED; do not mark parent DG acceptance VERIFIED.
+
+
+DG-T20/T25 candidate: exact c59c290 59/59 lifecycle tests, guarded anchor/revocation development fixtures verified. Add packet recomputation from exact Git objects and supplied fresh index with entire packet comparison; existing Graphify workflow integration and nine paired development workload measurements pending exact new CI. No positive real Owner approval, independently annotated workload, actual live migration or release claim. All existing parent acceptance states preserved.
+
+
+Exact 2e222fb DG-T20/T25: 61/61 lifecycle tests; paired nine synthetic development fixtures, legacy unsafe reuse 6→shadow 0 and unrelated review 1→0, unknown groups/reasons 6, large 128-path/258-contract case wall 17.217→37.726 ms, traced peak 209353→444028 B. No independent workload/historical false-positive proof. Exact c59c290 GUI-14/X-03 failed at width 768 during resource reminder viewport change; candidate bounded sidebar width and multi-frame tests pending. Preserve PARTIAL, not full accessibility or operational acceptance.
+
+Exact 2e8bddd browser 41/41 with 768px transition repair, weekly 117/117 and lifecycle 61/61; 10/12 workflows success, ordinary review/publication still blocked. DG-T09/T11/T13/T21/T22/T24 candidate adds two SQLite namespace negative fixtures (TEMP checkpoint masking revocation; TEMP ledger/attached/volatile stores), exact CI pending. No real independent identity, migration, review or production acceptance claim.
+
+Exact d8230a0 lifecycle 63/63, both guarded SQLite namespace tests passed. DG-T09/T11/T13/T21/T22/T24 candidate planned dual-signature rotation with epoch invalidation, retired-key/nonce denial, exact anchored CAS and second-commit outage negative fixtures. Actual new CI pending; compromised/lost-key recovery and external trust/cutover remain BLOCKED. No acceptance state promoted.
+
+Exact 8c7fd25 66/66 lifecycle including three planned rotation fixtures; ordinary review remains failed. DG-T09/T11/T13/T21/T22/T24 read-only recovery inspection candidate for exact externally pinned checkpoint, matching backup, divergent/revoked/aliased/unavailable snapshots and exclusive output. Actual recovery and lost/compromised key handling remain BLOCKED; no acceptance promotion.
+
+Exact bae925b lifecycle 69/69, browser 41/41, weekly 117/117, 10/12 workflows; DG-T13/T21/T22 candidate classic main branch protection exact context/App ID and bypass diagnostics with two negative fixture methods. External identity, rulesets, actual enforcement, signed migration, seven reviews and independent acceptance remain blocked. New exact CI pending.
+
+Exact 05d8f4f: 71/71 lifecycle, 41/41 browser, 117/117 weekly, 10/12 workflows. GUI-06/10 candidate distinct real missing-baseline fallback UI, cancellation preservation and authenticated/unauthenticated rejection tests pending exact CI. GUI-05 exact local UI remains partial; B-03 unknown cancellation and C-02 new employee GUI already exercised in prior and current browser suite. No formal acceptance promotion.
+
+
+2026-12-04 owner scope change: DG-01..08 independent operational governance rollout is canceled, not accepted or VERIFIED. Its historical test evidence stays intact. The current operational gate is automatic document integrity plus exact-source Graphify and existing functional CI; original P17 operational requirements and independent research criteria remain unchanged. See [DOCUMENT_SYNC.md](DOCUMENT_SYNC.md).

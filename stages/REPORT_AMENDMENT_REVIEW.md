@@ -109,3 +109,13 @@ Distinguish the existing amendment-impact preview from the new SQL-only report/a
 ### PR #16 N2 development-only delta review (2026-12-03)
 
 The new asserted-event suggestion route in care_dialogue/chat_agent emits a candidate only after current task ownership and legal outcome checks; no automatic report, amendment submission, confirmation or approval is introduced. Added tests in test_chat_report_drafts.py cover this boundary and the offline diagnostic missing-value accounting. The amendment service, routes, clinical facts, transaction authority and frozen operational corpus are unchanged by ff2c637 and 81fd28d. [Amendment operational acceptance 47110647300](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47110647300) and [chat regression 47110647287](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47110647287) succeeded on 81fd28d. This is scoped delta evidence, not formal independent review.
+
+
+## 2026-12-03 — P17 shared resource page scope
+
+The new schedule selector and preview guards in ResourcePage affect the resource scheduler only. AmendmentReviews, its submission/impact/apply mutations, report evidence, review decisions, clinical provenance and original completed-task history are unchanged. The schedule preview/apply and amendment preview/apply remain separate contracts: no schedule setting authorizes a clinical or amendment write. Actual diff is limited to API scheduling types/options, ResourcePage scheduling controls and browser regression methods; no backend amendment or recovery route change. Earlier source b12e23068b6b786f5e418eb91178da409dd8a399 amendment operational acceptance 47130453071 and browser 47130453369 passed. New source 31d1b66063f12054e06efc368e43ffefc4f283da exact acceptance pending; no independent document review receipt claimed.
+
+
+## 2026-12-03 — P17 resource-impact separation
+
+P17-B/C/D adds a structured schedule card and deterministic manager resource projection, preview, save feedback and start validation. Existing report_amendment/recovery_routes, employee reporting and clinical proof writers, versioned review decisions and immutable original report history are unchanged. Completed tasks count toward effective capacity but are excluded from the actionable affected-task list; fixed/in-progress tasks remain visible, never automatically moved/unlocked. Scheduling settings are not clinical approvals. The new start check reuses existing placement_diagnostics; it does not redefine historical factual care reports or amendment permissions. Exact source 8d5886d1e8c598a4dc9c4f4659648f3f44b7ad73, amendment operational workflow 47141938159 and care 47141938109 succeeded; browser 47141938313 pending. No independent source-bound receipt or research acceptance claimed.

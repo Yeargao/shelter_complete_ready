@@ -2,6 +2,8 @@ import type { Animal, AnimalInput } from "../types";
 
 const base = import.meta.env.VITE_API_URL || "";
 
+export class ApiError extends Error { constructor(message:string, public readonly status:number){super(message);this.name="ApiError";} }
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(base + path, {
     ...options,
@@ -15,10 +17,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       message = `請求失敗（${response.status}）`;
     }
-    throw new Error(message);
+    throw new ApiError(message,response.status);
   }
   const data=await response.json();
-  if(options?.method&&['POST','PATCH','PUT','DELETE'].includes(options.method.toUpperCase())&&!/\/summary|\/photos|\/preview|\/answer|\/photo-analysis|\/photo-compare/.test(path))window.dispatchEvent(new Event('shelter-data-changed'));
+  if(options?.method&&['POST','PATCH','PUT','DELETE'].includes(options.method.toUpperCase())&&!/\/summary|\/photos|\/preview|\/answer|\/photo-analysis|\/photo-compare|\/impact-preview/.test(path))window.dispatchEvent(new Event('shelter-data-changed'));
   return data;
 }
 
@@ -60,7 +62,18 @@ export type Placement = [number|null,string|null,number|null];
 export type WeeklyShift = Staff & {day:string;assignable_hours?:number;daily_capacity_hours?:number;break_windows?:[string,string][]};
 export type Week = {days:string[]; event_id:number; workers:Staff[]; shifts:WeeklyShift[]; tasks:WeeklyTask[];
  schedule_status:string|null;overdue:Pick<WeeklyTask,'task_id'|'label'|'due'|'day'|'animal_name'>[]};
-export type Plan = {origin?:'chat';plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
+export type ScheduleStrategy = 'global'|'local';
+export type SchedulePriorityPolicy = 'coverage_first'|'urgent_first';
+export type SchedulePreviewRequest = {day:string;strategy:ScheduleStrategy;priorityPolicy:SchedulePriorityPolicy};
+export type ResourceImpactDay = {staff_id:number;staff_name:string|null;day:string;capacity_quarters:number|null;occupied_quarters:number;remaining_quarters:number|null;over_capacity_quarters:number|null;completed_quarters:number;in_progress_quarters:number};
+export type ResourceImpactTask = {task_id:string;animal_id:number;animal_name:string;label:string;skill:string;quarters:number;staff_id:number;staff_name:string|null;day:string;start_time:string|null;end_time:string|null;state:string;locked:boolean;fixed:boolean;rule_ids:string[]};
+export type ResourceCandidate = {task_id:string;animal_id:number;animal_name:string;label:string;skill:string;quarters:number;priority:number;earliest:string;due:string|null;workers:{staff_id:number;staff_name:string;skill_qualified:boolean;max_remaining_quarters:number|null;compatible_days:string[];unknown_time_days:string[]}[]};
+export type ResourceImpact = {analysis_start:string;analysis_end:string;analysis_days:string[];candidate_days:string[];scope:string;daily:ResourceImpactDay[];affected_tasks:ResourceImpactTask[];candidates:ResourceCandidate[];affected_task_count:number;over_capacity_day_count:number;checked_assignment_count:number;candidate_checks:number;solver_calls:number;elapsed_ms:number};
+export type ResourceImpactPreview = {operation:'change_staff'|'add_staff'|'change_shift';preview_version:string;before_daily:ResourceImpactDay[];impact:ResourceImpact;skills_added:string[];skills_removed:string[];write_blocker:string|null;confirmation_required:boolean};
+export type SchedulePlanFeedback = 'cancelled'|'stale'|'unknown';
+export type ScheduleQuality = {pending_count?:number;assigned_count?:number;late_assigned_count?:number;unassigned_urgent_task_ids?:string[]};
+export type ReschedulingDiagnostics = {quality?:ScheduleQuality;scope?:'global'|'local'|'global_fallback';affected_count?:number;movable_count?:number;expanded_count?:number;fallback_reason?:string|null;solver_attempts?:{scope?:string}[]};
+export type Plan = {origin?:'chat';strategy?:ScheduleStrategy;days?:string[];priority_policy?:SchedulePriorityPolicy;rescheduling?:ReschedulingDiagnostics;gui_request?:SchedulePreviewRequest;plan_id:string|null;solver_status:string;changes:{task_id:string;animal_name:string;label:string;before:Placement;after:Placement;reason:string|null;adjustment_reason:string}[]};
 export type AuditFinding={animal_id:number;name:string;kind:string;detail:string;source:string};
 export type PhotoMatch={animal_id:number;name:string;is_active:number;source:string;task_id:string|null;photo_id:string|null;score:number};
 export type PhotoObservation={species:'dog'|'cat'|'other'|'unknown';breed:string;coat_color:string;visible_features:string[];observation:string;image_quality:'clear'|'limited'|'unusable'};
@@ -114,12 +127,15 @@ export const api = {
   llmUsage:()=>request<LlmUsage>('/api/llm/usage'),
   taskSummary:(id:string)=>request<CareSummary>(`/api/schedule/tasks/${encodeURIComponent(id)}/summary`,{method:'POST'}),
   week:(week:string)=>request<Week>(`/api/schedule/week?week=${week}&rolling=true`),
-  previewWeek:(week:string)=>request<Plan>(`/api/schedule/preview?week=${week}&rolling=true`,{method:'POST'}),
+  previewWeek:(week:string,options:{strategy?:ScheduleStrategy;priorityPolicy?:SchedulePriorityPolicy}={})=>request<Plan>('/api/schedule/preview?'+new URLSearchParams({week,rolling:'true',strategy:options.strategy??'global',priority_policy:options.priorityPolicy??'coverage_first'}),{method:'POST'}),
   applyWeek:(id:string)=>request<object>(`/api/schedule/apply/${id}`,{method:'POST'}),
-  cancelChatPreview:(id:string)=>request<{ok:boolean}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
+  cancelChatPreview:(id:string)=>request<{ok:boolean;status:'cancelled'|'no_op'}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
   place:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean})=>request<object>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement`,{method:'PATCH',body:JSON.stringify(body)}),
   createWeeklyTask:(body:object)=>request<object>('/api/schedule/tasks',{method:'POST',body:JSON.stringify(body)}),
-  saveShift:(s:WeeklyShift)=>request<object>(`/api/schedule/shifts/${s.id}/${s.day}`,{method:'PUT',body:JSON.stringify(s)}),
+  resourceImpact:(scope:{staffId?:number;day?:string}={})=>request<ResourceImpact>('/api/schedule/resource-impact?'+new URLSearchParams({...(scope.staffId===undefined?{}:{staff_id:String(scope.staffId)}),...(scope.day?{day:scope.day}:{})})),
+  previewStaffImpact:(staff:Staff)=>request<ResourceImpactPreview>(staff.id?'/api/schedule/staff/'+staff.id+'/impact-preview':'/api/schedule/staff/impact-preview',{method:'POST',body:JSON.stringify(staff)}),
+  previewShiftImpact:(s:WeeklyShift)=>request<ResourceImpactPreview>(`/api/schedule/shifts/${s.id}/${s.day}/impact-preview`,{method:'POST',body:JSON.stringify(s)}),
+  saveShift:(s:WeeklyShift,expectedPreview?:string)=>request<object>(`/api/schedule/shifts/${s.id}/${s.day}`,{method:'PUT',body:JSON.stringify({...s,...(expectedPreview?{expected_preview:expectedPreview}:{})})}),
   resolveIssue:(id:string)=>request<object>('/api/schedule/tasks/'+encodeURIComponent(id)+'/resolve',{method:'POST'}),
   reopenIssue:(id:string)=>request<object>('/api/schedule/tasks/'+encodeURIComponent(id)+'/reopen-issue',{method:'POST'}),
   taskEvent:(id:string,body:object)=>request<object>('/api/schedule/tasks/'+encodeURIComponent(id)+'/event',{method:'POST',body:JSON.stringify(body)}),
@@ -151,7 +167,8 @@ export const api = {
   },
   healthTasks:()=>request<Task[]>("/api/schedule/health-tasks"),
   tasks:()=>request<Task[]>("/api/tasks"),
-  updateStaff:(id:number,body:Omit<Staff,"id">)=>request<Staff>(`/api/resources/staff/${id}`,{method:"PUT",body:JSON.stringify(body)}),
+  updateStaff:(id:number,body:Omit<Staff,"id">,expectedPreview?:string)=>request<Staff>(`/api/resources/staff/${id}`+(expectedPreview?'?expected_preview='+encodeURIComponent(expectedPreview):''),{method:"PUT",body:JSON.stringify(body)}),
+  addStaff:(body:Omit<Staff,"id">,expectedPreview:string)=>request<Staff>('/api/resources/staff?expected_preview='+encodeURIComponent(expectedPreview),{method:"POST",body:JSON.stringify(body)}),
   animals: (q = "", species = "", dataset = "user", skip = 0, limit = 50) => request<Animal[]>(`/api/animals?q=${encodeURIComponent(q)}&species=${encodeURIComponent(species)}&dataset=${encodeURIComponent(dataset)}&skip=${skip}&limit=${limit}`),
   animal: (id: number) => request<Animal>(`/api/animals/${id}`),
   create: (animal: AnimalInput) => request<Animal>("/api/animals", { method: "POST", body: JSON.stringify(animal) }),

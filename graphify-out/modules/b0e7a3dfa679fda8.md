@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
 ## Purpose
 Regression or research test code.
@@ -52,7 +52,6 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - out: `tests/nl_development_metrics.py` (calls)
 - out: `tests/nl_development_metrics.py` (imports)
 - out: `tests/test_agent_live_api.py` (imports)
-- out: `tests/test_agent_live_api.py` (indirect_call)
 - out: `tests/test_chat_workflows.py` (indirect_call)
 - out: `tests/test_chatbot_browser_acceptance.py` (indirect_call)
 

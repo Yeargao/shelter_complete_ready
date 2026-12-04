@@ -9,11 +9,6 @@ on:
       - 'stages/DOCUMENT_REVIEWS.json'
   pull_request:
     branches: [main]
-    paths-ignore:
-      - '*.md'
-      - 'stages/**/*.md'
-      - 'graphify-out/**'
-      - 'stages/DOCUMENT_REVIEWS.json'
   workflow_dispatch:
     inputs:
       run_real_gemini:

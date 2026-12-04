@@ -39,3 +39,21 @@
 .chat-panel :is(button,input,summary,a):focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}
 .chat-panel>header button:focus-visible{outline-color:#99f6e4;outline-offset:-3px}
 @media(max-width:680px){.chat-panel>footer,.chat-panel>form{padding:6px 10px}.chat-panel>footer button,.chat-panel>form button,.chat-prompts button,.chat-answer button,.chat-empty button{min-height:44px}.chat-stream{padding:12px}.chat-question,.chat-answer{padding:10px 12px}.chat-panel>form input{min-height:44px}.chat-clear-confirm{font-size:12px}}
+
+/* P17: typed schedule card; no executable rich text from model output. */
+.chat-turn,.chat-answer,.chat-question{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.chat-answer-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-schedule-card{display:grid;gap:10px;min-width:0;white-space:normal}
+.chat-schedule-card h3,.chat-schedule-card p,.chat-schedule-card dl{margin:0}
+.chat-schedule-state{font-weight:700;color:#12473f}
+.chat-schedule-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.chat-schedule-metrics>div{border:1px solid #dae5ed;border-radius:8px;padding:8px;min-width:0}
+.chat-schedule-card dt{font-size:12px;color:#425569}
+.chat-schedule-card dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.chat-schedule-facts{display:grid;gap:5px}
+.chat-schedule-facts>div{display:grid;grid-template-columns:minmax(0,5em) minmax(0,1fr);gap:6px}
+.chat-schedule-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.chat-schedule-actions a,.chat-schedule-actions button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.chat-schedule-actions a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px;border-radius:8px}
+.chat-schedule-actions a.chat-schedule-primary{background:#115e59;color:#fff;text-decoration:none;font-weight:600}
+@media(max-width:520px){.chat-schedule-actions{flex-direction:column}.chat-schedule-actions>*{width:100%}}

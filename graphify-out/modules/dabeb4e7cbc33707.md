@@ -1,6 +1,6 @@
 # tests/test_consistency_diagnostic.py
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
 ## Purpose
 Regression or research test code.
@@ -20,7 +20,8 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - add() — `tests/test_consistency_diagnostic.py:L99`
 
 ## Cross-module dependency leads
-- No static cross-module edge found; verify imports and callers.
+- in: `scripts/document_review.py` (indirect_call)
+- in: `tests/test_document_governance.py` (indirect_call)
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 2 of 2 candidate locations. Verify runtime resolution.
@@ -29,3 +30,4 @@ Showing 2 of 2 candidate locations. Verify runtime resolution.
 
 ## Test leads (verify actual coverage)
 - `tests/test_consistency_diagnostic.py`
+- `tests/test_document_governance.py`

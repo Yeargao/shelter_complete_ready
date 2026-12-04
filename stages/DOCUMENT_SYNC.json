@@ -22,6 +22,7 @@
         "tests/test_chat_report_drafts.py",
         "tests/test_chat_workflows.py",
         "tests/test_chatbot_browser_acceptance.py",
+        ".github/workflows/chatbot-isolated-browser.yml",
         "backend/chat_amendment.py",
         "backend/care_dialogue.py",
         "backend/report_notes.py",
@@ -188,7 +189,10 @@
         "tests/generate_runtime_contract.py",
         ".github/workflows/document-consistency.yml",
         ".github/workflows/chatbot-natural-language-candidate.yml",
-        "stages/DOCUMENT_SYNC.json"
+        "stages/DOCUMENT_SYNC.json",
+        "scripts/document_governance.py",
+        "scripts/document_review.py",
+        "tests/test_document_governance.py"
       ],
       "authorities": [
         "scripts/document_sync.py",
@@ -196,7 +200,8 @@
       ],
       "tests": [
         "tests/test_document_sync.py",
-        "tests/generate_runtime_contract.py"
+        "tests/generate_runtime_contract.py",
+        "tests/test_document_governance.py"
       ],
       "references": [
         {
@@ -219,6 +224,7 @@
         "frontend/src/pages/StaffHome.tsx",
         "tests/capture_n3_ux.py",
         "tests/test_chatbot_browser_acceptance.py",
+        ".github/workflows/chatbot-isolated-browser.yml",
         ".github/workflows/n3-ux.yml",
         ".github/workflows/chatbot-research-validation.yml",
         "frontend/src/pages/StaffHome.css",
@@ -491,5 +497,175 @@
       "path": "/api/animals/{id}/readmit-preview",
       "method": "post"
     }
-  ]
+  ],
+  "governance_shadow": {
+    "version": "p17-dg/v1",
+    "document_classes": {
+      "semantic": "architecture",
+      "care": "safety",
+      "retrieval": "architecture",
+      "research": "active-requirements",
+      "sync": "governance",
+      "n3": "active-requirements",
+      "deployment": "governance",
+      "amendment": "safety"
+    },
+    "contracts": [
+      {
+        "id": "ACCESS.ROLE",
+        "source": "backend/main.py",
+        "authority_group": "care",
+        "groups": [
+          "care",
+          "n3",
+          "amendment"
+        ],
+        "requires": [],
+        "symbol": "auth_guard"
+      },
+      {
+        "id": "CARE.ELIGIBILITY",
+        "source": "backend/weekly_schedule.py",
+        "authority_group": "care",
+        "groups": [
+          "care",
+          "n3"
+        ],
+        "requires": [
+          "ACCESS.ROLE"
+        ],
+        "symbol": "mount.eligible"
+      },
+      {
+        "id": "SCHEDULE.SCHEMA",
+        "source": "backend/weekly_schema.py",
+        "authority_group": "care",
+        "groups": [
+          "care",
+          "amendment"
+        ],
+        "requires": []
+      },
+      {
+        "id": "P17.A.PREVIEW",
+        "source": "backend/weekly_schedule.py",
+        "authority_group": "care",
+        "groups": [
+          "care",
+          "n3"
+        ],
+        "requires": [
+          "SCHEDULE.SCHEMA",
+          "CARE.ELIGIBILITY"
+        ],
+        "symbol": "mount.preview"
+      },
+      {
+        "id": "P17.A.APPLY",
+        "source": "backend/weekly_schedule.py",
+        "authority_group": "care",
+        "groups": [
+          "care",
+          "n3",
+          "amendment"
+        ],
+        "requires": [
+          "P17.A.PREVIEW",
+          "ACCESS.ROLE"
+        ],
+        "symbol": "mount.apply"
+      },
+      {
+        "id": "P17.C.IMPACT",
+        "source": "backend/weekly_schedule.py",
+        "authority_group": "care",
+        "groups": [
+          "care",
+          "n3"
+        ],
+        "requires": [
+          "CARE.ELIGIBILITY",
+          "SCHEDULE.SCHEMA"
+        ],
+        "symbol": "mount.resource_impact"
+      },
+      {
+        "id": "P17.D.REMINDER",
+        "source": "frontend/src/pages/ResourcePage.tsx",
+        "authority_group": "n3",
+        "groups": [
+          "care",
+          "n3"
+        ],
+        "requires": [
+          "P17.C.IMPACT",
+          "P17.A.APPLY"
+        ]
+      },
+      {
+        "id": "P17.B.CHAT",
+        "source": "frontend/src/components/common/ShelterChat.tsx",
+        "authority_group": "n3",
+        "groups": [
+          "semantic",
+          "n3"
+        ],
+        "requires": [
+          "P17.A.PREVIEW"
+        ]
+      },
+      {
+        "id": "P17.GUI.TEST",
+        "source": "tests/test_chatbot_browser_acceptance.py",
+        "authority_group": "n3",
+        "groups": [
+          "n3",
+          "semantic"
+        ],
+        "requires": [
+          "P17.B.CHAT",
+          "P17.D.REMINDER"
+        ]
+      },
+      {
+        "id": "P17.CARE.TEST",
+        "source": "tests/test_weekly_schedule.py",
+        "authority_group": "care",
+        "groups": [
+          "care"
+        ],
+        "requires": [
+          "P17.A.APPLY",
+          "P17.C.IMPACT"
+        ]
+      },
+      {
+        "id": "P17.DG.MAP",
+        "source": "stages/DOCUMENT_SYNC.json",
+        "authority_group": "sync",
+        "groups": [
+          "sync"
+        ],
+        "requires": []
+      },
+      {
+        "id": "P17.DG.INDEX",
+        "source": "scripts/build_graphify_index.py",
+        "authority_group": "retrieval",
+        "groups": [
+          "retrieval",
+          "sync"
+        ],
+        "requires": []
+      }
+    ],
+    "decorative_leaf": {
+      "path": "frontend/src/index.css",
+      "frontend_digest": "2aad3e46313e7743b15c2ad0614048f908f25de8291917375384d07b7f517d5a",
+      "stylesheet_digest": "9be537286089a39c31052ee2a6e56fcecc68ea0ac1408d2c2439cd3e69204c5b",
+      "review_groups": [
+        "n3"
+      ]
+    }
+  }
 }

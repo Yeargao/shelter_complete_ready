@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
-Matched 43 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 49 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -16,7 +16,8 @@ Static extraction only; verify all edges against source.
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L120`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L167`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L192`
 - HTTPRedirectHandler — `:`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
@@ -36,15 +37,13 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L548`
-- .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L218`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L751`
-- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L268`
-- .test_two_roles_cancel_and_confirm_report() — `tests/test_chatbot_browser_acceptance.py:L766`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L715`
+- .test_e2e_06_confirm_exactly_one_report() — `tests/test_chatbot_browser_acceptance.py:L385`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L918`
+- .test_n3_chat_error_preserves_input_and_clear_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L435`
 
 ## Edges
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
-- submit() → .confirm() (indirect_call; INFERRED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
@@ -74,6 +73,7 @@ Static extraction only; verify all edges against source.
 - ShelterChat() → confirm() (contains; EXTRACTED)
 - confirm() → syncStatuses() (calls; EXTRACTED)
 - confirm() → executeCommand() (calls; EXTRACTED)
+- ResourcePage() → confirmSetting() (contains; EXTRACTED)
 - NoRedirect → HTTPRedirectHandler (inherits; EXTRACTED)
 - Scenario → .confirm_draft() (method; EXTRACTED)
 - .confirm_draft() → .request() (calls; EXTRACTED)
@@ -92,12 +92,12 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L79, L86, L104, L105 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L155, L161, L164, L165 (15 matches)
+- frontend/src/components/common/ShelterChat.tsx — L66, L67, L68, L216 (18 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L48 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L190, L194, L200, L202 (51 matches)
+- frontend/src/pages/ResourcePage.tsx — L38, L48, L292, L296 (68 matches)
 - frontend/src/pages/StaffHome.tsx — L108, L114, L116, L117 (30 matches)

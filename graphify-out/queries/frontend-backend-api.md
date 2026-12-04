@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
-Matched 99 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 100 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,33 +10,33 @@ Static extraction only; verify all edges against source.
 - HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
 - Fetch 162 distinct Austin Animal Center intakes from 2026-10-23 onward. Run… — `backend/tools/import_austin_162.py:L1`
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
-- fetch-depth — `.github/workflows/chat-agent-regression.yml:L43`
+- fetch-depth — `.github/workflows/chat-agent-regression.yml:L38`
 - fetch-depth — `.github/workflows/deployment-gate.yml:L29`
 - fetch-depth — `.github/workflows/document-consistency.yml:L33`
-- fetch-depth — `.github/workflows/graphify-index.yml:L36`
+- fetch-depth — `.github/workflows/graphify-index.yml:L31`
 - react-router-dom — `frontend/package.json:L15`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
-- .test_literal_endpoint() — `tests/test_document_sync.py:L121`
+- .test_literal_endpoint() — `tests/test_document_sync.py:L145`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L436`
-- allocate() — `backend/main.py:L776`
-- analyze_animal_photo() — `backend/main.py:L1065`
+- allocate() — `backend/main.py:L794`
+- analyze_animal_photo() — `backend/main.py:L1083`
 - animal() — `backend/main.py:L339`
-- animal_deworming() — `backend/main.py:L488`
+- animal_deworming() — `backend/main.py:L506`
 - animal_stays() — `backend/main.py:L247`
-- animal_vaccinations() — `backend/main.py:L482`
+- animal_vaccinations() — `backend/main.py:L500`
 - AnimalExitInput — `backend/main.py:L200`
 - AnimalInput — `backend/main.py:L187`
 - AnimalReadmitInput — `backend/main.py:L205`
 - animals() — `backend/main.py:L237`
 - auth_guard() — `backend/main.py:L67`
-- batch_reassign() — `backend/main.py:L1052`
-- BatchRequest — `backend/main.py:L1047`
-- build_tasks() — `backend/main.py:L673`
-- change_task() — `backend/main.py:L518`
+- batch_reassign() — `backend/main.py:L1070`
+- BatchRequest — `backend/main.py:L1065`
+- build_tasks() — `backend/main.py:L691`
+- change_task() — `backend/main.py:L536`
 - check_stay_preview() — `backend/main.py:L270`
 - connect() — `backend/main.py:L104`
 - create_animal() — `backend/main.py:L341`
@@ -85,19 +85,19 @@ Static extraction only; verify all edges against source.
 - main.py → mount() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L6, L98, L127 (3 matches)
+- frontend/src/services/api.ts — L8, L111, L143 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/chat_agent.py — L498, L506, L1565, L1573 (9 matches)
 - backend/main.py — L58, L233, L236, L240 (46 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
-- backend/weekly_schedule.py — L772, L802, L825, L892 (24 matches)
+- backend/weekly_schedule.py — L772, L802, L825, L892 (27 matches)
 - frontend/src/App.tsx — L60, L84 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
-- frontend/src/components/common/ShelterChat.tsx — L30 (1 matches)
+- frontend/src/components/common/ShelterChat.tsx — L74, L96, L199 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)

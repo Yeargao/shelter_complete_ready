@@ -152,6 +152,52 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.reports(), 1)
         return applied
 
+    def assert_p17_reflow(self,page,region,control,label):
+        # Exercise the actual open preview/summary, including transient
+        # breakpoint geometry. Never wait for a layout transition to hide overflow.
+        original=page.viewport_size
+        widths=(320,360,390,768,1024,1280,1440)
+        sequence=widths+((390,1024) if label=='persistent_conflicts' else ())
+        passed=[]
+        try:
+            control.focus()
+            for step,width in enumerate(sequence):
+                with self.subTest(region=label,width=width,step=step):
+                    page.set_viewport_size({'width':width,'height':900})
+                    frames=region.evaluate("""async el=>{
+                      const measure=()=>{
+                        const r=el.getBoundingClientRect(), controls=[...el.querySelectorAll('a,button,input,select,summary')].filter(x=>x.getClientRects().length);
+                        const sidebar=document.querySelector('.app-shell .sidebar');
+                        return {viewport:innerWidth,left:r.left,right:r.right,scroll:el.scrollWidth,client:el.clientWidth,
+                          document:document.documentElement.scrollWidth,
+                          outside:controls.map(x=>x.getBoundingClientRect()).filter(b=>b.left<r.left-1||b.right>r.right+1).length,
+                          chatOverflow:el.closest('.chat-stream')?el.closest('.chat-stream').scrollWidth-el.closest('.chat-stream').clientWidth:0,
+                          sidebarWidth:sidebar?sidebar.getBoundingClientRect().width:0};
+                      };
+                      const frames=[measure()];
+                      for(let i=0;i<3;i++){
+                        await new Promise(resolve=>requestAnimationFrame(resolve));
+                        frames.push(measure());
+                      }
+                      return frames;
+                    }""")
+                    expect(region).to_be_visible()
+                    expect(control).to_be_focused()
+                    for i,geometry in enumerate(frames):
+                        self.assertLessEqual(geometry['viewport'],width+1,geometry)
+                        self.assertGreaterEqual(geometry['left'],-1,geometry)
+                        self.assertLessEqual(geometry['right'],width+1,geometry)
+                        self.assertLessEqual(geometry['scroll'],geometry['client']+1,geometry)
+                        self.assertLessEqual(geometry['document'],width+1,geometry)
+                        self.assertEqual(geometry['outside'],0,geometry)
+                        self.assertLessEqual(geometry['chatOverflow'],1,geometry)
+                        if width>=681:
+                            self.assertLessEqual(geometry['sidebarWidth'],(76 if width<=800 else 240)+1,geometry)
+                    passed.append(width)
+            print('P17_REFLOW_DEV '+json.dumps({'region':label,'widths':widths,'passed_widths':list(dict.fromkeys(passed)),'all_passed':len(passed)==len(sequence),'samples_per_width':4,'transition_steps':len(sequence)},sort_keys=True))
+        finally:
+            page.set_viewport_size(original)
+
     def test_extension_knowledge_sources_and_schedule_handoff(self):
         employee=self.page('02',mobile=True)
         knowledge,card=self.send(employee,'知識庫：傷病治療尚未康復的下一步')
@@ -161,11 +207,33 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(card.get_by_text('backend/care_workflow.py::describe_next / 優先確認健康狀況 / not_recovered',exact=True)).to_be_visible()
         self.assertEqual(knowledge['knowledge_receipt']['status'],'found')
         self.assertEqual(self.reports(),0)
+        plain=card.locator('.chat-answer-text')
+        self.assertIn(knowledge['answer']['answer'],plain.text_content())
+        self.assertEqual(plain.evaluate("el=>getComputedStyle(el).whiteSpace"),'pre-wrap')
+        long_turn,long_card=self.send(employee,'知識庫：'+'X'*220)
+        expect(long_card.locator('.chat-question')).to_have_text(long_turn['question'])
+        self.assertEqual(long_card.locator('.chat-answer-text').evaluate("el=>getComputedStyle(el).overflowWrap"),'anywhere')
+        self.assert_p17_reflow(employee,long_card.locator('.chat-answer'),long_card.get_by_text('資料來源',exact=True),'plain_long_answer')
         manager=self.page('01')
         before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
         plan,card=self.send(manager,'預覽重新排程 今天 局部')
         self.assertIn('尚未套用',plan['answer']['answer'])
         self.assertTrue(plan['schedule_preview']['plan']['plan_id'])
+        schedule=plan['schedule_preview']['plan']
+        self.assertEqual(schedule['strategy'],'local')
+        self.assertEqual(len(schedule['days']),7)
+        expect(card.get_by_role('region',name='排程預覽摘要')).to_be_visible()
+        expect(card).to_contain_text('最後已知：等待確認套用')
+        expect(card).to_contain_text('已指派但逾期')
+        expect(card).to_contain_text('局部重新排程')
+        if schedule['solver_status']=='FEASIBLE':
+            expect(card).to_contain_text('可行解（尚未證明最佳）')
+        elif schedule['solver_status']=='OPTIMAL':
+            expect(card).to_contain_text('最佳解')
+        if schedule['rescheduling']['scope']=='global_fallback':
+            expect(card).to_contain_text('回退全域')
+        self.assert_p17_reflow(manager,card.get_by_role('region',name='排程預覽摘要'),
+                               card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）'),'schedule_card')
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）').click()
         expect(manager).to_have_url(re.compile(r'/resources$'))
@@ -174,8 +242,107 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         section.get_by_role('button',name='取消',exact=True).click()
         expect(section).to_have_count(0)
         self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',plan['schedule_preview']['plan']['plan_id']),[])
+        manager.get_by_role('button',name='收容所助理').click()
+        expect(card).to_contain_text('本次排程預覽已取消；已儲存的員工設定不受影響。')
+        expect(card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）')).to_have_count(0)
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.assertEqual(self.reports(),0)
+
+    def test_aa_p17_gui_missing_baseline_fallback_and_denied_requests(self):
+        # This sorts before any other browser test. The workflow creates a
+        # new synthetic database. Never delete a baseline to force fallback.
+        from datetime import date, timedelta
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
+                                       self.day), [])
+        manager = self.page('01')
+        manager.goto(ORIGIN + '/resources')
+        expect(manager.get_by_role('heading', name='資源配置')).to_be_visible()
+        expect(manager.get_by_label('排程日期')).to_have_value(self.day)
+        button = manager.get_by_role('button', name='七天最佳化派工', exact=True)
+        expect(button).to_be_enabled(timeout=30000)
+        manager.get_by_label('排程方式', exact=True).select_option('local')
+        manager.get_by_label('最佳化政策', exact=True).select_option('urgent_first')
+        sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
+        before = self.query_db(sql, self.task_id)
+        writes = []
+        manager.on('request', lambda r: writes.append(r.url) if
+                   r.method == 'POST' and '/api/schedule/apply/' in r.url else None)
+        with manager.expect_response(lambda r: '/api/schedule/preview?' in r.url
+                                     and r.request.method == 'POST', timeout=120000) as response:
+            button.click()
+        self.assertEqual(response.value.status, 200, response.value.text())
+        payload = response.value.json()
+        self.assertEqual(payload['rescheduling']['scope'], 'global_fallback')
+        self.assertEqual(payload['rescheduling']['fallback_reason'], 'missing_applied_baseline')
+        self.assertTrue(payload['plan_id'])
+        section = manager.locator('.weekly-plan')
+        expect(section).to_contain_text('請求模式：局部重新排程')
+        expect(section).to_contain_text('實際求解範圍：全域備援 (global_fallback)')
+        expect(section).to_contain_text('missing_applied_baseline')
+        section.get_by_role('button', name='取消', exact=True).click()
+        expect(section).to_have_count(0)
+        self.assertEqual(self.query_db(sql, self.task_id), before)
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
+                                       self.day), [])
+        self.assertEqual(writes, [])
+        # Use actual authenticated HTTP rejection paths, not mocked responses.
+        plan = '/api/schedule/apply/' + payload['plan_id']
+        query = '/api/schedule/preview?week=' + self.day + '&rolling=true&strategy=local'
+        employee = self.page('02')
+        self.api(employee, 'POST', query, expected=403)
+        self.api(employee, 'POST', plan, expected=403)
+        self.assertEqual(manager.request.post(ORIGIN + query).status, 401)
+        self.api(manager, 'POST', '/api/schedule/preview?week=not-a-date', expected=422)
+        past = (date.fromisoformat(self.day) - timedelta(days=14)).isoformat()
+        self.api(manager, 'POST', '/api/schedule/preview?week=' + past + '&rolling=true',
+                 expected=409)
+        self.assertEqual(self.query_db(sql, self.task_id), before)
+        self.assertEqual(self.query_db('SELECT event_id FROM weekly_applied WHERE week=?',
+                                       self.day), [])
+        print('P17_GUI_FALLBACK_DEV missing_baseline=1 real_global_fallback=1 '
+              'cancel_unchanged=1 unauthorized_denied=1 invalid_date_denied=1')
+
+    def test_gui_schedule_preview_options_without_chat(self):
+        # Real HTTP preview, no synthetic solver result and no business apply.
+        manager=self.page('01')
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
+        strategy=manager.get_by_label('排程方式',exact=True)
+        policy=manager.get_by_label('最佳化政策',exact=True)
+        expect(strategy).to_have_value('global')
+        expect(policy).to_have_value('coverage_first')
+        button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
+        expect(button).to_be_enabled(timeout=30000)
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        calls=[]
+        manager.on('request',lambda r:calls.append(r.url) if '/api/agent/chat' in r.url or '/api/schedule/apply/' in r.url else None)
+        strategy.select_option('local')
+        policy.select_option('urgent_first')
+        with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
+            button.click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        from urllib.parse import urlparse, parse_qs
+        params=parse_qs(urlparse(response.value.url).query)
+        self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':['local'],'priority_policy':['urgent_first']})
+        payload=response.value.json()
+        section=manager.locator('.weekly-plan')
+        expect(section).to_contain_text('請求模式：局部重新排程')
+        expect(section).to_contain_text('政策：緊急任務優先')
+        scope=payload['rescheduling']['scope']
+        self.assertIn(scope,('local','global_fallback'))
+        expect(section).to_contain_text('('+scope+')')
+        if scope=='global_fallback':
+            expect(section).to_contain_text('下方為全域備援預覽')
+            expect(section).to_contain_text(payload['rescheduling']['fallback_reason'])
+        expect(section).to_contain_text('受影響任務')
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        policy.select_option('coverage_first')
+        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
+        expect(section).to_contain_text('請重新預覽')
+        section.get_by_role('button',name='取消',exact=True).click()
+        expect(section).to_have_count(0)
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        self.assertEqual(calls,[])
 
     def test_e2e_01_manager_login_and_authorization(self):
         manager = self.page('01')
@@ -881,6 +1048,241 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.reports(), 0)
         manager.goto(ORIGIN + '/ai-tools')
         expect(manager.get_by_text('Chatbot 回歸測試', exact=True)).not_to_be_visible()
+
+    def test_p17_chat_cancel_unknown_result_never_confirms_or_retries(self):
+        manager = self.page('01', mobile=True)
+        turn, card = self.send(manager, '預覽重新排程 今天 局部')
+        plan_id = turn['schedule_preview']['plan']['plan_id']
+        cancel = card.get_by_role('button', name='取消本次預覽')
+        calls = []
+        def disconnect(route):
+            calls.append(route.request.method)
+            route.abort()
+        manager.route('**/api/schedule/cancel-preview/' + plan_id, disconnect)
+        cancel.click()
+        expect(card).to_contain_text('尚未確認操作結果')
+        expect(cancel).to_have_count(0)
+        self.assertEqual(calls, ['POST'])
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?', plan_id), [(plan_id,)])
+
+    def test_p17_new_employee_gui_preview_then_confirm(self):
+        manager = self.page('01', mobile=True)
+        manager.goto(ORIGIN + '/resources')
+        settings = manager.locator('details.panel').filter(has=manager.get_by_text('每日班表與員工設定', exact=True))
+        settings.locator('summary').first.click()
+        settings.get_by_role('button', name='新增員工', exact=True).click()
+        name = self.name + 'New'
+        settings.get_by_label('員工姓名').fill(name)
+        settings.get_by_label('健康觀察', exact=True).check()
+        settings.get_by_role('button', name='預覽員工設定影響').click()
+        preview = settings.get_by_role('region', name='設定變更影響預覽')
+        expect(preview).to_contain_text('尚未儲存')
+        self.assertEqual(self.query_db('SELECT id FROM staff WHERE name=?', name), [])
+        sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
+        before = self.query_db(sql, self.task_id)
+        with manager.expect_response(lambda r: '/api/resources/staff?' in r.url and r.request.method == 'POST') as created:
+            preview.get_by_role('button', name='儲存員工設定').click()
+        self.assertTrue(created.value.ok, created.value.status)
+        new_id = created.value.json()['id']
+        def cleanup():
+            with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
+                db.execute('DELETE FROM staff WHERE id=? AND name=?', (new_id, name))
+        self.addCleanup(cleanup)
+        expect(settings.get_by_role('region', name='已儲存設定影響')).to_contain_text('員工已新增')
+        self.assertEqual(self.query_db('SELECT id FROM staff WHERE name=?', name), [(new_id,)])
+        self.assertEqual(self.query_db(sql, self.task_id), before)
+
+    def test_p17_resource_impact_preview_cancel_save_and_reload(self):
+        manager=self.page('01',mobile=True)
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
+        settings=manager.locator('details.panel').filter(has=manager.get_by_text('每日班表與員工設定',exact=True))
+        settings.locator('summary').first.click()
+        editor=settings.get_by_role('button',name='編輯 '+self.name+'Assignee',exact=True)
+        expect(editor).to_be_visible(timeout=30000)
+        requests=[]
+        manager.on('request',lambda r:requests.append(r.url) if r.method=='POST' and ('/api/schedule/preview?' in r.url or '/api/schedule/apply/' in r.url or '/api/agent/chat' in r.url) else None)
+        def assignment():
+            return self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        def skills():
+            return self.query_db('SELECT skills FROM staff WHERE id=?',self.staff)
+        before=assignment(),skills()
+        editor.click()
+        settings.get_by_label('健康觀察',exact=True).uncheck()
+        settings.get_by_role('button',name='預覽員工設定影響').click()
+        preview=settings.get_by_role('region',name='設定變更影響預覽')
+        expect(preview).to_be_visible(timeout=30000)
+        expect(preview).to_contain_text('技能不符')
+        expect(preview).to_contain_text(self.name)
+        self.assert_p17_reflow(manager,preview,preview.get_by_role('button',name='取消本次設定預覽'),'staff_impact_preview')
+        self.assertEqual((assignment(),skills()),before)
+        preview.get_by_role('button',name='取消本次設定預覽').click()
+        expect(preview).to_have_count(0)
+        self.assertEqual((assignment(),skills()),before)
+        editor.click()
+        settings.get_by_label('健康觀察',exact=True).uncheck()
+        settings.get_by_role('button',name='預覽員工設定影響').click()
+        expect(preview).to_be_visible(timeout=30000)
+        with manager.expect_response(lambda r:'/api/resources/staff/'+str(self.staff)+'?' in r.url and r.request.method=='PUT',timeout=30000) as response:
+            preview.get_by_role('button',name='儲存員工設定').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        saved=settings.get_by_role('region',name='已儲存設定影響')
+        expect(saved).to_contain_text('員工設定已儲存')
+        expect(saved).to_contain_text('技能不符',timeout=30000)
+        self.assertEqual(assignment(),before[0])
+        self.assertNotIn('health:observation',json.loads(skills()[0][0]))
+        saved.get_by_role('button',name='稍後處理').click()
+        manager.reload()
+        reminder=manager.locator('#resource-impact')
+        reminder.locator('summary').first.click()
+        affected=reminder.locator('[data-impact-task-id="'+self.task_id+'"]')
+        expect(affected).to_be_visible(timeout=30000)
+        expect(affected).to_contain_text(self.name)
+        expect(affected).to_contain_text('技能不符')
+        self.assert_p17_reflow(manager,reminder,reminder.get_by_role('button',name='重新檢查資源衝突'),'persistent_conflicts')
+        manager.get_by_role('button',name='收容所助理').click()
+        expect(manager.get_by_role('region',name='目前資源衝突')).to_be_visible()
+        manager.get_by_role('link',name='查看資源影響與處理選項').click()
+        expect(affected).to_be_visible()
+        expect(affected).to_contain_text(self.name)
+        settings.locator('summary').first.click()
+        editor.click()
+        settings.get_by_label('健康觀察',exact=True).check()
+        settings.get_by_role('button',name='預覽員工設定影響').click()
+        expect(preview).to_be_visible(timeout=30000)
+        preview.get_by_role('button',name='儲存員工設定').click()
+        expect(saved).to_contain_text('員工設定已儲存',timeout=30000)
+        expect(affected).to_have_count(0,timeout=30000)
+        current=self.api(manager,'GET','/api/schedule/resource-impact?staff_id='+str(self.staff))
+        self.assertNotIn(self.task_id,{t['task_id'] for t in current['affected_tasks']})
+        self.assertEqual(assignment(),before[0])
+        self.assertIn('health:observation',json.loads(skills()[0][0]))
+        self.assertEqual(requests,[])
+
+    def test_z_p17_gui_apply_rejects_stale_and_consumes_one_valid_plan(self):
+        # Last GUI-only scenario: this runner DB is disposable. A real global
+        # baseline and local apply can affect other fixture tasks in the week.
+        from urllib.parse import urlparse, parse_qs
+        manager=self.page('01', mobile=True)
+        manager.goto(ORIGIN+'/resources')
+        expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
+        strategy=manager.get_by_label('排程方式',exact=True)
+        policy=manager.get_by_label('最佳化政策',exact=True)
+        expect(strategy).to_have_value('global')
+        expect(policy).to_have_value('coverage_first')
+        button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
+        section=manager.locator('.weekly-plan')
+        requests=[]
+        manager.on('request',lambda r:requests.append(r.url) if r.method=='POST' and ('/api/schedule/preview?' in r.url or '/api/schedule/apply/' in r.url or '/api/agent/chat' in r.url) else None)
+        def preview(expected_strategy):
+            expect(button).to_be_enabled(timeout=30000)
+            with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
+                button.evaluate('(el)=>{el.click();el.click()}')
+            self.assertEqual(response.value.status,200,response.value.text())
+            params=parse_qs(urlparse(response.value.url).query)
+            self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':[expected_strategy],'priority_policy':['coverage_first']})
+            payload=response.value.json()
+            self.assertTrue(payload['plan_id'],payload)
+            expect(section.get_by_role('button',name='確認儲存')).to_be_enabled()
+            return payload
+        def confirm(plan_id,status):
+            with manager.expect_response(lambda r:r.url.endswith('/api/schedule/apply/'+plan_id) and r.request.method=='POST',timeout=60000) as response:
+                section.get_by_role('button',name='確認儲存').evaluate('(el)=>{el.click();el.click()}')
+            self.assertEqual(response.value.status,status,response.value.text())
+        first=preview('global')
+        expect(section).to_contain_text('請求模式：全域最佳化')
+        expect(section).to_contain_text('政策：任務覆蓋率優先')
+        expect(section).to_contain_text('(global)')
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        shift={'attending':False,'shift_start':'08:00','shift_end':'17:00','break_start':'12:00','break_end':'13:00','scheduled_hours':0,'available_hours':8}
+        shift_url='/api/schedule/shifts/'+str(self.staff)+'/'+self.day
+        self.api(manager,'PUT',shift_url,shift)
+        confirm(first['plan_id'],409)
+        expect(section).to_contain_text('此方案套用未成功，請重新預覽後再確認儲存。')
+        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        self.api(manager,'PUT',shift_url,{**shift,'attending':True})
+        baseline=preview('global')
+        confirm(baseline['plan_id'],200)
+        expect(section.get_by_role('button',name='確認儲存')).to_have_count(0)
+        expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',baseline['plan_id']),[])
+        strategy.select_option('local')
+        local=preview('local')
+        expect(section).to_contain_text('請求模式：局部重新排程')
+        self.assertIn(local['rescheduling']['scope'],('local','global_fallback'))
+        confirm(local['plan_id'],200)
+        expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',local['plan_id']),[])
+        for change in local['changes']:
+            self.assertEqual(self.query_db('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',change['task_id']),[tuple(change['after'])])
+        self.assertEqual(sum('/api/schedule/preview?' in url for url in requests),3,requests)
+        self.assertEqual(sum('/api/schedule/apply/' in url for url in requests),3,requests)
+        self.assertFalse(any('/api/agent/chat' in url for url in requests),requests)
+        self.api(manager,'POST','/api/schedule/apply/'+local['plan_id'],expected=409)
+        self.api(manager,'POST','/api/schedule/preview?week='+self.day+'&strategy=invalid',expected=422)
+        self.api(manager,'POST','/api/schedule/preview?week='+self.day+'&priority_policy=invalid',expected=422)
+
+    def test_zz_p17_chat_schedule_confirmed_status_and_stale(self):
+        # Separate actual Chatbot path after GUI-only regression; real writes
+        # are confined to this disposable fixture/runner, never production.
+        manager=self.page('01',mobile=True)
+        initial=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        model_attempts=self.query_db('SELECT COUNT(*) FROM llm_attempts')
+        def plan():
+            turn,card=self.send(manager,'預覽重新排程 今天 全域')
+            proposal=turn['schedule_preview']['plan']
+            self.assertEqual(proposal['strategy'],'global')
+            self.assertTrue(proposal['plan_id'])
+            expect(card).to_contain_text('最後已知：等待確認套用')
+            return proposal,card
+        def open_resource(card):
+            card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）').click()
+            expect(manager).to_have_url(ORIGIN+'/resources')
+            section=manager.locator('.weekly-plan')
+            expect(section.get_by_role('button',name='確認儲存')).to_be_enabled(timeout=30000)
+            return section
+        def reopen():
+            manager.get_by_role('button',name='收容所助理').click()
+            expect(manager.get_by_role('dialog')).to_be_visible()
+        p,card=plan()
+        with manager.expect_response(lambda r:r.url.endswith('/api/schedule/cancel-preview/'+p['plan_id']) and r.request.method=='POST',timeout=30000) as response:
+            card.get_by_role('button',name='取消本次預覽').click()
+        self.assertEqual(response.value.status,200)
+        self.assertEqual(response.value.json()['status'],'cancelled')
+        expect(card).to_contain_text('本次排程預覽已取消')
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',p['plan_id']),[])
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),initial)
+        p,card=plan()
+        section=open_resource(card)
+        shift_url='/api/schedule/shifts/'+str(self.staff)+'/'+self.day
+        shift={'attending':False,'shift_start':'08:00','shift_end':'17:00','break_start':'12:00','break_end':'13:00','scheduled_hours':0,'available_hours':8}
+        self.api(manager,'PUT',shift_url,shift)
+        with manager.expect_response(lambda r:r.url.endswith('/api/schedule/apply/'+p['plan_id']) and r.request.method=='POST',timeout=60000) as response:
+            section.get_by_role('button',name='確認儲存').click()
+        self.assertEqual(response.value.status,409)
+        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),initial)
+        reopen()
+        expect(card).to_contain_text('已失效')
+        expect(card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）')).to_have_count(0)
+        self.api(manager,'PUT',shift_url,{**shift,'attending':True})
+        p,card=plan()
+        section=open_resource(card)
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),initial)
+        with manager.expect_response(lambda r:r.url.endswith('/api/schedule/apply/'+p['plan_id']) and r.request.method=='POST',timeout=60000) as response:
+            section.get_by_role('button',name='確認儲存').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        expect(section.get_by_role('button',name='已儲存')).to_be_disabled()
+        self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans WHERE plan_id=?',p['plan_id']),[])
+        for change in p['changes']:
+            self.assertEqual(self.query_db('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',change['task_id']),[tuple(change['after'])])
+        reopen()
+        expect(card).to_contain_text('已套用')
+        expect(card).to_contain_text('新排程已生效')
+        expect(card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）')).to_have_count(0)
+        self.assertEqual(self.query_db('SELECT COUNT(*) FROM llm_attempts'),model_attempts)
+        print('P17_CHAT_STATUS_DEV cancelled=1 stale_rejected=1 applied_verified=1 no_model_attempts=1')
 
 
 if __name__ == '__main__':

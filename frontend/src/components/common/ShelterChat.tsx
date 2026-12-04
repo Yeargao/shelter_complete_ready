@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {MessageCircle, X} from 'lucide-react';
-import {type ChatAnswer,type Plan} from '../../services/api';
-import {useQueryClient} from '@tanstack/react-query';
+import {api,type ChatAnswer,type Plan,type SchedulePlanFeedback} from '../../services/api';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {Link,useLocation} from 'react-router-dom';
 import {useStored,executeCommand,type Command,type Report,type Check} from './smartState';
 import {CommandPreview,SmartChart} from './SmartPanels';
@@ -26,6 +26,50 @@ type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:s
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
 type Turn={schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
+const scheduleReasons:Record<string,string>={
+ missing_applied_baseline:'此起始日尚無已套用的排程基準，改以全域求解。',
+ unknown_event_scope:'部分事件無法確認受影響範圍，改以全域求解。',
+ no_event_or_unassigned_work:'未找到可單獨處理的事件或待指派範圍，改以全域求解。',
+ all_movable_tasks_affected:'所有可移動任務均受影響，改以全域求解。',
+ primary_quality_not_certified:'局部方案仍有未指派或逾期的可移動任務，未符合既有局部品質條件，改以全域求解。',
+ local_infeasible:'局部限制下未取得可行解，改以全域求解。'
+};
+function ScheduleCard({day,plan,feedback,saved,busy,onOpen,onCancel,onInspect}:{day:string;plan:Plan;feedback?:SchedulePlanFeedback;saved:boolean;busy:boolean;onOpen:()=>void;onCancel:()=>void;onInspect:()=>void}){
+ const info=plan.rescheduling,quality=info?.quality;
+ const canApply=!!plan.plan_id&&['OPTIMAL','FEASIBLE'].includes(plan.solver_status);
+ const state=saved?'applied':feedback??(canApply?'pending':'unavailable');
+ const status=state==='applied'?'已套用':state==='cancelled'?'已取消':state==='stale'?'已失效':state==='unknown'?'操作結果未確認':state==='pending'?'最後已知：等待確認套用':'無可套用方案';
+ const strategy=plan.strategy??(info?.scope==='global_fallback'?'local':info?.scope);
+ const actual=info?.scope==='global_fallback'?'回退全域':info?.scope==='global'?'全域':info?.scope==='local'?'局部':'未提供';
+ const policy=plan.priority_policy==='urgent_first'?'緊急任務優先':plan.priority_policy==='coverage_first'?'工時優先（coverage_first）':'未提供';
+ const solution=plan.solver_status==='FEASIBLE'?'可行解（尚未證明最佳）':plan.solver_status==='OPTIMAL'?(info?.scope==='local'?'局部最佳解（非全域最佳）':info?.scope==='global'||info?.scope==='global_fallback'?'全域最佳解':'最佳解（範圍未提供）'):plan.solver_status||'未提供';
+ const changes=plan.changes;
+ const count=(n:number|undefined)=>n??'未提供';
+ return <section className="chat-schedule-card" aria-label="排程預覽摘要">
+  <h3>重新排程計算結果</h3><p className="chat-schedule-state" role="status">{status}</p>
+  <p>{plan.days?.[0]??day} 至 {plan.days?.[plan.days.length-1]??'結束日期未提供'}</p>
+  <dl className="chat-schedule-metrics">
+   <div><dt>待辦數</dt><dd>{count(quality?.pending_count)}</dd></div>
+   <div><dt>已指派數</dt><dd>{count(quality?.assigned_count)}</dd></div>
+   <div><dt>已指派但逾期</dt><dd>{count(quality?.late_assigned_count)}</dd></div>
+   <div><dt>未指派緊急任務</dt><dd>{count(quality?.unassigned_urgent_task_ids?.length)}</dd></div>
+  </dl>
+  <dl className="chat-schedule-facts">
+   <div><dt>要求方式</dt><dd>{strategy==='local'?'局部重新排程':strategy==='global'?'全域重新排程':'未提供'}</dd></div>
+   <div><dt>實際求解</dt><dd>{actual}</dd></div><div><dt>優先策略</dt><dd>{policy}</dd></div>
+   <div><dt>求解狀態</dt><dd>{solution}（{plan.solver_status||'未提供'}）</dd></div>
+  </dl>
+  {info?.scope==='global_fallback'&&<p>{scheduleReasons[info.fallback_reason??'']??'局部未取得符合條件的方案，已改用全域求解；詳細原因請查看技術資訊。'}</p>}
+  {changes&&<p>{changes.length===0?'本次方案沒有既有任務指派變更。':`本次方案：新增指派 ${changes.filter(c=>c.before[0]===null&&c.after[0]!==null).length}、解除指派 ${changes.filter(c=>c.before[0]!==null&&c.after[0]===null).length}、重新安排 ${changes.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}。`}</p>}
+  <p>{state==='applied'?(changes?.length?'新排程已生效，任務指派已更新。':'新排程已生效，本次無指派變更。'):state==='cancelled'?'本次排程預覽已取消；已儲存的員工設定不受影響。':state==='stale'?'設定或任務已變更／預覽已過期，請重新計算。':state==='unknown'?'尚未確認操作結果，請查閱目前排程；不要重試原方案。':state==='pending'?'已產生排程方案；新任務指派尚未套用。已儲存的員工設定不受本次預覽影響。':'目前沒有可供確認的排程方案。'}</p>
+  <div className="chat-schedule-actions">
+   {state==='pending'&&!busy&&<Link className="chat-schedule-primary" to="/resources" onClick={onOpen}>到資源配置核對此預覽（取代同日預覽）</Link>}
+   {state==='pending'&&<button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消本次預覽</button>}
+   {state!=='pending'&&<Link to="/resources" onClick={onInspect}>查看目前排程</Link>}
+  </div>
+  <details><summary>技術診斷</summary><p>實際範圍：{info?.scope??'未提供'}；回退代碼：{info?.fallback_reason??'未提供'}</p><p>受影響任務：{count(info?.affected_count)}；可移動任務：{count(info?.movable_count)}；擴張任務：{count(info?.expanded_count)}</p></details>
+ </section>;
+}
 async function agentRequest<T>(path:string,body?:object,signal?:AbortSignal):Promise<T>{
  const res=await fetch((import.meta.env.VITE_API_URL||'').replace(/\/+$/,'')+'/api/agent'+path,{method:body?'POST':'GET',cache:'no-store',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+sessionStorage.getItem('shelter_token')},...(body?{body:JSON.stringify(body)}:{})});
  const data=await res.json();if(!res.ok)throw Error(typeof data.detail==='string'?data.detail:JSON.stringify(data.detail??'請求失敗'));return data as T;
@@ -49,6 +93,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const keepAtEnd=useRef(true),clearingLock=useRef(false);
  const [away,setAway]=useState(false),[askClear,setAskClear]=useState(false),[clearing,setClearing]=useState(false);
  const [open,setOpen]=useState(false);
+ const resourceImpact=useQuery({queryKey:['resource-impact'],queryFn:()=>api.resourceImpact(),enabled:manager&&open,refetchInterval:manager&&open?15000:false});
  const [input, setInput] = useStored('chat-input','');
  const [pending, setPending] = useState(false);
  const [error, setError] = useState('');
@@ -56,6 +101,8 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [sessionId,setSessionId]=useStored('agent-session',newId());
  const [,setResourceDay]=useStored('resource-day','');
  const [,setResourcePlans]=useStored<Record<string,Plan>>('resource-plans',{});
+ const [savedPlans]=useStored<Record<string,boolean>>('resource-saved-plans',{});
+ const [scheduleFeedback,setScheduleFeedback]=useStored<Record<string,SchedulePlanFeedback>>('resource-plan-feedback',{});
  const version=useRef<{session:string;value:number}>();
  useEffect(()=>()=>active.current?.abort(), []);
  useEffect(()=>{if(open&&keepAtEnd.current&&scroll.current)scroll.current.scrollTop=scroll.current.scrollHeight}, [turns,pending,error,open]);
@@ -144,6 +191,20 @@ export default function ShelterChat({manager}:{manager:boolean}) {
   finally{confirming.current.delete(turn.id);setActions(p=>({...p,[turn.id]:false}))}
  }
 
+ async function cancelSchedule(turn:Turn){
+  const id=turn.schedule_preview?.plan.plan_id;
+  if(!id||!manager||savedPlans[id]||scheduleFeedback[id]||clearingLock.current||askClear||active.current||confirming.current.size)return;
+  confirming.current.add(turn.id);setActions(p=>({...p,[turn.id]:true}));
+  try{
+   const result=await api.cancelChatPreview(id);
+   setScheduleFeedback(p=>({...p,[id]:result.status==='cancelled'?'cancelled':'unknown'}));
+   setResourcePlans(p=>Object.fromEntries(Object.entries(p).filter(([,plan])=>plan.plan_id!==id)));
+  }catch(e){
+   setScheduleFeedback(p=>({...p,[id]:'unknown'}));
+   setTurns(p=>p.map(t=>t.id===turn.id?{...t,error:e instanceof Error?e.message:String(e)}:t));
+  }finally{confirming.current.delete(turn.id);setActions(p=>({...p,[turn.id]:false}));}
+ }
+
  async function clearConversation(){
   if(clearingLock.current||active.current||confirming.current.size)return;
   clearingLock.current=true;setClearing(true);setError('');
@@ -163,12 +224,15 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     <div className="chat-stream" ref={scroll} tabIndex={0} role="log" aria-label="對話訊息" aria-live="polite" onScroll={e=>{const el=e.currentTarget;const near=el.scrollHeight-el.scrollTop-el.clientHeight<48;keepAtEnd.current=near;setAway(!near);}}>
      <div className="ux-chat-context"><span>{animalId?'目前查看動物 #'+animalId:pathname==='/resources'?'目前頁面：資源配置':pathname==='/health'?'目前頁面：健康行政核對':manager?'管理者工作空間':'照護工作空間'}</span><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(contextualQuestion)}>{contextualQuestion}</button></div>
     {!turns.length&&<div className="chat-empty space-y-2"><p>第一次使用？可以詢問照護流程、動物資料及任務，也能依權限建立操作草案。</p><div className="smart-inline"><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send('第一次使用')}>新手入門</button><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(manager?'待指派照護任務':'我的照護任務回報選項')}>{manager?'查看待指派照護任務':'查看我的照護任務'}</button></div></div>}
+     {manager&&open&&<section className="chat-answer space-y-2" aria-label="目前資源衝突"><strong>目前資源衝突</strong>
+      <p role="status">{resourceImpact.isError?'狀態未知，請重新檢查。':resourceImpact.isFetching?'正在檢查…':resourceImpact.data?`未完成指派受影響 ${resourceImpact.data.affected_task_count} 項；工時超額 ${resourceImpact.data.over_capacity_day_count} 個員工日。`:'尚未取得分析結果。'}</p>
+      <div className="smart-inline"><Link to="/resources#resource-impact" onClick={()=>dialog.current?.close()}>查看資源影響與處理選項</Link><button type="button" className="secondary" disabled={resourceImpact.isFetching} onClick={()=>void resourceImpact.refetch()}>重新檢查</button></div>
+     </section>}
      {turns.map(t=><div className="chat-turn" key={t.id}>
       <p className="chat-question" aria-label={`你的問題：${t.question}`}>{t.question}</p>
       {t.answer&&<article className="chat-answer">
-       <p><span className="sr-only">助理：</span>{t.answer.answer}</p>
+       {manager&&t.schedule_preview?<><span className="sr-only">助理：</span><ScheduleCard day={t.schedule_preview.day} plan={t.schedule_preview.plan} feedback={scheduleFeedback[t.schedule_preview.plan.plan_id??'']} saved={!!savedPlans[t.schedule_preview.plan.plan_id??'']} busy={busy||askClear} onOpen={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}} onCancel={()=>void cancelSchedule(t)} onInspect={()=>{setResourceDay(t.schedule_preview!.day);dialog.current?.close();}}/><details><summary>完整計算說明</summary><p>{t.answer.answer}</p></details></>:<p className="chat-answer-text"><span className="sr-only">助理：</span>{t.answer.answer}</p>}
        {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:null}
-       {manager&&t.schedule_preview?.plan.plan_id&&<div className="smart-inline"><Link to="/resources" onClick={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}}>到資源配置核對此預覽（取代同日預覽）</Link></div>}
        <small>{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>

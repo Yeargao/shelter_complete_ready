@@ -433,18 +433,18 @@ def validate_shift(item):
 def staff(profile_id:int=1):
  with connect() as c:return [staff_row(r) for r in c.execute('SELECT * FROM staff WHERE profile_id=? ORDER BY id',(profile_id,))]
 @app.post('/api/resources/staff')
-def add_staff(item:StaffInput):
+def add_staff(item:StaffInput,expected_preview:str|None=None):
  validate_shift(item)
  if not set(item.skills)<=VALID_SKILLS:raise HTTPException(422,'不支援的技能資格')
  with lock,connect() as c:
+  c.execute('BEGIN IMMEDIATE')
   if not c.execute('SELECT 1 FROM profiles WHERE id=?',(item.profile_id,)).fetchone():raise HTTPException(404,'收容所不存在')
+  if expected_preview is not None and (item.profile_id!=1 or expected_preview!=staff_impact_version(c,None,item)):raise HTTPException(409,'員工設定影響預覽已失效')
   cur=c.execute('INSERT INTO staff (profile_id,name,skills,available_hours,scheduled_hours,attending,weekly_hours,shift_start,shift_end,break_start,break_end) VALUES (?,?,?,?,?,?,?,?,?,?,?)',(item.profile_id,item.name,json.dumps(item.skills),item.available_hours,item.scheduled_hours,int(item.attending),item.weekly_hours,item.shift_start,item.shift_end,item.break_start,item.break_end))
+  if item.profile_id==1:c.execute("INSERT INTO weekly_events(staff_id,event) VALUES (?,'staff_change')",(cur.lastrowid,))
  return {'id':cur.lastrowid,**item.model_dump()}
-@app.put('/api/resources/staff/{id}')
-def edit_staff(id:int,item:StaffInput):
- validate_shift(item)
- if not set(item.skills)<=VALID_SKILLS:raise HTTPException(422,'不支援的技能資格')
- with lock,connect() as c:
+
+def staff_edit_blocker(c,id,item):
   # Removing a qualification must not silently leave today's pending work
   # assigned to a worker who can no longer perform it.
   todays=c.execute('''SELECT a.label FROM assignment_snapshot a
@@ -452,11 +452,29 @@ def edit_staff(id:int,item:StaffInput):
     WHERE a.staff_id=? AND a.date=? AND COALESCE(t.state,'pending')!='done' ''',
     (id,WORK_DATE.isoformat())).fetchall()
   incompatible=sorted({r['label'] for r in todays if r['label'] in TASK_CATALOG and TASK_CATALOG[r['label']][1] not in item.skills})
-  if incompatible:raise HTTPException(409,'請先重新指派使用該技能的未完成任務：'+'、'.join(incompatible))
+  if incompatible:return '請先重新指派使用該技能的未完成任務：'+'、'.join(incompatible)
   planned=c.execute('SELECT hours FROM assignment_snapshot WHERE staff_id=? AND date=?',(id,WORK_DATE.isoformat() if 'WORK_DATE' in globals() else date.today().isoformat())).fetchall()
   used=sum(math.ceil(float(r['hours'])*4-1e-9) for r in planned)
   new_limit=max(0,math.floor((item.available_hours-item.scheduled_hours)*4+1e-9)) if item.attending else 0
-  if used>new_limit:raise HTTPException(409,'調整後員工工時不足，請先重新安排現有任務')
+  if used>new_limit:return '調整後員工工時不足，請先重新安排現有任務'
+  return None
+
+@app.put('/api/resources/staff/{id}')
+def edit_staff(id:int,item:StaffInput,expected_preview:str|None=None):
+ validate_shift(item)
+ if not set(item.skills)<=VALID_SKILLS:raise HTTPException(422,'不支援的技能資格')
+ with lock,connect() as c:
+  c.execute('BEGIN IMMEDIATE')
+  old=c.execute('SELECT * FROM staff WHERE id=?',(id,)).fetchone()
+  if expected_preview is not None and (not old or old['profile_id']!=1 or item.profile_id!=1 or expected_preview!=staff_impact_version(c,id,item)):raise HTTPException(409,'員工設定影響預覽已失效')
+  blocker=staff_edit_blocker(c,id,item)
+  if blocker:raise HTTPException(409,blocker)
+  # Existing weekly_staff_change trigger is the sole update event writer.
+  # Identical confirmed submissions are a no-op rather than duplicate events.
+  if old:
+   previous=staff_row(old);proposed=item.model_dump()
+   if all(previous[k]==proposed[k] for k in proposed):
+    return {'id':id,**proposed}
   cur=c.execute('UPDATE staff SET profile_id=?,name=?,skills=?,available_hours=?,scheduled_hours=?,attending=?,weekly_hours=?,shift_start=?,shift_end=?,break_start=?,break_end=? WHERE id=?',(item.profile_id,item.name,json.dumps(item.skills),item.available_hours,item.scheduled_hours,int(item.attending),item.weekly_hours,item.shift_start,item.shift_end,item.break_start,item.break_end,id))
   if not cur.rowcount:raise HTTPException(404,'員工不存在')
  return {'id':id,**item.model_dump()}

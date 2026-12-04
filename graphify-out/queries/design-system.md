@@ -1,16 +1,18 @@
 # design-system
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
-Matched 5 nodes; showing 5 nodes and up to 40 adjacent edges.
+Matched 7 nodes; showing 7 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
+- ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L37`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
+- .test_t02_safety_style_or_new_consumer_invalidates_proof() — `tests/test_document_governance.py:L121`
 
 ## Edges
 - AmendmentCard.tsx → AmendmentCard() (contains; EXTRACTED)
@@ -25,6 +27,9 @@ Static extraction only; verify all edges against source.
 - AmendmentCard() → displayTaskLabel() (calls; EXTRACTED)
 - AmendmentCard() → reportText() (calls; EXTRACTED)
 - AmendmentCard() → taskTypePriority() (calls; EXTRACTED)
+- ShelterChat.tsx → ScheduleCard() (contains; EXTRACTED)
+- ScheduleCard() → count() (contains; EXTRACTED)
+- ShelterChat() → ScheduleCard() (calls; EXTRACTED)
 - useActions() → button() (contains; EXTRACTED)
 - button() → run() (calls; EXTRACTED)
 - ResourcePage.tsx → AmendmentCard.tsx (imports_from; EXTRACTED)
@@ -50,20 +55,17 @@ Static extraction only; verify all edges against source.
 - TaskCard() → cancelReport() (contains; EXTRACTED)
 - TaskCard() → needsNote() (contains; EXTRACTED)
 - TaskCard() → openAmendment() (contains; EXTRACTED)
-- TaskCard() → openReport() (contains; EXTRACTED)
-- TaskCard() → refresh() (contains; EXTRACTED)
-- TaskCard() → resetPhoto() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
-- frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (20 matches)
+- frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (25 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
-- frontend/src/index.css — L3, L5, L12, L16 (22 matches)
+- frontend/src/index.css — L3, L5, L16, L20 (22 matches)
 - frontend/src/mobile.css — L9, L10, L12, L13 (17 matches)
 - frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (40 matches)
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (25 matches)
-- frontend/src/services/api.ts — L66 (1 matches)
+- frontend/src/services/api.ts — L79 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L103, L107 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)

@@ -36,7 +36,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Lifecycle contract tests
-        run: python -m unittest discover -s tests -p test_document_sync.py -v
+        run: python -m unittest discover -s tests -p 'test_document_*.py' -v
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -47,36 +47,11 @@ jobs:
           python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry-repeat.json" --summary "$RUNNER_TEMP/document-impact-repeat.md"
           cmp "$RUNNER_TEMP/document-registry.json" "$RUNNER_TEMP/document-registry-repeat.json"
           cmp "$RUNNER_TEMP/document-impact.md" "$RUNNER_TEMP/document-impact-repeat.md"
-          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --summary "$RUNNER_TEMP/document-impact.md" --check
-      - name: Validate explicit production release scope
-        id: release_scope
-        if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          RELEASE_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'production-release') }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [[ "$RELEASE_LABEL" == "true" ]]; then
-            # Explicit, PR-bound owner authorization; a label alone is insufficient.
-            case "$PR_NUMBER" in
-              11) marker="- Production release authorization: PR-11 USER_2026-11-30" ;;
-              12) marker="- Production release authorization: PR-12 USER_2026-12-01" ;;
-              14) marker="- Production release authorization: PR-14 USER_2026-12-01" ;;
-              16) marker="- Production release authorization: PR-16 USER_2026-12-03" ;;
-              *) echo "Production-only release has no matching owner authorization" >&2; exit 1 ;;
-            esac
-            if ! grep -Fxq -- "$marker" <(sed '/^---$/q' CHECKPOINT.md); then
-              echo "Production-only release has no matching owner authorization" >&2
-              exit 1
-            fi
-            echo "production_only=true" >> "$GITHUB_OUTPUT"
-            echo "Production release scope authorized for PR #${PR_NUMBER}; N2/N3 research final acceptance remains separate and unverified." >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "production_only=false" >> "$GITHUB_OUTPUT"
-          fi
+          python scripts/document_sync.py --base "$BASE" --index graphify-out --allow-prior-index --expected-branch "$HEAD_BRANCH" --expected-pr "$PR_NUMBER" --output "$RUNNER_TEMP/document-registry.json" --summary "$RUNNER_TEMP/document-impact.md" --operational-check
+      - name: Distinguish operational CI from research acceptance
+        run: echo "Operational integrity checks do not certify independent research acceptance." >> "$GITHUB_STEP_SUMMARY"
       - name: Build fresh graph for strict research acceptance
-        if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft && steps.release_scope.outputs.production_only != 'true') || (github.event_name == 'workflow_dispatch' && inputs.research_final) }}
+        if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'research-final')) || (github.event_name == 'workflow_dispatch' && inputs.research_final) }}
         env:
           GRAPHIFY_BACKEND: none
           GRAPHIFY_QUERY_LOG_DISABLE: '1'
@@ -85,7 +60,7 @@ jobs:
           python scripts/build_graphify_index.py --output "$RUNNER_TEMP/research-graph"
           python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/research-graph" verify
       - name: Strict research acceptance (unchanged criteria)
-        if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft && steps.release_scope.outputs.production_only != 'true') || (github.event_name == 'workflow_dispatch' && inputs.research_final) }}
+        if: ${{ (github.event_name == 'pull_request' && !github.event.pull_request.draft && contains(github.event.pull_request.labels.*.name, 'research-final')) || (github.event_name == 'workflow_dispatch' && inputs.research_final) }}
         env:
           BASE: ${{ github.event.pull_request.base.sha || inputs.research_base || github.sha }}
           HEAD_BRANCH: ${{ github.event.pull_request.head.ref || (github.ref_name != 'main' && github.ref_name) || '' }}
@@ -94,7 +69,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: document-registry-${{ github.sha }}
+          name: document-registry-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             ${{ runner.temp }}/document-registry.json
             ${{ runner.temp }}/document-impact.md

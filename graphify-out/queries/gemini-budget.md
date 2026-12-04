@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `bb45bd1ba478228ebf39872ccffba9be6c0f4f9a`
+Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
 
 Matched 84 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -17,19 +17,19 @@ Static extraction only; verify all edges against source.
 - GeminiBudgetTests — `tests/test_research_gemini_budget.py:L12`
 - Role-scoped shelter queries and optional Gemini synthesis. — `backend/shelter_chat.py:L1`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
-- CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L63`
-- run_real_gemini — `.github/workflows/chat-agent-regression.yml:L19`
-- real-gemini — `.github/workflows/chat-agent-regression.yml:L31`
-- GEMINI_API_KEY — `.github/workflows/chatbot-isolated-browser.yml:L28`
-- GEMINI_API_KEY — `.github/workflows/chatbot-natural-language-candidate.yml:L29`
-- GEMINI_API_KEY — `.github/workflows/chatbot-research-validation.yml:L98`
-- GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L73`
+- CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L58`
+- run_real_gemini — `.github/workflows/chat-agent-regression.yml:L14`
+- real-gemini — `.github/workflows/chat-agent-regression.yml:L26`
+- GEMINI_API_KEY — `.github/workflows/chatbot-isolated-browser.yml:L23`
+- GEMINI_API_KEY — `.github/workflows/chatbot-natural-language-candidate.yml:L24`
+- GEMINI_API_KEY — `.github/workflows/chatbot-research-validation.yml:L93`
+- GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L68`
 - GEMINI_API_KEY — `.github/workflows/historical-retired-model-replay.yml:L12`
-- GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L25`
+- GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L20`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
-- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L4253`
+- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L4582`
 - asserted_execution() — `backend/care_dialogue.py:L121`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
