@@ -563,15 +563,22 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 end=start+timedelta(days=6)
                 scope={'local':'局部','global':'全域','global_fallback':'回退全域'}[info['scope']]
                 policy='緊急優先' if options['priority_policy']=='urgent_first' else '工時優先'
-                detail=(f'{start} 至 {end} 的七天排程預覽：{scope}求解，{policy}，'
+                attempted=bool(info.get('solver_attempts'))
+                operation=scope+'求解' if attempted else scope+'影響檢查（未求解）'
+                detail=(f'{start} 至 {end} 的七天排程預覽：{operation}，{policy}，'
                         f'已排入 {quality["assigned_count"]}/{quality["pending_count"]} 項待辦，'
                         f'已排入但逾期 {quality["late_assigned_count"]} 項，'
                         f'未指派緊急任務 {len(quality["unassigned_urgent_task_ids"])} 項。'
-                        f'求解狀態：{plan["solver_status"]}。'
-                        '本次排程方案尚未套用；先前已儲存的員工設定不受影響。請到資源配置核對後確認儲存。')
+                        f'求解狀態：{plan["solver_status"]}。')
+                if plan['solver_status']=='NO_CHANGE':
+                    detail+=' 現有排程無需修復，未執行求解或寫入排程。'
+                elif not plan['plan_id']:
+                    detail+=' 未取得可套用方案；請核對衝突，或明確要求全域預覽。'
+                else:
+                    detail+=' 本次排程方案尚未套用；先前已儲存的員工設定不受影響。請到資源配置核對後確認儲存。'
                 if info.get('fallback_reason'):
-                    detail+=' 局部回退原因：'+info['fallback_reason']+'。'
-                sources=['weekly_schedule.preview / CP-SAT / '+info['scope']]
+                    detail+=' 局部診斷原因：'+info['fallback_reason']+'。'
+                sources=['weekly_schedule.preview / '+('CP-SAT' if attempted else 'local impact check')+' / '+info['scope']]
                 if 'required_event_counts' in info:
                     event_labels={code:label for label,code in chat_extensions.SCHEDULE_EVENT_LABELS.items()}
                     counts=info['required_event_counts']
@@ -582,7 +589,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             f'{event_labels[k]} {v} 筆' for k,v in info['required_exact_shift_event_counts'].items())+'；日期未知不計入。'
                     else:
                         detail+='事件紀錄不代表特定班表日期；'
-                    detail+='仍依全部現行七天約束求解，不僅限指定事件。'
+                    detail+='仍依現行七天約束檢查，不僅限指定事件。'
                     sources.append('weekly_events / selected weekly_applied event_id')
                     date_counts=info.get('required_shift_date_counts',{})
                     if date_counts:
@@ -594,7 +601,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 item=turn(raw,answer=extension_answer(detail,sources))
                 item['intent']='GUIDE'
                 item['schedule_preview']={'day':start.isoformat(),'plan':plan}
-                handled(item,'preview_dynamic_schedule','draft_prepared')
+                handled(item,'preview_dynamic_schedule','draft_prepared' if plan['plan_id'] else 'cancelled_or_noop')
             if extension_version()!=version:
                 raise HTTPException(409,'對話版本已更新，請重新核對')
             return {'turns':[item],'session_version':version,'intent':item['intent']}

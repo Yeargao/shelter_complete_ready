@@ -1,3 +1,22 @@
+# Active Checkpoint (2026-12-04 — offline feature integration)
+
+- Active branch: improve/offline-integration
+- Active PR: 19
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 4f7d1b580a387d967d3ce0d94a4cda239687d219
+- Status: owner requested integration of omitted offline work after PR18 release. PR18 is merged; all 12 exact-head operational CI passed, Render backend deployment was live. Production frontend revision has not been independently confirmed.
+- Scope: restore the complete recovered runtime/test changes from the original userland patch and continuation rounds 1–6, including separate manager employee settings, date-specific multi-period/full-day leave and history, revision CAS, pointer/touch dragging, local bounded L0–L3 scheduling, explicit global fallback selection, task event provenance, preview/apply validation, and rollback. Preserve current usage guide, global reminder, DLMS and all prior clinical/research constraints. Existing DLMS five paths already match round 8 and are not applied again.
+- Source verification: 23 changed runtime/test/README blobs matched the isolated final snapshot exactly, before adding the new browser and CI regression. Browser source merged disjoint original offline hunks while retaining the latest PR18 pending-focus route callback repair. No wholesale snapshot overwrite; no DB, secret, generated graph, frozen data or unrelated files changed.
+- Local isolated evidence: 51 local schedule policy/control tests, 2 actual leave HTTP/SQLite tests, 35 chat workflow tests re-executed successfully (88 tests). Real CP-SAT, full frontend build/browser, current exact-head CI, fresh Graphify, staging smoke tests and physical device approval still pending. Added explicit employee leave UI E2E and connected local schedule tests to existing regression workflow. Not claimed as passing yet.
+- User authorization: integration to separate development branch and CI. Do not merge or deploy production until latest exact-head gates, staging behavior and owner PR-specific release requirements are satisfied. No paid models or production DB writes. Maintain TEST_EVIDENCE append-only and prior history below.
+- Current blockers: see BLOCKERS.md. Graphify-first used existing source map and actual changed blobs; rebuild with existing CI after integration; no fabricated receipts or metrics.
+
+---
+
 # Active Checkpoint (2026-12-04 — PR18 global impact reminder and usage guide)
 
 - Active branch: improve/p17-global-impact-reminder

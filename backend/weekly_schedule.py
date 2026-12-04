@@ -20,8 +20,12 @@ import chat_telemetry
 import care_workflow as care
 import report_reversal as reversal
 from weekly_schema import migrate_schema
+import staff_leave
 from consistency_audit import rule_finding
 from task_instance_graph import assignment_conflicts, current_projection, scoped_walk
+from local_schedule_policy import (local_unresolved_tasks, staff_event_scope,
+                                   current_conflicts, expansion_candidates, task_event_scope,
+                                   backlog_snapshot, validate_candidate_changes, candidate_conflicts)
 
 def earliest_allows(task, day):
     """The existing hard scheduling boundary, shared by placement/start/solve."""
@@ -146,10 +150,12 @@ def mount(legacy):
     def shifts_for(db, days):
         workers = {w['id']: legacy.staff_row(w) for w in db.execute('SELECT * FROM staff WHERE profile_id=1')}
         overrides = {(s['staff_id'], s['day']): s for s in rows(db, 'SELECT * FROM staff_daily_shifts WHERE day BETWEEN ? AND ?', (days[0], days[-1]))}
+        leaves = staff_leave.leave_by_date(db, days[0], days[-1])
         shifts = {}
         for worker_id, worker in workers.items():
             for day in days:
-                shifts[worker_id, day] = {**worker, **overrides.get((worker_id, day), {})}
+                shifts[worker_id, day] = {**worker, **overrides.get((worker_id, day), {}),
+                                          "leave": leaves.get((worker_id, day), staff_leave.empty_leave())}
         return workers, shifts
 
 
@@ -322,17 +328,30 @@ def mount(legacy):
             task['is_active'] or task['state'] == 'done' or day < today().isoformat())
 
 
-    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None):
+    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None, *, local_stability=False, frozen_pending=()):
         phase_started=time.monotonic()
         phases=[]
         accepted_solver_incumbent=None
         if diagnostics is not None:
             diagnostics['phases']=phases
+        frozen_pending = set(frozen_pending)
+        if frozen_pending and (not local_stability or
+                not frozen_pending <= set(backlog_snapshot(tasks, placement))):
+            raise HTTPException(409, '無法確認保留於待指派池的任務')
+        invalid_durations=[t['task_id'] for t in tasks if t['state']!='cancelled'
+                           and (type(t['quarters']) is not int or t['quarters']<=0)]
+        if invalid_durations:
+            raise HTTPException(409,'任務工時資料不正確：'+'、'.join(invalid_durations))
+        orphan_fixed=[t['task_id'] for t in tasks if t['state']!='cancelled'
+                      and (t['locked'] or t['state']=='in_progress') and any(v is None for v in placement(t))]
+        if orphan_fixed:
+            raise HTTPException(409,'固定任務已不可行：'+'、'.join(orphan_fixed))
         from ortools.sat.python import cp_model
         model = cp_model.CpModel()
         intervals, daily = defaultdict(list), defaultdict(list)
         choices = defaultdict(list)
         urgent, high, assigned_quarters, late, retained = [], [], [], [], []
+        staff_moves, day_moves, start_offsets = [], [], []
         fixed_errors = []
         busy, day_used, date_used = defaultdict(set), defaultdict(int), defaultdict(int)
         completed_daily = defaultdict(int)
@@ -343,7 +362,7 @@ def mount(legacy):
         rest_penalties = []
         window_events = defaultdict(list)
         for task in tasks:
-            if task['state'] == 'cancelled':
+            if task['state'] == 'cancelled' or task['task_id'] in frozen_pending:
                 continue
             tid, length = task['task_id'], task['quarters']
             if fixed_task(task):
@@ -413,6 +432,21 @@ def mount(legacy):
                         model.add(same <= use)
                         model.add(start == task['start']).only_enforce_if(same)
                         retained.append(same)
+                    if local_stability and all(v is not None for v in placement(task)):
+                        if sid != task['staff_id']:
+                            staff_moves.append(use)
+                        if day != task['day']:
+                            day_moves.append(use)
+                        day_delta = (date.fromisoformat(day)-date.fromisoformat(task['day'])).days*96
+                        origin = task['start'] - day_delta
+                        absolute = model.new_int_var(0, max(abs(lo-origin),abs(hi-length-origin)),
+                                                     f'offset_{tid}_{sid}_{day}_{lo}')
+                        model.add_abs_equality(absolute, start-origin)
+                        used_offset = model.new_int_var(0, max(abs(lo-origin),abs(hi-length-origin)),
+                                                        f'used_offset_{tid}_{sid}_{day}_{lo}')
+                        model.add(used_offset==absolute).only_enforce_if(use)
+                        model.add(used_offset==0).only_enforce_if(use.Not())
+                        start_offsets.append(used_offset)
             assigned = sum(choice[0] for choice in choices[tid])
             model.add(assigned <= 1)
         if fixed_errors:
@@ -548,21 +582,29 @@ def mount(legacy):
                        'late_count','worst_daily_half_deviation','total_daily_half_deviation']
         if priority_policy == 'urgent_first':
             primary_names[0],primary_names[1]=primary_names[1],primary_names[0]
+        daily_terms=primary[4:]
+        daily_names=primary_names[4:]
+        if local_stability:
+            primary=primary[:4]+[-sum(retained)]
+            primary_names=primary_names[:4]+['negative_retained']
         primary_terms=list(primary)
         first_primary_index = next((i for i, term in enumerate(primary)
                                     if not isinstance(term, int)), None)
-        # Lexicographic objective: every incumbent already considers daily AM/PM balance.
-        # Each component ranges over at most bound quarters (or task count).
+        # Keep the original global ordering. Local mode places retention before
+        # distribution objectives, after the existing four care components.
         radix = max(2, bound + 1, len(tasks) + 1)
-        # CP-SAT validates domains conservatively; cap coefficients using option count.
+        power=len(primary)-1
         option_count = sum(len(options) for options in choices.values())
-        combined = radix**5 * max(1, option_count) * max(1, bound) < 2**60
+        combined = radix**power * max(1, option_count) * max(1, bound) < 2**60
         if combined:
-            primary = [sum(term * radix**(5-i) for i, term in enumerate(primary))]
+            primary = [sum(term * radix**(power-i) for i, term in enumerate(primary))]
         soft_names=['worst_person_half_deviation','total_person_half_deviation',
                     'rest_penalty','gap_deviation','daily_load_balance','negative_retained']
         soft_terms=[worst_half, sum(half_deviations), sum(rest_penalties),
                     sum(gap_deviations), balance, -sum(retained)]
+        if local_stability:
+            soft_names=['staff_changed','date_changed','absolute_offset_quarters']+daily_names+soft_names[:-1]
+            soft_terms=[sum(staff_moves),sum(day_moves),sum(start_offsets)]+daily_terms+soft_terms[:-1]
         objective_names=(['mixed_radix_primary'] if combined else primary_names)+soft_names
         named_objectives=[(name,term) for name,term in zip(objective_names,primary+soft_terms)
                           if not isinstance(term,int)] or [('constant',model.new_constant(0))]
@@ -570,7 +612,7 @@ def mount(legacy):
         deadline = time.monotonic() + max(0.01, float(os.environ.get(
             'SHELTER_SOLVER_TOTAL_SECONDS', str(phase_seconds * (len(objectives) + (5 if combined else 0))))))
         if time_limit is not None:
-            deadline=min(deadline,time.monotonic()+max(0.01,time_limit))
+            deadline=min(deadline,(phase_started if local_stability else time.monotonic())+max(0.01,time_limit))
         for phase_index, objective in enumerate(objectives,1):
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -640,6 +682,8 @@ def mount(legacy):
                              -sum(t['priority'] == 1 for t in selected),
                              sum(bool(t['due'] and plan[t['task_id']][1] > t['due']) for t in selected),
                              max(differences, default=0), sum(differences))
+                    if local_stability:
+                        score=(*score[:4],-sum(placement(t)==plan[t['task_id']] for t in selected))
                     return (score[1], score[0], *score[2:]) if priority_policy == 'urgent_first' else score
                 candidate_score, best_score = primary_score(candidate), primary_score(best)
                 if (candidate_score > best_score if combined else
@@ -661,7 +705,8 @@ def mount(legacy):
                     model.add_hint(start,solver.value(start))
         changes = []
         for task in tasks:
-            if fixed_task(task) or task['state'] in INACTIVE or task['state'] == 'in_progress':
+            if (fixed_task(task) or task['state'] in INACTIVE or task['state'] == 'in_progress'
+                    or task['task_id'] in frozen_pending):
                 continue
             tid = task['task_id']
             candidates = choices[tid]
@@ -751,7 +796,7 @@ def mount(legacy):
 
     def revision(db):
         digest = hashlib.sha256()
-        for table in ('animals', 'staff', 'staff_daily_shifts', 'profiles', 'weekly_tasks',
+        for table in ('animals', 'staff', 'staff_daily_shifts', 'staff_daily_leave', 'profiles', 'weekly_tasks',
                       'weekly_reports', 'weekly_issues', 'weekly_events', 'task_overrides', 'generated_tasks', 'vaccination_records',
                       'deworming_events', 'assignment_snapshot'):
             digest.update(json.dumps(rows(db, f'SELECT * FROM {table} ORDER BY rowid'), sort_keys=True, default=str).encode())
@@ -839,6 +884,7 @@ def mount(legacy):
                 workers = {key: value for key, value in workers.items() if key == sid}
             available = shift_availability(workers, shifts, tasks, days)
             event_id, schedule_status = event_state(db, days[0]) if sid is None else (0, None)
+            leave_revision = revision(db) if sid is None else None
             placeholders = ','.join('?' for _ in schedule_catalog)
             overdue = rows(db, f"""SELECT t.task_id,t.label,t.due,t.day,a.name AS animal_name
                 FROM weekly_tasks t JOIN animals a ON a.id=t.animal_id
@@ -882,7 +928,7 @@ def mount(legacy):
                         'mode': 'rule_based', 'fallback_reason': None,
                         'source_record_ids': [f"task:{item['task_id']}"],
                     }
-        return {'days': days, 'event_id':event_id, 'schedule_status':schedule_status, 'overdue':overdue, 'workers': list(workers.values()),
+        return {'days': days, 'event_id':event_id, 'schedule_status':schedule_status, 'leave_revision':leave_revision, 'overdue':overdue, 'workers': list(workers.values()),
                 'shifts': [{**shift, 'day': day, 'assignable_hours': available[key, day],
                             'daily_capacity_hours':daily_limit(shift)/4,
                             'break_windows':[(clock(lo),clock(hi)) for lo,hi in legacy.shift_break_windows(shift)]}
@@ -950,7 +996,8 @@ def mount(legacy):
             overrides={r['day']:r for r in rows(db,'SELECT * FROM staff_daily_shifts WHERE staff_id=? AND day BETWEEN ? AND ?',
                                                 (staff_id,days[0],days[-1]))}
             for d in days:
-                shifts[staff_id,d]={**proposed_staff,**overrides.get(d,{})}
+                shifts[staff_id,d]={**proposed_staff,**overrides.get(d,{}),
+                                    "leave":shifts.get((staff_id,d),{}).get("leave",staff_leave.empty_leave())}
         if proposed_shift is not None:
             shifts[staff_id,days[0]]={**shifts[staff_id,days[0]],**proposed_shift}
         tasks=tasks_for(db,days)
@@ -991,8 +1038,10 @@ def mount(legacy):
                         rules.append('SCHEDULE.ATTENDANCE')
                     if start is None or start<slot(shift['shift_start']) or end>slot(shift['shift_end']):
                         rules.append('SCHEDULE.SHIFT')
-                    if start is not None and any(start<hi and end>lo for lo,hi in legacy.shift_break_windows(shift)):
+                    if start is not None and any(start<hi and end>lo for lo,hi in legacy.shift_break_windows(shift,include_leave=False)):
                         rules.append('SCHEDULE.BREAK')
+                    if start is not None and staff_leave.overlaps(shift,start,end,slot):
+                        rules.append('SCHEDULE.LEAVE')
                     if not t['is_active']:
                         rules.append('SCHEDULE.ELIGIBILITY')
                 if t['state']=='pending' and not earliest_allows(t,d):
@@ -1178,6 +1227,7 @@ def mount(legacy):
             if not old:
                 raise HTTPException(404,'找不到員工')
             new={**old,**body.model_dump(exclude={'expected_preview'})}
+            staff_leave.normalize(staff_leave.LeaveInput(**old['leave']),new,slot)
             tasks=[t for t in tasks_for(db,days) if t['staff_id']==staff_id and t['day']==days[0] and t['state']!='cancelled']
             affected=[]
             used=sum(t['quarters'] for t in tasks)
@@ -1210,6 +1260,12 @@ def mount(legacy):
                 raise HTTPException(404, '找不到員工')
             if body.expected_preview and body.expected_preview!=shift_version(db,staff_id,day,body):
                 raise HTTPException(409,'班表影響預覽已失效')
+            _,shifts=shifts_for(db,[day.isoformat()])
+            old=shifts[staff_id,day.isoformat()]
+            proposed=body.model_dump(exclude={'expected_preview'})
+            staff_leave.normalize(staff_leave.LeaveInput(**old['leave']),{**old,**proposed},slot)
+            if db.execute('SELECT 1 FROM staff_daily_shifts WHERE staff_id=? AND day=?',(staff_id,day.isoformat())).fetchone() and all(old[k]==v for k,v in proposed.items()):
+                return {'ok':True,'changed':False}
             db.execute("""INSERT INTO staff_daily_shifts VALUES (?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(staff_id,day) DO UPDATE SET attending=excluded.attending,
                 shift_start=excluded.shift_start,shift_end=excluded.shift_end,break_start=excluded.break_start,
@@ -1221,127 +1277,199 @@ def mount(legacy):
         return {'ok': True}
 
 
-    def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids, time_limit=None):
-        """Use existing CP-SAT with unaffected valid placements as boundaries.
+    def leave_proposal(db, staff_id, day, body):
+        if day < today():
+            raise HTTPException(409, '歷史班表只供查閱')
+        d=day.isoformat()
+        _,shifts=shifts_for(db,[d])
+        shift=shifts.get((staff_id,d))
+        if shift is None:
+            raise HTTPException(404,'找不到員工')
+        value=staff_leave.normalize(body,shift,slot)
+        current_revision=revision(db)
+        version=hashlib.sha256(json.dumps([current_revision,'leave',staff_id,d,value],sort_keys=True).encode()).hexdigest()
+        return shift,value,version,current_revision
 
-        An incomplete event scope or insufficient primary quality after at most
-        one bounded resource-boundary expansion falls back to the global solver. Local optimality is never global optimality.
-        """
+    @router.post('/leave/{staff_id}/{day}/impact-preview')
+    def leave_preview(staff_id:int,day:date,body:staff_leave.LeaveInput,request:Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        with legacy.connect() as db:
+            db.execute('PRAGMA query_only=ON')
+            db.execute('BEGIN')
+            shift,value,version,current_revision=leave_proposal(db,staff_id,day,body)
+            days=[day.isoformat()]
+            before=resource_impact(db,days,staff_id=staff_id,include_candidates=False)
+            after=resource_impact(db,days,staff_id=staff_id,proposed_shift={'leave':value})
+            return {'operation':'change_leave','staff_id':staff_id,'day':days[0],
+                    'before_daily':before['daily'],'impact':after,'skills_added':[],'skills_removed':[],
+                    'write_blocker':None,'preview_version':version,'confirmation_required':True,
+                    'before_capacity_quarters':daily_limit(shift),
+                    'after_capacity_quarters':daily_limit({**shift,'leave':value})}
+
+    @router.put('/leave/{staff_id}/{day}')
+    def save_leave(staff_id:int,day:date,body:staff_leave.LeaveInput,request:Request):
+        if request.state.user_id!=1:
+            raise HTTPException(403,'此操作僅管理者可執行')
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN IMMEDIATE')
+            shift,value,version,current_revision=leave_proposal(db,staff_id,day,body)
+            if shift['leave']==value:
+                return {'ok':True,'changed':False}
+            # Direct saves use the revision of the form's read snapshot; the
+            # legacy preview token remains supported for existing callers.
+            if body.expected_revision is not None:
+                if body.expected_revision != current_revision or (body.expected_preview is not None and body.expected_preview != version):
+                    raise HTTPException(409,'請假或排程資料已變更，請重新載入設定')
+            elif body.expected_preview!=version:
+                raise HTTPException(409,'請假影響預覽已變更，請重新預覽')
+            changed=staff_leave.write(db,staff_id,day.isoformat(),request.state.user_id,value)
+            return {'ok':True,'changed':changed}
+
+    def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids, time_limit=None, *, applied_backlog=None):
+        """Bounded local repair. Only an explicit global request may run global."""
         started=time.monotonic()
+        # Shared wall-clock budget includes enumeration, model construction
+        # and validation. In-process CP-SAT/build calls cannot be forcibly
+        # interrupted; an over-budget candidate is never published.
+        budget=time_limit if time_limit is not None else 12.0
         attempts=[]
-        affected=set()
-        movable=[t for t in tasks if t['state']=='pending' and t['is_active'] and not fixed_task(t)]
-        animal_ids={e['animal_id'] for e in events or [] if e['animal_id'] is not None}
-        staff_ids={e['staff_id'] for e in events or [] if e['staff_id'] is not None}
-        reason=None
-        if events is None:
-            reason='missing_applied_baseline'
-        elif any(e['animal_id'] is None and e['staff_id'] is None for e in events):
-            reason='unknown_event_scope'
-        for task in movable:
-            sid,day,start=placement(task)
-            shift=shifts.get((sid,day))
-            valid=(shift is not None and start is not None and earliest_allows(task,day) and
-                   eligible(task,shift,day) and any(lo<=start and start+task['quarters']<=hi for lo,hi in windows(shift)))
-            if not valid or task['animal_id'] in animal_ids or sid in staff_ids or task['task_id'] in lunch_ids:
-                affected.add(task['task_id'])
-        # Include proven interval conflicts of affected assignments, not all
-        # reachable clinical tasks or all tasks sharing an employee.
-        by_id={task['task_id']:task for task in movable}
+        movable=[t for t in tasks if t['state']=='pending' and t['is_active'] and not t['locked'] and not fixed_task(t)]
+        by_id={t['task_id']:t for t in movable}
+        animal_ids, exact_task_ids = task_event_scope(events, tasks)
+        known_backlog = applied_backlog if isinstance(applied_backlog, dict) else {}
+        old_backlog = {tid for tid, fingerprint in backlog_snapshot(movable, placement).items()
+                       if known_backlog.get(tid) == fingerprint}
+        staff_ids, _ = staff_event_scope(events)
+        invalid=current_conflicts(tasks,shifts,placement,fixed_task,eligible,windows,
+                                  daily_limit,earliest_allows,today().isoformat())
+        affected={t['task_id'] for t in movable if t['task_id'] in invalid
+                  or (any(v is None for v in placement(t)) and t['task_id'] not in old_backlog)
+                  or t['animal_id'] in animal_ids or t['task_id'] in exact_task_ids
+                  or t['staff_id'] in staff_ids or t['task_id'] in lunch_ids}
+        frozen_pending=old_backlog-affected
+        initial=len(affected)
         by_shift=defaultdict(list)
-        for task in movable:
+        for task in tasks:
             sid,day,start=placement(task)
-            if sid is not None and day is not None and start is not None:
+            if task['state'] != 'cancelled' and sid is not None and day is not None and start is not None:
                 by_shift[sid,day].append(task)
-        frontier=list(sorted(affected))
-        for task_id in frontier:
-            task=by_id[task_id]
-            sid,day,start=placement(task)
-            if sid is None or day is None or start is None:
-                continue
-            for conflict in assignment_conflicts(task_id,sid,day,start,task['quarters'],by_shift[sid,day]):
-                other=conflict['to_task_id']
-                if other not in affected:
-                    affected.add(other)
-                    frontier.append(other)
-        if not reason and not affected:
-            reason='no_event_or_unassigned_work'
-        if not reason and len(affected)>=len(movable):
-            reason='all_movable_tasks_affected'
-        initial_affected_count=len(affected)
         boundary_count=None
-        expansion_skip_reason=None
+        skip=None
+        unresolved=[by_id[t] for t in sorted(affected)]
 
-        def expansion_fields():
-            return {'initial_affected_count':initial_affected_count,
-                    'expanded_count':len(affected)-initial_affected_count,
-                    'candidate_boundary_count':boundary_count,
-                    'expansion_skip_reason':expansion_skip_reason}
+        def result(changes,status,reason=None,solver_status=None):
+            return changes,status,{'scope':'local','affected_count':len(affected),
+                'movable_count':len(movable),'initial_affected_count':initial,
+                'exact_event_task_ids':sorted(exact_task_ids),
+                'preserved_backlog_task_ids':sorted(frozen_pending),
+                'expanded_count':len(affected)-initial,'candidate_boundary_count':boundary_count,
+                'expansion_skip_reason':skip,'fallback_reason':reason,
+                'local_solver_status':solver_status,'no_change':status=='NO_CHANGE',
+                'requires_explicit_global':status=='UNKNOWN',
+                'unresolved_task_ids':sorted({t['task_id'] for t in unresolved}|(invalid-set(by_id))) if status=='UNKNOWN' else [],
+                'elapsed_ms':round((time.monotonic()-started)*1000,2),
+                'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}
 
-        def try_local(scope,limit):
-            frozen=[dict(t,locked=1) if t['task_id'] in by_id and t['task_id'] not in affected else t for t in tasks]
-            detail={'scope':scope,'affected_count':len(affected)}
+        if events is None:
+            return result([],'UNKNOWN','missing_applied_baseline')
+        if any(e['animal_id'] is None and e['staff_id'] is None for e in events):
+            return result([],'UNKNOWN','unknown_event_scope')
+        if any(t['state']!='cancelled' and (type(t['quarters']) is not int or t['quarters']<=0) for t in tasks):
+            unresolved=[t for t in tasks if t['state']!='cancelled' and (type(t['quarters']) is not int or t['quarters']<=0)]
+            return result([],'UNKNOWN','invalid_task_duration')
+        if invalid-set(by_id):
+            return result([],'UNKNOWN','fixed_or_nonmovable_conflict')
+        if not affected:
+            return result([],'NO_CHANGE')
+        # A directly identified single task is a bounded L1 repair even
+        # when it happens to be the only movable task. Never expand to all.
+        if len(movable)>1 and len(affected)>=len(movable):
+            return result([],'UNKNOWN','all_movable_tasks_affected')
+        reason='primary_quality_not_certified'
+        # Three nested neighborhoods: direct repair, one blocking assignment,
+        # then a larger bounded batch. Never release all movable tasks.
+        for level in range(3):
+            remaining=budget-(time.monotonic()-started)
+            if remaining<0.01:
+                reason='local_budget_exhausted'
+                break
+            added=[]
+            if level:
+                # A displaced blocker may itself need another resource. L3
+                # explores relocation leads from the current neighborhood,
+                # even when only the original task remained unassigned.
+                roots=unresolved if level==1 else [by_id[t] for t in sorted(affected)]
+                try:
+                    boundary=expansion_candidates(roots,affected,by_shift,shifts,today().isoformat(),
+                                                  earliest_allows,eligible,windows,daily_limit,placement,
+                                                  movable_ids=set(by_id),deadline=started+budget)
+                except TimeoutError:
+                    reason='local_budget_exhausted'
+                    break
+                remaining=budget-(time.monotonic()-started)
+                if remaining<0.01:
+                    reason='local_budget_exhausted'
+                    break
+                boundary_count=len(boundary)
+                # Leave at least one movable task frozen. Explicit global is
+                # required when no smaller neighborhood remains.
+                room=len(movable)-len(affected)-1
+                count=min(len(boundary),room,1 if level==1 else 8)
+                if count<=0:
+                    skip='no_candidate_boundary' if not boundary else 'would_cover_all_movable'
+                    break
+                added=boundary[:count]
+                affected.update(added)
+            frozen=[dict(t,locked=1) if t['task_id'] in by_id and t['task_id'] not in affected
+                    and t['task_id'] not in frozen_pending else t for t in tasks]
+            detail={'scope':'local' if not level else 'local_expanded',
+                    'level':level+1,'affected_count':len(affected),'affected_task_ids':sorted(affected),
+                    'candidate_boundary_count':boundary_count if level else None,'added_task_ids':added}
             attempts.append(detail)
             try:
-                changes,status=solve(frozen,workers,shifts,days,policy,time_limit=limit,diagnostics=detail)
-                after={c['task_id']:c['after'] for c in changes}
-                # Same conservative certificate as the original local method.
-                unresolved=[t for t in movable
-                            if (a:=after.get(t['task_id'],placement(t)))[0] is None
-                            or (t['due'] and a[1]>t['due'])]
-                if not unresolved:
-                    return (changes,'FEASIBLE',{'scope':'local','affected_count':len(affected),
-                        'movable_count':len(movable),**expansion_fields(),
-                        'fallback_reason':None,'local_solver_status':status,
-                        'elapsed_ms':round((time.monotonic()-started)*1000,2),
-                        'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}),None,[]
-                return None,'primary_quality_not_certified',unresolved
+                changes,status=solve(frozen,workers,shifts,days,policy,
+                                     time_limit=remaining/(3-level),diagnostics=detail,local_stability=True,
+                                     frozen_pending=frozen_pending)
             except HTTPException as exc:
                 if exc.status_code!=409:
                     raise
-                detail['status']='INFEASIBLE'
-                return None,'local_infeasible',[by_id[t] for t in sorted(affected)]
-
-        if not reason:
-            # Keep the original first-attempt allocation. A second local solve
-            # may use at most another third; global fallback uses the remainder.
-            # The budget bounds solver phases, not HTTP/model construction.
-            local_limit=min(3.0,time_limit/3) if time_limit is not None else 3.0
-            result,reason,unresolved=try_local('local',local_limit)
-            if result is not None:
-                return result
-            # A frozen movable task may consume capacity on an otherwise legal
-            # candidate shift. Expand once to those resource boundaries, not
-            # all graph-reachable tasks; real locks never enter by_id.
-            candidate_keys=set()
-            for task in unresolved:
-                for key,shift in shifts.items():
-                    day=key[1]
-                    if day<today().isoformat() or not earliest_allows(task,day) or (task['due'] and day>task['due']):
-                        continue
-                    length=task['quarters']
-                    if (eligible(task,shift,day) and length<=daily_limit(shift)
-                            and any(hi-lo>=length for lo,hi in windows(shift))):
-                        candidate_keys.add(key)
-            boundary=sorted({t['task_id'] for key in candidate_keys for t in by_shift[key]
-                             if t['task_id'] not in affected})
-            expanded_limit=(min(3.0,time_limit/3,time_limit*2/3-(time.monotonic()-started))
-                            if time_limit is not None else 3.0)
-            # Never turn a second local attempt into an unbounded/full solve.
-            boundary_count=len(boundary)
-            expansion_skip_reason=local_expansion_skip_reason(boundary_count,len(affected),len(movable),expanded_limit)
-            if expansion_skip_reason is None:
-                affected.update(boundary)
-                result,reason,_=try_local('local_expanded',expanded_limit)
-                if result is not None:
-                    return result
-        detail={'scope':'global'}
-        attempts.append(detail)
-        remaining=max(0.01,time_limit-(time.monotonic()-started)) if time_limit is not None else None
-        changes,status=solve(tasks,workers,shifts,days,policy,time_limit=remaining,diagnostics=detail)
-        return changes,status,{'scope':'global_fallback','affected_count':len(affected),'movable_count':len(movable),
-            'fallback_reason':reason,**expansion_fields(),'elapsed_ms':round((time.monotonic()-started)*1000,2),
-            'solver_attempts':attempts,'requested_solver_budget_seconds':time_limit}
+                # 409 may be pre-solver fixed-boundary validation, not a
+                # CP-SAT proof of infeasibility. Do not report a proof.
+                detail['status']='BOUNDARY_REJECTED'
+                reason='local_boundary_rejected'
+                unresolved=[by_id[t] for t in sorted(affected)]
+                continue
+            if time.monotonic()-started>=budget:
+                reason='local_budget_exhausted'
+                unresolved=[by_id[t] for t in sorted(affected)]
+                break
+            if status not in ('OPTIMAL','FEASIBLE'):
+                reason='local_no_incumbent'
+                unresolved=[by_id[t] for t in sorted(affected)]
+                continue
+            after=validate_candidate_changes(tasks,changes,placement,fixed_task,days,affected)
+            if after is None:
+                reason='local_result_validation_failed'
+                unresolved=[by_id[t] for t in sorted(affected)]
+                break
+            unresolved=local_unresolved_tasks(movable,affected,after,placement,frozen_pending)
+            # Validate all placements independently of CP-SAT, including fixed
+            # resources and capacity. Never publish a partial candidate.
+            conflicts=candidate_conflicts(tasks,after,shifts,placement,fixed_task,eligible,windows,
+                                          daily_limit,earliest_allows,today().isoformat())
+            if conflicts:
+                reason='local_result_validation_failed'
+                unresolved=[by_id[t] for t in sorted(affected)]
+                break
+            if time.monotonic()-started>=budget:
+                reason='local_budget_exhausted'
+                unresolved=[by_id[t] for t in sorted(affected)]
+                break
+            if not unresolved:
+                return result(changes,'FEASIBLE',solver_status=status)
+            reason='primary_quality_not_certified'
+        return result([],'UNKNOWN',reason)
 
 
     @router.post('/preview')
@@ -1383,11 +1511,23 @@ def mount(legacy):
             events=None
             required_event_counts=None
             required_event_baseline=None
+            local_event_baseline=None
+            local_baseline_digest=None
+            applied_backlog=None
             exact_shift_counts=None
             if strategy=='local' or required_events:
-                applied=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(days[0],)).fetchone()
+                applied=db.execute('SELECT * FROM weekly_applied WHERE week=?',(days[0],)).fetchone()
                 if applied:
-                    events=rows(db,'SELECT animal_id,staff_id,event,shift_day FROM weekly_events WHERE id>? ORDER BY id',(applied['event_id'],))
+                    if strategy=='local':
+                        local_event_baseline=applied['event_id']
+                        local_baseline_digest=applied_baseline_digest(applied)
+                        try:
+                            recorded=json.loads(applied['body'])
+                            if isinstance(recorded,dict) and recorded.get('days')==days:
+                                applied_backlog=recorded.get('backlog_snapshot')
+                        except (TypeError,ValueError):
+                            pass  # Legacy/malformed baseline cannot prove old backlog.
+                    events=rows(db,'SELECT animal_id,staff_id,event,shift_day,task_id FROM weekly_events WHERE id>? ORDER BY id',(applied['event_id'],))
             if required_events:
                 if events is None:
                     raise HTTPException(409,'此起始日尚無已套用排程，無法核對上次套用後的事件；請先使用一般排程預覽。')
@@ -1411,7 +1551,9 @@ def mount(legacy):
                     # Accept only the captured full revision, never a weaker subset.
                     populate(db,days)
                     read_revision=revision(db)
-                populate(db, days, reschedule_overdue=True)
+                # Local repair must not implicitly requeue historical care work.
+                # Explicit global optimization retains the original behavior.
+                populate(db, days, reschedule_overdue=strategy=='global')
                 if chat_origin is not None:
                     solve_revision=revision(db)
                 workers, shifts = shifts_for(db, days)
@@ -1427,11 +1569,17 @@ def mount(legacy):
                      and t['start'] < lunch_end and t['start'] + t['quarters'] > lunch_start}
         solver_tasks = [dict(t, locked=0) if t['task_id'] in lunch_ids else t for t in tasks]
         if strategy=='local':
-            changes,status,diagnostics=local_solve(solver_tasks,workers,shifts,days,priority_policy,events,lunch_ids,solver_budget_seconds)
+            changes,status,diagnostics=local_solve(solver_tasks,workers,shifts,days,priority_policy,events,lunch_ids,solver_budget_seconds,
+                                                  applied_backlog=applied_backlog)
         else:
             started=time.monotonic()
             detail={'scope':'global'}
             changes,status=solve(solver_tasks,workers,shifts,days,priority_policy,time_limit=solver_budget_seconds,diagnostics=detail)
+            if status in ('OPTIMAL','FEASIBLE'):
+                after=validate_candidate_changes(solver_tasks,changes,placement,fixed_task,days)
+                if after is None or candidate_conflicts(solver_tasks,after,shifts,placement,fixed_task,
+                        eligible,windows,daily_limit,earliest_allows,today().isoformat()):
+                    raise HTTPException(409,'排程候選方案未通過獨立驗證')
             diagnostics={'scope':'global','fallback_reason':None,'elapsed_ms':round((time.monotonic()-started)*1000,2),
                          'solver_attempts':[detail],'requested_solver_budget_seconds':solver_budget_seconds}
         if required_event_counts is not None:
@@ -1471,6 +1619,9 @@ def mount(legacy):
                   'strategy':strategy,'rescheduling':diagnostics}
         if required_event_baseline is not None:
             proposal['required_event_baseline']=required_event_baseline
+        if local_event_baseline is not None:
+            proposal['local_event_baseline']=local_event_baseline
+            proposal['local_baseline_digest']=local_baseline_digest
         if chat_origin is not None:
             proposal['chat_origin']={**chat_origin,'expires_at':(datetime.now(TAIPEI)+timedelta(minutes=15)).isoformat(),
                                      'read_revision':read_revision,'solve_revision':solve_revision}
@@ -1480,10 +1631,15 @@ def mount(legacy):
                 validate_chat_session_version(db,chat_origin)
             if required_event_baseline is not None:
                 check_event_baseline(db,days[0],required_event_baseline)
+            if local_event_baseline is not None:
+                check_event_baseline(db,days[0],local_event_baseline,local_baseline_digest)
+            if strategy=='local' and revision(db) not in ({version,read_revision} if chat_origin is not None else {version}):
+                raise HTTPException(409,'班表事件或排程資料已變更，請重新預覽')
             if exact_shift_counts is not None and revision(db) not in (version,read_revision):
                 raise HTTPException(409,'班表事件或排程資料已變更，請重新預覽')
-            db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
-                       (plan_id,days[0],version,json.dumps(proposal)))
+            if status in ('OPTIMAL','FEASIBLE'):
+                db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
+                           (plan_id,days[0],version,json.dumps(proposal)))
         result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
                 'changes':changes,'solver_status':status,'priority_policy':priority_policy,
                 'strategy':strategy,'days':days,'rescheduling':diagnostics}
@@ -1491,9 +1647,13 @@ def mount(legacy):
             result['origin']='chat'
         return result
 
-    def check_event_baseline(db,week,expected):
-        current=db.execute('SELECT event_id FROM weekly_applied WHERE week=?',(week,)).fetchone()
-        if not current or current['event_id']!=expected:
+    def applied_baseline_digest(row):
+        return hashlib.sha256(json.dumps(dict(row),sort_keys=True).encode()).hexdigest()
+
+    def check_event_baseline(db,week,expected,expected_digest=None):
+        current=db.execute('SELECT * FROM weekly_applied WHERE week=?',(week,)).fetchone()
+        if (not current or current['event_id']!=expected or
+                (expected_digest is not None and applied_baseline_digest(current)!=expected_digest)):
             raise HTTPException(409,'排程事件基準已更新，請重新預覽')
 
     def authorized_chat_origin(origin,request):
@@ -1562,7 +1722,14 @@ def mount(legacy):
             if not plan:
                 raise HTTPException(409, '排程資料已變更，請重新預覽')
             proposal = json.loads(plan['body'])
-            if not isinstance(proposal, dict) or proposal.get('status') not in ('OPTIMAL', 'FEASIBLE'):
+            if (not isinstance(proposal, dict) or proposal.get('status') not in ('OPTIMAL', 'FEASIBLE')
+                    or not isinstance(proposal.get('days'),list) or not proposal['days']
+                    or not isinstance(proposal.get('changes'),list)
+                    or proposal.get('strategy','global') not in ('local','global')
+                    or any(not isinstance(c,dict) or 'reason' not in c
+                           or (c['reason'] is not None and not isinstance(c['reason'],str))
+                           or ('unlock_lunch' in c and type(c['unlock_lunch']) is not bool)
+                           for c in proposal['changes'])):
                 raise HTTPException(409, '此預覽沒有可套用的可行解')
             origin=proposal.get('chat_origin')
             allowed={plan['revision']}
@@ -1573,12 +1740,40 @@ def mount(legacy):
                 raise HTTPException(409,'排程資料已變更，請重新預覽')
             if 'required_event_baseline' in proposal:
                 check_event_baseline(db,plan['week'],proposal['required_event_baseline'])
+            if proposal.get('strategy')=='local':
+                digest=proposal.get('local_baseline_digest')
+                if ('local_event_baseline' not in proposal or not isinstance(digest,str)
+                        or len(digest)!=64):
+                    raise HTTPException(409,'局部排程預覽版本已變更，請重新預覽')
+                check_event_baseline(db,plan['week'],proposal['local_event_baseline'],digest)
             if proposal.get('days'):
                 if origin is not None:
                     populate(db,proposal['days'])
-                populate(db, proposal['days'], reschedule_overdue=True)
+                populate(db, proposal['days'], reschedule_overdue=proposal.get('strategy','global')!='local')
             if origin is not None and revision(db)!=origin['solve_revision']:
                 raise HTTPException(409,'預覽的任務集合已變更，請重新預覽')
+            if proposal.get('days'):
+                # A stored proposal cannot escape its selected seven-day window
+                # or waive a genuine lock by inventing unlock_lunch metadata.
+                try:
+                    selected_days=week_days(date.fromisoformat(plan['week']),rolling=True)
+                except (TypeError,ValueError):
+                    raise HTTPException(409,'預覽排程窗口不正確')
+                if proposal['days']!=selected_days:
+                    raise HTTPException(409,'預覽排程窗口不正確')
+                _,validation_shifts=shifts_for(db,selected_days)
+                validation_tasks=tasks_for(db,selected_days)
+                lunch_start,lunch_end=legacy.SHELTER_LUNCH
+                lunch_ids={t['task_id'] for t in validation_tasks if t['state']=='pending' and t['is_active']
+                           and t['day'] and t['day']>=today().isoformat() and t['start'] is not None
+                           and t['start']<lunch_end and t['start']+t['quarters']>lunch_start}
+                if any(c.get('unlock_lunch') and c.get('task_id') not in lunch_ids for c in proposal['changes']):
+                    raise HTTPException(409,'預覽不可解除非午休衝突的鎖定')
+                validation_tasks=[dict(t,locked=0) if t['task_id'] in lunch_ids else t for t in validation_tasks]
+                after=validate_candidate_changes(validation_tasks,proposal['changes'],placement,fixed_task,selected_days)
+                if after is None or candidate_conflicts(validation_tasks,after,validation_shifts,placement,
+                        fixed_task,eligible,windows,daily_limit,earliest_allows,today().isoformat()):
+                    raise HTTPException(409,'預覽候選方案未通過整體排程驗證')
             seen = set()
             for change in proposal['changes']:
                 task = db.execute('SELECT * FROM weekly_tasks WHERE task_id=?',(change['task_id'],)).fetchone()
@@ -1608,9 +1803,12 @@ def mount(legacy):
                     if blockers:
                         raise HTTPException(409,blockers[0]['reason'])
             event, _ = event_state(db, plan['week'])
+            # Record only the actual final task state, in the same apply transaction.
+            applied_body={k:v for k,v in proposal.items() if k!='chat_origin'}
+            if proposal.get('days'):
+                applied_body['backlog_snapshot']=backlog_snapshot(tasks_for(db,proposal['days']),placement)
             db.execute('INSERT OR REPLACE INTO weekly_applied VALUES (?,?,?,?,?)',
-                       (plan['week'], event, proposal['status'],
-                        json.dumps({k:v for k,v in proposal.items() if k!='chat_origin'}) if origin is not None else plan['body'],
+                       (plan['week'], event, proposal['status'], json.dumps(applied_body),
                         datetime.now(TAIPEI).isoformat()))
             db.execute('DELETE FROM weekly_plans WHERE plan_id=?', (plan_id,))
         return {'ok': True}
@@ -1657,7 +1855,9 @@ def mount(legacy):
         key = body.staff_id, day
         shift = shifts.get(key)
         length = task['quarters']
-        if shift and any(start<hi and start+length>lo for lo,hi in legacy.shift_break_windows(shift)):
+        if shift and staff_leave.overlaps(shift,start,start+length,slot):
+            block('SCHEDULE.LEAVE',422,'與請假時段重疊','outside leave',[start,start+length])
+        if shift and any(start<hi and start+length>lo for lo,hi in legacy.shift_break_windows(shift,include_leave=False)):
             block('SCHEDULE.BREAK',422,'與休息時間重疊','outside break',[start,start+length])
         if not shift or not eligible(task, shift, day) or not any(
             lo <= start and start + length <= hi for lo, hi in windows(shift)
@@ -1718,7 +1918,7 @@ def mount(legacy):
                     audit_task(db, task, request.state.user_id, 'unassign')
                     db.execute("""UPDATE weekly_tasks SET staff_id=NULL,day=NULL,start=NULL,locked=0,
                         reason='管理者取消指派' WHERE task_id=?""",(task_id,))
-                    db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'task_unassigned')",(task['animal_id'],))
+                    db.execute("INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,'task_unassigned',?)",(task['animal_id'],task_id))
                 return {'ok': True}
             audit_task(db, task, request.state.user_id, 'assign')
             db.execute('UPDATE weekly_tasks SET staff_id=?,day=?,start=?,locked=?,reason=NULL WHERE task_id=?',
@@ -1753,15 +1953,15 @@ def mount(legacy):
                 db.execute('INSERT OR IGNORE INTO weekly_new_tasks VALUES (?)', (duplicate['task_id'],))
                 db.execute('UPDATE weekly_tasks SET priority=min(priority,?),note=? WHERE task_id=?',
                            (body.priority, body.note, duplicate['task_id']))
-                db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',
-                           (body.animal_id,'task_updated'))
+                db.execute('INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,?,?)',
+                           (body.animal_id,'task_updated',duplicate['task_id']))
                 return {'task_id': duplicate['task_id']}
             task_id = uuid4().hex
             db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,note)
                 VALUES (?,?,?,?,?,?,?,?,?)""", (task_id, body.animal_id, body.label, skill,
                 body.priority, quarters(hours), body.earliest.isoformat(), body.due.isoformat(), body.note))
-            db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)',
-                       (body.animal_id,'urgent_task' if body.priority<=1 else 'task_created'))
+            db.execute('INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,?,?)',
+                       (body.animal_id,'urgent_task' if body.priority<=1 else 'task_created',task_id))
             db.execute('INSERT INTO weekly_new_tasks VALUES (?)', (task_id,))
         return {'task_id': task_id}
 
@@ -2079,7 +2279,7 @@ def mount(legacy):
                     raise HTTPException(409, '動物已離所')
                 audit_task(db, task, request.state.user_id, 'reset_start')
                 db.execute("UPDATE weekly_tasks SET state='pending' WHERE task_id=?",(task_id,))
-                db.execute("INSERT INTO weekly_events(animal_id,event) VALUES (?,'task_start_reset')",(task['animal_id'],))
+                db.execute("INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,'task_start_reset',?)",(task['animal_id'],task_id))
                 return {'ok': True}
             if not task or task['state'] != 'pending':
                 raise HTTPException(409, '此任務已開始、已結束或不存在')
@@ -2105,7 +2305,7 @@ def mount(legacy):
                     (body.earliest.isoformat(),task_id))
             else:
                 raise HTTPException(422, '此事件不適用，或任務已手動鎖定')
-            db.execute('INSERT INTO weekly_events(animal_id,event) VALUES (?,?)', (task['animal_id'],body.event))
+            db.execute('INSERT INTO weekly_events(animal_id,event,task_id) VALUES (?,?,?)', (task['animal_id'],body.event,task_id))
         return {'ok':True}
 
     @router.post('/tasks/{task_id}/resolve')

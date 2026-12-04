@@ -1,3 +1,18 @@
+# Current blockers — offline feature integration, 2026-12-04
+
+Historical blockers below are preserved; previous offline Git/network blockers for the integrated source have been resolved by exact Git blob reconstruction through the connector.
+
+| ID | Current unresolved item |
+|---|---|
+| B-LR-01 | Exact branch integration must pass all existing CI, including real solver and browser; no offline acceptance substitution. |
+| B-LR-02 | Full T01–T14 independent solver/constraint/quality and paired workload acceptance, including true CP-SAT, remains unverified. |
+| B-LR-03 | Confirm employee settings/leave and replan behavior in the real staging build, mobile device and all responsive widths; verify production Vercel revision independently (403 access). |
+| B-LR-04 | Rebuild and publish Graphify through the existing publisher for the actual new source. |
+| B-DL-01 | DLMS is already integrated; real semantic truth, long-term workflow/cost research, full history, physical power-loss and noncooperative visibility remain unverified. Strict research gates unchanged. |
+| B-DOC-01 | Review new dependency coverage, current authority references and existing research receipts separately; no fabricated review or deletion. |
+
+---
+
 
 ## 2026-12-04 Asia/Taipei — P17 exact-source operational CI and reviewer handoff
 

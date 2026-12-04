@@ -3,6 +3,7 @@ import type { DragEvent, ReactNode } from 'react';
 import type {WeeklyShift, WeeklyTask} from '../../services/api';
 import {gridTime, lunchBreak, timeGrid} from './scheduleDates';
 import {displayTaskLabel} from './taskPresentation';
+import TouchDragHandle,{type TouchDrag} from './TouchDragHandle';
 import {timelineColumns} from './timelineLayout';
 import '../../pages/ResourceBoard.css';
 
@@ -14,6 +15,8 @@ type DragControls = {
  reason?:(shift:WeeklyShift|undefined,day:string,start:number)=>string;
  drop:(id:string,column:ScheduleColumn,start:string,reason:string)=>void;
  duration?:number;
+ native?:boolean;
+ touch?:(task:WeeklyTask)=>TouchDrag;
 };
 
 export const priorityName = ['優先處理','待確認','一般處理','一般','例行'];
@@ -69,13 +72,14 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
      <header><strong>{column.title}</strong>
       {drag?<><small>已排 {assigned}h</small><small>可再排 {shift?.assignable_hours?.toFixed(2)??'—'}h</small></>:
        <small title="已排時數／今日可用時數">已排／可用 {assigned}/{shift?.daily_capacity_hours?.toFixed(2)??'—'}h</small>}
-      <small>{progress}</small></header>
+      <small>{progress}{shift?.leave?.full_day?' · 全日請假':shift?.leave?.intervals.length?' · 部分請假':''}</small></header>
      <div className="weekly-slots">
       {gridTicks.map(tick=>{
        const reason=drag?.reason?.(shift,column.day,tick);
        const lunch=tick>=lunchBreak[0]&&tick<lunchBreak[1];
+       const leave=Boolean(shift&&(shift.leave?.full_day?tick>=timeGrid(shift.shift_start)&&tick<timeGrid(shift.shift_end):shift.leave?.intervals.some(([a,b])=>tick<timeGrid(b)&&(lunch?lunchBreak[1]:tick+1)>timeGrid(a))));
        return <div key={tick} className={tick%4===0?'hour-line':''} style={{height:slotHeight(tick),boxSizing:'border-box','--preview-height':`${Math.max(0,gridOffset(tick+(drag?.duration??0)*4)-gridOffset(tick))}px`} as React.CSSProperties} data-drop={reason===undefined?undefined:reason?'blocked':'allowed'}
-        data-lunch={lunch||undefined} title={reason||(lunch?'11:30–13:30 休息，暫停派工':undefined)}
+        data-schedule-slot={true} data-staff-id={column.sid} data-day={column.day} data-start={gridTime(tick)} data-leave={leave||undefined} data-lunch={lunch||undefined} title={reason||(leave?'請假時段':undefined)||(lunch?'11:30–13:30 休息，暫停派工':undefined)}
         onDragOver={drag&&reason!==undefined?e=>{e.preventDefault();e.dataTransfer.dropEffect=reason?'none':'move';
          if(target.current!==e.currentTarget){if(target.current)delete target.current.dataset.hover;target.current=e.currentTarget;target.current.dataset.hover='true';}
          const description=`${shift?.name??column.title} · ${column.day} · ${gridTime(tick)}–${gridTime(tick+(drag.duration??0)*4)} · ${reason||'可放置'}`;
@@ -84,7 +88,7 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
          if(next instanceof Element&&(e.currentTarget.contains(next)||next.closest('.weekly-slots>div[data-drop]')))return;
          clearTarget();}:undefined}
         onDrop={drag&&reason!==undefined?e=>{e.preventDefault();e.stopPropagation();clearTarget();drag.drop(e.dataTransfer.getData('text/plain'),column,gridTime(tick),reason);}:undefined}>
-        {tick===lunchBreak[0]&&<span className="lunch-label">11:30–13:30 休息</span>}</div>;
+        {tick===lunchBreak[0]&&<span className="lunch-label">11:30–13:30 休息</span>}{leave&&!lunch&&<span className="leave-slot-label">請假</span>}</div>;
       })}
       {daily.map(task=>{
        const start=timeGrid(task.start_time);
@@ -100,11 +104,12 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
         {renderInline(task)}
        </div>;
        return <button type="button" key={task.task_id} className="weekly-event weekly-event--three-lines" data-priority={priority}
-        data-done={task.state==='done'} data-manager-minutes={drag?minutes:undefined} data-personal-minutes={!drag?minutes:undefined} data-personal={!drag||undefined} draggable={movable} aria-pressed={selectedId===task.task_id}
-        onDragStart={movable?e=>drag?.start(e,task):undefined} onDragEnd={movable?drag?.end:undefined}
+        data-done={task.state==='done'} data-manager-minutes={drag?minutes:undefined} data-personal-minutes={!drag?minutes:undefined} data-personal={!drag||undefined} draggable={movable&&drag?.native!==false} aria-pressed={selectedId===task.task_id}
+        onDragStart={movable&&drag?.native!==false?e=>drag?.start(e,task):undefined} onDragEnd={movable?drag?.end:undefined}
         onClick={()=>onTask(task)} title={title} aria-label={title}
         style={{top:gridOffset(start)+1,height:Math.max(2,gridOffset(taskEnd(task))-gridOffset(start)-2),
          left:`calc(${lane.index*100/lane.count}% + 2px)`,right:`calc(${(lane.count-lane.index-1)*100/lane.count}% + 2px)`}}>
+        {movable&&drag?.touch&&<TouchDragHandle drag={drag.touch(task)}/>}
         <span className="weekly-event-time"><span className="weekly-dot" aria-hidden="true"/>{task.start_time}–{task.end_time}</span>
         <span className="weekly-event-animal">{task.animal_name}</span>
         <span className="weekly-event-label">{label}</span>

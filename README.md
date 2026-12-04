@@ -14,11 +14,11 @@
 | UI/UX、測試與歷史證據 | [N3 UX](stages/N3_UX.md)、[TEST_EVIDENCE.md](TEST_EVIDENCE.md) |
 | 部署現行政策 | [DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.md) 的 Active policy |
 
-舊版 README_V2/V3、整合說明、歷史研究資料及歷史測試結果不代表目前狀態。請先核對目前 SHA、Graphify 及 CI。正式執行以原始碼及正式需求為準；本 PR 尚未完成合併前驗收。
+舊版 README_V2/V3、整合說明、歷史研究資料及歷史測試結果不代表目前狀態。現行工作以 CHECKPOINT.md 頂部唯一區塊及 BLOCKERS.md 頂部清單為準；依需求 ID、SHA 或標題查 TEST_EVIDENCE.md 原始證據，不把歷史結果當新版本驗收。請核對目前 SHA、Graphify 及 CI。正式規格與實際原始碼分別作為需求和行為依據。
 
 ## 現行執行與歷史研究的界線
 
-正式服務使用 `backend/requirements.txt`，不安裝 LightGBM 或 CatBoost。舊機器學習預測及模型評估 API 維持最小 fail-closed 410 相容邊界（未知快取客戶端）；原 `/evaluation` 導向現行頁面。健康行政、照護、資源配置、現行 AI 評估與 Gemini 功能仍保留。退役專屬模型、訓練資料、訓練／推論程式及專屬回歸移出現行 Git tree；原始資料與歷史測試可透過固定 SHA 在隔離工作區重現，參見 [退役模型歷史索引](stages/RETIRED_MODEL_HISTORY.md)。候選尚待 CI 驗證，不代表研究驗收。
+正式服務使用 `backend/requirements.txt`，不安裝 LightGBM 或 CatBoost。舊機器學習預測及模型評估 API 維持最小 fail-closed 410 相容邊界（未知快取客戶端）；原 `/evaluation` 導向現行頁面。健康行政、照護、資源配置、現行使用說明與 Gemini 功能仍保留（後端隔離評估仍依既有測試契約）。退役專屬模型、訓練資料、訓練／推論程式及專屬回歸移出現行 Git tree；原始資料與歷史測試可透過固定 SHA 在隔離工作區重現，參見 [退役模型歷史索引](stages/RETIRED_MODEL_HISTORY.md)。候選尚待 CI 驗證，不代表研究驗收。
 
 ## 功能與資料權威位置
 
@@ -31,7 +31,7 @@
 | 任務因果及衍生依賴 | [task_instance_graph.py](backend/task_instance_graph.py)、[dependency_policy.py](backend/dependency_policy.py) |
 | 異常回報、交易與歷史 | [report_amendment.py](backend/report_amendment.py)、[recovery_routes.py](backend/recovery_routes.py)、[report_history.py](backend/report_history.py) |
 | 資料庫 schema／增量遷移 | [weekly_schema.py](backend/weekly_schema.py)、[migrations](backend/migrations/) |
-| 排程、技能、時間與資源限制 | [weekly_schedule.py](backend/weekly_schedule.py) |
+| 排程、技能、時間、請假與資源限制 | [weekly_schedule.py](backend/weekly_schedule.py)、[staff_leave.py](backend/staff_leave.py)、[local_schedule_policy.py](backend/local_schedule_policy.py)；驗收以原始排程 T01–T14 與實際證據為準 |
 | Function Registry、會話及模型預算 | [chat_semantic.py](backend/chat_semantic.py)、[dialogue_state.py](backend/dialogue_state.py)、[llm_service.py](backend/llm_service.py) |
 | 現行 API Schema | 本機啟動後 `/openapi.json`；[runtime contract tests](tests/generate_runtime_contract.py) |
 | 現行 UI | [App.tsx](frontend/src/App.tsx)、[ResourcePage.tsx](frontend/src/pages/ResourcePage.tsx)、[StaffHome.tsx](frontend/src/pages/StaffHome.tsx) |
@@ -43,11 +43,13 @@
 在隔離測試資料環境，後端從 `backend/` 執行 `python -m uvicorn main:app --host 127.0.0.1 --port 8001`，依賴用 `python -m pip install -r backend/requirements.txt`（在根目錄）。前端從根目錄執行 `npm --prefix frontend ci`、`npm --prefix frontend run dev` 或 `npm --prefix frontend run build`。環境變數見 `.env.example`；不得連到 production 資料庫做測試。以最新 CI 實際證據判定可合併性。
 
 
-## 2026-12-01 — PR #14 additional retired demo assets
+## Historical notes — not current release status
+
+### 2026-12-01 — PR #14 additional retired demo assets
 
 Old offline rule-estimate and global demo-reset implementations, preview CSV, reset-only manifest and dedicated reset test have been removed from the current candidate. The five old reset endpoints are hidden from OpenAPI and retain only explicit fail-closed responses for cached clients. Historical replay is pinned in stages/RETIRED_MODEL_HISTORY.md; current data, migration and safety tests remain.
 
 
-## 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
+### 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 Draft PR #16 only; not yet deployed. Managers can ask 「預覽重新排程 今天 局部」 or 「幫我從明天開始重新排程，緊急任務優先」, then review and explicitly save in 資源配置. Staff/manager can ask 「知識庫：健康照護」 or 「知識庫：傷病治療尚未康復的下一步」; role-restricted operations and unknown topics are handled without inventing answers. See [N2](stages/N2_SEMANTIC_ARCHITECTURE.md), [care guide](CARE_WORKFLOW_GUIDE.md), [matrix](stages/REQUIREMENTS_MATRIX.md) and [tests](TEST_EVIDENCE.md).

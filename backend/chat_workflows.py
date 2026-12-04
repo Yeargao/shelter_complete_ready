@@ -29,7 +29,7 @@ READMIT_STEPS='動物列表 → ＋ 新增動物 → 以舊離所編號重新入
 
 EMERGENCY_GUIDE="若現場發現動物生病、受傷或明顯異常，先通知主管及獸醫；有急迫危險時立即依收容所緊急流程處理，不必等系統派工。不要自行診斷或給藥。"
 AMENDMENT_GUIDE=["已完成任務不可自行收回或直接誤報更正，須管理者審核異常回報。","員工：在個人工作台選已完成任務，按異常回報並填寫希望更正的結果、原因及證據。","管理者：在資源配置開啟異常回報審核，核對前後差異及衍生任務。跨日回報、實際醫療及後續照護均須保留可信紀錄。"]
-LEAVE_GUIDE="到資源配置，先選擇日曆日期，再展開「每日班表與員工設定」，選擇員工、修改出勤或班表，按「儲存班表」；檢查受影響的未完成任務，再預覽最佳化派工，核對技能、工時及時間，最後確認儲存。已完成任務保留；已鎖定任務請人工核對。"
+LEAVE_GUIDE="到員工設定 → 請假管理，選擇日期與員工，設定全日或多個部分時段，按「預覽請假影響」再「儲存請假」。在重新排程分頁檢查受影響的未完成任務，預覽最佳化派工、核對技能、工時及時間，最後確認儲存。已完成任務保留；已鎖定任務請人工核對。若要修改每日出勤或班表，可在員工資料分頁預覽並儲存班表。"
 STAFF_LEAVE_GUIDE="員工不能自行更動派工或班表。若不能出勤，請立即告知管理者；在個人工作台查看調整後的任務，不要自行回報未執行的工作。"
 
 def care_task_steps(label):
@@ -326,7 +326,7 @@ def guide(db,uid,q,active,current,resolve,resource_totals,topic=None):
         if re.search(r'請假|缺席|不能上班|不來上班|班表|排班|出勤|最佳化|重排|派工|指派|分配',q):
             if not manager:
                 return reply(STAFF_LEAVE_GUIDE,[link('/','個人工作台')])
-            return reply(LEAVE_GUIDE,[link('/resources','資源配置')],[prompt('查詢待指派任務','這週有哪些任務尚未安排？'),prompt('查詢可用工時','今天哪些員工有剩餘工時？')])
+            return reply(LEAVE_GUIDE,[link('/employees','員工設定')],[prompt('查詢待指派任務','這週有哪些任務尚未安排？'),prompt('查詢可用工時','今天哪些員工有剩餘工時？')])
         if re.search(r'離所|送養|重新入所|入所|新增動物|建檔',q):
             if not manager:return role_denied()
             if '重新入所' in q:return reply(READMIT_STEPS,[link('/animals/new','重新入所')])

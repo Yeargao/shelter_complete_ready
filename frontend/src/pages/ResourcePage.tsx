@@ -2,10 +2,12 @@ import {useStored,smartRequest,type Check} from '../components/common/smartState
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
-import {useLocation,useSearchParams} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type WeeklyShift, type WeeklyTask } from '../services/api';
+import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
+import TouchDragHandle,{type TouchSlot} from '../components/common/TouchDragHandle';
+import LeaveEditor from '../components/common/LeaveEditor';
 import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalendar';
 import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
 import TaskPhotos from '../components/common/TaskPhotos';
@@ -18,9 +20,9 @@ const skills = [
  ['admin:records','行政紀錄'],['adoption:followup','送養追蹤'],
 ];
 
-const impactRules:Record<string,string>={'SCHEDULE.MISSING_STAFF':'找不到現行員工','SCHEDULE.SKILL':'技能不符','SCHEDULE.ATTENDANCE':'未出勤','SCHEDULE.SHIFT':'指派時間超出班表或缺少時段','SCHEDULE.BREAK':'與休息時間重疊','SCHEDULE.ELIGIBILITY':'任務資格不符','SCHEDULE.EARLIEST':'早於最早可安排日期','SCHEDULE.OVERLAP':'與既有任務重疊','SCHEDULE.DAILY_CAPACITY':'當日總工時超額（相關工作，非逐項必須移除）'};
+const impactRules:Record<string,string>={'SCHEDULE.MISSING_STAFF':'找不到現行員工','SCHEDULE.SKILL':'技能不符','SCHEDULE.ATTENDANCE':'未出勤','SCHEDULE.SHIFT':'指派時間超出班表或缺少時段','SCHEDULE.BREAK':'與休息時間重疊','SCHEDULE.LEAVE':'與請假時段重疊','SCHEDULE.ELIGIBILITY':'任務資格不符','SCHEDULE.EARLIEST':'早於最早可安排日期','SCHEDULE.OVERLAP':'與既有任務重疊','SCHEDULE.DAILY_CAPACITY':'當日總工時超額（相關工作，非逐項必須移除）'};
 const hours=(quarters:number|null|undefined)=>quarters===null||quarters===undefined?'未提供':(quarters/4).toFixed(2)+'h';
-type SettingInput={kind:'staff';value:Staff}|{kind:'shift';value:WeeklyShift};
+type SettingInput={kind:'staff';value:Staff}|{kind:'shift';value:WeeklyShift}|{kind:'leave';value:WeeklyShift;leave:StaffLeave};
 type SettingPreview={input:SettingInput;preview:ResourceImpactPreview};
 function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:ResourceImpact;before?:ResourceImpactDay[];onTask?:(task:ResourceImpactTask)=>void;onlyConflicts?:boolean}){
  const [filter,setFilter]=useState('');
@@ -59,7 +61,7 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
  </div>
 }
 
-export default function ResourcePage() {
+export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean}) {
  const qc = useQueryClient();
  const [params]=useSearchParams();
  const location=useLocation();
@@ -71,7 +73,12 @@ export default function ResourcePage() {
  const animalOptions=useQuery({queryKey:['animals','resource-picker',animalSearch],queryFn:()=>api.animals(animalSearch,'','',0,100),enabled:animalSearch.trim().length>0});
  const [day,setDay]=useStored('resource-day',taipeiToday());
  const [view,setView]=useState<'day'|'week'>('week');
- const [strategy,setStrategy]=useState<ScheduleStrategy>('global');
+ const [strategy,setStrategy]=useState<ScheduleStrategy>(settingsOnly?'local':'global');
+ const [settingsTab,setSettingsTab]=useState<'employees'|'leave'|'reschedule'>('employees');
+ const [staffFilter,setStaffFilter]=useState('');
+ const [leaveStaff,setLeaveStaff]=useState<number>();
+ const [leaveEditor,setLeaveEditor]=useState<WeeklyShift>();
+ const [leaveRevision,setLeaveRevision]=useState<string>();
  const [priorityPolicy,setPriorityPolicy]=useState<SchedulePriorityPolicy>('coverage_first');
  const previewInFlight=useRef(false);
  const applyInFlight=useRef(false);
@@ -86,6 +93,7 @@ export default function ResourcePage() {
  const setPlan=(value:Plan|undefined)=>setPlans(p=>{const next={...p};if(value)next[day]=value;else delete next[day];return next});
  const [selected,setSelected]=useState<WeeklyTask>();
  useChatPageContext({page:'resources',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{pool:poolTab}});
+ const nativeDrag=!window.matchMedia('(pointer:coarse)').matches;
  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width:680px)').matches);
  useEffect(()=>{const media=window.matchMedia('(max-width:680px)');const changed=()=>setMobile(media.matches);
   media.addEventListener('change',changed);return()=>media.removeEventListener('change',changed);},[]);
@@ -93,12 +101,14 @@ export default function ResourcePage() {
  const [shift,setShift]=useState<WeeklyShift>();
  const [staffSettings,setStaffSettings]=useState<Staff>();
  const [settingPreview,setSettingPreview]=useState<SettingPreview>();
+ useEffect(()=>{if(!settingsOnly||!(staffSettings||shift||leaveEditor||settingPreview))return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[settingsOnly,staffSettings,shift,leaveEditor,settingPreview]);
  const [settingsFeedback,setSettingsFeedback]=useState('');
  const [savedSetting,setSavedSetting]=useState<{staffId:number;day?:string;message:string}>();
  const [impactTarget,setImpactTarget]=useState<{task_id:string;day:string}>();
  const settingsLock=useRef(false);
  const [dragged,setDragged]=useState<WeeklyTask>();
  const dragTaskId=useRef<string>();
+ const moveLock=useRef(false);
  const endDrag=()=>{dragTaskId.current=undefined;setDragged(undefined);};
  const [notice,setNotice]=useState('');
  const [dropIssue,setDropIssue]=useState('');
@@ -131,7 +141,8 @@ export default function ResourcePage() {
  };
  const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();},onError:(error,id)=>setPlanFeedback(p=>({...p,[id]:error instanceof ApiError&&error.status===409?'stale':'unknown'})),onSettled:()=>{applyInFlight.current=false;}});
  const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(result,id)=>{setPlanFeedback(p=>({...p,[id]:result.status==='cancelled'?'cancelled':'unknown'}));setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)));},onError:(_,id)=>setPlanFeedback(p=>({...p,[id]:'unknown'}))});
- const move=useMutation({mutationFn:({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>api.place(id,body),onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();}});
+ const move=useMutation({mutationFn:async({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>{const proposed=await api.previewPlacement(id,body);if(!proposed.application_available)throw Error(proposed.blockers.map(b=>b.reason).join('；'));return api.place(id,{...body,expected_preview:proposed.preview_version});},onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();},onSettled:()=>{moveLock.current=false;}});
+ const submitMove=(id:string,body:Parameters<typeof api.place>[1])=>{if(moveLock.current||move.isPending)return;moveLock.current=true;move.mutate({id,body});};
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const careFacts=useQuery({queryKey:['care-facts'],queryFn:api.careFacts,refetchInterval:15000});
@@ -178,21 +189,26 @@ export default function ResourcePage() {
  const rejectCorrection=useMutation({mutationFn:async(id:string)=>{const reason=window.prompt('請填寫拒絕原因');if(!reason?.trim())return null;return api.decideCorrection(id,'rejected',reason);},onSuccess:()=>qc.invalidateQueries({queryKey:['care-corrections']})});
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const event=useMutation({mutationFn:({id,date}:{id:string;date?:string})=>api.taskEvent(id,date?{event:'delay',earliest:date}:{event:'start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
- const previewSetting=useMutation({mutationFn:async(input:SettingInput)=>({input,preview:await (input.kind==='staff'?api.previewStaffImpact(input.value):api.previewShiftImpact(input.value))}),
+ const previewSetting=useMutation({mutationFn:async(input:SettingInput)=>({input,preview:await (input.kind==='staff'?api.previewStaffImpact(input.value):input.kind==='leave'?api.previewLeaveImpact(input.value.id,input.value.day,input.leave):api.previewShiftImpact(input.value))}),
   onSuccess:setSettingPreview,onError:()=>setSettingsFeedback('影響分析未成功；設定尚未儲存。'),onSettled:()=>{settingsLock.current=false;}});
- const saveSetting=useMutation({mutationFn:async({input,preview}:SettingPreview)=>{
+ const saveSetting=useMutation({mutationFn:async(request:SettingPreview|{input:Extract<SettingInput,{kind:'leave'}>;revision:string})=>{
+  const {input}=request;
+  if('revision' in request){const {input:leaveInput,revision}=request;const result=await api.saveLeaveFromRevision(leaveInput.value.id,leaveInput.value.day,leaveInput.leave,revision);return {staffId:leaveInput.value.id,day:leaveInput.value.day,message:result.changed?'請假設定已儲存。':'請假設定沒有變更。'};}
+  const {preview}=request;
+  if(input.kind==='leave'){const result=await api.saveLeave(input.value.id,input.value.day,input.leave,preview.preview_version);return {staffId:input.value.id,day:input.value.day,message:result.changed?'請假設定已儲存。':'請假設定沒有變更。'};}
   if(input.kind==='shift'){await api.saveShift(input.value,preview.preview_version);return {staffId:input.value.id,day:input.value.day,message:'員工班表設定已儲存。'};}
   const staff=input.value.id?await api.updateStaff(input.value.id,input.value,preview.preview_version):await api.addStaff(input.value,preview.preview_version);
   return {staffId:staff.id,message:input.value.id?'員工設定已儲存。':'員工已新增。'};
- },onSuccess:async result=>{setSavedSetting(result);setSettingsFeedback(result.message+' 任務尚未自動重排。');setSettingPreview(undefined);setStaffSettings(undefined);setShift(undefined);await refresh().catch(()=>{});},
- onError:error=>{setSettingPreview(undefined);setSettingsFeedback(error instanceof ApiError&&error.status>=400&&error.status<500?'設定尚未儲存，請核對原因並重新預覽。':'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');},
+ },onSuccess:async result=>{setSavedSetting(result);setSettingsFeedback(result.message+' 任務尚未自動重排。');setSettingPreview(undefined);setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);await refresh().catch(()=>{});},
+ onError:(error,request)=>{setSettingPreview(undefined);if('revision' in request){setSettingsFeedback(error instanceof ApiError?error.message:'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');if(!(error instanceof ApiError)||error.status===409){setLeaveEditor(undefined);setLeaveRevision(undefined);void refresh().catch(()=>{});}return;}setSettingsFeedback(error instanceof ApiError&&error.status>=400&&error.status<500?'設定尚未儲存，請核對原因並重新預覽。':'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');},
  onSettled:()=>{settingsLock.current=false;}});
  const settingsBusy=previewSetting.isPending||saveSetting.isPending;
+ const saveLeaveDirect=(leave:StaffLeave)=>{if(!leaveEditor||!leaveRevision||settingsLock.current||settingsBusy)return;settingsLock.current=true;setSettingsFeedback('');saveSetting.reset();saveSetting.mutate({input:{kind:'leave',value:leaveEditor,leave},revision:leaveRevision});};
  const requestSetting=(input:SettingInput)=>{if(settingsLock.current||settingsBusy)return;settingsLock.current=true;setSettingPreview(undefined);setSettingsFeedback('');saveSetting.reset();previewSetting.mutate(input);};
  const confirmSetting=()=>{if(!settingPreview||settingPreview.preview.write_blocker||settingsLock.current||settingsBusy)return;settingsLock.current=true;saveSetting.mutate(settingPreview);};
- const editStaffSettings=(value:Staff)=>{setStaffSettings(value);setShift(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
- const editShiftSettings=(value:WeeklyShift)=>{setShift(value);setStaffSettings(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
- const cancelSettings=()=>{setStaffSettings(undefined);setShift(undefined);setSettingPreview(undefined);setSettingsFeedback('本次設定預覽已取消；未變更正式設定。');};
+ const editStaffSettings=(value:Staff)=>{setLeaveEditor(undefined);setStaffSettings(value);setShift(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
+ const editShiftSettings=(value:WeeklyShift)=>{setLeaveEditor(undefined);setShift(value);setStaffSettings(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
+ const cancelSettings=()=>{setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);setSettingPreview(undefined);setSettingsFeedback('本次設定預覽已取消；未變更正式設定。');};
  const workers=week.data?.workers??[], tasks=week.data?.tasks??[], days=week.data?.days??[];
  const sid=worker??workers[0]?.id;
  const columns=view==='week'?days.map(date=>({day:date,sid,title:date.slice(5)})):workers.map(w=>({day,sid:w.id,title:w.name}));
@@ -228,9 +244,10 @@ export default function ResourcePage() {
   setImpactTarget(undefined);if(task)choose(task);else setNotice('目前排程找不到該受影響任務，請重新核對衝突。');
  },[impactTarget,day,week.isFetching,week.data]);
  const drop=(id:string,staff_id:number,date?:string,start_time?:string)=>{
-  if(id&&!move.isPending)move.mutate({id,body:{staff_id,day:date,start_time,locked:true}});
+  if(id)submitMove(id,{staff_id,day:date,start_time,locked:true});
  };
  const beginDrag=(event:React.DragEvent,task:WeeklyTask)=>{
+  if(moveLock.current||move.isPending||dragTaskId.current){event.preventDefault();return;}
   dragTaskId.current=task.task_id;
   event.dataTransfer.setData('text/plain',task.task_id);
   event.dataTransfer.effectAllowed='move';
@@ -249,8 +266,10 @@ export default function ResourcePage() {
   if(date<taipeiToday())return '歷史排程只供查閱';
    if(date<task.earliest)return '不可早於任務最早可安排日期';
   if(!shift?.attending)return '員工未出勤';
+  if(shift.leave?.full_day)return '員工全日請假';
   if(!shift.skills.includes(task.skill))return '技能不符';
   const end=start+task.hours*4;
+  if(shift.leave?.intervals.some(([lo,hi])=>start<timeGrid(hi)&&end>timeGrid(lo)))return '與請假時段重疊';
   if(start<lunchBreak[1]&&end>lunchBreak[0])return '11:30–13:30 休息時間，暫停派工';
   if(start<timeGrid(shift.shift_start)||end>timeGrid(shift.shift_end))return '超出上下班時間';
   if(shift.break_start&&shift.break_end&&start<timeGrid(shift.break_end)&&end>timeGrid(shift.break_start))return '與休息時間重疊';
@@ -264,6 +283,7 @@ export default function ResourcePage() {
   if(task.hours*4+assigned.reduce((total,t)=>total+t.hours*4,0)>available)return '超出每日可用工時';
   return '';
  };
+ const touchDrag=(task:WeeklyTask)=>({start:()=>{if(moveLock.current||move.isPending||dragTaskId.current)return false;setSelected(undefined);dragTaskId.current=task.task_id;setDragged(task);setNotice('');setDropIssue('');return true;},finish:(target:TouchSlot|null)=>{if(dragTaskId.current!==task.task_id)return;if(target){const reason=dropReason(task,ranges.find(s=>s.id===target.staffId&&s.day===target.day),target.day,timeGrid(target.start));setDropIssue(reason);if(!reason)drop(task.task_id,target.staffId,target.day,target.start);}endDrag();}});
  const mobileSlots=mobile&&selected?Array.from({length:96},(_,i)=>i)
   .filter(i=>!dropReason(selected,ranges.find(s=>s.id===destination.staff_id&&s.day===destination.day),destination.day,i))
   .map(gridTime):[];
@@ -287,8 +307,94 @@ export default function ResourcePage() {
  const dayShifts=workers.map(w=>ranges.find(s=>s.id===w.id&&s.day===day));
  const sumShift=(field:'daily_capacity_hours'|'assignable_hours')=>dayShifts.every(s=>s?.[field]!==undefined)?dayShifts.reduce((sum,s)=>sum+(s?.[field]??0),0):undefined;
  const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
+ const scheduleControls=<>    <div className="weekly-toolbar" role="group" aria-label="七天排程設定">
+     <label>排程方式<select aria-label="排程方式" value={strategy} disabled={navigating||historical} onChange={e=>setStrategy(e.target.value as ScheduleStrategy)}><option value="global">全域最佳化</option><option value="local">局部重新排程</option></select></label>
+     <label>最佳化政策<select aria-label="最佳化政策" value={priorityPolicy} disabled={navigating||historical} onChange={e=>setPriorityPolicy(e.target.value as SchedulePriorityPolicy)}><option value="coverage_first">任務覆蓋率優先</option><option value="urgent_first">緊急任務優先</option></select></label>
+     <button disabled={navigating||historical||week.isPending} onClick={startPreview}>七天最佳化派工</button>
+    </div>
+    {strategy==='local'&&<p className="muted">局部模式優先保留未受影響任務；若無法完成局部修復，請主動選擇全域最佳化。套用前仍須確認。</p>}
+</>;
+ const planPanel=<>    {plan&&<section className="weekly-plan space-y-2"><h3>調整方案 · {diagnostic?.scope==='local'&&diagnostic.solver_attempts?.length===0?'局部影響檢查（未求解）':'CP-SAT'} {plan.solver_status}</h3>
+     <p>預覽來源：{plan.origin==='chat'?'Chatbot':'資源配置'} · 起始日：{plan.gui_request?.day??day} · 請求模式：{strategyLabel(requestedStrategy)} · 政策：{policyLabel(requestedPolicy)}</p>
+     <p>實際求解範圍：{diagnostic?.scope==='global_fallback'?'全域備援':diagnostic?.scope==='local'?'局部':diagnostic?.scope==='global'?'全域':'未提供'} {diagnostic?.scope&&'('+diagnostic.scope+')'}</p>
+     {diagnostic?.scope==='global_fallback'&&<p role="status">本次未取得符合條件的局部方案；下方為全域備援預覽。原因：{diagnostic.fallback_reason??'未提供'}</p>}
+     {diagnostic?.scope==='local'&&plan.solver_status==='NO_CHANGE'&&<p role="status">現有排程無需修復，未執行求解或寫入排程。</p>}
+     {diagnostic?.scope==='local'&&plan.solver_status==='UNKNOWN'&&<p role="status">尚未取得可套用的局部方案。原因：{diagnostic.fallback_reason??'未提供'}。請核對衝突，或主動選擇全域最佳化並重新預覽。</p>}
+     {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
+     {!!diagnostic?.preserved_backlog_task_ids?.length&&<p>保留未受影響的舊待指派任務：{diagnostic.preserved_backlog_task_ids.length} 項。</p>}
+     {requestMismatch&&<p role="status">此方案不是目前選擇的排程設定，請重新預覽後再確認儲存。</p>}
+     {failedGuiApply&&<p role="status">{currentFeedback==='stale'?'此方案套用未成功，請重新預覽後再確認儲存。':currentFeedback==='cancelled'?'此方案已取消，請重新預覽。':'此方案操作結果未確認，請查閱目前排程並重新預覽；不要重試原方案。'}</p>}
+     <p className="muted">以下依本次變更清單計算，不代表全部任務的排程成效。</p>
+     <div className="ux-stats ux-progress-panel"><span>新指派 <b>{planRows.filter(c=>c.before[0]===null&&c.after[0]!==null).length}</b></span><span>移回任務池 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]===null).length}</b></span><span>重新安排 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}</b></span></div>
+     <div className="ux-comparison"><span>變更任務中未指派數</span><strong>{planRows.filter(c=>c.before[0]===null).length} → {planRows.filter(c=>c.after[0]===null).length}</strong></div>
+     <ul>{plan.changes.map(c=><li key={c.task_id}>{c.animal_name} · {displayTaskLabel(c.label)}　{placement(c.before)} → {placement(c.after)} {c.adjustment_reason}</li>)}</ul>
+     {!plan.changes.length&&<p>沒有排程變動</p>}
+     <button disabled={preview.isPending||apply.isPending||cancelPreview.isPending||historical||requestMismatch||failedGuiApply||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(!previewInFlight.current&&!applyInFlight.current&&plan.plan_id&&!requestMismatch&&!failedGuiApply){applyInFlight.current=true;apply.mutate(plan.plan_id);}}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
+     <button className="secondary" disabled={preview.isPending||apply.isPending||cancelPreview.isPending} onClick={()=>{if(plan.origin==='chat'&&plan.plan_id&&!savedPlans[plan.plan_id])cancelPreview.mutate(plan.plan_id);else setPlan(undefined);}}>取消</button>
+    </section>}
+</>;
+ const impactPanel=<>  <details ref={impactRef} className="panel" id="resource-impact" open={settingsOnly?true:undefined}><summary>未解決資源衝突 · {currentImpact.isError?'待重新檢查':currentImpact.isFetching?'重新檢查中':currentImpact.data?`${currentImpact.data.affected_task_count} 項任務、${currentImpact.data.over_capacity_day_count} 個工時超額員工日`:'待檢查'}</summary>
+   <button type="button" className="secondary" aria-disabled={currentImpact.isFetching} onClick={()=>{if(!currentImpact.isFetching)void currentImpact.refetch({cancelRefetch:false});}}>重新檢查資源衝突</button>
+   {currentImpact.isError?<><p role="status">目前衝突狀態未知，請重新檢查。</p><ErrorView error={currentImpact.error}/></>:currentImpact.data?<ImpactSummary impact={currentImpact.data} onlyConflicts onTask={settingsOnly?undefined:openImpactTask}/>:<p role="status">尚未取得分析結果。</p>}
+   <p>可自行調整受影響任務，或使用下方七天排程預覽。關閉提醒或取消方案不代表衝突已解決。 {settingsOnly&&<Link to="/resources#resource-impact">前往每日班表檢查個別任務</Link>}</p>
+  </details>
+</>;
+ const changeTab=(tab:typeof settingsTab)=>{if(settingsBusy)return;if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('尚未儲存的設定將取消，確定切換？'))return;if(staffSettings||shift||leaveEditor||settingPreview)cancelSettings();setSettingsTab(tab);};
+ if(settingsOnly)return <section className="employee-settings space-y-4">
+  <div className="employee-heading"><div><h1>員工設定</h1><p className="muted">員工資料、請假與重新排程集中管理。</p></div><Link className="employee-back" to="/resources" onClick={e=>{if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))e.preventDefault();}}>返回每日班表</Link></div>
+  <div className="employee-tabs" role="group" aria-label="員工設定分頁">{([['employees','員工資料'],['leave','請假管理'],['reschedule','重新排程']] as const).map(([tab,label])=><button type="button" key={tab} aria-pressed={settingsTab===tab} disabled={settingsBusy||preview.isPending||apply.isPending} onClick={()=>changeTab(tab)}>{label}</button>)}</div>
+  <div className="panel employee-date"><label>檢視日期<input type="date" value={day} disabled={navigating} onChange={e=>{if(!e.target.value)return;if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))return;cancelSettings();go(e.target.value);}}/></label><button type="button" className="secondary" disabled={navigating} onClick={()=>{if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))return;cancelSettings();go(taipeiToday());}}>今天</button></div>
+  {week.isLoading&&<p role="status">載入員工資料中…</p>}{week.error&&<ErrorView error={week.error}/>}
+  {settingsTab==='employees'&&<section className="panel space-y-3">   <div className="employee-heading"><div><h2>員工資料</h2><p className="muted">管理技能、預設工作時間與指定日期班表。</p></div></div><label>搜尋員工<input value={staffFilter} onChange={e=>setStaffFilter(e.target.value)} placeholder="姓名或技能"/></label><div className="employee-list">{workers.filter(w=>[w.name,...w.skills,...w.skills.map(k=>skills.find(([key])=>key===k)?.[1])].join(' ').toLowerCase().includes(staffFilter.toLowerCase())).map(w=><article className="employee-item" key={w.id}><div><strong>{w.name}</strong><p>{w.shift_start}–{w.shift_end} · {w.weekly_hours}h / 週</p><p className="muted">{w.skills.map(k=>skills.find(([key])=>key===k)?.[1]??k).join('、')||'未設定技能'}</p></div><button type="button" className="secondary" disabled={settingsBusy} onClick={()=>editStaffSettings(w)}>編輯 {w.name}</button></article>)}</div><div className="weekly-toolbar">
+    <button type="button" className="secondary" disabled={settingsBusy} onClick={()=>editStaffSettings({id:0,profile_id:1,name:'',skills:[],available_hours:8,scheduled_hours:0,attending:true,weekly_hours:40,shift_start:'09:00',shift_end:'17:00',break_start:null,break_end:null})}>新增員工</button></div>
+   {staffSettings&&<form className="weekly-toolbar employee-editor" onSubmit={e=>{e.preventDefault();requestSetting({kind:'staff',value:staffSettings});}}>
+    <strong>{staffSettings.id?staffSettings.name:'新增員工'}</strong>
+    <label>員工姓名<input required value={staffSettings.name} disabled={settingsBusy} onChange={e=>editStaffSettings({...staffSettings,name:e.target.value})}/></label>
+    {skills.map(([key,label])=><label key={key} className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy}
+     checked={staffSettings.skills.includes(key)} onChange={e=>editStaffSettings({...staffSettings,skills:e.target.checked?[...staffSettings.skills,key]:staffSettings.skills.filter(skill=>skill!==key)})}/>{label}</label>)}
+    <label className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy} checked={staffSettings.attending} onChange={e=>editStaffSettings({...staffSettings,attending:e.target.checked})}/>預設出勤</label>
+    {([['shift_start','預設上班'],['shift_end','預設下班'],['break_start','預設額外休息開始'],['break_end','預設額外休息結束']] as const).map(([key,label])=><label key={key}>{label}<input type="time" step={900} disabled={settingsBusy} value={staffSettings[key]??''} onChange={e=>editStaffSettings({...staffSettings,[key]:e.target.value||null})}/></label>)}
+    {([['available_hours','預設每日可用工時'],['scheduled_hours','預設已占用工時'],['weekly_hours','每週工時']] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={0} step={.25} disabled={settingsBusy} value={staffSettings[key]} onChange={e=>editStaffSettings({...staffSettings,[key]:Number(e.target.value)})}/></label>)}
+    <button disabled={settingsBusy}>預覽員工設定影響</button><button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消修改</button>
+   </form>}
+   <h3>每日班表 · {day}</h3><div className="weekly-toolbar">{ranges.filter(s=>s.day===day).map(s=><button key={s.id} type="button" className="secondary" disabled={settingsBusy} onClick={()=>editShiftSettings(s)}>{s.name} · {s.attending?'出勤':'未出勤'} · 可再排 {s.assignable_hours??'—'}h</button>)}</div>
+   {shift&&<form className="weekly-toolbar employee-editor" onSubmit={e=>{e.preventDefault();requestSetting({kind:'shift',value:shift});}}>
+    <strong>{shift.name} {shift.day}</strong>
+    <label className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy} checked={Boolean(shift.attending)} onChange={e=>editShiftSettings({...shift,attending:e.target.checked})}/>出勤</label>
+    {([['shift_start','上班'],['shift_end','下班'],['break_start','額外休息開始'],['break_end','額外休息結束']] as const).map(([key,label])=><label key={key}>{label}<input type="time" step={900} disabled={settingsBusy} value={shift[key]??''} onChange={e=>editShiftSettings({...shift,[key]:e.target.value||null})}/></label>)}
+    <small>固定休息 11:30–13:30</small>
+    {([['available_hours','每日可用工時'],['scheduled_hours','已占用工時']] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={0} max={24} step={.25} disabled={settingsBusy} value={shift[key]} onChange={e=>editShiftSettings({...shift,[key]:Number(e.target.value)})}/></label>)}
+    <button disabled={settingsBusy||day<taipeiToday()}>預覽班表影響</button><button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消修改</button>
+   </form>}
+</section>}
+  {settingsTab==='leave'&&<section className="panel space-y-3"><h2>請假管理</h2><p className="muted">依員工及日期設定全日或多個部分時段；不自動移動任務。</p>
+   <label>篩選員工<select value={leaveStaff??''} disabled={settingsBusy} onChange={e=>setLeaveStaff(e.target.value?Number(e.target.value):undefined)}><option value="">全體員工</option>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+   {!week.isFetching&&!ranges.some(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff))&&<p className="muted">沒有符合日期及篩選條件的員工。</p>}<div className="employee-list">{ranges.filter(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff)).map(s=><article className="employee-item" key={s.id}><div><strong>{s.name}</strong><p>{s.leave?.full_day?'全日請假':s.leave?.intervals.length?s.leave.intervals.map(([a,b])=>a+'–'+b).join('、'):s.attending?'尚無請假':'未出勤（原班表設定）'}</p><p className="muted">有效容量 {s.daily_capacity_hours??'—'}h · 受影響任務 {currentImpact.data?.affected_tasks.filter(t=>t.staff_id===s.id&&t.day===day&&t.rule_ids.includes('SCHEDULE.LEAVE')).length??'—'} 件</p></div><button type="button" className="secondary" disabled={settingsBusy||day<taipeiToday()||!week.data?.leave_revision} onClick={()=>{if(leaveEditor&&!window.confirm('取消未儲存的請假設定？'))return;cancelSettings();setLeaveRevision(week.data?.leave_revision??undefined);setLeaveEditor(s);}}>設定請假</button></article>)}</div>
+   {leaveEditor&&<LeaveEditor key={leaveEditor.id+':'+leaveEditor.day} shift={leaveEditor} busy={settingsBusy||!!settingPreview} onSave={saveLeaveDirect} error={saveSetting.error?.message} onCancel={cancelSettings}/>}
+  </section>}
+  {settingsTab==='reschedule'&&<section className="panel space-y-3"><h2>重新排程</h2><p className="muted">先查看受影響任務，再預覽並確認套用。局部重新排程優先保留現有安排。</p>{impactPanel}{scheduleControls}{preview.isPending&&<p role="status">計算排程中…</p>}{preview.error&&<ErrorView error={preview.error}/>} {apply.error&&<ErrorView error={apply.error}/>} {planPanel}</section>}
+  <section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
+   {previewSetting.isPending&&<p role="status">正在分析資源變更…</p>}{previewSetting.error&&<ErrorView error={previewSetting.error}/>}
+   {saveSetting.isPending&&<p role="status">正在儲存設定…</p>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
+   {settingPreview&&<section className="weekly-plan space-y-2" aria-label="設定變更影響預覽">
+    <h3>設定變更影響預覽 · 尚未儲存</h3>
+    {settingPreview.input.kind==='staff'&&<p>新增技能：{settingPreview.preview.skills_added.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}；移除技能：{settingPreview.preview.skills_removed.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}</p>}
+    {settingPreview.preview.write_blocker&&<p role="alert">設定尚未儲存：{settingPreview.preview.write_blocker}</p>}
+    <ImpactSummary impact={settingPreview.preview.impact} before={settingPreview.preview.before_daily} />
+    <button type="button" disabled={settingsBusy||!!settingPreview.preview.write_blocker} onClick={confirmSetting}>{settingPreview.input.kind==='shift'?'儲存班表':settingPreview.input.kind==='leave'?'儲存請假':'儲存員工設定'}</button>{' '}
+    <button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消本次設定預覽</button>
+   </section>}
+   {savedSetting&&<section className="weekly-plan space-y-2" aria-label="已儲存設定影響">
+    <h3>{savedSetting.message}</h3><p>設定已生效；沒有自動重新派工。以下為最新資料分析。</p>
+    {savedImpact.isError?<><p role="status">影響狀態未知，請重新檢查。</p><ErrorView error={savedImpact.error}/></>:savedImpact.isFetching?<p role="status">重新確認影響中…</p>:savedImpact.data?<ImpactSummary impact={savedImpact.data} />:<p>尚未取得最新分析。</p>}
+    <div className="weekly-toolbar"><button type="button" className="secondary" disabled={savedImpact.isFetching} onClick={()=>void savedImpact.refetch()}>重新檢查</button>
+    <button type="button" className="secondary" disabled={navigating} onClick={()=>{setSettingsTab('reschedule');setStrategy('local');}}>前往重新排程選項</button>
+    <button type="button" className="secondary" onClick={()=>setSavedSetting(undefined)}>稍後處理</button></div>
+   </section>}
+</section>
+ </section>;
  return <section className="space-y-4">
-  <h1>資源配置</h1>
+  <div className="employee-heading"><h1>資源配置</h1><Link className="employee-back" to="/employees">員工設定</Link></div>
   {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
   {careFacts.error&&<ErrorView error={careFacts.error}/>}
   <AmendmentReviews refresh={refresh}/>
@@ -297,11 +403,7 @@ export default function ResourcePage() {
    {corrections.error&&<ErrorView error={corrections.error}/>}{rejectCorrection.error&&<ErrorView error={rejectCorrection.error}/>}
   </details>
   {week.data&&<div className="ux-stats ux-progress-panel"><span>未指派 <b>{activeUnassigned.length}</b></span><span className="ux-danger">優先處理未指派 <b>{activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length}</b></span><span>檢視日期 <b>{day}</b></span></div>}
-  <details ref={impactRef} className="panel" id="resource-impact"><summary>未解決資源衝突 · {currentImpact.isError?'待重新檢查':currentImpact.isFetching?'重新檢查中':currentImpact.data?`${currentImpact.data.affected_task_count} 項任務、${currentImpact.data.over_capacity_day_count} 個工時超額員工日`:'待檢查'}</summary>
-   <button type="button" className="secondary" aria-disabled={currentImpact.isFetching} onClick={()=>{if(!currentImpact.isFetching)void currentImpact.refetch({cancelRefetch:false});}}>重新檢查資源衝突</button>
-   {currentImpact.isError?<><p role="status">目前衝突狀態未知，請重新檢查。</p><ErrorView error={currentImpact.error}/></>:currentImpact.data?<ImpactSummary impact={currentImpact.data} onlyConflicts onTask={openImpactTask}/>:<p role="status">尚未取得分析結果。</p>}
-   <p>可自行調整受影響任務，或使用下方七天排程預覽。關閉提醒或取消方案不代表衝突已解決。</p>
-  </details>
+  {impactPanel}
   {[week.error,create.error,resolve.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)} 
   <div className="weekly-board">
    <aside className="panel weekly-board-panel weekly-pool-panel" onDragOver={e=>{if(dragged?.staff_id){e.preventDefault();e.dataTransfer.dropEffect='none';}}} onDrop={e=>{e.preventDefault();e.stopPropagation();if(dragged?.staff_id)setDropIssue('已指派任務只能透過七天最佳化派工重新移回任務池');endDrag();}}>
@@ -328,16 +430,16 @@ export default function ResourcePage() {
      <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}><span>已完成</span><span className="weekly-pool-count">（{completedPool.length} 件）</span></button>
     </div>
     <label className="weekly-checkbox"><input type="checkbox" checked={eligibleOnly} disabled={!focusedWorker} onChange={e=>setEligibleOnly(e.target.checked)}/>只顯示{focusedWorker? ` ${focusedWorker.name} `:'所選員工'}技能符合的任務</label>
-    <div className="weekly-pool">{visiblePool.map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={!mobile&&t.state==='pending'}
-     onDragStart={!mobile&&t.state==='pending'?e=>beginDrag(e,t):undefined} onDragEnd={endDrag} onClick={e=>choose(t,e.currentTarget)}>
-     <strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)}</strong><span className="weekly-animal">
+    <div className="weekly-pool">{visiblePool.map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={nativeDrag&&t.state==='pending'}
+     onDragStart={nativeDrag&&t.state==='pending'?e=>beginDrag(e,t):undefined} onDragEnd={endDrag} onClick={e=>choose(t,e.currentTarget)}>
+     {t.state==='pending'&&<TouchDragHandle drag={touchDrag(t)}/>}<strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)}</strong><span className="weekly-animal">
       {t.photo_url?<img src={t.photo_url} alt=""/>:<span aria-label="尚無照片">🐾</span>}{t.animal_name} #{t.animal_id}</span>
      <small>{t.hours*60} 分鐘 · 期限 {t.due??'未設定'}</small>{t.reason&&<small>{t.reason}</small>}
     </button>)}</div>
     {!visiblePool.length&&<p className="muted">沒有相符的{poolTab==='done'?'已完成任務':poolTab==='derived'?'衍生任務':'待指派任務'}</p>}
    </aside>
    <div className="panel weekly-board-panel space-y-3 min-w-0">
-    <h2>員工日曆</h2>
+    <h2>員工日曆</h2>{mobile&&<p className="muted">按住任務右上角的拖曳手柄移動；也可點選任務，用表單指派。</p>}
     <div className="weekly-toolbar">
      <button className="secondary" disabled={navigating} onClick={()=>go(addDays(day,view==='day'?-1:-7))}>{view==='day'?'前一天':'上一週'}</button>
      <button className="secondary" disabled={navigating} onClick={()=>go(taipeiToday())}>今天</button>
@@ -346,42 +448,23 @@ export default function ResourcePage() {
      <select aria-label="日曆檢視" value={view} onChange={e=>{const next=e.target.value==='day'?'day':'week';setView(next);if(next==='day')setEligibleOnly(false);}}><option value="day">日檢視</option><option value="week">週檢視</option></select>
      <select aria-label="員工" value={view==='day'?'all':sid??''} disabled={view==='day'} onChange={e=>setWorker(Number(e.target.value))}>{view==='day'?<option value="all">全部</option>:workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
      </div>
-    <div className="weekly-toolbar" role="group" aria-label="七天排程設定">
-     <label>排程方式<select aria-label="排程方式" value={strategy} disabled={navigating||historical} onChange={e=>setStrategy(e.target.value as ScheduleStrategy)}><option value="global">全域最佳化</option><option value="local">局部重新排程</option></select></label>
-     <label>最佳化政策<select aria-label="最佳化政策" value={priorityPolicy} disabled={navigating||historical} onChange={e=>setPriorityPolicy(e.target.value as SchedulePriorityPolicy)}><option value="coverage_first">任務覆蓋率優先</option><option value="urgent_first">緊急任務優先</option></select></label>
-     <button disabled={navigating||historical||week.isPending} onClick={startPreview}>七天最佳化派工</button>
-    </div>
-    {strategy==='local'&&<p className="muted">局部模式優先保留未受影響任務，必要時擴大範圍或提供全域備援，套用前仍須確認。</p>}
+    {scheduleControls}
     {week.isLoading&&<p role="status">正在載入排程…</p>}
     {preview.isPending&&<p role="status">正在計算七天排程…</p>}
     {historical&&<p>歷史週只供查閱</p>}
     {notice&&<p role="status">{notice}</p>}
     {[preview.error,apply.error,cancelPreview.error,move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
-    {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><div className="ux-stats" role="group" aria-label="全員資源概況"><span>出勤 <b>{dayShifts.filter(s=>s?.attending).length}/{workers.length}</b></span><span>可用工時 <b>{sumShift('daily_capacity_hours')?.toFixed(2)??'—'}h</b></span><span>已排工時 <b>{assignedHours.toFixed(2)}h</b></span><span>可再排工時 <b>{sumShift('assignable_hours')?.toFixed(2)??'—'}h</b></span></div><ul className="ux-workload">
+    {workers.length>0&&<details open><summary>全員每日工時 · {day}</summary><div className="ux-stats" role="group" aria-label="全員資源概況"><span>出勤 <b>{dayShifts.filter(s=>s?.attending&&!s.leave?.full_day).length}/{workers.length}</b></span><span>可用工時 <b>{sumShift('daily_capacity_hours')?.toFixed(2)??'—'}h</b></span><span>已排工時 <b>{assignedHours.toFixed(2)}h</b></span><span>可再排工時 <b>{sumShift('assignable_hours')?.toFixed(2)??'—'}h</b></span></div><ul className="ux-workload">
      {workers.map(w=>{
       const daily=tasksByShift.get(w.id+':'+day)??[];
       const assigned=daily.reduce((total,t)=>total+t.hours,0);
       const shift=ranges.find(s=>s.id===w.id&&s.day===day);
       const remaining=shift?.assignable_hours;
       const total=shift?.daily_capacity_hours??(remaining===undefined?undefined:assigned+remaining);
-      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>{shift?.attending?`${shift.shift_start}–${shift.shift_end}`:'未出勤'} · {daily.length} 件 · 已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={Math.min(assigned,total)} max={total}/>}</li>;
+      return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>{shift?.leave?.full_day?'全日請假':shift?.attending?`${shift.shift_start}–${shift.shift_end}`:'未出勤'} · {daily.length} 件 · 已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={Math.min(assigned,total)} max={total}/>}</li>;
      })}
     </ul></details>}
-    {plan&&<section className="weekly-plan space-y-2"><h3>調整方案 · CP-SAT {plan.solver_status}</h3>
-     <p>預覽來源：{plan.origin==='chat'?'Chatbot':'資源配置'} · 起始日：{plan.gui_request?.day??day} · 請求模式：{strategyLabel(requestedStrategy)} · 政策：{policyLabel(requestedPolicy)}</p>
-     <p>實際求解範圍：{diagnostic?.scope==='global_fallback'?'全域備援':diagnostic?.scope==='local'?'局部':diagnostic?.scope==='global'?'全域':'未提供'} {diagnostic?.scope&&'('+diagnostic.scope+')'}</p>
-     {diagnostic?.scope==='global_fallback'&&<p role="status">本次未取得符合條件的局部方案；下方為全域備援預覽。原因：{diagnostic.fallback_reason??'未提供'}</p>}
-     {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
-     {requestMismatch&&<p role="status">此方案不是目前選擇的排程設定，請重新預覽後再確認儲存。</p>}
-     {failedGuiApply&&<p role="status">{currentFeedback==='stale'?'此方案套用未成功，請重新預覽後再確認儲存。':currentFeedback==='cancelled'?'此方案已取消，請重新預覽。':'此方案操作結果未確認，請查閱目前排程並重新預覽；不要重試原方案。'}</p>}
-     <p className="muted">以下依本次變更清單計算，不代表全部任務的排程成效。</p>
-     <div className="ux-stats ux-progress-panel"><span>新指派 <b>{planRows.filter(c=>c.before[0]===null&&c.after[0]!==null).length}</b></span><span>移回任務池 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]===null).length}</b></span><span>重新安排 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}</b></span></div>
-     <div className="ux-comparison"><span>變更任務中未指派數</span><strong>{planRows.filter(c=>c.before[0]===null).length} → {planRows.filter(c=>c.after[0]===null).length}</strong></div>
-     <ul>{plan.changes.map(c=><li key={c.task_id}>{c.animal_name} · {displayTaskLabel(c.label)}　{placement(c.before)} → {placement(c.after)} {c.adjustment_reason}</li>)}</ul>
-     {!plan.changes.length&&<p>沒有排程變動</p>}
-     <button disabled={preview.isPending||apply.isPending||cancelPreview.isPending||historical||requestMismatch||failedGuiApply||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||!plan.plan_id||!!savedPlans[plan.plan_id]} onClick={()=>{if(!previewInFlight.current&&!applyInFlight.current&&plan.plan_id&&!requestMismatch&&!failedGuiApply){applyInFlight.current=true;apply.mutate(plan.plan_id);}}}>{plan.plan_id&&savedPlans[plan.plan_id]?'已儲存':'確認儲存'}</button>{' '}
-     <button className="secondary" disabled={preview.isPending||apply.isPending||cancelPreview.isPending} onClick={()=>{if(plan.origin==='chat'&&plan.plan_id&&!savedPlans[plan.plan_id])cancelPreview.mutate(plan.plan_id);else setPlan(undefined);}}>取消</button>
-    </section>}
+    {planPanel}
     {selected&&<section ref={detailRef} tabIndex={-1} aria-label="任務詳細資料" className="weekly-task-detail" onKeyDown={e=>{if(e.key==='Escape'&&!move.isPending&&!event.isPending&&!reverse.isPending&&!resolve.isPending){e.preventDefault();closeSelection();}}}>
      <div className="weekly-detail-heading"><h3>{selected.animal_name} · {displayTaskLabel(selected.label)}</h3>
       <button type="button" className="secondary" disabled={move.isPending||event.isPending||reverse.isPending||resolve.isPending} onClick={closeSelection}>{mobile?'取消選取':'關閉'}</button></div>
@@ -394,7 +477,7 @@ export default function ResourcePage() {
       <button type="button" className="secondary" disabled={resolve.isPending} onClick={()=>resolve.mutate(selected.task_id)}>標記已解決</button>}{selected.issue.resolved_at&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認此問題仍需處理？'))reverse.mutate({id:selected.task_id,action:'reopen_issue'});}}>取消已解決標記</button>}</p>}
       {selected.state==='in_progress'&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認任務尚未實際開始，恢復待辦？'))reverse.mutate({id:selected.task_id,action:'reset_start'});}}>恢復待辦</button>}
      {selected.state==='done'&&<TaskPhotos task={selected}/>}
-     {selected.state==='pending'&&(!selected.day||selected.day>=taipeiToday())&&<form className={`weekly-toolbar${mobile?' weekly-assignment-mobile':''}`} onSubmit={e=>{e.preventDefault();if(move.isPending||(mobile&&!mobilePlacementValid))return;move.mutate({id:selected.task_id,body:destination});}}>
+     {selected.state==='pending'&&(!selected.day||selected.day>=taipeiToday())&&<form className={`weekly-toolbar${mobile?' weekly-assignment-mobile':''}`} onSubmit={e=>{e.preventDefault();if(move.isPending||(mobile&&!mobilePlacementValid))return;submitMove(selected.task_id,destination);}}>
      {mobile&&<p className="weekly-assignment-guide">選擇員工、日期及可用時段，再儲存指派。<br/>任務需 {selected.hours*60} 分鐘。</p>}
      <select aria-label="指派員工" title="指派員工" value={destination.staff_id} onChange={e=>setDestination({...destination,staff_id:Number(e.target.value),start_time:mobile?'':destination.start_time})}>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
      {mobile?<><label>指派日期<select aria-label="指派日期" value={mobileDates.includes(destination.day)?destination.day:''} required disabled={!mobileDates.length||move.isPending} onChange={e=>setDestination({...destination,day:e.target.value,start_time:''})}><option value="">選擇日期</option>{mobileDates.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
@@ -405,7 +488,7 @@ export default function ResourcePage() {
      <input aria-label="開始時間" type="time" step={900} value={destination.start_time} required onChange={e=>setDestination({...destination,start_time:e.target.value})}/></>}
      <label className="weekly-checkbox"><input type="checkbox" checked={destination.locked} onChange={e=>setDestination({...destination,locked:e.target.checked})}/>鎖定</label>
      <button disabled={move.isPending||(mobile&&!mobilePlacementValid)}>{move.isPending?'儲存中…':'儲存指派'}</button>
-     {selected.staff_id&&<button type="button" className="secondary" disabled={move.isPending} onClick={()=>{if(window.confirm('取消此任務指派並釋放工時？'))move.mutate({id:selected.task_id,body:{staff_id:null}});}}>取消指派</button>}
+     {selected.staff_id&&<button type="button" className="secondary" disabled={move.isPending} onClick={()=>{if(window.confirm('取消此任務指派並釋放工時？'))submitMove(selected.task_id,{staff_id:null});}}>取消指派</button>}
      {!selected.locked&&<button type="button" className="secondary" disabled={event.isPending} onClick={()=>event.mutate({id:selected.task_id,date:destination.day})}>延遲至所選日期</button>}
      {selected.staff_id&&selected.day===taipeiToday()&&<button type="button" className="secondary"
       onClick={()=>event.mutate({id:selected.task_id})}>標記執行中</button>}
@@ -414,7 +497,7 @@ export default function ResourcePage() {
     </section>}
     {week.data&&<ScheduleCalendar columns={columns} shifts={ranges} tasks={tasks} onTask={choose} selectedId={selected?.task_id}
      drag={{start:beginDrag,end:endDrag,
-      canMove:t=>!mobile&&t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
+      native:nativeDrag,touch:touchDrag,canMove:t=>t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
       reason:dragged?(s,d,tick)=>dropReason(dragged,s,d,tick):undefined,
       duration:dragged?.hours,
       drop:(id,column,start,reason)=>{setDropIssue(reason);if(id&&id===dragTaskId.current&&!reason&&column.sid)drop(id,column.sid,column.day,start);endDrag();}}}/>}
@@ -426,47 +509,7 @@ export default function ResourcePage() {
   {tasks.some(t=>t.state==='cancelled')&&<details className="panel"><summary>本週已取消任務</summary>
    <div className="space-y-2">{tasks.filter(t=>t.state==='cancelled').map(t=><article key={t.task_id} className="weekly-task amendment-task-card" data-priority={t.display_priority??t.priority}><div className="amendment-task-heading"><strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)} · {t.animal_name} #{t.animal_id}</strong><span className="status">已取消</span></div><p>{t.day??t.earliest} · {t.hours*60} 分鐘</p>{t.reason&&<p>{t.reason}</p>}</article>)}</div>
   </details>}
-  <details className="panel"><summary>每日班表與員工設定</summary>
-   <h3>員工設定 · 任務資格</h3><div className="weekly-toolbar">{workers.map(w=><button key={w.id} type="button" className="secondary" disabled={settingsBusy} onClick={()=>editStaffSettings(w)}>編輯 {w.name}</button>)}
-    <button type="button" className="secondary" disabled={settingsBusy} onClick={()=>editStaffSettings({id:0,profile_id:1,name:'',skills:[],available_hours:8,scheduled_hours:0,attending:true,weekly_hours:40,shift_start:'09:00',shift_end:'17:00',break_start:null,break_end:null})}>新增員工</button></div>
-   {staffSettings&&<form className="weekly-toolbar" onSubmit={e=>{e.preventDefault();requestSetting({kind:'staff',value:staffSettings});}}>
-    <strong>{staffSettings.id?staffSettings.name:'新增員工'}</strong>
-    <label>員工姓名<input required value={staffSettings.name} disabled={settingsBusy} onChange={e=>editStaffSettings({...staffSettings,name:e.target.value})}/></label>
-    {skills.map(([key,label])=><label key={key} className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy}
-     checked={staffSettings.skills.includes(key)} onChange={e=>editStaffSettings({...staffSettings,skills:e.target.checked?[...staffSettings.skills,key]:staffSettings.skills.filter(skill=>skill!==key)})}/>{label}</label>)}
-    <label className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy} checked={staffSettings.attending} onChange={e=>editStaffSettings({...staffSettings,attending:e.target.checked})}/>預設出勤</label>
-    {([['shift_start','預設上班'],['shift_end','預設下班'],['break_start','預設額外休息開始'],['break_end','預設額外休息結束']] as const).map(([key,label])=><label key={key}>{label}<input type="time" step={900} disabled={settingsBusy} value={staffSettings[key]??''} onChange={e=>editStaffSettings({...staffSettings,[key]:e.target.value||null})}/></label>)}
-    {([['available_hours','預設每日可用工時'],['scheduled_hours','預設已占用工時'],['weekly_hours','每週工時']] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={0} step={.25} disabled={settingsBusy} value={staffSettings[key]} onChange={e=>editStaffSettings({...staffSettings,[key]:Number(e.target.value)})}/></label>)}
-    <button disabled={settingsBusy}>預覽員工設定影響</button><button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消修改</button>
-   </form>}
-   <h3>每日班表 · {day}</h3><div className="weekly-toolbar">{ranges.filter(s=>s.day===day).map(s=><button key={s.id} type="button" className="secondary" disabled={settingsBusy} onClick={()=>editShiftSettings(s)}>{s.name} · {s.attending?'出勤':'未出勤'} · 可再排 {s.assignable_hours??'—'}h</button>)}</div>
-   {shift&&<form className="weekly-toolbar" onSubmit={e=>{e.preventDefault();requestSetting({kind:'shift',value:shift});}}>
-    <strong>{shift.name} {shift.day}</strong>
-    <label className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy} checked={Boolean(shift.attending)} onChange={e=>editShiftSettings({...shift,attending:e.target.checked})}/>出勤</label>
-    {([['shift_start','上班'],['shift_end','下班'],['break_start','額外休息開始'],['break_end','額外休息結束']] as const).map(([key,label])=><label key={key}>{label}<input type="time" step={900} disabled={settingsBusy} value={shift[key]??''} onChange={e=>editShiftSettings({...shift,[key]:e.target.value||null})}/></label>)}
-    <small>固定休息 11:30–13:30</small>
-    {([['available_hours','每日可用工時'],['scheduled_hours','已占用工時']] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={0} max={24} step={.25} disabled={settingsBusy} value={shift[key]} onChange={e=>editShiftSettings({...shift,[key]:Number(e.target.value)})}/></label>)}
-    <button disabled={settingsBusy||day<taipeiToday()}>預覽班表影響</button><button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消修改</button>
-   </form>}
-   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
-   {previewSetting.isPending&&<p role="status">正在分析資源變更…</p>}{previewSetting.error&&<ErrorView error={previewSetting.error}/>}
-   {saveSetting.isPending&&<p role="status">正在儲存設定…</p>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
-   {settingPreview&&<section className="weekly-plan space-y-2" aria-label="設定變更影響預覽">
-    <h3>設定變更影響預覽 · 尚未儲存</h3>
-    <p>新增技能：{settingPreview.preview.skills_added.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}；移除技能：{settingPreview.preview.skills_removed.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}</p>
-    {settingPreview.preview.write_blocker&&<p role="alert">設定尚未儲存：{settingPreview.preview.write_blocker}</p>}
-    <ImpactSummary impact={settingPreview.preview.impact} before={settingPreview.preview.before_daily} onTask={openImpactTask}/>
-    <button type="button" disabled={settingsBusy||!!settingPreview.preview.write_blocker} onClick={confirmSetting}>{settingPreview.input.kind==='shift'?'儲存班表':'儲存員工設定'}</button>{' '}
-    <button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消本次設定預覽</button>
-   </section>}
-   {savedSetting&&<section className="weekly-plan space-y-2" aria-label="已儲存設定影響">
-    <h3>{savedSetting.message}</h3><p>設定已生效；沒有自動重新派工。以下為最新資料分析。</p>
-    {savedImpact.isError?<><p role="status">影響狀態未知，請重新檢查。</p><ErrorView error={savedImpact.error}/></>:savedImpact.isFetching?<p role="status">重新確認影響中…</p>:savedImpact.data?<ImpactSummary impact={savedImpact.data} onTask={openImpactTask}/>:<p>尚未取得最新分析。</p>}
-    <div className="weekly-toolbar"><button type="button" className="secondary" disabled={savedImpact.isFetching} onClick={()=>void savedImpact.refetch()}>重新檢查</button>
-    <button type="button" className="secondary" disabled={navigating} onClick={()=>{document.querySelector('[aria-label="七天排程設定"]')?.scrollIntoView({block:'nearest'});(document.querySelector('[aria-label="排程方式"]') as HTMLSelectElement|null)?.focus();}}>前往重新排程選項</button>
-    <button type="button" className="secondary" onClick={()=>setSavedSetting(undefined)}>稍後處理</button></div>
-   </section>}
-  </details>
+
  </section>;
 }
 

@@ -62,8 +62,8 @@ class WorkflowDialogueTests(fixture.DialogueTests):
         c=self.send('回報這隻動物 結果：健康',self.staff)['command']
         self.assertEqual(c['type'],'staff_report');self.assertEqual(c['task_id'],self.tids[0])
     def test_manager_leave_workflow(self):
-        t=self.guidance('員工請假後如何調整排程？',words=('每日班表與員工設定','預覽','儲存班表'))
-        self.assertEqual(t['links'][0]['path'],'/resources')
+        t=self.guidance('員工請假後如何調整排程？',words=('員工設定','請假管理','預覽','儲存請假','儲存班表'))
+        self.assertEqual(t['links'][0]['path'],'/employees')
     def test_staff_leave_workflow(self):
         self.guidance('我明天不能上班要怎麼做？',self.staff,('管理者','個人工作台'))
     def test_manager_intake_readmit_exit(self):

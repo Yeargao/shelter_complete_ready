@@ -29,6 +29,8 @@ jobs:
           python -c "import importlib.util; assert all(importlib.util.find_spec(x) is None for x in ('catboost','lightgbm'))"
           python tests/test_cold_start.py
       - run: python -m unittest discover -s tests -p test_consistency_diagnostic.py -v
+      - name: Local scheduling policy and control regressions
+        run: python -m unittest discover -s tests -p 'test_local_schedule*.py' -v
       - run: python -m unittest discover -s tests -p test_weekly_schedule.py -v
       - if: always()
         run: python -m unittest discover -s tests -p test_report_history.py -v

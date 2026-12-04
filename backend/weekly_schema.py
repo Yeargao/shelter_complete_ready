@@ -5,12 +5,19 @@ Call inside the caller-owned SQLite transaction, after core animal/staff schema.
 import llm_service
 import report_reversal as reversal
 import chat_drafts
+import staff_leave
 
 
 def ensure_shift_event_day(db):
     """Add source-backed daily-shift date without inventing legacy evidence."""
     if 'shift_day' not in {row[1] for row in db.execute('PRAGMA table_info(weekly_events)')}:
         db.execute('ALTER TABLE weekly_events ADD COLUMN shift_day TEXT')
+
+
+def ensure_task_event_id(db):
+    """Add exact provenance for new events; never infer historical task IDs."""
+    if 'task_id' not in {row[1] for row in db.execute('PRAGMA table_info(weekly_events)')}:
+        db.execute('ALTER TABLE weekly_events ADD COLUMN task_id TEXT')
 
 
 def migrate_schema(db):
@@ -59,6 +66,8 @@ def migrate_schema(db):
         id INTEGER PRIMARY KEY, animal_id INTEGER, staff_id INTEGER,
         event TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
     ensure_shift_event_day(db)
+    ensure_task_event_id(db)
+    staff_leave.migrate(db)
     db.execute("""CREATE TRIGGER IF NOT EXISTS weekly_intake AFTER INSERT ON animals
         WHEN NEW.is_active=1 BEGIN INSERT INTO weekly_events(animal_id,event) VALUES (NEW.id,'intake'); END""")
     db.execute("""CREATE TRIGGER IF NOT EXISTS weekly_animal_update AFTER UPDATE OF is_active,health_status ON animals
