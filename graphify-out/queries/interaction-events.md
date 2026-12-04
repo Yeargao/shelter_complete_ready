@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `e20060dad9081ddcb23af0d8805d9ddc765045ce`
+Source SHA: `464dd4dd8843c7c417d95ef1c1fc13b17647cae7`
 
 Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -40,7 +40,7 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L723`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L749`
 
 ## Edges
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
