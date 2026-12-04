@@ -1,6 +1,6 @@
 # backend/clinical_void.py
 
-Source SHA: `7e12226d6fb478b2a5d28bad5f28579f7f20819c`
+Source SHA: `e120af6e21f753da50eaa8a4f30b74dfff23bc01`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
