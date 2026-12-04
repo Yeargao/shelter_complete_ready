@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
+Source SHA: `daddb02f40216dd97b6d9f28b97372d31a96a625`
 
 Matched 100 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -98,7 +98,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
 - frontend/src/components/common/ShelterChat.tsx — L74, L96, L199 (3 matches)
-- frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
+- frontend/src/components/common/SmartPanels.tsx — L56, L71, L103, L136 (4 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L44 (1 matches)

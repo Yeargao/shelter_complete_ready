@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `7de671a529773da35d989ae28106efdadb8fe047`
+Source SHA: `daddb02f40216dd97b6d9f28b97372d31a96a625`
 
 Matched 49 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -93,7 +93,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L79, L86, L104, L105 (4 matches)
 - frontend/src/components/common/ShelterChat.tsx — L66, L67, L68, L216 (18 matches)
-- frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
+- frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L82 (6 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L48 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
