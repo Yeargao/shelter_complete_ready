@@ -915,6 +915,131 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
             self.assertEqual(review.owner_anchor_revoke_signer(volatile, signer_pin=self.pin),
                              ["OWNER_ANCHOR_UNAVAILABLE"])
 
+    def rotation_fixture(self, db, anchor, *, old_pin=None, new_pin=None, nonce="9" * 64):
+        state = db.execute("SELECT active,epoch FROM owner_state").fetchone()
+        seq, digest = anchor.execute("SELECT seq,ledger_digest FROM owner_anchor_checkpoint "
+                                     "ORDER BY seq DESC LIMIT 1").fetchone()
+        return {"kind": "owner-key-rotation", "repo": review.REPO, "pr": review.PR,
+                "policy_digest": state[0], "ledger_digest": digest, "epoch": state[1],
+                "anchor_seq": seq, "old_pin": old_pin or self.pin, "new_pin": new_pin,
+                "nonce": nonce, "issued_at": 100, "expires_at": 200}
+
+    def rotation_key(self):
+        key = self.root / "next-key"
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)],
+                       check=True, capture_output=True)
+        trust = b"owner " + b" ".join(key.with_suffix(".pub").read_bytes().split()[:2]) + b"\n"
+        return key, trust, hashlib.sha256(trust).hexdigest()
+
+    def rotation_sign(self, key, payload, name):
+        message = self.root / name
+        message.write_bytes(review.owner_bootstrap_message(payload))
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key),
+                        "-n", review.OWNER_ROTATION_NAMESPACE, str(message)],
+                       check=True, capture_output=True)
+        return message.with_suffix(".sig").read_bytes()
+
+    def test_owner_planned_rotation_invalidates_prior_epoch_and_rejects_retired_key(self):
+        _, db = self.ledger()
+        _, anchor = self.anchor(db)
+        scope = self.scope_payload()
+        self.assertEqual(self.anchored_issue(db, anchor, scope), [])
+        self.assertEqual(self.consume(db, scope, self.scope_sign(scope, "before-rotation"),
+                                      anchor_db=anchor), [])
+        pending = dict(scope, nonce="8" * 64)
+        self.assertEqual(self.anchored_issue(db, anchor, pending), [])
+        key, trust, pin = self.rotation_key()
+        payload = self.rotation_fixture(db, anchor, new_pin=pin)
+        old_sig = self.rotation_sign(self.key, payload, "rotate-old")
+        new_sig = self.rotation_sign(key, payload, "rotate-new")
+        args = dict(expected=payload, old_signers=self.trust, new_signers=trust,
+                    signer_pin=self.pin, next_signer_pin=pin, now=150)
+        self.assertEqual(review.rotate_owner_shadow_signer(db, anchor, payload, old_sig, new_sig, **args), [])
+        self.assertEqual(db.execute("SELECT active,signer_pin,epoch FROM owner_state").fetchone(),
+                         ("0" * 64, pin, 1))
+        self.assertEqual(anchor.execute("SELECT signer_pin,event FROM owner_anchor_checkpoint "
+                                        "ORDER BY seq DESC LIMIT 1").fetchone(), (pin, "signer-rotated"))
+        self.assertEqual(self.anchored_status(db, anchor, scope), "OWNER_TRUST_ROOT_UNVERIFIED")
+        fields = {k: scope[k] for k in ("group", "policy_version", "policy_digest", "scope_digest", "evidence_digest")}
+        self.assertEqual(review.owner_anchored_scope_receipt_status(db, anchor, signer_pin=pin, **fields),
+                         "OWNER_SCOPE_REVIEW_REQUIRED")
+        self.assertEqual(self.consume(db, pending, self.scope_sign(pending, "stale-old"),
+                                      anchor_db=anchor, signer_pin=pin, allowed_signers=trust),
+                         ["OWNER_CHALLENGE_STALE"])
+        self.assertEqual(review.rotate_owner_shadow_signer(db, anchor, payload, old_sig, new_sig, **args),
+                         ["OWNER_TRUST_ROOT_UNVERIFIED"])
+        self.assertEqual(review.issue_owner_shadow_challenge(db, dict(scope, nonce=payload["nonce"]),
+                         signer_pin=pin, now=150, anchor_db=anchor), ["OWNER_NONCE_REPLAY"])
+        backwards = self.rotation_fixture(db, anchor, old_pin=pin, new_pin=self.pin, nonce="7" * 64)
+        self.assertEqual(review.rotate_owner_shadow_signer(
+            db, anchor, backwards, self.rotation_sign(key, backwards, "back-old"),
+            self.rotation_sign(self.key, backwards, "back-new"), expected=backwards,
+            old_signers=trust, new_signers=self.trust, signer_pin=pin, next_signer_pin=self.pin, now=150),
+            ["OWNER_ROTATION_RETIRED_SIGNER"])
+        self.assertEqual(db.execute("SELECT count(*) FROM owner_scope_review").fetchone(), (1,))
+        fresh = dict(scope, nonce="6" * 64)
+        self.assertEqual(review.issue_owner_shadow_challenge(db, fresh, signer_pin=pin, now=150, anchor_db=anchor), [])
+        message = self.root / "new-scope"
+        message.write_bytes(review.owner_bootstrap_message(fresh))
+        subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", review.OWNER_SCOPE_NAMESPACE,
+                        str(message)], check=True, capture_output=True)
+        self.assertEqual(self.consume(db, fresh, message.with_suffix(".sig").read_bytes(),
+                                      signer_pin=pin, allowed_signers=trust, anchor_db=anchor), [])
+        self.assertEqual(review.owner_anchored_scope_receipt_status(db, anchor, signer_pin=pin, **fields),
+                         "OWNER_SCOPE_REVIEW_RECORDED")
+
+    def test_owner_rotation_rejects_missing_proof_stale_snapshot_and_revoked_store(self):
+        _, db = self.ledger()
+        _, anchor = self.anchor(db)
+        key, trust, pin = self.rotation_key()
+        payload = self.rotation_fixture(db, anchor, new_pin=pin)
+        old_sig = self.rotation_sign(self.key, payload, "negative-old")
+        new_sig = self.rotation_sign(key, payload, "negative-new")
+        args = dict(expected=payload, old_signers=self.trust, new_signers=trust,
+                    signer_pin=self.pin, next_signer_pin=pin, now=150)
+        def rotate(old=old_sig, new=new_sig, **overrides):
+            return review.rotate_owner_shadow_signer(db, anchor, payload, old, new, **dict(args, **overrides))
+        before = review.owner_ledger_digest(db)
+        self.assertEqual(rotate(old=b"fake"), ["OWNER_SIGNATURE_INVALID"])
+        self.assertEqual(rotate(new=old_sig), ["OWNER_SIGNATURE_INVALID"])
+        self.assertEqual(rotate(new_signers=trust + self.trust), ["OWNER_TRUST_ROOT_UNVERIFIED"])
+        self.assertEqual(rotate(expected=dict(payload, epoch=True)), ["OWNER_ROTATION_INVALID"])
+        self.assertEqual(rotate(now=200), ["OWNER_ATTESTATION_EXPIRED"])
+        self.assertEqual(review.owner_ledger_digest(db), before)
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        self.assertEqual(rotate(), ["OWNER_ROTATION_STALE"])
+        payload = self.rotation_fixture(db, anchor, new_pin=pin)
+        args["expected"] = payload
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin), [])
+        self.assertEqual(rotate(old=self.rotation_sign(self.key, payload, "revoked-old"),
+                                new=self.rotation_sign(key, payload, "revoked-new")), ["OWNER_SIGNER_REVOKED"])
+
+    def test_owner_rotation_second_commit_failure_never_enables_new_signer(self):
+        class FailingAnchor(sqlite3.Connection):
+            fail = False
+            def commit(self):
+                if self.fail:
+                    raise sqlite3.OperationalError("rotation anchor outage")
+                return super().commit()
+        _, db = self.ledger()
+        _, anchor = self.anchor(db, FailingAnchor)
+        key, trust, pin = self.rotation_key()
+        payload = self.rotation_fixture(db, anchor, new_pin=pin)
+        anchor.fail = True
+        self.assertEqual(review.rotate_owner_shadow_signer(
+            db, anchor, payload, self.rotation_sign(self.key, payload, "outage-old"),
+            self.rotation_sign(key, payload, "outage-new"), expected=payload,
+            old_signers=self.trust, new_signers=trust, signer_pin=self.pin, next_signer_pin=pin, now=150),
+            ["OWNER_ANCHOR_UNAVAILABLE"])
+        anchor.fail = False
+        self.assertEqual(anchor.execute("SELECT signer_pin FROM owner_anchor_checkpoint ORDER BY seq DESC LIMIT 1").fetchone(),
+                         (self.pin,))
+        self.assertEqual(db.execute("SELECT signer_pin FROM owner_state").fetchone(), (pin,))
+        self.assertTrue(self.anchored_issue(db, anchor))
+        self.assertEqual(review.issue_owner_shadow_challenge(db, self.payload, signer_pin=pin, now=150,
+                         anchor_db=anchor), ["OWNER_TRUST_ROOT_UNVERIFIED"])
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin), [])
+
     def test_external_anchor_injected_second_commit_failure_blocks_future_operations(self):
         class FailingAnchor(sqlite3.Connection):
             fail = False

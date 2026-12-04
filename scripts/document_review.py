@@ -1,6 +1,7 @@
 """Read-only P17 review preflight. Run enforcement from an independently protected checkout."""
 
 import argparse
+import base64
 import hashlib
 import json
 import re
@@ -57,6 +58,7 @@ def binding(report):
 # This does not issue a receipt, consume a nonce or authorize release.
 OWNER_BOOTSTRAP_NAMESPACE = "p17-governance-bootstrap-v1"
 OWNER_SCOPE_NAMESPACE = "p17-owner-document-scope-v1"
+OWNER_ROTATION_NAMESPACE = "p17-owner-key-rotation-v1"
 OWNER_BOOTSTRAP_FIELDS = {
     "kind", "repo", "pr", "base", "head", "policy_version", "policy_digest",
     "scope_digest", "evidence_digest", "nonce", "issued_at", "expires_at",
@@ -114,6 +116,15 @@ def _owner_attestation_errors(payload, signature, *, expected, allowed_signers,
         return ["OWNER_REPLAY_LEDGER_UNAVAILABLE"]
     if payload["nonce"] in consumed_nonces:
         return ["OWNER_NONCE_REPLAY"]
+    return _owner_signature_errors(
+        payload, signature, allowed_signers=allowed_signers,
+        trusted_signers_sha256=trusted_signers_sha256,
+        namespace=OWNER_SCOPE_NAMESPACE if scope else OWNER_BOOTSTRAP_NAMESPACE,
+    )
+
+
+def _owner_signature_errors(payload, signature, *, allowed_signers,
+                            trusted_signers_sha256, namespace):
     if (
         not isinstance(allowed_signers, bytes)
         or not allowed_signers
@@ -132,7 +143,7 @@ def _owner_attestation_errors(payload, signature, *, expected, allowed_signers,
             sig.write_bytes(signature)
             result = subprocess.run(
                 ["ssh-keygen", "-Y", "verify", "-f", str(trust), "-I", "owner",
-                 "-n", OWNER_SCOPE_NAMESPACE if scope else OWNER_BOOTSTRAP_NAMESPACE, "-s", str(sig)],
+                 "-n", namespace, "-s", str(sig)],
                 input=owner_bootstrap_message(payload), capture_output=True,
                 check=False, timeout=10,
             )
@@ -350,7 +361,8 @@ def owner_anchor_revoke_signer(anchor_db, *, signer_pin):
         raise
 
 
-def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None):
+def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None,
+                       next_signer_pin=None):
     """Serialize writes; optional independent anchor for guarded shadow mode.
 
     Lock anchor before ledger, compare the prior checkpoint inside the
@@ -361,6 +373,9 @@ def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None):
     """
     if db.in_transaction or (anchor_db is not None and anchor_db.in_transaction):
         return ["OWNER_LEDGER_TRANSACTION_REQUIRED"]
+    if next_signer_pin is not None and (anchor_db is None or not _hex_digest(next_signer_pin)
+                                       or next_signer_pin == signer_pin):
+        return ["OWNER_ROTATION_INVALID"]
     if anchor_db is not None:
         try:
             _anchor_separate(db, anchor_db)
@@ -387,9 +402,12 @@ def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None):
             new_digest = owner_ledger_digest(db)
             if new_digest == prior[1]:
                 raise ValueError("OWNER_ANCHOR_EXPECTED_MUTATION")
+            pinned = signer_pin if next_signer_pin is None else next_signer_pin
+            _owner_state(db, pinned)
             anchor_db.execute(
-                "INSERT INTO owner_anchor_checkpoint VALUES (?,?,?,0,'advanced')",
-                (prior[0]+1, new_digest, signer_pin),
+                "INSERT INTO owner_anchor_checkpoint VALUES (?,?,?,0,?)",
+                (prior[0]+1, new_digest, pinned,
+                 "advanced" if next_signer_pin is None else "signer-rotated"),
             )
         db.commit()
         if anchor_db is not None:
@@ -408,6 +426,89 @@ def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None):
         raise
 
 
+def _canonical_rotation_signer(trust):
+    """A single canonical Ed25519 identity, not aliases or multiple keys."""
+    if not isinstance(trust, bytes) or len(trust) > 256:
+        return False
+    match = re.fullmatch(rb"owner ssh-ed25519 ([A-Za-z0-9+/]+={0,2})\n", trust)
+    if not match:
+        return False
+    try:
+        blob = base64.b64decode(match[1], validate=True)
+    except ValueError:
+        return False
+    return base64.b64encode(blob) == match[1] and len(blob) == 51 and blob.startswith(
+        b"\x00\x00\x00\x0bssh-ed25519\x00\x00\x00\x20")
+
+
+def rotate_owner_shadow_signer(db, anchor_db, payload, old_signature, new_signature, *,
+                               expected, old_signers, new_signers, signer_pin,
+                               next_signer_pin, now):
+    """Planned dual-control rotation; never a recovery or release authorization.
+
+    The external verifier independently constructs expected and pins both
+    public identities. Both keys sign one exact anchored snapshot, in a
+    separate namespace. A revoked or divergent store remains blocked.
+    """
+    fields = {"kind", "repo", "pr", "policy_digest", "ledger_digest", "epoch",
+              "anchor_seq", "old_pin", "new_pin", "nonce", "issued_at", "expires_at"}
+    if (not isinstance(payload, dict) or set(payload) != fields or not isinstance(expected, dict) or payload != expected
+            or payload.get("kind") != "owner-key-rotation" or payload.get("repo") != REPO
+            or type(payload.get("pr")) is not int or payload["pr"] != PR
+            or any(not _hex_digest(payload[k]) for k in
+                   ("policy_digest", "ledger_digest", "old_pin", "new_pin", "nonce"))
+            or type(payload["epoch"]) is not int or payload["epoch"] < 0
+            or type(payload["anchor_seq"]) is not int or payload["anchor_seq"] < 1
+            or payload["old_pin"] != signer_pin or payload["new_pin"] != next_signer_pin
+            or signer_pin == next_signer_pin):
+        return ["OWNER_ROTATION_INVALID"]
+    if any(type(expected[k]) is not type(payload[k]) for k in fields):
+        return ["OWNER_ROTATION_INVALID"]
+    issued, expires = payload["issued_at"], payload["expires_at"]
+    if (type(now) is not int or type(issued) is not int or type(expires) is not int
+            or not issued <= now < expires or not 0 < expires - issued <= 86400):
+        return ["OWNER_ATTESTATION_EXPIRED"]
+    if not _canonical_rotation_signer(old_signers) or not _canonical_rotation_signer(new_signers):
+        return ["OWNER_TRUST_ROOT_UNVERIFIED"]
+
+    def operation():
+        state = _owner_state(db, signer_pin)
+        checkpoint = _anchor_latest(anchor_db)
+        if (payload["policy_digest"], payload["epoch"], payload["anchor_seq"],
+                payload["ledger_digest"]) != (state[0], state[3], checkpoint[0], checkpoint[1]):
+            return ["OWNER_ROTATION_STALE"]
+        if anchor_db.execute("SELECT 1 FROM owner_anchor_checkpoint WHERE signer_pin=?",
+                             (next_signer_pin,)).fetchone():
+            return ["OWNER_ROTATION_RETIRED_SIGNER"]
+        if db.execute("SELECT 1 FROM owner_history WHERE nonce=?", (payload["nonce"],)).fetchone():
+            return ["OWNER_NONCE_REPLAY"]
+        for signature, trust, pin in ((old_signature, old_signers, signer_pin),
+                                      (new_signature, new_signers, next_signer_pin)):
+            errors = _owner_signature_errors(
+                payload, signature, allowed_signers=trust, trusted_signers_sha256=pin,
+                namespace=OWNER_ROTATION_NAMESPACE)
+            if errors:
+                return errors
+        updated = db.execute(
+            "UPDATE owner_state SET signer_pin=?,epoch=epoch+1 WHERE id=1 AND signer_pin=? AND epoch=?",
+            (next_signer_pin, signer_pin, state[3])).rowcount
+        if updated != 1:
+            return ["OWNER_ROTATION_STALE"]
+        # Keep historical reviews and nonces; the new epoch invalidates all
+        # prior authorizations. Store public verification material and signatures.
+        proof = owner_bootstrap_message({"old_signers": old_signers.hex(),
+                                        "new_signers": new_signers.hex(),
+                                        "old_signature": old_signature.hex(),
+                                        "new_signature": new_signature.hex()})
+        db.execute("""INSERT INTO owner_history(event,nonce,occurred_at,message,signature)
+                      VALUES ('owner-key-rotation',?,?,?,?)""",
+                   (payload["nonce"], now, owner_bootstrap_message(payload), proof))
+        return []
+
+    return _owner_transaction(db, operation, anchor_db=anchor_db, signer_pin=signer_pin,
+                              next_signer_pin=next_signer_pin)
+
+
 def _owner_scope_snapshot(db, group, epoch):
     row = db.execute(
         "SELECT seq,status FROM owner_scope_review WHERE scope_group=? AND epoch=? ORDER BY seq DESC LIMIT 1",
@@ -424,7 +525,9 @@ def issue_owner_shadow_challenge(db, payload, *, signer_pin, now, anchor_db=None
         if owner_payload_errors(payload, now, scope=scope) or not _owner_target_allowed(payload, state):
             return ["OWNER_CHALLENGE_INVALID"]
         nonce, message = payload["nonce"], owner_bootstrap_message(payload)
-        if db.execute("SELECT 1 FROM owner_challenge WHERE nonce=?", (nonce,)).fetchone():
+        if (db.execute("SELECT 1 FROM owner_challenge WHERE nonce=?", (nonce,)).fetchone()
+                or db.execute("SELECT 1 FROM owner_history WHERE event='owner-key-rotation' AND nonce=?",
+                              (nonce,)).fetchone()):
             return ["OWNER_NONCE_REPLAY"]
         snapshot = _owner_scope_snapshot(db, payload["group"], state[3]) if scope else None
         db.execute("INSERT INTO owner_challenge VALUES (?,?,?,?,?,'pending')",
