@@ -1158,7 +1158,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         pending=[]
         def hold_impact(route):
             pending.append(route)
-        pattern=re.compile(r'/api/schedule/resource-impact[?]?\Z')
+        # Playwright transports Python regexes to JavaScript; use a portable end anchor.
+        pattern=re.compile(r'/api/schedule/resource-impact[?]?$')
         manager.route(pattern,hold_impact)
         try:
             recheck.click()
