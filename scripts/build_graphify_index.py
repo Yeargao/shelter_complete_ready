@@ -138,14 +138,14 @@ MODULE_GUIDANCE = (
     (".github/workflows/", "CI workflow.", "Keep branch safety, pinned provenance and permissions; never force push."),
 )
 
-def python_import_leads(root, selected):
+def python_import_leads(root, selected, *, source_text=None):
     """Return bounded-source navigation candidates, never graph or runtime edges.
 
     Only absolute single-module names with exactly one allowlisted Python file
     of that stem are considered. Local/nested imports are included; relative,
     qualified and ambiguous names are deliberately not guessed.
     """
-    if root is None:
+    if root is None and source_text is None:
         return {}
     modules = {}
     for path in selected:
@@ -157,7 +157,10 @@ def python_import_leads(root, selected):
         if not path.endswith(".py"):
             continue
         try:
-            tree = ast.parse((root / path).read_text(encoding="utf-8-sig"), filename=path)
+            if source_text is not None and path not in source_text:
+                continue
+            text = source_text[path] if source_text is not None else (root / path).read_text(encoding="utf-8-sig")
+            tree = ast.parse(text, filename=path)
         except (OSError, UnicodeError, SyntaxError):
             # Missing/unparseable source is not evidence of no dependency.
             continue

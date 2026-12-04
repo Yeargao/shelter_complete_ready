@@ -4,7 +4,7 @@
 
 ## 恢復順序
 
-每次新 Session、上下文壓縮、Goal 恢復或對話重啟，先讀 AGENTS.md、MASTER_PLAN.md、PROGRESS.md、CHECKPOINT.md、BLOCKERS.md。查核實際位置後讀取 stages/ 中當前階段、必要前置階段、DECISIONS.md 和 TEST_EVIDENCE.md。最終驗收時重查八份規格、需求矩陣與可取得原始來源。先執行下列狀態核對：
+每次新 Session、上下文壓縮、Goal 恢復或對話重啟，先讀本文件、CHECKPOINT.md 第一個 `---` 前的唯一現行區塊及 BLOCKERS.md 第一個 `---` 前的現行問題。確認當前任務後再讀 MASTER_PLAN.md、適用的原始規格與 stages/ 需求矩陣／領域權威；正式驗收仍須重查完整凍結規格。PROGRESS.md、歷史 checkpoint、DECISIONS.md、TEST_EVIDENCE.md 原始證據依需求 ID、SHA 或證據標題定位，非預設全文讀取，TEST_EVIDENCE 仍維持 append-only。先執行下列狀態核對：
 
 ```powershell
 git status -sb
@@ -18,9 +18,9 @@ gh run list --branch (git branch --show-current) --limit 20 --json databaseId,he
 
 ## 保存節點
 
-每次開始子任務、完成重要修改、提交、推送、取得 Run ID、Actions 成功或失敗、改變方案、發現問題或外部阻礙、完成驗收或開始下一階段，立即更新 CHECKPOINT.md 與 PROGRESS.md。根據事件更新 DECISIONS.md、BLOCKERS.md 或 TEST_EVIDENCE.md。預期壓縮或中斷前也保存；每個節點都保存，讓突然停止時仍可從最近紀錄恢復。持續完成不受阻礙的工作。
+每次開始子任務、完成重要修改、提交、推送、取得 Run ID、Actions 成功或失敗、改變方案、發現問題或外部阻礙、完成驗收或開始下一階段，更新 CHECKPOINT.md 的唯一現行區塊；PROGRESS.md 僅保留必要歷史事件或指向證據，不再複製現行摘要。根據事件更新 DECISIONS.md、BLOCKERS.md 或 TEST_EVIDENCE.md。預期壓縮或中斷前也保存；每個節點都保存，讓突然停止時仍可從最近紀錄恢復。持續完成不受阻礙的工作。
 
-在合理節點把文件與相關實作一起提交並正常推送。提交後和推送後立即更新本機 checkpoint；在下一個提交帶上這些事件，避免為了記錄提交自己的 SHA 產生無限提交。只有純進度文件提交可以使用 GitHub 的 `[skip ci]`，任何程式、資料集、Workflow 或測試變更均走原測試流程。文件跳過 CI 的提交不能宣稱該提交通過完整測試。
+在合理節點保存相關實作與文件；只有最新使用者明確授權時才能提交或推送對應範圍。提交後和推送後立即更新本機 checkpoint；在下一個提交帶上這些事件，避免為了記錄提交自己的 SHA 產生無限提交。不得任意 Skip CI；程式、資料集、Workflow、測試及文件均遵守現行 CI 政策。歷史純進度提交的跳過紀錄不等於完整驗收。
 
 ## 研究保護
 
@@ -30,7 +30,7 @@ gh run list --branch (git branch --show-current) --limit 20 --json databaseId,he
 
 繼承已驗收的 N1，接續目前 Goal 的 N2、N3 與最終驗收。自主分析問題、選擇最貼合原始規格且安全、最小範圍的實作，記錄決策。一般技術選擇、程式修改及階段切換直接執行。測試失敗時讀取日誌、修正及重測，持續完成其他可執行工作。
 
-依既有授權完成 Commit、指定分支正常 Push、Actions 與日誌查核。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步保存 CHECKPOINT.md 和 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 所有 Workflow 累計上限維持 3,000 次與估算 USD 5，失敗最多額外重試 2 次，每次均計入。保留目前 Goal。
+以最新使用者明確授權為準；本次隔離續作禁止遠端寫入、推送、觸發 CI、合併及部署，舊 PR 授權不適用。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步更新 CHECKPOINT.md 的現行區塊，歷史事件依需求定位於 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 所有 Workflow 累計上限維持 3,000 次與估算 USD 5，失敗最多額外重試 2 次，每次均計入。保留目前 Goal。
 
 ## Graphify-first Retrieval（每次任務必須執行）
 
@@ -47,7 +47,7 @@ Graphify 是後續所有 AI 開發工作的優先入口，但不取代實際驗�
 
 ## Dependency-aware document synchronization
 
-Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map, actual Git diff, and explicit content review receipts. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
+Follow [stages/DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) after Graphify-first lookup and before acceptance. Use the machine-readable authority map and actual Git diff. The latest operational policy (2026-12-04) uses `--operational-check`; only exact stale-document receipt findings are advisory. Preserve all historical receipts, never fabricate or refresh them to pass CI. Strict `--final` research criteria are unchanged. Optional DLMS advisory: at development start/end use the existing Document Sync `--lifecycle-scan --lifecycle-changed --lifecycle-maintenance`; use a manual full scan periodically (initial suggestion: every ten commits) or when scope is uncertain. Inspect actual source and existing authority before editing, keep UNKNOWN and protected history, and run existing acceptance separately. This is not a new mandatory gate or an authorization to mutate. UNKNOWN never authorizes deletion. Preserve research history and budget ledger; generated Graphify publishing remains unchanged. N2/N3 gates still apply.
 
 正式研究驗收須通過 document_sync.py --final；Draft 的一般檢查通過不代表正式文件驗收。營運上線僅在使用者明確授權特定 PR，且既有 production-release 驗證與所有一般 CI 通過時可獨立執行。保留 TEST_EVIDENCE.md 已有證據，不得改寫。
 
@@ -63,3 +63,7 @@ Use the existing Graphify-first retrieval and document synchronization authority
 ## 2026-12-01 — PR #14 additional retired demo assets
 
 User-authorized retired-exclusive asset removal supersedes prior archival-only retention for verified retired assets. Preserve history through pinned commits, never rewrite it. Retain shared current data, immutable research, migrations, backups and active safety tests. See stages/RETIRED_MODEL_HISTORY.md and file-specific lifecycle/deletion records. External compatibility uncertainty remains BLOCKED. Subsequent explicit owner instruction 2026-12-01 10:10 Asia/Taipei authorizes only PR #14 operational merge after errors are fixed; the existing scoped release gate and matching CI still apply, and strict research acceptance remains separate.
+
+## 文件單一權威維護
+
+沿用 README 導覽、現有領域規格與 `stages/DOCUMENT_SYNC.json`。新需求先更新既有權威位置並保留穩定 ID，禁止新舊兩套權威。不要用日期或相似文字推斷可刪除；先確認 Git 固定 SHA、引用、獨有資訊、授權與保護規則。保留凍結研究、台帳、原始失敗與通過證據；GENERATED 只由既有工具生成。文件治理不能變更原始驗收門檻。
