@@ -35,6 +35,30 @@ class DocumentSyncTest(unittest.TestCase):
         self.assertEqual(report["groups"][0]["state"], "STALE")
         self.assertTrue(report["errors"])
 
+    def test_operational_review_advisory_does_not_certify_research(self):
+        report = self.report(dict(self.rows, **{"src/a.py": row("new")}))
+        original = list(report["errors"])
+        self.assertEqual(sync.operational_errors(report), [])
+        self.assertEqual(report["errors"], original)
+        self.assertEqual(report["groups"][0]["state"], "STALE")
+        report.update(graphify={"status": "fresh"}, graph_impact={}, protected_review=[])
+        self.assertIn("final acceptance requires all managed documents reviewed",
+                      sync.final_errors(report))
+
+    def test_operational_integrity_failures_are_not_advisory(self):
+        after = dict(self.rows, **{"src/a.py": row("new"), "frozen.json": row("changed")})
+        report = self.report(after)
+        report["errors"].extend(["critical document requires review: unknown",
+                                 "registered source reference invalid",
+                                 "Graphify index not fresh or verified prior snapshot",
+                                 "non-generated deletion requires explicit safety review"])
+        self.assertEqual(sync.operational_errors(report), [
+            "protected evidence modified/deleted: frozen.json",
+            "critical document requires review: unknown",
+            "registered source reference invalid",
+            "Graphify index not fresh or verified prior snapshot",
+            "non-generated deletion requires explicit safety review"])
+
     def test_review_binds_both_hashes(self):
         after = dict(self.rows, **{"src/a.py": row("new")})
         receipt = {"a": {"source_fingerprint": sync.digest({"src/a.py": "new"}),

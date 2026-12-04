@@ -618,7 +618,7 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertIn('test "$GITHUB_EVENT_NAME" = workflow_dispatch', publish)
         self.assertIn('verify || rc=$?', publish)
         self.assertIn('--revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17', publish)
-        self.assertIn('--output "$RUNNER_TEMP/p17-publish-audit.json" --check', publish)
+        self.assertIn('--output "$RUNNER_TEMP/p17-publish-audit.json" --operational-check', publish)
         self.assertIn('test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"', publish)
         self.assertIn('git push origin "HEAD:refs/heads/$branch"', publish)
         self.assertNotIn("--force", publish)
@@ -744,6 +744,8 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         self.assertIn("git fetch --unshallow --no-tags origin", publish)
         self.assertIn('.base == $base and .revision == $head', publish)
         self.assertIn('.governance.graph_verified == true', publish)
+        self.assertIn('(.operational_errors | type == "array" and length == 0)', publish)
+        self.assertNotIn('Prepare unsigned P17 Owner review packet', workflow)
         self.assertIn('test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"', publish)
 
     def scope_payload(self, **overrides):

@@ -247,3 +247,6 @@ Exact 8c7fd25 66/66 lifecycle including three planned rotation fixtures; ordinar
 Exact bae925b lifecycle 69/69, browser 41/41, weekly 117/117, 10/12 workflows; DG-T13/T21/T22 candidate classic main branch protection exact context/App ID and bypass diagnostics with two negative fixture methods. External identity, rulesets, actual enforcement, signed migration, seven reviews and independent acceptance remain blocked. New exact CI pending.
 
 Exact 05d8f4f: 71/71 lifecycle, 41/41 browser, 117/117 weekly, 10/12 workflows. GUI-06/10 candidate distinct real missing-baseline fallback UI, cancellation preservation and authenticated/unauthenticated rejection tests pending exact CI. GUI-05 exact local UI remains partial; B-03 unknown cancellation and C-02 new employee GUI already exercised in prior and current browser suite. No formal acceptance promotion.
+
+
+2026-12-04 owner scope change: DG-01..08 independent operational governance rollout is canceled, not accepted or VERIFIED. Its historical test evidence stays intact. The current operational gate is automatic document integrity plus exact-source Graphify and existing functional CI; original P17 operational requirements and independent research criteria remain unchanged. See [DOCUMENT_SYNC.md](DOCUMENT_SYNC.md).

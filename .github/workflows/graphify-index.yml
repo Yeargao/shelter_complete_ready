@@ -56,12 +56,11 @@ jobs:
           base="${PR_BASE_SHA:-$(git rev-parse origin/main)}"
           mkdir -p "$RUNNER_TEMP/document-fresh"
           check_rc=0
-          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --check || check_rc=$?
-          # Collect the strict diagnostic even when the ordinary gate fails.
-          # Neither result authorizes publication or changes the existing gate.
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --operational-check || check_rc=$?
+          # Preserve strict research findings separately from operational integrity.
           rc=0
           python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/final-registry.json" --summary "$RUNNER_TEMP/document-fresh/final-impact.md" --final || rc=$?
-          echo "Ordinary documentation gate exit: $check_rc"
+          echo "Operational documentation gate exit: $check_rc"
           echo "Strict documentation gate diagnostic exit: $rc"
           if [ "$check_rc" -ne 0 ]; then exit "$check_rc"; fi
           if [ "$rc" -gt 1 ]; then exit "$rc"; fi
@@ -76,17 +75,6 @@ jobs:
           base="${BASE_SHA:-$(git rev-parse origin/main)}"
           git archive "$base" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
           python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
-      - name: Prepare unsigned P17 Owner review packet (not approval)
-        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' && github.event_name == 'pull_request' && github.event.pull_request.number == 17 }}
-        env:
-          OWNER_PACKET_BASE: ${{ github.event.pull_request.base.sha }}
-          OWNER_PACKET_HEAD: ${{ github.event.pull_request.head.sha }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          python scripts/document_review.py --prepare-owner-packet --registry "$RUNNER_TEMP/document-fresh/registry.json" --expected-base "$OWNER_PACKET_BASE" --expected-head "$OWNER_PACKET_HEAD" --output "$RUNNER_TEMP/document-fresh/owner-review-packet.json"
-          # Same-run recomputation tests consistency only, not independent trust.
-          python scripts/document_review.py --recompute-owner-packet --index "$RUNNER_TEMP/graphify-out" --expected-base "$OWNER_PACKET_BASE" --expected-head "$OWNER_PACKET_HEAD" --compare-owner-packet "$RUNNER_TEMP/document-fresh/owner-review-packet.json" --output "$RUNNER_TEMP/owner-review-recomputed.json"
       - uses: actions/upload-artifact@v4
         if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
         with:
@@ -153,9 +141,9 @@ jobs:
           if [ "$branch" = p17/gui-local-rescheduling ]; then
             git fetch --no-tags origin refs/heads/main
             base="$(git rev-parse FETCH_HEAD)"
-            jq -e --arg base "$base" --arg head "$GITHUB_SHA" '.base == $base and .revision == $head and (.errors | length == 0) and .graphify.status == "fresh" and .governance.graph_verified == true' "$RUNNER_TEMP/p17-build-audit/registry.json"
+            jq -e --arg base "$base" --arg head "$GITHUB_SHA" '.base == $base and .revision == $head and (.operational_errors | type == "array" and length == 0) and .graphify.status == "fresh" and .governance.graph_verified == true' "$RUNNER_TEMP/p17-build-audit/registry.json"
             test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"
-            python scripts/document_sync.py --base "$base" --revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17 --output "$RUNNER_TEMP/p17-publish-audit.json" --check
+            python scripts/document_sync.py --base "$base" --revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17 --output "$RUNNER_TEMP/p17-publish-audit.json" --operational-check
             test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"
           fi
           # Keep an already verified committed index for the exact source fingerprint.

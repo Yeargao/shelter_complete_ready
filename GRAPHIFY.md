@@ -112,3 +112,7 @@ PR #17 keeps its existing read-only automatic graph build. To avoid duplicate bu
 
 
 P17 dispatch publisher also downloads its own build audit, requires the same main base and build head, zero ordinary errors, verified fresh graph and nonempty retrieval comparison artifact, and unshallows Git history before historical document checks. Remote-tip audit and fast-forward guard remain. This is not evidence of a successful actual dispatch.
+
+
+## 2026-12-04 — operational governance simplification
+The ordinary document audit for graph build/publication uses `--operational-check`, preserving raw pending human-review diagnostics and enforcing structural and evidence integrity. Existing graph source/hash/remote-head checks, bounded P17 dispatch, normal fast-forward publication, and strict research diagnostic are unchanged. No independent Owner packet generation is required for ordinary development. See [DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md).

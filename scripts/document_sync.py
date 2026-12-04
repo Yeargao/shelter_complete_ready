@@ -291,6 +291,17 @@ def active_state(content, expected_branch=None, expected_pr=None):
     return state, errors
 
 
+def operational_errors(report):
+    """Operational CI enforces structural integrity, not human review receipts.
+
+    Preserve the full legacy findings and pending states for research. Only an
+    exact known pending-document review finding is advisory in this mode.
+    """
+    advisory = {"critical document requires review: " + group["id"]
+                for group in report["pending"] if group["state"] == "STALE"}
+    return [error for error in report["errors"] if error not in advisory]
+
+
 def final_errors(report):
     errors = []
     if report.get("active_state") and report["active_state"].get("N2 gate") != "VERIFIED":
@@ -462,14 +473,16 @@ def main():
     parser.add_argument("--allow-prior-index", action="store_true", help="use verified prior snapshot for impact leads, not freshness acceptance")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--summary", type=Path)
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--check", action="store_true", help="legacy receipt-enforcing document audit")
+    parser.add_argument("--operational-check", action="store_true", help="automatic integrity audit; pending human review remains advisory")
     parser.add_argument("--impact-only", action="store_true", help="emit shadow impact for committed base/head; excludes uncommitted files")
     parser.add_argument("--proposed-path", action="append", default=[], help="unimplemented change; impact-only planning report, always unresolved")
     parser.add_argument("--final", action="store_true", help="strict final documentation gate")
     parser.add_argument("--expected-branch")
     parser.add_argument("--expected-pr")
     args = parser.parse_args()
-    if args.impact_only and (args.final or args.check) or args.proposed_path and not args.impact_only:
+    if (sum((args.final, args.check, args.operational_check, args.impact_only)) > 1
+            or args.proposed_path and not args.impact_only):
         parser.error("planning and release/check modes must run separately")
     try:
         report = audit(args.revision, args.base, args.index, args.allow_prior_index, args.expected_branch, args.expected_pr)
@@ -490,6 +503,11 @@ def main():
         args.output.write_text(json.dumps(impact, indent=2, sort_keys=True) + "\n")
         return 2 if "errors" in impact else int(bool(args.proposed_path or report["errors"] or
             any(g["impact"] == "UNKNOWN" or g["authorized_reviewer_required"] for g in impact["groups"])))
+    if args.operational_check:
+        report["operational_errors"] = operational_errors(report)
+        report["operational_review_advisories"] = [error for error in report["errors"]
+                                                   if error not in report["operational_errors"]]
+        report["research_acceptance_verified"] = False
     if args.final:
         report["errors"].extend(final_errors(report))
     args.output.write_text(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
@@ -498,6 +516,9 @@ def main():
     print(json.dumps({k: report[k] for k in ("pending", "errors", "duplicate_candidates", "unmapped_changed_source", "graphify", "invalid_references", "active_state", "protected_review", "coverage_fingerprint", "coverage_reviewed", "unreviewed_deletions")}, ensure_ascii=False, indent=2))
     if "graph_impact" in report:
         print(json.dumps({"graph_impact": report["graph_impact"]}, ensure_ascii=False, indent=2))
+    if args.operational_check:
+        print(json.dumps({key: report[key] for key in ("operational_errors", "operational_review_advisories", "research_acceptance_verified")}))
+        return int(bool(report["operational_errors"]))
     return 1 if (args.check or args.final) and report["errors"] else 0
 
 
