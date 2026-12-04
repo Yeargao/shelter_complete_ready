@@ -4,6 +4,7 @@
 - A-B02: 14-factor coverage calculation establishes 126 complete vectors at >=80% item coverage (230 at >=75%); actual Python dry-run and model inference still unverified. No synthetic behavior imputation or DB import.
 - A-B04: 464dd4d care backend CI 47396821082 failed due to FastAPI telemetry get_logger TypeError; previous PR20 used opentelemetry-api 1.45.3, current 1.46.0. Restore previous known version via shared constraint; re-test all exact-head workflows. Frontend job passed; no HTTP success yet.
 - A-B05: latest generated head 2e68d3e returned 12/12 action_required with no jobs for care workflow; remote test execution blocked, precise account cause unconfirmed. Local DNS prevents source downloads. Do not bypass.
+- A-B06: generalized dog training and isolated fresh demo import code added; exact raw training file, true training/holdout metrics, 80 external predictions, actual care initialization and human classifier still unverified. Inferred cluster label mapping must be evaluated against Table 1; no claimed original weights.
 - A-B03: training source files/license details, compatible bundle, training and inference, questionnaire, isolated transactional import, 80 dogs, UI accessibility and exact-head CI remain unaccepted. Current page/API fail closed. No production release.
 
 ---

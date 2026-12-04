@@ -324,3 +324,5 @@ P17 D-03 follow-up: if existing occupied intervals are incomplete or out of rang
 CI environment repair: constrain OpenTelemetry API to the last known passing version (1.45.3) through backend/constraints.txt. FastAPI 0.165.1 with newly resolved 1.46.0 raised get_logger TypeError in both new and existing HTTP tests. No care business logic or criteria changed; new results pending.
 
 Adoption data preparation is offline/read-only; the shared 14-factor scoring module preserves missingness and emits coverage denominators. The 80-dog dry-run manifest does not create shelter records. Existing clinical and scheduling rules unchanged.
+
+The candidate offline demo importer creates a new explicitly named SQLite DB with 80 source-traceable dogs and unknown clinical fields; original DB remains intact. Existing init and care rules, not invented medical events, must generate tasks. Clinical initialization and import rollback acceptance pending.

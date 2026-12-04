@@ -12,3 +12,20 @@ python research/adoption/download_data.py --out data/adoption --source dog
 python -m unittest discover -s tests -p 'test_adoption*.py' -v
 ```
 Download original dog data through Figshare version API, with license/checksum verification; if not reachable, obtain cited https://figshare.com/articles/dataset/C_BARQ_survey_on_dog_behavior_and_temperament/715896/1 manually. CC-BY Wolfram mirror https://datarepository.wolframcloud.com/resources/C-BARQ-Survey/ offers CSV but raw file not verified. Human source automoto/big-five-data pinned commit 39e836104429a443d725690fd5c84d7cbf4bb317; confirmed 300-item key and 0–1 score headers; underlying IPIP data terms require review. Full source not downloaded in current network-restricted environment. Never commit raw guardian/human records. Output selected80.json is a dry-run manifest, not database import. Neither questionnaire nor ML ranking currently enabled.
+
+## Generalized dog classifier (candidate, no real training claim)
+Uses 14 named factor columns only; unique DogID required for splitting and excluded from ML. Fit train-only mean imputation, standardization and KMeans K=5; align cluster centers to paper Table 1 using Hungarian assignment in scaled space, infer semantic labels from Tables 2/6 (not author class-ID guarantee); SMOTE train only; holdout original dogs, no resampled evaluation. Save native JSON and checksummed schema/parameters, metrics and golden cases. Missing inference factors rejected; no arbitrary weights. The exact paper's identifier-inclusive pipeline is not reproduced and original hyperparameters are unknown.
+
+```sh
+python -m pip install -r research/adoption/requirements-train.txt
+python research/adoption/train.py --data data/adoption --seed 42 --selected data/adoption/selected80.json --out artifacts/adoption
+python research/adoption/verify_bundle.py --bundle artifacts/adoption
+```
+Train output directory must not already exist. Manual original data must be verified independently, placed at data/adoption/dog_training.csv and supplied with --source-sha256. Actual Figshare file/header still inaccessible locally; no fake training data used for metrics. Optional backend inference requirements are separate from ordinary cold start.
+
+## Isolated demo DB (candidate)
+```sh
+python research/adoption/import_demo.py --manifest data/adoption/selected80.json --db data/adoption/manydogs-demo-80.sqlite3 --intake-reference 2026-12-05
+python research/adoption/import_demo.py --manifest data/adoption/selected80.json --db data/adoption/manydogs-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
+```
+Fresh isolated DB only; original seed/production DB is untouched. No fabricated clinical events. On first backend start, existing init/clinical/schedule rules derive tasks for unknown facts. Imported study sterilization status retained; names/intake dates synthetic and marked. Full clinical consistency and existing UI provenance not yet verified. Set SHELTER_DB_PATH to the isolated output only when launching a disposable demo. No production cutover.
