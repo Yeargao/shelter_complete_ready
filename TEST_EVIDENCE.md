@@ -808,3 +808,8 @@ Exact 05d8f4f1af472c6437415099baecc13da4e14099 all 12 workflows terminal: 10 suc
 ## 2026-12-04 — offline integration candidate evidence
 
 Prior main 4f7d1b580a387d967d3ce0d94a4cda239687d219 is the base; actual offline candidate restored from original userland patch and continuation rounds 1–6. Re-executed isolated snapshot tests: `python -m unittest discover -s tests -p 'test_local_schedule*.py' -v` (51/51), `python -m unittest discover -s tests -p test_weekly_schedule.py -k multiperiod_leave -v` (2/2 real HTTP/SQLite), `python -m unittest discover -s tests -p test_chat_workflows.py -v` (35/35). 23 corresponding Git blob hashes matched exact final candidate before browser/CI additions. Not exact-head remote CI, not actual CP-SAT or full E2E, not formal research acceptance. Prior remote browser repair retained and explicit employee leave UI regression added; new tests awaiting CI. No production DB, paid model, forced push or skipped gate.
+
+
+### PR19 CI syntax repair — 2026-12-04
+
+Source b2da09c failed browser run 47329849490/job 145030405627 at line 1145 (`SyntaxError: unterminated string literal`); reversible care run 47329849369/backend job 145030405780 compileall failed, frontend job succeeded. Cause: replacement-string expansion of `$'` injected the source suffix inside the new regex. Restore the exact pre-insertion merged test blob dc426700ec6d36e3dd4eb31d0536e52ccc78dba9, add only the new leave test and fixture cleanup via literal insertion, preserve every original test and PR18 focus repair. Full-match 64 hex characters; preserve all E2E checks and extend request tracking to preview without query. New CI pending; no bypass or runtime change.
