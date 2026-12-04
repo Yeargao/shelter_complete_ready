@@ -5,7 +5,7 @@
   "base_sha": "b4bc98496df21871f69c38ea61932a0f56ff003b",
   "runtime_source_sha": "bd588e5e1d28deacd416a814639b7adfc5a375f2",
   "checkpoint_repair_sha": "9ee318ed5521784d8bc7c723930f6ff39c484047",
-  "status": "portable_route_matcher_repair_pending_ci",
+  "status": "route_lifecycle_repair_pending_ci",
   "scope": "Global resource impact reminder and usage guide; no research certification.",
   "requirements": [
     {
@@ -48,7 +48,8 @@
     "Bot-generated head checks are action_required; use a normal non-indexed evidence commit to trigger final exact-head CI. No gate or test changes.",
     "Do not merge until fresh graph and final exact head CI. Keep existing focus assertions; real pending read test added.",
     "Restored syntax source index rebuilt and published; generated-only compare verified. This evidence-only commit requests exact-head tests; no assertion or runtime changes.",
-    "Exact-head browser run 47267676650: 42 tests, one failure at pending request count (0 != 1), all seven persistent-conflict reflow widths passed. Python regex \\Z is not a JavaScript end anchor; Playwright serializes regexes to its JS driver. Use portable $ anchor, preserve all assertions and optional empty query. No runtime changes."
+    "Exact-head browser run 47267676650: 42 tests, one failure at pending request count (0 != 1), all seven persistent-conflict reflow widths passed. Python regex \\Z is not a JavaScript end anchor; Playwright serializes regexes to its JS driver. Use portable $ anchor, preserve all assertions and optional empty query. No runtime changes.",
+    "Run 47277071260: 42 tests, one error Route.continue_: Route is already handled! Keep interception callback alive until pending-state assertions finish, release within callback once, then unregister. Preserve all assertions. New CI required."
   ],
   "source_workflows": [
     {

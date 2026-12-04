@@ -1156,8 +1156,13 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         # Hold a real read request to exercise the background-pending focus contract.
         expect(recheck).to_be_enabled(timeout=30000)
         pending=[]
+        released=False
         def hold_impact(route):
             pending.append(route)
+            # Keep the handler alive until the pending-state assertions finish.
+            while not released:
+                manager.wait_for_timeout(20)
+            route.continue_()
         # Playwright transports Python regexes to JavaScript; use a portable end anchor.
         pattern=re.compile(r'/api/schedule/resource-impact[?]?$')
         manager.route(pattern,hold_impact)
@@ -1168,10 +1173,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             self.assert_p17_reflow(manager,reminder,recheck,'persistent_conflicts')
             self.assertEqual(len(pending),1)
         finally:
-            manager.unroute(pattern,hold_impact)
-            for route in pending:
-                route.continue_()
-        expect(recheck).to_be_enabled(timeout=30000)
+            released=True
+            try:
+                expect(recheck).to_be_enabled(timeout=30000)
+            finally:
+                manager.unroute(pattern,hold_impact)
         manager.goto(ORIGIN+'/')
         expect(global_reminder).to_contain_text('未解決：',timeout=30000)
         global_reminder.get_by_role('link',name='查看及處理資源衝突').click()
