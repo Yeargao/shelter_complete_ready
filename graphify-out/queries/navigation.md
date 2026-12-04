@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `e120af6e21f753da50eaa8a4f30b74dfff23bc01`
+Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,7 +20,7 @@ Static extraction only; verify all edges against source.
 - LoginInput — `backend/main.py:L41`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
-- Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L179`
+- Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .login() — `tests/test_agent_live_api.py:L25`
