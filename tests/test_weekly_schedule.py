@@ -38,6 +38,7 @@ class WeeklyTests(unittest.TestCase):
             'SHELTER_DB_PATH': str(database), 'SHELTER_UPLOAD_DIR': str(directory/'uploads'),
             'GEMINI_API_KEY': '', 'LLM_ENABLED': '1', 'SHELTER_PHOTO_BUCKET': '',
             'SHELTER_REQUIRE_OBJECT_STORAGE': '0', 'VERCEL': '',
+            'SHELTER_ENABLE_LOCAL_SCHEDULING': '1',  # Preserve explicit local-solver research regression coverage.
         }))
         self.enterContext(patch.object(sys, 'path', [str(BACKEND), *sys.path]))
         import main
@@ -3037,6 +3038,22 @@ os._exit(73)
             self.assertEqual(compare('restored'),baseline)
             self.assertEqual(assignments(),original)
         print('P17_X04_COMPOSITE_DEV '+json.dumps({'staff':2,'exact_dates':3,'states':3,'solver_calls':0,'measurements':measurements},sort_keys=True))
+
+    def test_paused_local_scheduling_rejects_preview_and_chat_without_writes(self):
+        from datetime import date
+        from uuid import uuid4
+        import chat_agent
+        from chat_extensions import schedule_options
+        with self.main.connect() as db:
+            before=list(db.iterdump())
+        with patch.dict('os.environ', {'SHELTER_ENABLE_LOCAL_SCHEDULING':'0'}), patch.object(chat_agent,'today',return_value=date.fromisoformat(MONDAY)):
+            self.request('POST',PREVIEW+'&strategy=local',expected=409)
+            result=self.request('POST','/api/agent/chat',{'session_id':uuid4().hex,'question':'預覽重新排程 今天 局部'}).json()
+            self.assertNotIn('schedule_preview',result['turns'][0])
+            self.assertEqual(result['turns'][0]['clarification']['code'],'SCHEDULE_OPTIONS_REQUIRED')
+            self.assertEqual(schedule_options('預覽重新排程 今天',date.fromisoformat(MONDAY),allow_local=False)['strategy'],'global')
+        with self.main.connect() as db:
+            self.assertEqual(list(db.iterdump()),before)
 
     def test_local_no_plan_http_contract(self):
         # Real HTTP and SQLite, no solver substitution. A known empty schedule
