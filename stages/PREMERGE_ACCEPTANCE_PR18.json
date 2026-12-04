@@ -3,9 +3,9 @@
   "pr": 18,
   "branch": "improve/p17-global-impact-reminder",
   "base_sha": "b4bc98496df21871f69c38ea61932a0f56ff003b",
-  "runtime_source_sha": "e807a0561f8272916ebb7f0b0c116377ead67745",
+  "runtime_source_sha": "bd588e5e1d28deacd416a814639b7adfc5a375f2",
   "checkpoint_repair_sha": "9ee318ed5521784d8bc7c723930f6ff39c484047",
-  "status": "test_syntax_repair_pending_ci",
+  "status": "owner_authorized_operational_release_pending_exact_head_ci",
   "scope": "Global resource impact reminder and usage guide; no research certification.",
   "requirements": [
     {
@@ -22,17 +22,17 @@
     }
   ],
   "graphify": {
-    "status": "new_source_rebuild_pending",
-    "source_sha": "3e4ead11777b1c26438c46f45ebd2a410f482650",
-    "generated_graph_commit": "c79df6b733e98ed93627c2473325faae9d3d3ee5",
-    "run_id": 47264152117,
-    "build_job_id": 144810570582,
-    "publish_job_id": 144810862014,
-    "source_fingerprint": "826e177d97de2c81a84b87e0d59960c31016d7a6bf211a42ef6e6bfeaf5588f8",
+    "status": "published_verified",
+    "source_sha": "bd588e5e1d28deacd416a814639b7adfc5a375f2",
+    "generated_graph_commit": "ca4967551a190084451e20dec09d4965ac62c3ab",
+    "run_id": 47267336818,
+    "build_job_id": 144821084811,
+    "publish_job_id": 144821387004,
+    "source_fingerprint": "e150647f239637790e45ef4da859bb4e272acf62f52b541a11ba0cc0cc1f8bc7",
     "source_files": 181,
-    "nodes": 3381,
-    "edges": 8111,
-    "graph_sha256": "b26702996657b2d619c115c6cdfaa97f87674d917f1ca25d1de1633cbae43b60",
+    "nodes": 3382,
+    "edges": 8112,
+    "graph_sha256": "1d4161d3d8c4c7ed2c62f774ac2350129ac82c0ad8b4224196fa9edfdece8c4a",
     "changed_paths": 202,
     "non_generated_changed_paths": 0
   },
@@ -46,80 +46,81 @@
   "notes": [
     "No other workflow success inferred; graph publisher must build, validate and publish normally. This file is non-indexed evidence, not a review receipt.",
     "Bot-generated head checks are action_required; use a normal non-indexed evidence commit to trigger final exact-head CI. No gate or test changes.",
-    "Do not merge until fresh graph and final exact head CI. Keep existing focus assertions; real pending read test added."
+    "Do not merge until fresh graph and final exact head CI. Keep existing focus assertions; real pending read test added.",
+    "Restored syntax source index rebuilt and published; generated-only compare verified. This evidence-only commit requests exact-head tests; no assertion or runtime changes."
   ],
   "source_workflows": [
     {
-      "name": "Reversible care workflow regression",
-      "run_id": 47264156184,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
       "name": "Chatbot isolated browser acceptance",
-      "run_id": 47264156237,
+      "run_id": 47267342712,
       "status": "in_progress",
       "conclusion": null
-    },
-    {
-      "name": "Document consistency",
-      "run_id": 47264156203,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Chatbot natural-language development baseline",
-      "run_id": 47264156182,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Hybrid workflow scenario acceptance",
-      "run_id": 47264156142,
-      "status": "queued",
-      "conclusion": null
-    },
-    {
-      "name": "Vercel deployment gate",
-      "run_id": 47264156084,
-      "status": "completed",
-      "conclusion": "success"
     },
     {
       "name": "N3 responsive UX",
-      "run_id": 47264156279,
+      "run_id": 47267342731,
       "status": "in_progress",
       "conclusion": null
     },
     {
-      "name": "Graphify code index",
-      "run_id": 47264156187,
+      "name": "Chatbot semantic router pilot",
+      "run_id": 47267342867,
       "status": "completed",
       "conclusion": "success"
     },
     {
       "name": "Chat agent regression",
-      "run_id": 47264156126,
+      "run_id": 47267342845,
       "status": "completed",
       "conclusion": "success"
     },
     {
-      "name": "Chatbot research validation",
-      "run_id": 47264156157,
+      "name": "Amendment operational acceptance",
+      "run_id": 47267342806,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Hybrid workflow scenario acceptance",
+      "run_id": 47267342748,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Document consistency",
+      "run_id": 47267342772,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Chatbot natural-language development baseline",
+      "run_id": 47267342708,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Graphify code index",
+      "run_id": 47267342775,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Vercel deployment gate",
+      "run_id": 47267342760,
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Reversible care workflow regression",
+      "run_id": 47267342816,
       "status": "in_progress",
       "conclusion": null
     },
     {
-      "name": "Amendment operational acceptance",
-      "run_id": 47264156198,
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Chatbot semantic router pilot",
-      "run_id": 47264156214,
-      "status": "completed",
-      "conclusion": "success"
+      "name": "Chatbot research validation",
+      "run_id": 47267342704,
+      "status": "in_progress",
+      "conclusion": null
     }
   ],
   "prior_failed_head": {
