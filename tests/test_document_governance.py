@@ -1040,6 +1040,94 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
                          anchor_db=anchor), ["OWNER_TRUST_ROOT_UNVERIFIED"])
         self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin), [])
 
+    def recovery_checkpoint(self, anchor):
+        return dict(zip(("seq", "ledger_digest", "signer_pin", "disabled"),
+                        anchor.execute("SELECT seq,ledger_digest,signer_pin,disabled "
+                                       "FROM owner_anchor_checkpoint ORDER BY seq DESC LIMIT 1").fetchone()))
+
+    def test_recovery_inspection_matching_backup_never_restores_or_replays(self):
+        class FailingAnchor(sqlite3.Connection):
+            fail = False
+            def commit(self):
+                if self.fail:
+                    raise sqlite3.OperationalError("fixture outage")
+                return super().commit()
+        path, db = self.ledger()
+        anchor_path, anchor = self.anchor(db, FailingAnchor)
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        checkpoint = self.recovery_checkpoint(anchor)
+        backup_path = self.root / "backup.sqlite"
+        with sqlite3.connect(backup_path) as backup:
+            db.backup(backup)
+        anchor.fail = True
+        self.assertEqual(self.consume(db, anchor_db=anchor), ["OWNER_ANCHOR_UNAVAILABLE"])
+        anchor.fail = False
+        before = (path.read_bytes(), anchor_path.read_bytes(), backup_path.read_bytes())
+        report = review.owner_recovery_inspection(
+            ledger_path=path, anchor_path=anchor_path, backup_path=backup_path,
+            expected_checkpoint=checkpoint)
+        self.assertEqual(report["status"], "OWNER_RECOVERY_LEDGER_MISMATCH")
+        self.assertTrue(report["anchor_matches"])
+        self.assertFalse(report["ledger_matches"])
+        self.assertTrue(report["backup_matches"])
+        self.assertEqual(report["backup_status"], "MATCH_REVIEW_REQUIRED")
+        self.assertFalse(report["recovery_authorized"])
+        self.assertFalse(report["release_authorized"])
+        self.assertEqual((path.read_bytes(), anchor_path.read_bytes(), backup_path.read_bytes()), before)
+        self.assertEqual(self.consume(db, anchor_db=anchor), ["OWNER_LEDGER_ROLLBACK_OR_TAMPER"])
+
+    def test_recovery_inspection_rejects_stale_anchor_revocation_alias_and_missing_store(self):
+        path, db = self.ledger()
+        anchor_path, anchor = self.anchor(db)
+        genesis = self.recovery_checkpoint(anchor)
+        def inspect(expected, **kwargs):
+            return review.owner_recovery_inspection(
+                **dict(ledger_path=path, anchor_path=anchor_path,
+                       expected_checkpoint=expected, **kwargs))
+        self.assertEqual(inspect(genesis)["status"], "OWNER_RECOVERY_CONSISTENT_SNAPSHOT")
+        self.assertEqual(inspect(dict(genesis, seq=True))["status"], "OWNER_RECOVERY_CHECKPOINT_REQUIRED")
+        alias = inspect(genesis, backup_path=path)
+        self.assertFalse(alias["backup_matches"])
+        self.assertEqual(alias["backup_status"], "STORE_ALIAS")
+        self.assertEqual(inspect(genesis, backup_path=anchor_path)["backup_status"], "STORE_ALIAS")
+        missing = self.root / "missing.sqlite"
+        self.assertEqual(inspect(genesis, backup_path=missing)["backup_status"], "UNAVAILABLE")
+        self.assertFalse(missing.exists())
+        self.assertEqual(self.anchored_issue(db, anchor), [])
+        self.assertEqual(inspect(genesis)["status"], "OWNER_RECOVERY_ANCHOR_MISMATCH")
+        latest = self.recovery_checkpoint(anchor)
+        # A real older anchor snapshot must not be trusted just because it
+        # contains syntactically valid rows.
+        self.assertEqual(inspect(dict(latest, seq=latest["seq"]+1))["status"],
+                         "OWNER_RECOVERY_ANCHOR_MISMATCH")
+        self.assertEqual(review.owner_anchor_revoke_signer(anchor, signer_pin=self.pin), [])
+        disabled = self.recovery_checkpoint(anchor)
+        self.assertEqual(inspect(latest)["status"], "OWNER_RECOVERY_ANCHOR_MISMATCH")
+        report = inspect(disabled)
+        self.assertEqual(report["status"], "OWNER_SIGNER_REVOKED")
+        self.assertFalse(report["recovery_authorized"])
+        self.assertIsNone(report["ledger_matches"])
+
+    def test_recovery_inspection_cli_is_read_only_and_refuses_overwrite(self):
+        path, db = self.ledger()
+        anchor_path, anchor = self.anchor(db)
+        checkpoint = self.root / "trusted.json"
+        checkpoint.write_text(json.dumps(self.recovery_checkpoint(anchor)))
+        output = self.root / "inspection.json"
+        cmd = [sys.executable, str(Path(review.__file__).resolve()), "--inspect-owner-recovery",
+               "--ledger-snapshot", str(path), "--anchor-snapshot", str(anchor_path),
+               "--trusted-checkpoint", str(checkpoint), "--output", str(output)]
+        before = (path.read_bytes(), anchor_path.read_bytes())
+        run = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        report = json.loads(output.read_text())
+        self.assertEqual(report["status"], "OWNER_RECOVERY_CONSISTENT_SNAPSHOT")
+        self.assertFalse(report["release_authorized"])
+        previous = output.read_bytes()
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 2)
+        self.assertEqual(output.read_bytes(), previous)
+        self.assertEqual((path.read_bytes(), anchor_path.read_bytes()), before)
+
     def test_external_anchor_injected_second_commit_failure_blocks_future_operations(self):
         class FailingAnchor(sqlite3.Connection):
             fail = False

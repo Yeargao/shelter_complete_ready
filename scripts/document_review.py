@@ -361,6 +361,98 @@ def owner_anchor_revoke_signer(anchor_db, *, signer_pin):
         raise
 
 
+def owner_recovery_inspection(*, ledger_path, anchor_path, expected_checkpoint, backup_path=None):
+    """Inspect quiesced, independently controlled snapshots; never restore.
+
+    The expected checkpoint must come from an independent monotonic source,
+    not from the inspected anchor or candidate output. Matching a backup
+    proves only its logical content, not authority to replay its challenges.
+    """
+    report = {"format": "p17-owner-recovery-inspection/v1",
+              "status": "OWNER_RECOVERY_CHECKPOINT_REQUIRED",
+              "anchor_matches": False, "ledger_matches": None, "backup_matches": None,
+              "backup_status": "NOT_PROVIDED", "observed_checkpoint": None,
+              "observed_ledger_digest": None, "observed_backup_digest": None,
+              "recovery_authorized": False, "review_accepted": False,
+              "release_authorized": False}
+    fields = ("seq", "ledger_digest", "signer_pin", "disabled")
+    if (not isinstance(expected_checkpoint, dict) or set(expected_checkpoint) != set(fields)
+            or type(expected_checkpoint["seq"]) is not int or expected_checkpoint["seq"] < 1
+            or not _hex_digest(expected_checkpoint["ledger_digest"])
+            or not _hex_digest(expected_checkpoint["signer_pin"])
+            or type(expected_checkpoint["disabled"]) is not int
+            or expected_checkpoint["disabled"] not in (0, 1)):
+        return report
+
+    def open_snapshot(path):
+        resolved = Path(path).resolve(strict=True)
+        if not resolved.is_file():
+            raise ValueError("Not a persistent snapshot")
+        conn = sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True)
+        try:
+            conn.execute("PRAGMA query_only=ON")
+            conn.execute("BEGIN")
+            _owner_store_path(conn)
+            if conn.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                raise ValueError("Snapshot integrity check failed")
+            return conn
+        except BaseException:
+            conn.close()
+            raise
+
+    def inspect_ledger(path, anchor_file, *, other_path=None):
+        try:
+            candidate = Path(path).resolve(strict=True)
+            if candidate.samefile(anchor_file):
+                return None, False, "STORE_ALIAS"
+            if other_path is not None:
+                try:
+                    if candidate.samefile(other_path):
+                        return None, False, "STORE_ALIAS"
+                except FileNotFoundError:
+                    pass
+            conn = open_snapshot(candidate)
+            try:
+                digest = owner_ledger_digest(conn)
+                matches = digest == expected_checkpoint["ledger_digest"]
+                if matches:
+                    _owner_state(conn, expected_checkpoint["signer_pin"])
+                return digest, matches, "MATCH" if matches else "MISMATCH"
+            finally:
+                conn.close()
+        except (OSError, sqlite3.Error, ValueError, TypeError):
+            return None, False, "UNAVAILABLE"
+
+    anchor = None
+    try:
+        anchor_file = Path(anchor_path).resolve(strict=True)
+        anchor = open_snapshot(anchor_file)
+        observed = dict(zip(fields, _anchor_latest(anchor)))
+        report["observed_checkpoint"] = observed
+        if observed != expected_checkpoint:
+            report["status"] = "OWNER_RECOVERY_ANCHOR_MISMATCH"
+            return report
+        report["anchor_matches"] = True
+        if observed["disabled"]:
+            report["status"] = "OWNER_SIGNER_REVOKED"
+            return report
+        digest, matches, status = inspect_ledger(ledger_path, anchor_file)
+        report["observed_ledger_digest"], report["ledger_matches"] = digest, matches
+        report["status"] = ("OWNER_RECOVERY_CONSISTENT_SNAPSHOT" if matches else
+                            "OWNER_RECOVERY_LEDGER_" + status)
+        if backup_path is not None:
+            digest, matches, status = inspect_ledger(backup_path, anchor_file, other_path=ledger_path)
+            report["observed_backup_digest"], report["backup_matches"] = digest, matches
+            report["backup_status"] = "MATCH_REVIEW_REQUIRED" if matches else status
+        return report
+    except (OSError, sqlite3.Error, ValueError, TypeError):
+        report["status"] = "OWNER_RECOVERY_ANCHOR_UNAVAILABLE"
+        return report
+    finally:
+        if anchor is not None:
+            anchor.close()
+
+
 def _owner_transaction(db, operation, *, anchor_db=None, signer_pin=None,
                        next_signer_pin=None):
     """Serialize writes; optional independent anchor for guarded shadow mode.
@@ -1115,11 +1207,41 @@ def main():
                        help="export unsigned review material; never authorizes")
     modes.add_argument("--recompute-owner-packet", action="store_true",
                        help="recompute unsigned material from exact Git objects and fresh index")
+    modes.add_argument("--inspect-owner-recovery", action="store_true",
+                       help="read-only recovery snapshot inspection; never authorizes")
+    parser.add_argument("--ledger-snapshot", type=Path)
+    parser.add_argument("--anchor-snapshot", type=Path)
+    parser.add_argument("--backup-snapshot", type=Path)
+    parser.add_argument("--trusted-checkpoint", type=Path)
     parser.add_argument("--index", type=Path)
     parser.add_argument("--compare-owner-packet", type=Path)
     parser.add_argument("--expected-base")
     parser.add_argument("--expected-head")
     args = parser.parse_args()
+    recovery_args = (args.ledger_snapshot, args.anchor_snapshot, args.backup_snapshot,
+                     args.trusted_checkpoint)
+    if args.inspect_owner_recovery:
+        if (not all((args.ledger_snapshot, args.anchor_snapshot, args.trusted_checkpoint))
+                or any((args.registry, args.index, args.compare_owner_packet,
+                        args.expected_base, args.expected_head))):
+            parser.error("recovery inspection requires ledger/anchor snapshots and an independent checkpoint")
+        try:
+            report = owner_recovery_inspection(
+                ledger_path=args.ledger_snapshot, anchor_path=args.anchor_snapshot,
+                backup_path=args.backup_snapshot,
+                expected_checkpoint=json.loads(args.trusted_checkpoint.read_text(encoding="utf-8")))
+            with args.output.open("x", encoding="utf-8") as output:
+                output.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
+        except (OSError, ValueError, TypeError):
+            print(json.dumps({"status": "OWNER_RECOVERY_INSPECTION_UNAVAILABLE",
+                              "recovery_authorized": False, "release_authorized": False}))
+            return 2
+        print(json.dumps(report))
+        # Export success is not recovery authorization. A blocked or
+        # divergent state returns nonzero even with a matching backup.
+        return 0 if report["status"] == "OWNER_RECOVERY_CONSISTENT_SNAPSHOT" else 1
+    if any(recovery_args):
+        parser.error("snapshot/checkpoint arguments require --inspect-owner-recovery")
     if args.prepare_owner_packet or args.recompute_owner_packet:
         if not args.expected_base or not args.expected_head:
             parser.error("owner packet requires explicit expected base and head")
