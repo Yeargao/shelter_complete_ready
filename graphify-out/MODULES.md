@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `b2da09c1f56e6784b72d9ee0555935d794f1bf04`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -47,6 +47,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/dialogue_state.py](modules/c337b28f1ff4a290.md) — Backend source; inspect actual entry points before editing.
 - [backend/historical_recovery.py](modules/40659ecdff3ee001.md) — Backend source; inspect actual entry points before editing.
 - [backend/llm_service.py](modules/f84e22ac2359a2f5.md) — Model transport, usage and limits.
+- [backend/local_schedule_policy.py](modules/b988353b0dc97eb9.md) — Backend source; inspect actual entry points before editing.
 - [backend/main.py](modules/df5184bf1f67239f.md) — Backend source; inspect actual entry points before editing.
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
@@ -60,6 +61,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/shelter_chat.py](modules/d99303bd226c2185.md) — Authenticated read-only query entry.
 - [backend/smart_monitor.py](modules/4904374e05ed7359.md) — Backend source; inspect actual entry points before editing.
 - [backend/smart_tools.py](modules/ad5ca0e6388a5f35.md) — Backend source; inspect actual entry points before editing.
+- [backend/staff_leave.py](modules/89ff9322898dae3a.md) — Backend source; inspect actual entry points before editing.
 - [backend/stay_scope.py](modules/2c8c572be5f1c3a0.md) — Backend source; inspect actual entry points before editing.
 - [backend/task_instance_graph.py](modules/60943c26cc6dc0d6.md) — Backend source; inspect actual entry points before editing.
 - [backend/task_journal.py](modules/5d0a90c9ea025746.md) — Backend source; inspect actual entry points before editing.
@@ -84,6 +86,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/components/common/DailyTimeline.css](modules/8c61df61de44e032.md) — Reusable UI components.
 - [frontend/src/components/common/DailyTimeline.tsx](modules/65914a8d47ffe34d.md) — Reusable UI components.
 - [frontend/src/components/common/Labels.tsx](modules/66c5debd9e037dc3.md) — Reusable UI components.
+- [frontend/src/components/common/LeaveEditor.tsx](modules/2d8a258bff61dbd2.md) — Reusable UI components.
 - [frontend/src/components/common/LlmUsage.tsx](modules/d5e17794396a4e3b.md) — Reusable UI components.
 - [frontend/src/components/common/NotificationCenter.tsx](modules/120850b601e4b94c.md) — Reusable UI components.
 - [frontend/src/components/common/ResourceOverview.tsx](modules/93a84df7def6c440.md) — Reusable UI components.
@@ -95,6 +98,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/components/common/States.test.tsx](modules/8197a5670e98a95c.md) — Reusable UI components.
 - [frontend/src/components/common/States.tsx](modules/bfa700b15eae480e.md) — Reusable UI components.
 - [frontend/src/components/common/TaskPhotos.tsx](modules/6419f90b9ec3a669.md) — Reusable UI components.
+- [frontend/src/components/common/TouchDragHandle.tsx](modules/d435f750d8aed31d.md) — Reusable UI components.
 - [frontend/src/components/common/aiStatus.ts](modules/252d5c9c8d669874.md) — Reusable UI components.
 - [frontend/src/components/common/assignmentPresentation.ts](modules/4b219df79a57ca10.md) — Reusable UI components.
 - [frontend/src/components/common/chatPageContext.ts](modules/0af300a5fd458ce3.md) — Reusable UI components.
@@ -170,6 +174,8 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_graphify_retrieval.py](modules/969690527f81a286.md) — Regression or research test code.
 - [tests/test_historical_agent_upgrade.py](modules/91db7b932cbf35f6.md) — Regression or research test code.
 - [tests/test_local_minimal_update.py](modules/ee3cfdce29bf3be5.md) — Regression or research test code.
+- [tests/test_local_schedule_control.py](modules/7727eadb91134ce4.md) — Regression or research test code.
+- [tests/test_local_schedule_policy.py](modules/8e8678f52cfc8180.md) — Regression or research test code.
 - [tests/test_missing_due_date.py](modules/0d033def1de01a21.md) — Regression or research test code.
 - [tests/test_recovery_acceptance_tools.py](modules/d52bdc778981e051.md) — Regression or research test code.
 - [tests/test_recovery_properties.py](modules/3091eea4b5954332.md) — Regression or research test code.

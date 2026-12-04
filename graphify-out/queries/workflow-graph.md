@@ -1,8 +1,8 @@
 # workflow-graph
 
-Source SHA: `6516e436cfce36941b27374ef59ed76e19dad963`
+Source SHA: `b2da09c1f56e6784b72d9ee0555935d794f1bf04`
 
-Matched 381 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 412 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
