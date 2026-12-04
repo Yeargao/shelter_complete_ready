@@ -11,7 +11,8 @@ import random
 import sqlite3
 import sys
 import tempfile
-from datetime import date,timedelta
+from datetime import date,datetime,timedelta
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -35,7 +36,7 @@ def import_demo(manifest_path, destination, intake_reference):
         raise ValueError("Destination must be a new manydogs-demo-*.sqlite3")
     if destination==Path(os.environ.get("SHELTER_DB_PATH","/nonexistent")).resolve() or destination==(ROOT/"backend/showcase.sqlite3").resolve():
         raise ValueError("Refusing active or seed DB destination")
-    if intake_reference>date.today():raise ValueError("Future intake date")
+    if intake_reference>datetime.now(ZoneInfo("Asia/Taipei")).date():raise ValueError("Future intake date")
     if destination.exists():
         with sqlite3.connect(destination.as_uri()+"?mode=ro",uri=True) as db:
             found=db.execute("SELECT manifest_sha256,intake_reference FROM adoption_demo_import").fetchone()
