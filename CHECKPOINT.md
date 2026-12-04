@@ -22,6 +22,8 @@ Base main `b4bc98496df21871f69c38ea61932a0f56ff003b`; PR #17 merged. Active foll
 
 2026-12-04 PR18 CI repair: owner authorizes operational merge and deployment after matching CI succeeds. Document run 47263703395 and Graphify push 47263697459 failed because the old checkpoint fields were not separated from the new authoritative block by the existing `---` delimiter. Insert delimiter, preserve historical content and all validators. Seven pending research review advisories are not operational failures. Latest exact CI and graph publication still pending.
 
+2026-12-04 PR18 browser repair: exact c5a10d2 browser run 47264533078/job 144811946099 executed 42 tests; 9 subtest focus failures in persistent_conflicts (all seven widths and two transition steps), all other reported test cases passed. Usage guide test passed. The resource-impact recheck previously used native disabled during shared background fetch, which can remove keyboard focus. Keep it focusable via aria-disabled and guard/coalesce read-only refetch; hold a real GET in browser acceptance to verify pending focus across all existing width/geometry assertions. Existing test criteria remain. No backend, scheduling, paid model, or database change. Fresh Graphify and latest CI required. No merge until green.
+
 ---
 
 # Historical Checkpoint (2026-12-03 — P17 GUI local rescheduling)

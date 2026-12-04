@@ -5,7 +5,7 @@
   "base_sha": "b4bc98496df21871f69c38ea61932a0f56ff003b",
   "runtime_source_sha": "e807a0561f8272916ebb7f0b0c116377ead67745",
   "checkpoint_repair_sha": "9ee318ed5521784d8bc7c723930f6ff39c484047",
-  "status": "owner_authorized_operational_release_pending_exact_head_ci",
+  "status": "browser_focus_regression_repair_pending_exact_ci",
   "scope": "Global resource impact reminder and usage guide; no research certification.",
   "requirements": [
     {
@@ -22,7 +22,7 @@
     }
   ],
   "graphify": {
-    "status": "published_verified",
+    "status": "previous_source_published_new_source_rebuild_pending",
     "source_sha": "3e4ead11777b1c26438c46f45ebd2a410f482650",
     "generated_graph_commit": "c79df6b733e98ed93627c2473325faae9d3d3ee5",
     "run_id": 47264152117,
@@ -45,7 +45,8 @@
   },
   "notes": [
     "No other workflow success inferred; graph publisher must build, validate and publish normally. This file is non-indexed evidence, not a review receipt.",
-    "Bot-generated head checks are action_required; use a normal non-indexed evidence commit to trigger final exact-head CI. No gate or test changes."
+    "Bot-generated head checks are action_required; use a normal non-indexed evidence commit to trigger final exact-head CI. No gate or test changes.",
+    "Do not merge until fresh graph and final exact head CI. Keep existing focus assertions; real pending read test added."
   ],
   "source_workflows": [
     {
@@ -120,5 +121,13 @@
       "status": "completed",
       "conclusion": "success"
     }
-  ]
+  ],
+  "prior_failed_head": {
+    "sha": "c5a10d221f6b4fbc635dcc3085608cacf252d4ce",
+    "run_id": 47264533078,
+    "job_id": 144811946099,
+    "tests_executed": 42,
+    "failed_subtests": 9,
+    "reason": "persistent_conflicts focus lost"
+  }
 }

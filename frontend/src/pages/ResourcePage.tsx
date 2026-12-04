@@ -298,7 +298,7 @@ export default function ResourcePage() {
   </details>
   {week.data&&<div className="ux-stats ux-progress-panel"><span>未指派 <b>{activeUnassigned.length}</b></span><span className="ux-danger">優先處理未指派 <b>{activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length}</b></span><span>檢視日期 <b>{day}</b></span></div>}
   <details ref={impactRef} className="panel" id="resource-impact"><summary>未解決資源衝突 · {currentImpact.isError?'待重新檢查':currentImpact.isFetching?'重新檢查中':currentImpact.data?`${currentImpact.data.affected_task_count} 項任務、${currentImpact.data.over_capacity_day_count} 個工時超額員工日`:'待檢查'}</summary>
-   <button type="button" className="secondary" disabled={currentImpact.isFetching} onClick={()=>void currentImpact.refetch()}>重新檢查資源衝突</button>
+   <button type="button" className="secondary" aria-disabled={currentImpact.isFetching} onClick={()=>{if(!currentImpact.isFetching)void currentImpact.refetch({cancelRefetch:false});}}>重新檢查資源衝突</button>
    {currentImpact.isError?<><p role="status">目前衝突狀態未知，請重新檢查。</p><ErrorView error={currentImpact.error}/></>:currentImpact.data?<ImpactSummary impact={currentImpact.data} onlyConflicts onTask={openImpactTask}/>:<p role="status">尚未取得分析結果。</p>}
    <p>可自行調整受影響任務，或使用下方七天排程預覽。關閉提醒或取消方案不代表衝突已解決。</p>
   </details>

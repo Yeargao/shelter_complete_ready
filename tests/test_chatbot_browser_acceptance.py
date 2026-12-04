@@ -1152,7 +1152,25 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(affected).to_be_visible(timeout=30000)
         expect(affected).to_contain_text(self.name)
         expect(affected).to_contain_text('技能不符')
-        self.assert_p17_reflow(manager,reminder,reminder.get_by_role('button',name='重新檢查資源衝突'),'persistent_conflicts')
+        recheck=reminder.get_by_role('button',name='重新檢查資源衝突')
+        # Hold a real read request to exercise the background-pending focus contract.
+        expect(recheck).to_be_enabled(timeout=30000)
+        pending=[]
+        def hold_impact(route):
+            pending.append(route)
+        pattern='**/api/schedule/resource-impact'
+        manager.route(pattern,hold_impact)
+        try:
+            recheck.click()
+            expect(recheck).to_have_attribute('aria-disabled','true')
+            expect(recheck).to_be_focused()
+            self.assert_p17_reflow(manager,reminder,recheck,'persistent_conflicts')
+            self.assertEqual(len(pending),1)
+        finally:
+            manager.unroute(pattern,hold_impact)
+            for route in pending:
+                route.continue_()
+        expect(recheck).to_be_enabled(timeout=30000)
         manager.goto(ORIGIN+'/')
         expect(global_reminder).to_contain_text('未解決：',timeout=30000)
         global_reminder.get_by_role('link',name='查看及處理資源衝突').click()
