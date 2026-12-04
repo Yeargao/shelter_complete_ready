@@ -107,7 +107,8 @@
         "tests/test_cold_start.py",
         "backend/adoption_routes.py",
         "tests/test_adoption_readiness.py",
-        "research/adoption/audit_manydogs.py"
+        "research/adoption/audit_manydogs.py",
+        "backend/constraints.txt"
       ],
       "authorities": [
         "backend/care_workflow.py",

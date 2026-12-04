@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - run: python -m pip install -c backend/constraints.txt 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
       - name: Current operational amendment contract (100 percent and safety)
         run: python tests/run_amendment_workflows.py --mode ${{ matrix.mode }} --output operational-${{ matrix.mode }}.json
       - uses: actions/upload-artifact@v4

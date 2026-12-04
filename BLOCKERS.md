@@ -2,6 +2,7 @@
 
 - A-B01: full paper behind subscription; abstract five/seven class contradiction, original feature mapping, human class scoring and compatibility matrix unverified. No verified author model.
 - A-B02: pinned ManyDogs source has 55/704 fully observed 100-item C-BARQ rows; actual necessary feature subset and >=80 valid inference records not established. No synthetic behavior imputation or database import.
+- A-B04: 464dd4d care backend CI 47396821082 failed due to FastAPI telemetry get_logger TypeError; previous PR20 used opentelemetry-api 1.45.3, current 1.46.0. Restore previous known version via shared constraint; re-test all exact-head workflows. Frontend job passed; no HTTP success yet.
 - A-B03: training source files/license details, compatible bundle, training and inference, questionnaire, isolated transactional import, 80 dogs, UI accessibility and exact-head CI remain unaccepted. Current page/API fail closed. No production release.
 
 ---
