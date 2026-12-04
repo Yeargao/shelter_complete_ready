@@ -1,3 +1,11 @@
+# Active blockers — 2026-12-04 scheduling UI and employee dialogs
+
+- Local remote DNS unavailable; build, browser geometry and regression verification rely on PR GitHub Actions. No test pass claimed yet.
+- Changed source requires normal Graphify index publisher and document-sync checks. No fabricated review receipt.
+- Production merge/deployment requires exact-head required checks and PR-specific authorization per repository governance.
+
+---
+
 # Current blockers — offline feature integration, 2026-12-04
 
 Historical blockers below are preserved; previous offline Git/network blockers for the integrated source have been resolved by exact Git blob reconstruction through the connector.
