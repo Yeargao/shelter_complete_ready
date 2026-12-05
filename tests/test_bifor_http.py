@@ -90,6 +90,14 @@ class HTTPTests(unittest.TestCase):
         body={**self.body,'check_id':check_id,'decision':'new','reason':'human reviewed',**changes}
         return self.client.post('/api/animals/bifor/confirm',json=body,headers=self.headers)
     def test_manager_and_opt_in(self):
+        status=self.client.get('/api/animals/bifor/status',headers=self.headers).json()
+        self.assertEqual((status['enabled'],status['required']),(True,True))
+        with patch.dict(os.environ,{'SHELTER_BIFOR_GALLERY':''}):
+            status=self.client.get('/api/animals/bifor/status',headers=self.headers).json()
+            self.assertEqual((status['enabled'],status['required']),(False,True))
+        with patch.dict(os.environ,{'SHELTER_BIFOR_ENABLED':'0'}):
+            status=self.client.get('/api/animals/bifor/status',headers=self.headers).json()
+            self.assertEqual((status['enabled'],status['required']),(False,False))
         self.assertEqual(self.check(headers={'x-fixture-user':'2'}).status_code,403)
         with patch.dict(os.environ,{'SHELTER_BIFOR_ENABLED':'0'}):self.assertEqual(self.check().status_code,503)
         with patch.dict(os.environ,{'SHELTER_DB_PATH':'other.sqlite3'}):self.assertEqual(self.check().status_code,503)

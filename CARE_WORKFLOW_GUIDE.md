@@ -331,3 +331,8 @@ The candidate offline demo importer creates a new explicitly named SQLite DB wit
 ## 隔離犬隻重複建檔研究介面（BIFOR v1.1）
 
 `GET /api/animals/bifor/status`、`POST /api/animals/bifor/check-preview` 及 `POST /api/animals/bifor/confirm` 僅管理者可用。預設停用；必須使用另行授權的 `bifor-demo-*.sqlite3`、`SHELTER_DB_PATH` 指向該檔、`SHELTER_BIFOR_ENABLED=1` 與 `SHELTER_BIFOR_ISOLATED_ACK=1`。權重及私有 gallery JSON 各有獨立 SHA256 固定值（`SHELTER_BIFOR_CHECKPOINT[_SHA256]`、`SHELTER_BIFOR_GALLERY[_SHA256]`）。索引契約見 `backend/bifor_gallery.py`。每張照片需人工核對個體及授權；不自動下載、不推定真實照片授權或模型正確性。使用現有入所 writer；確認與歷史入所同一 SQLite 交易。一般新增犬隻 API 在隔離啟用模式拒絕繞過檢查；正常環境保持原行為。已存在且離所的候選沿用原 ID；已在所者應停止並開啟既有資料。新增犬隻後，私有 immutable gallery 必須重新建置，否則拒絕繼續檢查。候選 snapshot、分數、query SHA 及人工授權聲明記錄在隔離 DB；照片顯示、實際照片保存／重新索引、正式環境保護及 UI 尚未完成。不可對正式資料庫啟用本研究 API。測試為隔離 fixture，不是研究或正式驗收。
+
+
+### 隔離 BIFOR 前端候選介面
+
+新增動物的犬隻送出前查詢伺服器 BIFOR 狀態；正常停用時沿用原新增流程，隔離模式必要但未設定時拒絕儲存。啟用時保留表單內容，進入 1–3 張單犬照片與來源授權確認、候選 ID/分數/既有資料連結、人工確認依據；已在所候選只能返回既有資料，已離所候選可沿用原編號重新入所，不確定返回且不寫入。確認結果不明時只能重試相同確認。候選精確比對照片尚未提供，額外照片尚不會保存或更新 gallery。正常編輯、非犬隻與其他照護流程未改動。七種寬度的實際 app 瀏覽器 fixture 測試不等於官方模型驗收。

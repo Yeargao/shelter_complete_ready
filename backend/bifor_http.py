@@ -87,8 +87,8 @@ def mount(core):
     def status(request:Request):
         manager(request)
         try:settings(core)
-        except HTTPException as exc:return {'enabled':False,'reason':exc.detail}
-        return {'enabled':True,'reason':'隔離研究模式；仍須成功執行權重及索引檢查','research_only':True}
+        except HTTPException as exc:return {'enabled':False,'required':isolated_enabled(core.DB),'reason':exc.detail}
+        return {'enabled':True,'required':True,'reason':'隔離研究模式；仍須成功執行權重及索引檢查','research_only':True}
 
     @router.post('/check-preview')
     def check(body:CheckInput,request:Request):

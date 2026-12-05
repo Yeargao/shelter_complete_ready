@@ -5,6 +5,10 @@ on:
     paths:
       - 'backend/bifor_*.py'
       - 'backend/main.py'
+      - 'frontend/src/pages/AnimalCreate.tsx'
+      - 'frontend/src/components/animals/BiforReview.tsx'
+      - 'frontend/src/services/api.ts'
+      - 'tests/bifor_browser*.py'
       - 'scripts/audit_demo_coverage.py'
       - 'tests/test_bifor_*.py'
       - 'tests/test_demo_coverage.py'
@@ -14,6 +18,10 @@ on:
     paths:
       - 'backend/bifor_*.py'
       - 'backend/main.py'
+      - 'frontend/src/pages/AnimalCreate.tsx'
+      - 'frontend/src/components/animals/BiforReview.tsx'
+      - 'frontend/src/services/api.ts'
+      - 'tests/bifor_browser*.py'
       - 'scripts/audit_demo_coverage.py'
       - 'tests/test_bifor_*.py'
       - 'tests/test_demo_coverage.py'
@@ -45,3 +53,66 @@ jobs:
           python -m unittest discover -s tests -p 'test_demo_coverage.py' -v
       - name: Scope of evidence
         run: echo 'Synthetic vectors, fixture weights and isolated SQLite only; no official weights, actual gallery, production database, HTTP/UI or deployment acceptance.' >> "$GITHUB_STEP_SUMMARY"
+
+  isolated-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      SHELTER_BIFOR_ENABLED: '1'
+      SHELTER_BIFOR_ISOLATED_ACK: '1'
+      SHELTER_BIFOR_BROWSER_FIXTURE: '1'
+      VITE_API_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install actual app and browser dependencies
+        run: |
+          python -m pip install -c backend/constraints.txt 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Actual app with isolated fixture and seven viewport checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SHELTER_DB_PATH="$RUNNER_TEMP/bifor-demo-browser.sqlite3"
+          export SHELTER_UPLOAD_DIR="$RUNNER_TEMP/bifor-browser-uploads"
+          mkdir -p "$RUNNER_TEMP/bifor-browser-diagnostics"
+          python tests/bifor_browser_fixture.py >"$RUNNER_TEMP/bifor-browser-diagnostics/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          npm --prefix frontend run dev >"$RUNNER_TEMP/bifor-browser-diagnostics/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+          done
+          python tests/bifor_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bifor-browser-fixture-diagnostics
+          path: ${{ runner.temp }}/bifor-browser-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
