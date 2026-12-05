@@ -11,6 +11,8 @@ Official reference: [Vercel Git configuration](https://vercel.com/docs/project-c
 
 ## PR #24 dual-model release prerequisites (2026-12-05)
 
+Hosted continuation 23:58: main is deployed, model activation failed on missing isolated path. New provisioner remains under CI. Do not set low-memory mode on original DB. Explicit hosted research-use authorization and strong password map required; normal service remains default. See CARE_WORKFLOW_GUIDE.
+
 2026-12-05 23:31: tested source 6a1f9de72106fea4d7a6529961d9df10098edf73 passed 17/17 workflows. Run 47535990602 achieved 512 MiB hard limit/no swap, 364.016 MiB peak including deliberate ballast, 0 OOM, original model parity and full dual-model E2E; actual 0.1 CPU alternating requests succeeded. See TEST_EVIDENCE and CARE_WORKFLOW_GUIDE. Supersedes previous RAM estimate and temporary persistence blocker for isolated scope only. No change to existing Render or Vercel configuration; no production activation or merge. Public checkpoint/model rights and real provider validation remain mandatory. Use the opt-in single-worker runtime without PyTorch, not the former full native cache.
 
 2026-12-05 23:10 owner explicitly waives persistent storage for disposable demo only; prior durability requirement below is historical for this scope. No paid service changes. Capacity must be established via 512 MiB hard-limit/no-swap test, dynamic batch sizing, admission and eviction with original model fidelity, then actual provider verification. Public model rights and exact-CI gates remain. Do not touch the original production data.

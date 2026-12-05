@@ -1,5 +1,6 @@
 """Offline lossless FP32 export of the pinned BIFOR checkpoint.
-Do not run on Render or redistribute generated weights without authorization.
+Build-time/offline only; never run inside the constrained serving process or
+redistribute generated weights without authorization.
 """
 import argparse
 import json

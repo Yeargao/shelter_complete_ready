@@ -1,0 +1,65 @@
+name: Hosted BIFOR asset provisioning
+on:
+  pull_request:
+    paths:
+      - 'backend/provision_render_showcase.py'
+      - 'backend/render_showcase.py'
+      - 'scripts/render_build_showcase.sh'
+      - 'backend/main.py'
+      - 'tests/test_bifor_render_provision.py'
+      - 'tests/bifor_hosted_smoke.py'
+      - '.github/workflows/bifor-render-provision.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      SHELTER_RENDER_SHOWCASE: '1'
+      SHELTER_MODEL_DEPLOYMENT_ACK: '1'
+      SHELTER_AUTH_SECRET: 'ci-only-secret-not-for-deployment-123456789'
+      SHELTER_AUTH_PASSWORDS: '{"1":"ci-manager-only-123456789","2":"ci-staff-only-123456789"}'
+      HOSTED_TEST_PASSWORD: 'ci-manager-only-123456789'
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact Render build script with official archives
+        run: bash scripts/render_build_showcase.sh
+      - name: Test startup guards
+        run: python -m unittest discover -s tests -p test_bifor_render_provision.py -v
+      - name: Whole service protected hosted startup and inference at Free quota
+        run: |
+          set -euo pipefail
+          docker build -f backend/Dockerfile.low-memory -t shelter-hosted .
+          export HOSTED_SEED="$PWD/.shelter-showcase-assets/bifor-demo-showcase-seed.sqlite3"
+          sha256sum "$HOSTED_SEED" > "$RUNNER_TEMP/hosted-seed.sha256"
+          docker run -d --name shelter-hosted --memory=512m --memory-swap=512m --cpus=0.1 --pids-limit=256 -p 127.0.0.1:8001:8001 \
+            -v "$PWD/.shelter-showcase-assets:/app/.shelter-showcase-assets:ro" \
+            -e SHELTER_RENDER_SHOWCASE -e SHELTER_MODEL_DEPLOYMENT_ACK -e SHELTER_AUTH_SECRET -e SHELTER_AUTH_PASSWORDS shelter-hosted
+          trap 'docker logs shelter-hosted > "$RUNNER_TEMP/hosted-log.txt" 2>&1 || true; docker rm -f shelter-hosted >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for i in $(seq 1 120); do
+            if curl --fail --silent --max-time 2 http://127.0.0.1:8001/healthz >/dev/null; then ready=1; break; fi
+            sleep 1
+          done
+          test "$ready" = 1
+          python tests/bifor_hosted_smoke.py
+          docker exec shelter-hosted sh -c 'cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events; grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
+          sha256sum -c "$RUNNER_TEMP/hosted-seed.sha256"
+          git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/adoption_speed_model_only.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-provision-diagnostics
+          path: ${{ runner.temp }}/hosted-log.txt
+          if-no-files-found: ignore
+          retention-days: 7

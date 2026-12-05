@@ -17,6 +17,9 @@ from report_notes import OptionalNote
 from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parent.parent
+if os.getenv('SHELTER_RENDER_SHOWCASE')=='1':
+ from render_showcase import activate
+ activate()
 SEED_DB=ROOT/'backend'/'showcase.sqlite3'
 DB=Path(os.environ.get('SHELTER_DB_PATH') or str(SEED_DB)).resolve()
 if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():

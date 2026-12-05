@@ -54,3 +54,7 @@ backend/*.before_*.sqlite3
 # Adoption research raw participant records and local artifacts
 /data/adoption/
 /artifacts/adoption*/
+
+# Build-only private research model assets; never commit checkpoint/segments.
+/.shelter-showcase-assets/
+/.shelter-build-*/
