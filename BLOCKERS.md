@@ -1,6 +1,7 @@
 # Active blockers — BIFOR v1.1 candidate
 
 - BIFOR-B01: official f(2) weight digest/license, legitimate same-dog gallery/query and open-set evaluation missing. No identity quality claims.
+- BIFOR-B10: owner identifies GitHub as data source. Main contains tracked showcase DB and native XGBoost archive. Current demo roster and separately held-out private historical data are distinct; read-only inventory pending. User-provided BIFOR f(2)/Sibetan successfully tested locally; full official protocol, deployment rights and source identity-to-demo mapping still pending.
 - BIFOR-B09: source 6561f0e BIFOR contract 33/33 and isolated actual-app seven-width browser passed. Bot graph head 1766cef again action_required; record evidence and normal exact-head checks. Actual private photo storage and gallery expansion, real official weights and original 80 dataset, adoption activation still blocked. Official data page specifies CC BY 4.0 for datasets only; local archive DNS failure.
 - BIFOR-B08: prior checkpoint 544c5481 all 14 workflows passed. New isolated UI and browser fixture pending current-head CI; exact matched-photo preview, durable query photo storage and continuous gallery update still missing. Actual data/official weights remain blocked.
 - BIFOR-B07: exact 7ed863eb isolated BIFOR HTTP contract passed 33/33, including six new fixture HTTP tests; current generated-only head 594db7f1 triggered 14 action_required workflows. Evidence-only update triggers standard latest-head validation, no skip CI or bypass. Full app/browser/real-model acceptance still pending.

@@ -133,7 +133,9 @@
         "tests/test_demo_coverage.py",
         ".github/workflows/bifor-contract.yml",
         "frontend/src/components/animals/BiforReview.tsx",
-        "tests/bifor_browser*.py"
+        "tests/bifor_browser*.py",
+        "scripts/inspect_shelter_snapshot.py",
+        "tests/test_demo_snapshot.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -149,7 +151,8 @@
         "tests/test_consistency_diagnostic.py",
         "tests/test_cold_start.py",
         "tests/test_bifor_http.py",
-        "tests/bifor_browser.py"
+        "tests/bifor_browser.py",
+        "tests/test_demo_snapshot.py"
       ],
       "references": [
         {
