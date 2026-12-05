@@ -888,3 +888,8 @@ Source `7ed863eb00dce81ad82e8e55f69375458130d0c7`, push CI https://github.com/Ye
 ## 2026-12-05 exact previous checkpoint and isolated UI candidate
 
 PR #24 checkpoint 544c54812022e213fe739970a7ff18bbdc58ec08: all 14 workflows success (BIFOR 47517315169, Document 47517315196, Graphify 47517315271, Adoption 47517315170, Vercel gate 47517315160, browser 47517315388; other workflow receipts on exact SHA). New UI and actual app BIFOR fixture browser acceptance have not yet run. No official weight/data, real gallery, deployment, or research acceptance inferred.
+
+
+## 2026-12-05 isolated BIFOR UI and browser evidence
+
+Source `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`, exact checkout in [contract CI](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47518639337/job/145669758229): `Ran 29 tests in 1.035s` / `OK`, `Ran 4 tests in 0.004s` / `OK`. [Actual app/Vite browser job](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47518639337/job/145669758490): Vite build success, `test_seven_widths_and_confirmation ... ok`, `OK`. Seven widths, cancellation preserves animal/stay rows, existing readmit preserves original ID/history, new confirmation creates exactly one animal, staff/unauthenticated status denied; synthetic image/model fixture only. PR BIFOR, Graphify, Document, Vercel gate success at this source. Bot-generated `1766cef030fbb2fc9342b27f5e50a85e4477f882` has 246 generated paths only, all 14 PR workflows action_required. Record actual evidence and trigger normal latest-head validation. No actual photo dataset, official BIFOR model, production activation or research acceptance.
