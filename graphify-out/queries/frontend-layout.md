@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `e7f35ce068a7a78824a5a86be6dbaa85e924eea6`
+Source SHA: `2146d8010ecf697a51c7924fb54f8b70464bed84`
 
-Matched 112 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -33,14 +33,14 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L53`
-- Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L7`
-- reset() — `frontend/src/pages/AdoptionPage.tsx:L16`
-- TYPES — `frontend/src/pages/AdoptionPage.tsx:L5`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L51`
+- Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
+- reset() — `frontend/src/pages/AdoptionPage.tsx:L15`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
 - AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
 - examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
 - FlowGraph() — `frontend/src/pages/AgentEvaluation.tsx:L19`
+- renderNode() — `frontend/src/pages/AgentEvaluation.tsx:L21`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -67,13 +67,13 @@ Static extraction only; verify all edges against source.
 - timelineColumns() → flush() (contains; EXTRACTED)
 - AdoptionPage.tsx → AdoptionPage() (contains; EXTRACTED)
 - AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
-- AdoptionPage.tsx → TYPES (contains; EXTRACTED)
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
 - AgentEvaluation.tsx → examples (contains; EXTRACTED)
 - AgentEvaluation.tsx → FlowGraph() (contains; EXTRACTED)
 - AgentEvaluation() → FlowGraph() (calls; EXTRACTED)
+- FlowGraph() → renderNode() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)

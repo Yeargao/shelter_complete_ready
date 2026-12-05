@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `e7f35ce068a7a78824a5a86be6dbaa85e924eea6`
+Source SHA: `2146d8010ecf697a51c7924fb54f8b70464bed84`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -56,6 +56,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/local_schedule_policy.py](modules/b988353b0dc97eb9.md) — Backend source; inspect actual entry points before editing.
 - [backend/main.py](modules/df5184bf1f67239f.md) — Backend source; inspect actual entry points before editing.
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
+- [backend/petmatch.py](modules/c44517fbc96b17c7.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_projection.py](modules/bffe23c7ffb242c5.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_routes.py](modules/89afb08ec2634f61.md) — Backend source; inspect actual entry points before editing.
@@ -164,6 +165,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_import.py](modules/d7b886b75aa6a27a.md) — Regression or research test code.
 - [tests/test_adoption_model_contract.py](modules/e9d9f6b436f18e1d.md) — Regression or research test code.
 - [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
+- [tests/test_adoption_petmatch.py](modules/38badab3c718bda3.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
