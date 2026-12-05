@@ -1,0 +1,61 @@
+name: XGBoost-only live provider smoke
+on:
+  push:
+    branches: [main]
+    paths: ['backend/adoption_only_runtime.py','backend/adoption_assets/adoption_only_seed*','.github/workflows/adoption-only-live.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Read-only live academic showcase verification
+        env:
+          # Optional owner-configured credential for the synthetic demo; no secret printed.
+          DEMO_PASSWORD: ${{ secrets.ADOPTION_DEMO_MANAGER_PASSWORD }}
+        run: |
+          python - <<'PY'
+          import json,os,time,urllib.request,urllib.error
+          origin='https://shelter-backend-o4ct.onrender.com'
+          frontend='https://shelter-complete-ready.vercel.app'
+          def request(path,body=None,token=None,base=origin,timeout=100):
+              headers={'Accept':'application/json'}
+              if token:headers['Authorization']='Bearer '+token
+              if body is not None:headers['Content-Type']='application/json'
+              req=urllib.request.Request(base+path,data=None if body is None else json.dumps(body).encode(),headers=headers)
+              try:
+                  with urllib.request.urlopen(req,timeout=timeout) as r:return r.status,json.loads(r.read())
+              except urllib.error.HTTPError as e:return e.code,None
+          ready=False
+          for _ in range(36):
+              try:
+                  status,health=request('/healthz',timeout=20)
+                  if status==200 and health.get('adoption_only') is True:ready=True;break
+              except (OSError,ValueError):pass
+              time.sleep(10)
+          assert ready,'Adoption-only service not live'
+          # Historical default demo manager password, already public in the demo code.
+          # Never attempt alternate passwords or touch a non-demo DB.
+          status,login=request('/api/auth/login',{'password':os.getenv('DEMO_PASSWORD') or '01'})
+          assert status==200 and login['user_id']==1,'Demo manager authentication failed'
+          token=login['token']
+          status,questionnaire=request('/api/adoption/questionnaire',token=token)
+          assert status==200 and questionnaire['data_scope']=='bifor_synthetic_showcase'
+          status,retired=request('/api/animals/bifor/status',token=token)
+          assert status==200 and retired['enabled'] is False and retired['required'] is False
+          status,result=request('/api/adoption/recommendations',{'questionnaire_version':questionnaire['questionnaire_version'],'answers':{q['id']:2 for q in questionnaire['items']}},token)
+          assert status==200 and result['candidate_count']>=80 and len(result['recommendations'])==80
+          rows=result['recommendations']
+          assert rows==sorted(rows,key=lambda r:(-r['predicted_adoption_speed'],r['animal_id']))
+          assert all(0<=r['predicted_adoption_speed']<=4 for r in rows)
+          status,photo=request('/api/animals/'+str(rows[0]['animal_id']),token=token)
+          assert status==200 and photo['photo_url'].startswith('data:image/jpeg;base64,')
+          status,health=request('/healthz',base=frontend)
+          assert status==200 and health.get('adoption_only') is True
+          print('Live Render and Vercel proxy: XGBoost-only, 80 ranked source dogs, real photo, BIFOR disabled, HTTP 200')
+          PY

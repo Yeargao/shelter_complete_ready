@@ -18,7 +18,15 @@ from uuid import uuid4
 
 ROOT=Path(__file__).resolve().parent.parent
 SEED_DB=ROOT/'backend'/'showcase.sqlite3'
+from adoption_only_runtime import enabled as adoption_only_enabled, provision as provision_adoption_only, is_path as adoption_only_path
 DB=Path(os.environ.get('SHELTER_DB_PATH') or str(SEED_DB)).resolve()
+if adoption_only_enabled():
+ if os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH') or not adoption_only_path(DB):
+  raise RuntimeError('Adoption-only mode requires explicitly isolated adoption-only DB and acknowledgment')
+ if os.getenv('SHELTER_BIFOR_ENABLED')=='1':raise RuntimeError('BIFOR cannot be enabled in adoption-only mode')
+ provision_adoption_only(DB)
+elif adoption_only_path(DB):
+ raise RuntimeError('Adoption-only DB requires explicit opt-in')
 if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():
  raise RuntimeError('Build the independent BIFOR showcase database before startup; never copy the original roster into it')
 if DB!=SEED_DB.resolve() and not DB.exists():
@@ -234,12 +242,12 @@ def adoption_source_ids(c):
 def animal_display_row(r, source_ids, c=None):
  d=row(r)
  if source_ids.get(d['id'])=='BIFOR original source with synthetic care':
-  d.update(dataset_scope='synthetic_demo',data_notes=['BIFOR 原始研究犬隻身分與照片；年齡、品種、醫療、領養與入所資料均為合成展示。'])
+  d.update(dataset_scope='synthetic_demo',data_notes=['研究資料集犬隻來源身分與照片；年齡、品種、醫療、領養與入所資料均為合成展示。'])
  if c is not None and c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bifor_showcase_photos'").fetchone():
   photo=c.execute('SELECT id,sha256 FROM bifor_showcase_photos WHERE animal_id=? ORDER BY id LIMIT 1',(d['id'],)).fetchone()
   if photo:
    from bifor_showcase_index import preview
-   # Initial seed predates index schema; build the index before the runtime.
+   # Source-only seeds include staff provenance column; no embedding required for display.
    if 'staff_provenance_json' in {r[1] for r in c.execute('PRAGMA table_info(bifor_showcase_photos)')}:
     p=preview(c,photo['id'],d['id'],photo['sha256'])
     d['photo_url']=p['photo_preview']
@@ -266,7 +274,9 @@ def resource_totals(animals, food_rate, care_minutes):
 
 @app.get('/healthz')
 def healthz():
- return {'status':'ok','health_catboost':'retired','adoption_catboost':'retired','occupancy_catboost':'retired'}
+ result={'status':'ok','health_catboost':'retired','adoption_catboost':'retired','occupancy_catboost':'retired'}
+ if adoption_only_enabled():result['adoption_only']=True
+ return result
 @app.get('/api/animals')
 def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
  with connect() as c:
@@ -381,10 +391,11 @@ def insert_animal_in_transaction(c,a:AnimalInput):
 
 @app.post('/api/animals')
 def create_animal(a:AnimalInput):
- from bifor_http import isolated_enabled
- from bifor_showcase_index import is_showcase_path
- if a.species=='dog' and (isolated_enabled(DB) or is_showcase_path(DB)):
-  raise HTTPException(409,'隔離犬隻辨識研究模式：請先完成重複建檔檢查及人工確認')
+ if not adoption_only_enabled():
+  from bifor_http import isolated_enabled
+  from bifor_showcase_index import is_showcase_path
+  if a.species=='dog' and (isolated_enabled(DB) or is_showcase_path(DB)):
+   raise HTTPException(409,'隔離犬隻辨識研究模式：請先完成重複建檔檢查及人工確認')
  with lock,connect() as c:id=insert_animal_in_transaction(c,a)
  return get_animal(id)
 @app.patch('/api/animals/{id}')
@@ -393,7 +404,7 @@ def update_animal(id:int,a:AnimalInput):
  get_animal(id);d=a.model_dump(mode='json');d['name']=a.name.strip()
  with lock,connect() as c:
   from bifor_showcase_index import is_showcase_path
-  if is_showcase_path(DB):
+  if is_showcase_path(DB) or (adoption_only_path(DB) and c.execute('SELECT 1 FROM bifor_showcase_source WHERE animal_id=?',(id,)).fetchone()):
    current=c.execute('SELECT species,photo_url FROM animals WHERE id=?',(id,)).fetchone()
    if not current:raise HTTPException(404,'動物不存在')
    if current['species']!=a.species:raise HTTPException(409,'展示犬隻不可變更物種')
@@ -1156,8 +1167,14 @@ app.state.adoption_connect=connect
 app.state.adoption_db_path=DB
 app.include_router(adoption_router)
 
-from bifor_http import mount as mount_bifor
-app.include_router(mount_bifor(sys.modules[__name__]))
+if adoption_only_enabled():
+ @app.get('/api/animals/bifor/status')
+ def retired_bifor_status(request:Request):
+  if getattr(request.state,'user_id',None)!=1:raise HTTPException(403,'僅管理者可查詢')
+  return {'enabled':False,'required':False,'reason':'此部署僅啟用領養推薦'}
+else:
+ from bifor_http import mount as mount_bifor
+ app.include_router(mount_bifor(sys.modules[__name__]))
 
 from ai_tools import mount as mount_ai_tools
 app.include_router(mount_ai_tools(sys.modules[__name__]))
@@ -1171,7 +1188,7 @@ def optimize_week_alias(week:date|None=None):
 # Only the explicitly isolated synthetic showcase may opt into the 512 MiB runtime.
 from low_memory_runtime import enabled as low_memory_enabled, BudgetMiddleware
 if low_memory_enabled():
- if not DB.name.startswith('bifor-demo-showcase-') or DB.suffix!='.sqlite3' or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1':
+ if not (adoption_only_enabled() and adoption_only_path(DB)) and (not DB.name.startswith('bifor-demo-showcase-') or DB.suffix!='.sqlite3' or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1'):
   raise RuntimeError('Low-memory runtime requires the explicitly isolated synthetic showcase')
  if int(os.getenv('WEB_CONCURRENCY','1'))!=1:raise RuntimeError('Low-memory runtime requires a single ASGI worker')
  app.add_middleware(BudgetMiddleware,verify_token=verify_token)

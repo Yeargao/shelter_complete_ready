@@ -1,0 +1,84 @@
+name: XGBoost-only release acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/adoption_only_runtime.py'
+      - 'backend/adoption_assets/adoption_only_seed*'
+      - 'backend/adoption_routes.py'
+      - 'backend/main.py'
+      - 'tests/test_adoption_only.py'
+      - 'tests/adoption_only_browser.py'
+      - '.github/workflows/adoption-only.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify exact source, seed and XGBoost
+        run: |
+          git rev-parse HEAD
+          python -m pip install -r backend/requirements.txt -r backend/requirements-adoption-speed.txt 'playwright>=1.50,<2'
+          python -m unittest discover -s tests -p test_adoption_only.py -v
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Actual no-BIFOR app, 512 MiB and zero swap
+        run: |
+          set -euo pipefail
+          docker build -f backend/Dockerfile.low-memory -t shelter-adoption-only .
+          mkdir -p "$RUNNER_TEMP/adoption-only" "$RUNNER_TEMP/adoption-only-evidence"
+          export SHELTER_DB_PATH="$RUNNER_TEMP/adoption-only/adoption-only-demo-e2e.sqlite3"
+          docker run -d --name adoption-only --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8001:8001 \
+            -v "$RUNNER_TEMP/adoption-only:/demo" \
+            -e SHELTER_DB_PATH=/demo/adoption-only-demo-e2e.sqlite3 -e SHELTER_UPLOAD_DIR=/demo/uploads \
+            -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 \
+            -e SHELTER_BIFOR_ENABLED=0 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e LLM_ENABLED=0 shelter-adoption-only
+          npm --prefix frontend run dev >"$RUNNER_TEMP/adoption-only-evidence/frontend.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; docker logs adoption-only >"$RUNNER_TEMP/adoption-only-evidence/backend.log" 2>&1 || true; docker rm -f adoption-only >/dev/null 2>&1 || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi; sleep 1; done
+            test "$ready" = 1
+          done
+          python tests/adoption_only_browser.py
+          docker update --cpus=0.1 adoption-only
+          python - <<'PY'
+          import httpx,time
+          with httpx.Client(base_url='http://127.0.0.1:8001',timeout=180) as c:
+              token=c.post('/api/auth/login',json={'password':'01'}).json()['token']
+              start=time.monotonic()
+              r=c.post('/api/adoption/recommendations',headers={'Authorization':'Bearer '+token},json={'questionnaire_version':'adoption-priority-v1','answers':dict.fromkeys(('accept_not_dewormed','accept_unvaccinated','accept_unsterilized','accept_injured'),2)})
+              assert r.status_code==200 and len(r.json()['recommendations'])==80,r.text[:500]
+              print('0.1 CPU XGBoost 80 profiles HTTP 200 seconds:',time.monotonic()-start)
+          PY
+          docker exec adoption-only cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events | tee "$RUNNER_TEMP/adoption-only-evidence/cgroup.txt"
+          docker exec adoption-only sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
+          test "$(docker inspect -f '{{.State.OOMKilled}}' adoption-only)" = false
+          docker logs adoption-only >"$RUNNER_TEMP/adoption-only-evidence/backend.log" 2>&1
+          grep 'model_evicted kind=adoption' "$RUNNER_TEMP/adoption-only-evidence/backend.log" | tail -3
+          ! grep -q 'model_evicted kind=bifor' "$RUNNER_TEMP/adoption-only-evidence/backend.log"
+          git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adoption-only-evidence
+          path: ${{ runner.temp }}/adoption-only-evidence/
+          if-no-files-found: ignore
+          retention-days: 7

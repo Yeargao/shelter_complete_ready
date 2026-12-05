@@ -138,7 +138,13 @@
         "tests/test_demo_snapshot.py",
         "backend/adoption_showcase.py",
         "scripts/reconcile_showcase_roster.py",
-        "tests/test_adoption_showcase.py"
+        "tests/test_adoption_showcase.py",
+        "backend/adoption_only_runtime.py",
+        "tests/test_adoption_only.py",
+        "tests/adoption_only_browser.py",
+        ".github/workflows/adoption-only.yml",
+        ".github/workflows/adoption-only-seed.yml",
+        ".github/workflows/adoption-only-live.yml"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -321,7 +327,9 @@
         "tests/test_deployment_gate.py",
         ".github/workflows/deployment-gate.yml",
         "vercel.json",
-        "frontend/vercel.json"
+        "frontend/vercel.json",
+        ".github/workflows/adoption-only.yml",
+        ".github/workflows/adoption-only-live.yml"
       ],
       "authorities": [
         "scripts/deployment_gate.py",

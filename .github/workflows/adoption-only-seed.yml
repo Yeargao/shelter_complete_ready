@@ -1,0 +1,42 @@
+name: Prepare adoption-only source seed
+on:
+  push:
+    branches: [improve/bifor-adoption-v11]
+    paths: ['.github/workflows/adoption-only-seed.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: bifor-showcase-80-source-db
+          run-id: 47532224685
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/adoption-source
+      - name: Validate source-only CC BY seed and commit on development branch
+        run: |
+          set -euo pipefail
+          python -m pip install 'Pillow>=10,<14'
+          git fetch origin improve/bifor-adoption-v11
+          # Allow only Graphify's derived index changes after triggering commit.
+          git diff --name-only "$GITHUB_SHA" origin/improve/bifor-adoption-v11 | grep -v '^graphify-out/' > "$RUNNER_TEMP/unexpected" || true
+          test ! -s "$RUNNER_TEMP/unexpected"
+          git checkout -B improve/bifor-adoption-v11 origin/improve/bifor-adoption-v11
+          python backend/adoption_only_runtime.py --publish-source "$RUNNER_TEMP/adoption-source/bifor-demo-showcase-source.sqlite3"
+          cp "$RUNNER_TEMP/adoption-source/bifor-attribution.txt" backend/adoption_assets/adoption_only_seed_attribution.txt
+          git add -f backend/adoption_assets/adoption_only_seed.sqlite3 backend/adoption_assets/adoption_only_seed.sha256 backend/adoption_assets/adoption_only_seed_attribution.txt
+          git diff --cached --stat
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Materialize verified CC BY source-only 80-dog adoption seed'
+          git push origin HEAD:refs/heads/improve/bifor-adoption-v11

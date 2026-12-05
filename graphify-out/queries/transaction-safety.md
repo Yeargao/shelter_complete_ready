@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
+Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
 
-Matched 185 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 186 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -31,6 +31,7 @@ Static extraction only; verify all edges against source.
 - test_bifor_showcase_index.py — `tests/test_bifor_showcase_index.py:L1`
 - test_bifor_showcase_seed.py — `tests/test_bifor_showcase_seed.py:L1`
 - ShowcaseSeedTests — `tests/test_bifor_showcase_seed.py:L13`
+- XGBoost-only, disposable 80-dog academic showcase. No re-identification… — `backend/adoption_only_runtime.py:L1`
 - load_showcase_predictor() — `backend/adoption_routes.py:L28`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L2347`
-- ADOPTION_SHOWCASE_ENABLED — `.github/workflows/bifor-source-acquisition.yml:L191`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)
@@ -70,6 +70,9 @@ Static extraction only; verify all edges against source.
 - test_bifor_showcase_seed.py → bifor_showcase_seed.py (imports_from; EXTRACTED)
 - test_bifor_showcase_seed.py → ShowcaseSeedTests (contains; EXTRACTED)
 - ShowcaseSeedTests → SyntheticShowcaseAdoptionService (uses; INFERRED)
+- adoption_only_runtime.py → validate_showcase() (imports; EXTRACTED)
+- XGBoost-only, disposable 80-dog academic showcase. No re-identification… → adoption_only_runtime.py (rationale_for; EXTRACTED)
+- validate_db() → validate_showcase() (calls; EXTRACTED)
 - adoption_routes.py → load_showcase_predictor() (contains; EXTRACTED)
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
@@ -80,6 +83,3 @@ Static extraction only; verify all edges against source.
 - service() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
 - service() → validate_showcase() (calls; EXTRACTED)
 - adoption_showcase.py → adoption_priority_policy.py (imports_from; EXTRACTED)
-- adoption_showcase.py → rank_candidates() (imports; EXTRACTED)
-- adoption_showcase.py → validate_answers() (imports; EXTRACTED)
-- adoption_showcase.py → fingerprint() (contains; EXTRACTED)

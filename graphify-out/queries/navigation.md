@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
+Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
 
 Matched 95 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -19,8 +19,8 @@ Static extraction only; verify all edges against source.
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - MemoryUnavailable — `backend/low_memory_runtime.py:L33`
-- login() — `backend/main.py:L61`
-- LoginInput — `backend/main.py:L43`
+- login() — `backend/main.py:L69`
+- LoginInput — `backend/main.py:L51`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
@@ -51,6 +51,8 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
 - test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
+- adoption_routes.py → enabled() (imports; EXTRACTED)
+- adoption_routes.py → is_path() (imports; EXTRACTED)
 - adoption_routes.py → load_service() (contains; EXTRACTED)
 - adoption_routes.py → load_showcase_predictor() (contains; EXTRACTED)
 - adoption_routes.py → load_speed_service() (contains; EXTRACTED)
@@ -81,8 +83,6 @@ Static extraction only; verify all edges against source.
 - recommendations() → MemoryUnavailable (uses; INFERRED)
 - service() → unavailable() (calls; EXTRACTED)
 - bifor_http.py → MemoryUnavailable (imports; EXTRACTED)
-- material() → MemoryUnavailable (uses; INFERRED)
-- mount() → MemoryUnavailable (uses; INFERRED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L166 (2 matches)

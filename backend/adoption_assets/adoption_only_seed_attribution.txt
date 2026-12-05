@@ -1,0 +1,6 @@
+Original dog crop photos and source identity labels: Sibetan-v1 and YT-BB-Dog-v1, dated 27 October 2025.
+Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Official source and full author list: https://www.lirmm.fr/YT-BB-Dog_Sibetan/
+Eugênio Dias Ribeiro Neto et al., Background-invariant re-identification of dogs from camera-trap videos in non-controlled environments, Ecological Informatics (2025), https://doi.org/10.1016/j.ecoinf.2025.103547.
+Esteban Real, Jonathon Shlens, Stefano Mazzocchi, Xin Pan and Vincent Vanhoucke, YouTube-BoundingBoxes: A Large High-Precision Human-Annotated Data Set for Object Detection in Video, CVPR 2017, pp. 7464-7473, https://research.google.com/youtube-bb/.
+Original selected image bytes preserved; names, ages, breed, sex, intake and care facts are synthetic, not medical records or true adoption eligibility. Target directory IDs are source labels; distinct biological identities across datasets are not independently established. No original shelter DB or weight files are included. Research/showcase only, no production clearance.

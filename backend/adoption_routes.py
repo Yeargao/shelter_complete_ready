@@ -37,6 +37,15 @@ def service(request):
     connect=getattr(request.app.state,"adoption_connect",None)
     if os.environ.get("ADOPTION_EXPERIMENTAL_ENABLED")!="1" or not db_path or not connect:unavailable()
     try:
+        from adoption_only_runtime import enabled as adoption_only_enabled,is_path as adoption_only_path
+        if adoption_only_path(db_path):
+            if (not adoption_only_enabled() or os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1'
+                    or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH')
+                    or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
+            from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SyntheticShowcaseAdoptionService, validate_showcase
+            with connect() as db:validate_showcase(db)
+            predictor=EvictingAdoptionPredictor(ARCHIVE,MODEL_SHA) if low_memory_enabled() else load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
+            return SyntheticShowcaseAdoptionService(predictor),connect
         if Path(db_path).name.startswith("bifor-demo-showcase-"):
             if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'
                     or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1' or Path(db_path).suffix!='.sqlite3'
