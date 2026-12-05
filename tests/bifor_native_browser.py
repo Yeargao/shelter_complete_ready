@@ -77,6 +77,7 @@ class NativeShowcaseBrowser(unittest.TestCase):
     def test_native_http_browser_concurrency_and_care(self):
         before=self.snapshot()
         # Actual app, actual model, two feature UIs at every required width.
+        passed_widths=[]
         for width in WIDTHS:
             with self.subTest(width=width):
                 page=self.login(width)
@@ -84,7 +85,10 @@ class NativeShowcaseBrowser(unittest.TestCase):
                 self.assertEqual(len(result['candidates']),5)
                 for c in result['candidates']:
                     self.assertTrue(c['photo_preview'].startswith('data:image/jpeg;base64,'))
-                    expect(section.get_by_alt_text('候選比對照片 '+str(c['image_id']))).to_be_visible()
+                    locator=section.get_by_alt_text('候選比對照片 '+str(c['image_id']),exact=True)
+                    expect(locator).to_have_count(1)
+                    expect(locator).to_be_visible()
+                    expect(locator).to_have_attribute('src',c['photo_preview'])
                 section.get_by_role('button',name='不確定／返回表單（不儲存）').click()
                 expect(page.get_by_label('名稱（必填）')).to_have_value('Native source test')
                 page.goto(ORIGIN+'/adoption')
@@ -96,6 +100,7 @@ class NativeShowcaseBrowser(unittest.TestCase):
                 self.assertEqual(len(permissive),80)
                 self.assertTrue({r['animal_id'] for r in strict}<={r['animal_id'] for r in permissive})
                 page.context.close()
+                passed_widths.append(width)
                 print('Native browser width passed:',width,flush=True)
         self.assertEqual(self.snapshot(),before)
         # Real model exact indexed photograph; verify persisted candidate metadata.
@@ -174,6 +179,7 @@ class NativeShowcaseBrowser(unittest.TestCase):
             self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
             self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
             self.assertEqual(db.execute('SELECT COUNT(*) FROM animals').fetchone()[0],80)
+        self.assertEqual(tuple(passed_widths),WIDTHS,'Every required viewport must pass')
         print('Native app acceptance: 7 viewports, 16 questionnaire combinations, concurrent CAS, RBAC, care and resource integration',flush=True)
 
 if __name__=='__main__':unittest.main(verbosity=2)

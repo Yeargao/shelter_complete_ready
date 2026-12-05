@@ -4,6 +4,7 @@ on:
     branches: [improve/bifor-adoption-v11]
     paths:
       - '.github/workflows/bifor-source-acquisition.yml'
+      - 'tests/bifor_native_browser.py'
   workflow_dispatch:
 permissions:
   contents: read
