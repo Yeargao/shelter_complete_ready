@@ -321,7 +321,14 @@
         "tests/test_deployment_gate.py",
         ".github/workflows/deployment-gate.yml",
         "vercel.json",
-        "frontend/vercel.json"
+        "frontend/vercel.json",
+        "backend/export_bifor_onnx.py",
+        "backend/provision_render_showcase.py",
+        "backend/render_showcase.py",
+        "scripts/render_build_showcase.sh",
+        "tests/test_bifor_render_provision.py",
+        "tests/bifor_hosted_smoke.py",
+        ".github/workflows/bifor-render-provision.yml"
       ],
       "authorities": [
         "scripts/deployment_gate.py",
@@ -330,7 +337,9 @@
         "frontend/vercel.json"
       ],
       "tests": [
-        "tests/test_deployment_gate.py"
+        "tests/test_deployment_gate.py",
+        "tests/test_bifor_render_provision.py",
+        "tests/bifor_hosted_smoke.py"
       ],
       "references": [
         {
