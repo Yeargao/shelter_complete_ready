@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `56fdceefef5658bf57e6c6892cb941d17cd02b7b`
+Source SHA: `621b0408cfc1a0d5f0e44d40a305c08e7d1659b2`
 
 Matched 94 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -88,7 +88,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/services/api.ts — L81, L166 (2 matches)
 - frontend/src/App.tsx — L9, L14, L16, L17 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
-- frontend/src/components/animals/BiforReview.tsx — L58, L74 (2 matches)
+- frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)

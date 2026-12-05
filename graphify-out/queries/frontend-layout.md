@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `56fdceefef5658bf57e6c6892cb941d17cd02b7b`
+Source SHA: `621b0408cfc1a0d5f0e44d40a305c08e7d1659b2`
 
 Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
-- frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (15 matches)
+- frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
 - frontend/src/components/common/CameraCapture.tsx — L95, L98, L99, L100 (10 matches)

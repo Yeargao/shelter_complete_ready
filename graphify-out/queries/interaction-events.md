@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `56fdceefef5658bf57e6c6892cb941d17cd02b7b`
+Source SHA: `621b0408cfc1a0d5f0e44d40a305c08e7d1659b2`
 
 Matched 76 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,7 +13,7 @@ Static extraction only; verify all edges against source.
 - confirm_check() — `backend/bifor_http.py:L139`
 - confirm() — `backend/bifor_intake.py:L91`
 - Transactional human confirmation of a server-generated BIFOR check. The… — `backend/bifor_intake.py:L1`
-- append_confirmed_photos() — `backend/bifor_showcase_index.py:L87`
+- append_confirmed_photos() — `backend/bifor_showcase_index.py:L88`
 - handled() — `backend/chat_agent.py:L512`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
