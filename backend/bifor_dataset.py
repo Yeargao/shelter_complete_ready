@@ -126,6 +126,9 @@ def inspect_archive(path, root, dataset, seed=SEED):
             records.append({'source_id': dataset + ':' + identity, 'dataset': dataset,
                             'original_identity': identity, 'photos': chosen,
                             'source_url': SOURCE_URL, 'license': LICENSE, 'citation': DOI,
+                            'license_url': 'https://creativecommons.org/licenses/by/4.0/',
+                            'attribution': 'Eugênio Dias Ribeiro Neto et al., Ecological Informatics (2025), DOI '+DOI,
+                            'additional_attribution': ('Real, Shlens, Mazzocchi, Pan, Vanhoucke, YouTube-BoundingBoxes, CVPR 2017, https://research.google.com/youtube-bb/' if dataset=='YT-BB-Dog' else None),
                             'dataset_version': VERSION})
     return {'dataset': dataset, 'archive_sha256': archive_digest(path),
             'ground_truth_sha256': label_hash, 'source_identities': len(set(owners.values())),

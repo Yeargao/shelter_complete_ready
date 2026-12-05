@@ -35,7 +35,7 @@ export default function BiforReview({animal,onCancel,onComplete}:{animal:AnimalI
   if(running.current||!result||!request.current)return;
   if(!attempted&&(!choice||!reason.trim()))return;
   const selected=result.candidates.find(c=>String(c.animal_id)===choice);
-  if(!attempted&&choice!=='new'&&(!selected||selected.is_active))return;
+  if(!attempted&&choice!=='new'&&(!selected||(selected.is_active&&!result.can_confirm_active_existing)))return;
   const body=attempted??{...request.current,check_id:result.check_id,decision:choice==='new'?'new':'existing',existing_id:choice==='new'?null:Number(choice),reason:reason.trim()};
   running.current=true;setBusy(true);setError('');setAttempted(body);
   try{
@@ -61,6 +61,7 @@ export default function BiforReview({animal,onCancel,onComplete}:{animal:AnimalI
    <button type="button" disabled={busy||!verified||!source.trim()||!photos.length} onClick={()=>void check()}>{busy?'比對中…':'執行重複建檔檢查'}</button>
   </>}
   {result&&<>
+   <h3>本次檢索照片</h3><div className="flex flex-wrap gap-2">{photos.map((p,i)=><img key={p} src={p} alt={'檢索照片 '+(i+1)} className="w-24 h-24 object-contain rounded-lg"/>)}</div>
    <h3 tabIndex={-1}>候選犬隻（最多五隻）</h3>
    <p role="status">{result.warning}</p>
    {!result.candidates.length&&<p>目前沒有候選；不可因此自動判定為新個體。</p>}
@@ -72,7 +73,7 @@ export default function BiforReview({animal,onCancel,onComplete}:{animal:AnimalI
      {c.photo_preview&&<div className="space-y-1"><img src={c.photo_preview} alt={'候選比對照片 '+c.image_id} className="max-w-full w-40 h-40 object-contain rounded-lg"/><p className="muted break-words">{c.photo_source} · {c.photo_license}</p></div>}
      <p className="muted">比對照片 ID：{c.image_id}。{c.photo_preview?'請與原始檢索照片核對，不可只依分數確認。':'目前未提供精確比對照片預覽，請另開既有動物資料核對；不可只依分數確認。'}</p>
      <Link to={'/animals/'+c.animal_id} target="_blank" rel="noopener noreferrer">另開既有動物 #{c.animal_id} 資料</Link>
-     {c.is_active?<p className="muted">若確認為同一隻且仍在所，請停止新增，直接使用原紀錄。</p>:<label className="flex items-center gap-2"><input type="radio" name="bifor-choice" value={String(c.animal_id)} checked={choice===String(c.animal_id)} onChange={()=>setChoice(String(c.animal_id))}/>同一犬隻，以原編號重新入所</label>}
+     {c.is_active&&!result.can_confirm_active_existing?<p className="muted">若確認為同一隻且仍在所，請停止新增，直接使用原紀錄。</p>:<label className="flex items-center gap-2"><input type="radio" name="bifor-choice" value={String(c.animal_id)} checked={choice===String(c.animal_id)} onChange={()=>setChoice(String(c.animal_id))}/>{c.is_active?'同一犬隻，沿用原在所紀錄':'同一犬隻，以原編號重新入所'}</label>}
     </div>)}
     <label className="flex items-center gap-2"><input type="radio" name="bifor-choice" value="new" checked={choice==='new'} onChange={()=>setChoice('new')}/>人工確認為不同犬隻，建立新個體</label>
     <label>人工確認依據<textarea maxLength={1000} rows={3} value={reason} onChange={e=>setReason(e.target.value)}/></label>

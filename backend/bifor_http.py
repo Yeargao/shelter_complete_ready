@@ -93,7 +93,7 @@ def mount(core):
     def status(request:Request):
         manager(request)
         try:settings(core)
-        except HTTPException as exc:return {'enabled':False,'required':isolated_enabled(core.DB),'reason':exc.detail}
+        except HTTPException as exc:return {'enabled':False,'required':isolated_enabled(core.DB) or is_showcase_path(core.DB),'reason':exc.detail}
         return {'enabled':True,'required':True,'reason':'隔離研究模式；仍須成功執行權重及索引檢查','research_only':True}
 
     @router.post('/check-preview')
@@ -128,7 +128,7 @@ def mount(core):
                               'source_and_permission':payload['source_and_permission'],
                               'verified_by':request.state.user_id,'gallery_sha256':gallery.digest})
             return {'check_id':check_id,'state':'NEEDS_REVIEW','candidates':items,
-                    'model_version':gallery.spec.model_version,'changed':False,
+                    'model_version':gallery.spec.model_version,'changed':False,'can_confirm_active_existing':dynamic,
                     'warning':'相似度不是同一犬隻機率；必須人工確認，無候選也不代表新個體。'}
         except CheckConflict as exc:raise HTTPException(409,'檢查資料已變更，請重新檢查') from exc
         except Exception as exc:
@@ -154,9 +154,10 @@ def mount(core):
                 if existing_id is None:
                     animal_id=core.insert_animal_in_transaction(db,animal.model_copy(update={'photo_url':None}) if dynamic else animal)
                 else:
-                    row=db.execute('SELECT species FROM animals WHERE id=?',(existing_id,)).fetchone()
+                    row=db.execute('SELECT species,is_active FROM animals WHERE id=?',(existing_id,)).fetchone()
                     if not row or row[0]!='dog':raise CheckConflict('Reviewed dog no longer exists')
-                    core.readmit_in_transaction(db,existing_id,core.AnimalReadmitInput(intake_date=animal.intake_date))
+                    if not (dynamic and row[1]):
+                        core.readmit_in_transaction(db,existing_id,core.AnimalReadmitInput(intake_date=animal.intake_date))
                     animal_id=existing_id
                 if dynamic:
                     append_confirmed_photos(db,animal_id,crops,vectors,spec,payload['source_and_permission'],request.state.user_id)

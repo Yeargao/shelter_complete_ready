@@ -10,7 +10,7 @@ permissions:
 jobs:
   source-acquisition:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,6 +35,7 @@ jobs:
           from zipfile import ZipFile
           from datetime import date
           from bifor_showcase_seed import create_showcase
+          from bifor_dataset import archive_digest
           root=Path(os.environ['RUNNER_TEMP'])
           yt=root/'YT-BB-Dog.zip'
           from shutil import copyfileobj
@@ -44,7 +45,7 @@ jobs:
                   print('Archive nesting level',depth,'first members',[(e.filename,e.file_size) for e in entries[:12]],flush=True)
                   if any(PurePosixPath(e.filename).suffix.lower() in ('.jpg','.jpeg','.png','.webp') and '__MACOSX' not in PurePosixPath(e.filename).parts for e in entries):
                       break
-                  nested=[e for e in entries if e.filename.lower().endswith('.zip') and '__MACOSX' not in PurePosixPath(e.filename).parts]
+                  nested=[e for e in entries if PurePosixPath(e.filename).name.lower()=='yt-bb-dog.zip' and '__MACOSX' not in PurePosixPath(e.filename).parts]
                   if len(nested)!=1 or not 0<nested[0].file_size<=2_000_000_000:
                       raise ValueError('Expected a uniquely identified bounded nested dataset archive')
                   inner=root/f'YT-inner-{depth}.zip'
@@ -64,10 +65,95 @@ jobs:
           if len(roots)!=1:raise ValueError('Official YT-BB-Dog target root not uniquely confirmed')
           result=create_showcase((root/'Sibetan.zip','Sibetan'),(yt,roots[0]),root/'bifor-demo-showcase-source.sqlite3',date(2026,12,5))
           assert [a['source_identities'] for a in result['source_audits']]==[59,2723]
+          result['yt_outer_sha256']=archive_digest(root/'YT-BB-Dog.zip')
           (root/'bifor-source-audit.json').write_text(json.dumps(result,indent=2))
           print(json.dumps(result,indent=2))
           PY
           git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/adoption_speed_model_only.zip
+      - name: Write attribution and synthetic-data scope
+        run: |
+          cat > "$RUNNER_TEMP/bifor-attribution.txt" <<'TXT'
+          Original dog crop photos and source identity labels: Sibetan-v1 and YT-BB-Dog-v1, dated 27 October 2025.
+          Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+          Official source and full author list: https://www.lirmm.fr/YT-BB-Dog_Sibetan/
+          Eugênio Dias Ribeiro Neto et al., Background-invariant re-identification of dogs from camera-trap videos in non-controlled environments, Ecological Informatics (2025), https://doi.org/10.1016/j.ecoinf.2025.103547.
+          Esteban Real, Jonathon Shlens, Stefano Mazzocchi, Xin Pan and Vincent Vanhoucke, YouTube-BoundingBoxes: A Large High-Precision Human-Annotated Data Set for Object Detection in Video, CVPR 2017, pp. 7464-7473, https://research.google.com/youtube-bb/.
+          Original selected image bytes preserved; names, ages, breed, sex, intake and care facts are synthetic, not medical records or true adoption eligibility. Target directory IDs are source labels; distinct biological identities across datasets are not independently established. No original shelter DB or weight files are included. Research/showcase only, no production clearance.
+          TXT
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bifor-showcase-80-source-db
+          path: |
+            ${{ runner.temp }}/bifor-demo-showcase-source.sqlite3
+            ${{ runner.temp }}/bifor-attribution.txt
+            ${{ runner.temp }}/bifor-source-audit.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install CPU-only BIFOR inference dependencies
+        run: python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Obtain and verify official f(2) weights without publishing weights
+        run: |
+          set -euo pipefail
+          curl --fail --location --proto '=https' --connect-timeout 15 --max-time 420 --max-filesize 1500000000 'https://www.lirmm.fr/YT-BB-Dog_Sibetan/files/Weights.zip' -o "$RUNNER_TEMP/Weights.zip"
+          PYTHONPATH=backend python - <<'PY'
+          import os
+          from pathlib import Path,PurePosixPath
+          from shutil import copyfileobj
+          from zipfile import ZipFile
+          from bifor_dataset import archive_digest
+          root=Path(os.environ['RUNNER_TEMP'])
+          def member(z,name,bound):
+              entries=[e for e in z.infolist() if PurePosixPath(e.filename).name.lower()==name.lower() and '__MACOSX' not in PurePosixPath(e.filename).parts]
+              if len(entries)!=1 or not 0<entries[0].file_size<=bound:raise ValueError('Missing or ambiguous official '+name)
+              return entries[0]
+          with ZipFile(root/'Weights.zip') as z:
+              e=member(z,'f(2).zip',400_000_000)
+              with z.open(e) as src,(root/'bifor-f2.zip').open('xb') as dest:copyfileobj(src,dest,1024*1024)
+          with ZipFile(root/'bifor-f2.zip') as z:
+              e=member(z,'bifor.pth',400_000_000)
+              with z.open(e) as src,(root/'bifor.pth').open('xb') as dest:copyfileobj(src,dest,1024*1024)
+          sha=archive_digest(root/'bifor.pth')
+          assert sha=='cceb7c464ab6fe7346a8627fabf3452fce1d3815a7d95f17fcb279036452b08c', 'Official weights do not match previously uploaded checkpoint'
+          print('Official f(2) SHA256:',sha)
+          PY
+      - name: Actual BIFOR coverage on all 80 source dogs
+        env:
+          OMP_NUM_THREADS: '4'
+        run: |
+          set -euo pipefail
+          PYTHONPATH=backend python - <<'PY'
+          import json,os,sqlite3,math
+          from contextlib import closing
+          from pathlib import Path
+          from bifor_inference import BiforInference
+          from bifor_showcase_index import build_index,load_index
+          from bifor_retrieval import retrieve_candidates
+          root=Path(os.environ['RUNNER_TEMP']);dbpath=root/'bifor-demo-showcase-source.sqlite3'
+          model=BiforInference(root/'bifor.pth','cceb7c464ab6fe7346a8627fabf3452fce1d3815a7d95f17fcb279036452b08c')
+          result=build_index(dbpath,model)
+          assert result['dogs']==80
+          with closing(sqlite3.connect(dbpath)) as db:
+              db.row_factory=sqlite3.Row
+              g=load_index(db,model.spec)
+              query={}
+              for v in g.embeddings:query.setdefault(v.animal_id,v)
+              # Hold the query crop out of its own gallery. Functional coverage only:
+              # training overlap and same-tracklet dependence prevent accuracy claims.
+              for dog,v in query.items():
+                  candidates=retrieve_candidates([v.vector],[u for u in g.embeddings if u.image_id!=v.image_id],g.spec)
+                  assert len(candidates)==5 and len({c.animal_id for c in candidates})==5
+                  assert all(math.isfinite(c.similarity) and -1<=c.similarity<=1 for c in candidates)
+              result['top5_functional_query_count']=len(query)
+              result['research_accuracy_claim']=False
+          (root/'bifor-native-coverage.json').write_text(json.dumps(result,indent=2))
+          print(json.dumps(result,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bifor-native-coverage
+          path: ${{ runner.temp }}/bifor-native-coverage.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: bifor-official-source-audit

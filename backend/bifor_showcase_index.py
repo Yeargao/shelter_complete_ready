@@ -52,10 +52,10 @@ def build_index(path,model):
         with db:
             db.execute('BEGIN IMMEDIATE')
             initialize_index(db)
-            rows=db.execute('SELECT id,sha256,content FROM bifor_showcase_photos ORDER BY id').fetchall()
-            if not 0<len(rows)<=MAX_ROWS:raise ValueError('Photo count outside gallery limit')
-            for i in range(0,len(rows),16):
-                batch=rows[i:i+16]
+            count=db.execute('SELECT COUNT(*) FROM bifor_showcase_photos').fetchone()[0]
+            if not 0<count<=MAX_ROWS:raise ValueError('Photo count outside gallery limit')
+            cursor=db.execute('SELECT id,sha256,content FROM bifor_showcase_photos ORDER BY id')
+            while batch:=cursor.fetchmany(16):
                 if any(hashlib.sha256(r['content']).hexdigest()!=r['sha256'] for r in batch):raise ValueError('Photo digest mismatch')
                 vectors=model.embed([VerifiedCrop(r['content'],1) for r in batch])
                 if len(vectors)!=len(batch):raise ValueError('Incomplete model batch')
@@ -69,10 +69,10 @@ def load_index(db,spec):
     if spec.dimension!=DIMENSION or spec.preprocess_version!=PREPROCESS:raise ValueError('Unexpected embedding spec')
     rows=db.execute('''SELECT p.id,p.animal_id,p.sha256,p.content,p.member,p.staff_provenance_json,
         v.photo_sha256,v.model_version,v.preprocess_version,v.vector_json
-        FROM bifor_showcase_photos p LEFT JOIN bifor_showcase_vectors v ON v.photo_id=p.id ORDER BY p.id LIMIT ?''',(MAX_ROWS+1,)).fetchall()
-    if not 0<len(rows)<=MAX_ROWS:raise ValueError('Gallery missing or too large')
+        FROM bifor_showcase_photos p LEFT JOIN bifor_showcase_vectors v ON v.photo_id=p.id ORDER BY p.id LIMIT ?''',(MAX_ROWS+1,))
     vectors=[]; hashes={}; records=[]
     for r in rows:
+        if len(vectors)>=MAX_ROWS:raise ValueError('Gallery too large')
         if (r['sha256']!=r['photo_sha256'] or hashlib.sha256(r['content']).hexdigest()!=r['sha256']
                 or r['model_version']!=spec.model_version or r['preprocess_version']!=spec.preprocess_version):
             raise ValueError('Photo/vector digest or version mismatch')
@@ -80,6 +80,7 @@ def load_index(db,spec):
         vectors.append(DogEmbedding(r['animal_id'],r['id'],spec,v))
         hashes[r['id']]=r['sha256']
         records.append((r['id'],r['animal_id'],r['sha256'],r['member'],r['staff_provenance_json'],r['vector_json']))
+    if not vectors:raise ValueError('Gallery missing')
     dogs={r[0] for r in db.execute("SELECT id FROM animals WHERE species='dog'")}
     if {v.animal_id for v in vectors}!=dogs:raise ValueError('Gallery missing dog or incorrect species')
     return Gallery(payload_digest({'model':spec.model_version,'preprocess':spec.preprocess_version,'rows':records}),spec,tuple(vectors),hashes)
