@@ -1,3 +1,12 @@
+# Active blockers — 2026-12-05 model-only upload
+
+- MODEL-B01: Model-only research ZIP uploaded to PR #22, byte-identical to private export, owner requested model only; no original competition data or display examples included. Public model redistribution rights not expressly established; research/noncommercial context only. Existing runtime needs separate adapter and independently verified eligibility/clinical facts to enable non-demo use. No production DB changes or runtime activation.
+- MODEL-B02: PR22 initial document consistency failed active branch/PR mismatch; corrected checkpoint; current exact-head checks and merge/deployment pending. Previous PR21 code-only deployment is live, not new model activation.
+
+Historical blockers retained below; unresolved research and acceptance constraints still apply.
+
+---
+
 # Active blockers — 2026-12-05 adoption-speed isolated integration
 
 - ASP-B04: fc030108 care workflow failed due to missing SciPy in broad discovery; optional dependency install moved after original cold-start gate. New enabled browser fixture added; current exact-head outcome pending. Prior new adoption fixture CI passed, not real data release.
