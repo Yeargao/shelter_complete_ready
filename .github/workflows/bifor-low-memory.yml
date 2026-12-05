@@ -114,6 +114,18 @@ jobs:
             test "$ready" = 1
           done
           python tests/bifor_native_browser.py
+          # Actual overload admission, without killing or corrupting the app.
+          docker exec -d -e PYTHONPATH=/app/backend shelter-budget python -c 'import time; from pathlib import Path; from low_memory_runtime import memory_sample,MIB; m=memory_sample(); n=max(0,350*MIB-m.used); a=bytearray(n); a[::4096]=bytes([1])*len(a[::4096]); Path("/demo/pressure.ready").touch(); end=time.monotonic()+60; exec("while time.monotonic()<end and not Path(\"/demo/pressure.release\").exists(): time.sleep(.1)"); Path("/demo/pressure.ready").unlink(missing_ok=True)'
+          for i in $(seq 1 30); do if test -f "$RUNNER_TEMP/low-memory-demo/pressure.ready"; then break; fi; sleep 1; done
+          test -f "$RUNNER_TEMP/low-memory-demo/pressure.ready"
+          python tests/bifor_low_memory_smoke.py --pressure | tee "$RUNNER_TEMP/low-memory-evidence/pressure.txt"
+          touch "$RUNNER_TEMP/low-memory-demo/pressure.release"
+          for i in $(seq 1 30); do if ! test -f "$RUNNER_TEMP/low-memory-demo/pressure.ready"; then break; fi; sleep 1; done
+          test ! -f "$RUNNER_TEMP/low-memory-demo/pressure.ready"
+          # Match Render Free's advertised 0.1 CPU quota for alternating model calls.
+          docker update --cpus=0.1 shelter-budget
+          python tests/bifor_low_memory_smoke.py | tee "$RUNNER_TEMP/low-memory-evidence/cpu-quota.txt"
+          docker exec shelter-budget python -c 'from pathlib import Path; assert not any(b"low_memory_worker.py" in p.read_bytes() and int(p.parent.name)!=__import__("os").getpid() for p in Path("/proc").glob("[0-9]*/cmdline") if p.is_file())'
           docker exec shelter-budget cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events | tee "$RUNNER_TEMP/low-memory-evidence/cgroup.txt"
           docker exec shelter-budget sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
           test "$(docker inspect -f '{{.State.OOMKilled}}' shelter-budget)" = false

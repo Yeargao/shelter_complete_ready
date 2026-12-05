@@ -16,7 +16,7 @@ import threading
 import time
 
 MIB=1024*1024
-LOG=logging.getLogger(__name__)
+LOG=logging.getLogger('uvicorn.error')
 ROOT=Path(__file__).resolve().parent
 MAX_BODY=5*MIB
 MAX_CROP_PIXELS=4_000_000
@@ -148,8 +148,13 @@ def run_worker(kind,request,crops=()):
                     if time.monotonic()-started>WORKER_SECONDS:
                         raise MemoryUnavailable('Model worker timeout')
                     time.sleep(.05)
-                if proc.returncode!=0:raise MemoryUnavailable('Model worker failed')
                 out=work/'result.json'
+                if proc.returncode!=0:
+                    category='ProcessExit'
+                    if out.is_file() and out.stat().st_size<4096:
+                        category=json.loads(out.read_text()).get('error','ProcessExit')
+                    LOG.warning('model_worker_failed kind=%s category=%s exit=%d',kind,category,proc.returncode)
+                    raise MemoryUnavailable('Model worker failed')
                 if not out.is_file() or out.stat().st_size>2*MIB:
                     raise MemoryUnavailable('Invalid worker response')
                 result=json.loads(out.read_text())
@@ -209,8 +214,11 @@ class BudgetMiddleware:
         self.lock=asyncio.Lock();self.waiters=0
 
     async def reject(self,scope,receive,send,status,detail):
-        from starlette.responses import JSONResponse
-        await JSONResponse({'detail':detail},status_code=status,headers={'Retry-After':'5'} if status==503 else None)(scope,receive,send)
+        body=json.dumps({'detail':detail},ensure_ascii=False).encode('utf-8')
+        headers=[(b'content-type',b'application/json'),(b'content-length',str(len(body)).encode())]
+        if status==503:headers.append((b'retry-after',b'5'))
+        await send({'type':'http.response.start','status':status,'headers':headers})
+        await send({'type':'http.response.body','body':body})
 
     async def __call__(self,scope,receive,send):
         path=scope.get('path','').rstrip('/')
@@ -219,8 +227,9 @@ class BudgetMiddleware:
         headers=dict(scope.get('headers',[]))
         if path!='/api/auth/login':
             token=headers.get(b'authorization',b'').decode('latin1').removeprefix('Bearer ').strip()
-            if not self.verify_token(token):
-                return await self.app(scope,receive,send) # existing auth rejects before parsing
+            uid=self.verify_token(token)
+            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/adoption/'))):
+                return await self.app(scope,receive,send) # existing RBAC rejects before model work
         if self.waiters>=MAX_QUEUE:
             return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
         self.waiters+=1
@@ -239,13 +248,18 @@ class BudgetMiddleware:
                 # Count streamed bytes, including chunked requests. Limit the
                 # buffered body before the framework allocates/parses JSON.
                 body=bytearray()
-                while True:
-                    msg=await receive()
-                    if msg['type']=='http.disconnect':return
-                    body.extend(msg.get('body',b''))
-                    if len(body)>MAX_BODY:
-                        return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
-                    if not msg.get('more_body',False):break
+                try:
+                    async with asyncio.timeout(15):
+                        while True:
+                            msg=await receive()
+                            if msg['type']=='http.disconnect':return
+                            chunk=msg.get('body',b'')
+                            if len(body)+len(chunk)>MAX_BODY:
+                                return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
+                            body.extend(chunk)
+                            if not msg.get('more_body',False):break
+                except TimeoutError:
+                    return await self.reject(scope,receive,send,408,'照片上傳逾時，請重新送出。')
                 raw=bytes(body);del body
                 original=receive
                 async def replay():

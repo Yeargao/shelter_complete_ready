@@ -49,6 +49,19 @@ class Admission(unittest.IsolatedAsyncioTestCase):
             await gate(self.scope('/api/adoption/recommendations'),receive,send)
         self.assertEqual(messages[0]['status'],503)
         self.assertEqual(calls,[])
+    async def test_chunked_limit_and_rbac(self):
+        called=[];messages=[]
+        async def app(scope,receive,send):called.append(scope)
+        async def receive():return {'type':'http.request','body':b'x'*(MAX_BODY+1),'more_body':False}
+        async def send(msg):messages.append(msg)
+        gate=BudgetMiddleware(app,lambda t:1 if t=='good' else 2)
+        with patch('low_memory_runtime.memory_sample',return_value=Memory(100*MIB,512*MIB)):
+            await gate(self.scope('/api/animals/bifor/check-preview'),receive,send)
+        self.assertEqual(messages[0]['status'],413);self.assertEqual(called,[])
+        scope=self.scope('/api/animals/bifor/check-preview');scope['headers']=[(b'authorization',b'Bearer staff')]
+        with patch('low_memory_runtime.memory_sample',side_effect=AssertionError('RBAC must precede admission')):
+            await gate(scope,receive,send)
+        self.assertEqual(called,[scope])
     async def test_serialization_and_bounded_queue(self):
         active=0;peak=0;entered=asyncio.Event();release=asyncio.Event();messages=[]
         async def app(scope,receive,send):

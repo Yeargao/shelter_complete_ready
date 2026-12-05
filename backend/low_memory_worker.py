@@ -88,4 +88,9 @@ def main():
     else:raise ValueError('Unknown model')
     (root/'result.json').write_text(json.dumps({'values':values,'batches':batches},allow_nan=False))
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    try:main()
+    except Exception as exc:
+        # No sensitive input or traceback in the shared request log.
+        (Path(sys.argv[2])/'result.json').write_text(json.dumps({'error':type(exc).__name__}))
+        raise SystemExit(1)

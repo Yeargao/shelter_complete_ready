@@ -39,4 +39,13 @@ def main():
             top5+=1
         assert worst<=2e-5 and min_cos>=.999999
     print(f'FP32 parity: {len(values)} identities, max_abs={worst:.9g}, min_cosine={min_cos:.12f}, identical_top5={top5}, batches={batches}')
+    from adoption_showcase import ARCHIVE,MODEL_SHA,profile
+    from adoption_speed import AdoptionSpeedPredictor
+    from low_memory_worker import adoption_values
+    predictor=AdoptionSpeedPredictor(ARCHIVE,MODEL_SHA)
+    profiles=[profile(row,{'breed_code':row['breed_code']},predictor.encoder) for row in db.execute('SELECT a.*,s.breed_code FROM animals a JOIN bifor_showcase_source s ON a.id=s.animal_id ORDER BY a.id')]
+    expected=predictor.predict(profiles)
+    actual,batches=adoption_values(ARCHIVE,MODEL_SHA,profiles)
+    assert len(expected)==len(actual)==80 and max(abs(a-b) for a,b in zip(expected,actual))<=1e-7
+    print(f'XGBoost parity: 80 profiles, max_abs={max(abs(a-b) for a,b in zip(expected,actual))}, batches={batches}')
 if __name__=='__main__':main()
