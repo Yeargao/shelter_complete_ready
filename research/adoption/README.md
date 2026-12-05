@@ -1,3 +1,18 @@
+# Active candidate — independently generated synthetic return-risk data (2026-12-05)
+
+Owner approved self-generated synthetic data after confirming the Kaggle dataset is private. The private data is no longer a dependency. This is a wholly synthetic engineering simulation, not a reproduction of Dog Adoption Success or an empirical adoption-success model. No real animal/person records are used. `backend/adoption_return_risk_features.py` is the versioned feature contract (14 dog and 7 adopter attributes, categorical domains and numeric bounds). `synthetic_return_risk.py` generates 41,920 unique labeled events, each with a unique dog and adopter; separately generates 80 display dogs with independent seed namespace, no adopter or label. Age months, weight kg, stay days, daily alone hours and activity minutes; behavior scales 0–4 and flags 0/1. `returned=1` means simulated return, 0 simulated retention. Hypothetical nonlinear mismatch coefficients and random Gaussian/Bernoulli noise are fully visible in `simulated_logit`; neither coefficients nor prevalence are empirical, and not every feature affects the target. This is not a causal or safety model. Do not infer child/pet safety from behavior scores.
+
+```sh
+python -m pip install -r research/adoption/requirements-train.txt
+python research/adoption/synthetic_return_risk.py --out artifacts/synthetic-data --seed 42
+python research/adoption/train_synthetic_return_risk.py --data artifacts/synthetic-data --out artifacts/synthetic-model --seed 42
+python -m unittest discover -s tests -p 'test_adoption_synthetic_return_risk.py' -v
+```
+
+Use fresh output directories. Fit preprocessing only on 29,344 train events; 6,288 validation for AP/Brier selection and F1 threshold; 6,288 locked test for selected model. Dummy, logistic regression, random forest and XGBoost compared. No calibration claim; probabilities refer to artificial distribution. Store metrics, exact split IDs, feature schema, hashes, trusted joblib bundle and golden cases. Joblib is training-only until runtime version and trusted artifact delivery are verified. No source-derived medical records; 80 dog CSV is reserved for later isolated transactional import. Existing PetMatch regression retained; runtime integration, SHAP, independent safety evaluation and deployment remain pending. CI results must be checked before claiming any pass. Historical source-audit notes below are not active requirements.
+
+---
+
 # Dog Adoption Success — migration candidate (2026-12-05)
 
 Owner approved replacement of the active PetMatch implementation using synthetic adoption-event outcomes (`returned`: 0 kept, 1 returned). This is not a verified paper reproduction or real-world success probability. PetMatch remains the existing runtime until the replacement is verified; historical notes below are retained. No raw or derived data redistribution until publisher license review. Public references: https://www.kaggle.com/datasets/sergionefedov/dog-adoption-success-does-the-match-last ; https://www.kaggle.com/code/zohairbaloch/who-comes-back-predicting-dog-adoption-returns/log ; https://hyper.ai/en/datasets/54234 . Notebook reports 42,000 x 32; another notebook displays publisher dictionary names `age_years`, `weight_kg`, `days_in_shelter`, `previously_returned`. Original bytes not obtained.

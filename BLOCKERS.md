@@ -1,4 +1,7 @@
-# Active blockers — 2026-12-05 Dog Adoption Success migration
+# Active blockers — 2026-12-05 synthetic adoption migration
+
+- SYN-B01: synthetic generator/schema/training candidate and CI added; actual exact-head execution, model metrics, artifact verification and complete migration pending. Private source not required for the new user-authorized synthetic scope. Original source cannot be claimed reproduced; 403 remains historical evidence (47488998759 job 145577176923).
+- SYN-B02: isolated transactional 80-dog import, new runtime bundle loading, questionnaire/API, explanation, safety review, regression and deployment not yet accepted. Existing PetMatch runtime remains until replacement. No main merge or preview policy change.
 
 - DAS-B01: original Kaggle event CSV, dictionary, version and license not verified. Local DNS blocks Kaggle and GitHub clone. Public notebook confirms reported 42,000 x 32, not original bytes. Audit candidate does not approve training or redistribution. Verify exact field meanings, values, IDs, missingness and source hash before mapping.
 - DAS-B04: remote CI execution resumed on de0bdd3; legacy PetMatch passed, not new model. New public-download audit job attempts source acquisition without credentials, uploads no CSV or derived artifacts. License review remains outstanding even if download succeeds.

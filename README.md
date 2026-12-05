@@ -60,6 +60,6 @@ Draft PR #16 only; not yet deployed. Managers can ask 「預覽重新排程 今�
 
 ## 領養媒合（開發中，尚未驗收）
 
-[PetMatch / adoption research](research/adoption/README.md) 為現行研究方向，PetFinder 六項特徵與繁體中文問卷、80 犬隔離展示資料；代理標籤訓練不等於原論文重現。管理者入口需驗證模型及隔離資料庫，原生產資料及照護流程不變。
+[合成退養風險研究](research/adoption/README.md) 為最新使用者授權方向：自生 41,920 配對事件及 80 展示犬、14+7 特徵、模擬退養標籤。合成評估不代表真實成功率或論文重現；目前既有 PetMatch 執行中路徑保留，待新模型、隔離資料庫與 API/UI 驗收後切換。原生產資料及照護流程不變。
 
 後端依賴以 backend/requirements.txt 與 backend/constraints.txt 管理；CI 明列 FastAPI 安裝時使用同一 constraints，暫時固定最近實測可用的 OpenTelemetry API 版本，避免新依賴解析造成 HTTP 測試失敗。
