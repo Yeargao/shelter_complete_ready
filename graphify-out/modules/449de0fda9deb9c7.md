@@ -1,6 +1,6 @@
 # tests/bifor_low_memory_parity.py
 
-Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
+Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
 
 ## Purpose
 Regression or research test code.
@@ -14,6 +14,8 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - main() — `tests/bifor_low_memory_parity.py:L16`
 
 ## Cross-module dependency leads
+- out: `backend/adoption_showcase.py` (calls)
+- out: `backend/adoption_speed.py` (uses)
 - out: `backend/bifor_inference.py` (imports_from)
 - out: `backend/bifor_retrieval.py` (calls)
 - out: `backend/bifor_retrieval.py` (imports_from)
@@ -26,12 +28,15 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - out: `backend/low_memory_worker.py` (imports_from)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 5 of 5 candidate locations. Verify runtime resolution.
+Showing 8 of 8 candidate locations. Verify runtime resolution.
+- out: `backend/adoption_showcase.py` — import at `tests/bifor_low_memory_parity.py:L42`
+- out: `backend/adoption_speed.py` — import at `tests/bifor_low_memory_parity.py:L43`
 - out: `backend/bifor_inference.py` — import at `tests/bifor_low_memory_parity.py:L10`
 - out: `backend/bifor_retrieval.py` — import at `tests/bifor_low_memory_parity.py:L11`
 - out: `backend/bifor_showcase_index.py` — import at `tests/bifor_low_memory_parity.py:L12`
 - out: `backend/low_memory_runtime.py` — import at `tests/bifor_low_memory_parity.py:L13`
 - out: `backend/low_memory_worker.py` — import at `tests/bifor_low_memory_parity.py:L14`
+- out: `backend/low_memory_worker.py` — import at `tests/bifor_low_memory_parity.py:L44`
 
 ## Test leads (verify actual coverage)
 - `tests/bifor_low_memory_parity.py`

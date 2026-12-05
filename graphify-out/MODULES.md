@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
+Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -171,6 +171,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/bifor_browser.py](modules/bf1cca3645c7ab9f.md) — Regression or research test code.
 - [tests/bifor_browser_fixture.py](modules/605a9033cd09fe91.md) — Regression or research test code.
 - [tests/bifor_low_memory_parity.py](modules/449de0fda9deb9c7.md) — Regression or research test code.
+- [tests/bifor_low_memory_smoke.py](modules/55d7eade851567b8.md) — Regression or research test code.
 - [tests/bifor_native_browser.py](modules/d4e75ddef91d727e.md) — Regression or research test code.
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.

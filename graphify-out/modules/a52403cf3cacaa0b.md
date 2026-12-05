@@ -1,6 +1,6 @@
 # backend/adoption_showcase.py
 
-Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
+Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -27,6 +27,7 @@ Verify permissions, database effects, compatibility and existing tests.
 - in: `backend/bifor_showcase_seed.py` (imports)
 - in: `backend/bifor_showcase_seed.py` (imports_from)
 - in: `backend/bifor_showcase_seed.py` (uses)
+- in: `tests/bifor_low_memory_parity.py` (calls)
 - in: `tests/test_adoption_showcase.py` (calls)
 - in: `tests/test_adoption_showcase.py` (imports_from)
 - in: `tests/test_adoption_showcase.py` (uses)
@@ -38,12 +39,14 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/adoption_speed.py` (imports_from)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 5 of 5 candidate locations. Verify runtime resolution.
+Showing 6 of 6 candidate locations. Verify runtime resolution.
 - in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L53`
 - in: `backend/bifor_showcase_seed.py` — import at `backend/bifor_showcase_seed.py:L18`
+- in: `tests/bifor_low_memory_parity.py` — import at `tests/bifor_low_memory_parity.py:L42`
 - in: `tests/test_adoption_showcase.py` — import at `tests/test_adoption_showcase.py:L11`
 - out: `backend/adoption_priority_policy.py` — import at `backend/adoption_showcase.py:L12`
 - out: `backend/adoption_speed.py` — import at `backend/adoption_showcase.py:L11`
 
 ## Test leads (verify actual coverage)
+- `tests/bifor_low_memory_parity.py`
 - `tests/test_adoption_showcase.py`
