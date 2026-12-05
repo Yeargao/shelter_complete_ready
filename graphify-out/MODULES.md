@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
+Source SHA: `d0859f98bcb18e36c4fdc571ebc2d83e8e34d5b0`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -152,6 +152,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/document_review.py](modules/e5926638cfc8d629.md) — Development and research tooling.
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
+- [scripts/inspect_shelter_snapshot.py](modules/46678daf32cd2c1b.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
 - [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
@@ -206,6 +207,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_consistency_diagnostic.py](modules/dabeb4e7cbc33707.md) — Regression or research test code.
 - [tests/test_demo_archive.py](modules/f556bacccd595a8f.md) — Regression or research test code.
 - [tests/test_demo_coverage.py](modules/a99a9e629469c30b.md) — Regression or research test code.
+- [tests/test_demo_snapshot.py](modules/9230850e6dd900a0.md) — Regression or research test code.
 - [tests/test_deployment_gate.py](modules/2bb977dc81c529db.md) — Regression or research test code.
 - [tests/test_document_governance.py](modules/8894ea99e776ee5c.md) — Regression or research test code.
 - [tests/test_document_sync.py](modules/5ef3b135dc792eae.md) — Regression or research test code.
