@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
+Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
 
 ## Purpose
 Regression or research test code.
@@ -46,8 +46,6 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - .test_explicit_task_conflicting_unassigned_animal_name() — `tests/test_chat_report_drafts.py:L1315`
 
 ## Cross-module dependency leads
-- in: `backend/adoption_routes.py` (references)
-- in: `backend/main.py` (references)
 - out: `backend/chat_agent.py` (calls)
 - out: `backend/chat_intent.py` (calls)
 - out: `tests/nl_development_metrics.py` (calls)

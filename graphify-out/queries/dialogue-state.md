@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
+Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
 
 Matched 62 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -17,8 +17,8 @@ Static extraction only; verify all edges against source.
 - _slot_text() — `backend/chat_amendment.py:L31`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
-- find_slot() — `backend/main.py:L797`
-- eligible_slot() — `backend/main.py:L984`
+- find_slot() — `backend/main.py:L802`
+- eligible_slot() — `backend/main.py:L989`
 - cancel_chat_session() — `backend/weekly_schedule.py:L1697`
 - slot() — `backend/weekly_schedule.py:L124`
 - validate_chat_session_version() — `backend/weekly_schedule.py:L1672`
@@ -62,6 +62,7 @@ Static extraction only; verify all edges against source.
 - run_typed_read_plan() → checked_session_version() (calls; EXTRACTED)
 - run_typed_read_plan() → session_version() (contains; EXTRACTED)
 - session_version() → read_only_connection() (calls; EXTRACTED)
+- session_version() → auth() (indirect_call; INFERRED)
 - chat_amendment.py → _slot_text() (contains; EXTRACTED)
 - _parts() → _slot_text() (calls; EXTRACTED)
 - One parser for the exact preview and confirmation; no hidden slots. → parse_canonical() (rationale_for; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → validate_payload() (contains; EXTRACTED)
 - chat_drafts.py → report_notes.py (imports_from; EXTRACTED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
-- chat_drafts.py → datetime (imports_from; EXTRACTED)

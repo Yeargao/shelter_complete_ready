@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
+Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
 
-Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 104 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -21,24 +21,24 @@ Static extraction only; verify all edges against source.
 - .test_literal_endpoint() — `tests/test_document_sync.py:L763`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
-- add_staff() — `backend/main.py:L458`
+- add_staff() — `backend/main.py:L463`
 - adoption_source_ids() — `backend/main.py:L222`
-- allocate() — `backend/main.py:L831`
-- analyze_animal_photo() — `backend/main.py:L1122`
+- allocate() — `backend/main.py:L836`
+- analyze_animal_photo() — `backend/main.py:L1127`
 - animal() — `backend/main.py:L361`
-- animal_deworming() — `backend/main.py:L535`
+- animal_deworming() — `backend/main.py:L540`
 - animal_display_row() — `backend/main.py:L230`
 - animal_stays() — `backend/main.py:L269`
-- animal_vaccinations() — `backend/main.py:L529`
+- animal_vaccinations() — `backend/main.py:L534`
 - AnimalExitInput — `backend/main.py:L200`
 - AnimalInput — `backend/main.py:L187`
 - AnimalReadmitInput — `backend/main.py:L205`
 - animals() — `backend/main.py:L256`
 - auth_guard() — `backend/main.py:L67`
-- batch_reassign() — `backend/main.py:L1109`
-- BatchRequest — `backend/main.py:L1104`
-- build_tasks() — `backend/main.py:L720`
-- change_task() — `backend/main.py:L565`
+- batch_reassign() — `backend/main.py:L1114`
+- BatchRequest — `backend/main.py:L1109`
+- build_tasks() — `backend/main.py:L725`
+- change_task() — `backend/main.py:L570`
 - check_stay_preview() — `backend/main.py:L292`
 - connect() — `backend/main.py:L104`
 
@@ -76,18 +76,19 @@ Static extraction only; verify all edges against source.
 - build_tasks() → connect() (calls; EXTRACTED)
 - change_task() → connect() (calls; EXTRACTED)
 - react-router-dom@^6.28.0 → react-router-dom (declares; EXTRACTED)
+- writer() → animal() (indirect_call; INFERRED)
 - mount() → decision_endpoint() (calls; EXTRACTED)
 - chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
 - decision_endpoint() → decorate() (indirect_call; INFERRED)
 - Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
 - main.py → adoption_routes.py (imports_from; EXTRACTED)
 - main.py → ai_tools.py (imports_from; EXTRACTED)
-- main.py → mount() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L8, L116, L152 (3 matches)
 - backend/adoption_routes.py — L54, L58 (2 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
+- backend/bifor_http.py — L86, L93, L128 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
 - backend/main.py — L58, L252, L255, L261 (46 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
@@ -102,4 +103,3 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
 - frontend/src/components/common/smartState.ts — L19 (1 matches)
-- frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)

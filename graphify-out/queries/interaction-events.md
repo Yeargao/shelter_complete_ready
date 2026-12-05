@@ -1,16 +1,18 @@
 # interaction-events
 
-Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
+Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
 
-Matched 68 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 71 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
-- confirm() — `backend/bifor_intake.py:L80`
-- Transactional human confirmation of a server-generated BIFOR check. Not mounted… — `backend/bifor_intake.py:L1`
+- ConfirmInput — `backend/bifor_http.py:L44`
+- confirm_check() — `backend/bifor_http.py:L129`
+- confirm() — `backend/bifor_intake.py:L91`
+- Transactional human confirmation of a server-generated BIFOR check. The… — `backend/bifor_intake.py:L1`
 - handled() — `backend/chat_agent.py:L512`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
@@ -27,6 +29,7 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
+- .confirm() — `tests/test_bifor_http.py:L89`
 - .confirm() — `tests/test_bifor_intake.py:L24`
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
@@ -38,13 +41,23 @@ Static extraction only; verify all edges against source.
 - .test_chat_amendment_confirmation_invalid_after_dialogue_change() — `tests/test_chat_report_drafts.py:L1450`
 - .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L1147`
 - .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L1135`
-- .test_confirmation_receipt_correlates_without_raw_identifier() — `tests/test_chat_report_drafts.py:L2225`
-- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1090`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1491`
 
 ## Edges
+- confirm_check() → confirm() (calls; EXTRACTED)
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
+- bifor_http.py → ConfirmInput (contains; EXTRACTED)
+- bifor_http.py → confirm() (imports; EXTRACTED)
+- ConfirmInput → CheckInput (inherits; EXTRACTED)
+- mount() → confirm_check() (contains; EXTRACTED)
+- mount() → confirm() (calls; EXTRACTED)
+- confirm_check() → load_gallery() (calls; EXTRACTED)
+- confirm_check() → manager() (calls; EXTRACTED)
+- confirm_check() → material() (calls; EXTRACTED)
+- confirm_check() → revision() (indirect_call; INFERRED)
+- confirm_check() → writer() (indirect_call; INFERRED)
+- confirm_check() → settings() (calls; EXTRACTED)
+- confirm_check() → initialize() (calls; EXTRACTED)
 - bifor_intake.py → confirm() (contains; EXTRACTED)
 - confirm() → CheckConflict (calls; EXTRACTED)
 - confirm() → _manager() (calls; EXTRACTED)
@@ -52,7 +65,7 @@ Static extraction only; verify all edges against source.
 - confirm() → payload_digest() (calls; EXTRACTED)
 - confirm() → _transaction() (calls; EXTRACTED)
 - confirm() → json (calls; EXTRACTED)
-- Transactional human confirmation of a server-generated BIFOR check. Not mounted… → bifor_intake.py (rationale_for; EXTRACTED)
+- Transactional human confirmation of a server-generated BIFOR check. The… → bifor_intake.py (rationale_for; EXTRACTED)
 - Recheck latest revision inside the same write transaction; consume once.… → confirm() (rationale_for; EXTRACTED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
@@ -70,19 +83,6 @@ Static extraction only; verify all edges against source.
 - Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
 - Summarize observable handler results, not hidden model reasoning. This is a… → decision_trace() (rationale_for; EXTRACTED)
 - mount_recovery_routes() → submit_amendment() (contains; EXTRACTED)
-- mount_recovery_routes() → submit_correction() (contains; EXTRACTED)
-- submit_amendment() → new_local_photo_writes() (calls; EXTRACTED)
-- report_amendment.py → submit() (contains; EXTRACTED)
-- submit() → validate() (calls; EXTRACTED)
-- submit() → stamp() (calls; EXTRACTED)
-- submit() → options() (calls; EXTRACTED)
-- submit() → _row() (calls; EXTRACTED)
-- submit() → _event() (calls; EXTRACTED)
-- submit() → amendment_note() (calls; EXTRACTED)
-- submit() → hashlib (calls; EXTRACTED)
-- ScheduleCalendar.tsx → TouchDragHandle.tsx (imports_from; EXTRACTED)
-- ScheduleCalendar.tsx → TouchDragHandle() (imports; EXTRACTED)
-- ScheduleCalendar() → TouchDragHandle() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L106, L109, L122 (3 matches)

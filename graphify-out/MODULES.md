@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
+Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -30,6 +30,8 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
 - [backend/annual_vaccine_schedule.py](modules/d689fc2b397255b3.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_gallery.py](modules/8f7c43704fde783d.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_http.py](modules/c88a696a9525bf06.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_inference.py](modules/eb55f1989239e4f4.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_intake.py](modules/f30eb82511e8fd61.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_retrieval.py](modules/d8a4790b259d89ed.md) — Backend source; inspect actual entry points before editing.
@@ -184,6 +186,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
 - [tests/test_amendment_acceptance.py](modules/8d7ac4466e727bbf.md) — Regression or research test code.
 - [tests/test_assignment_connection_scope.py](modules/63dfd03f98e2adef.md) — Regression or research test code.
+- [tests/test_bifor_http.py](modules/9409ae0496f6e47e.md) — Regression or research test code.
 - [tests/test_bifor_inference.py](modules/f056165b5d98e736.md) — Regression or research test code.
 - [tests/test_bifor_intake.py](modules/e6a529bc9e5a2e32.md) — Regression or research test code.
 - [tests/test_bifor_retrieval.py](modules/5d6bf9939fb0f194.md) — Regression or research test code.
