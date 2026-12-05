@@ -97,6 +97,9 @@ def main():
         n=req['crop_count']
         if type(n) is not int or not 1<=n<=4:raise ValueError('Invalid CLIP image count')
         values,batches=clip_vectors(req['weights'],[root/f'crop-{i}.img' for i in range(n)])
+    elif kind=='clip_text':
+        from clip_text import text_vector
+        values=[text_vector(req['assets'],req['query'])];batches=[1]
     elif kind=='adoption':
         if not 1<=len(req['profiles'])<=1000:raise ValueError('Invalid profile count')
         values,batches=adoption_values(req['archive'],req['digest'],req['profiles'])

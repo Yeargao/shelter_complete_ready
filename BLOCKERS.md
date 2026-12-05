@@ -1,5 +1,6 @@
 # Active blockers — PR #27 CLIP + XGBoost
 
+- Owner adds adoption natural-language CLIP search and filter browsing. New matching text encoder, UI and read-only API implementation pending actual CI and resource/relevance proof. Previous dual-model 47552997318 failed due missing staff fixture; fixed fixture, retest needed.
 - New release provisioning and full failure/clinical-photo integration tests submitted; require actual exact-head results before merge. 
 - Native integration 47552000963 SUCCESS: 512 MiB/zero swap, 190.16 MiB cgroup peak, no OOM; seven viewports and T05 plus partial T06 passed. New task/amendment immediate indexing and build preparation candidate added; new exact CI, missing/corrupt model, resource pressure/timeout tests, release/provider smoke pending. Existing source unchanged.
 - Dual-model actual E2E workflow added; awaiting CI. Full fault and task photo synchronization gates outstanding.

@@ -25,6 +25,8 @@ def assets_dir():
 
 def verify(root):
     from clip_intake import snapshot
+    from clip_text import verify_assets
+    verify_assets(root)
     doc=json.loads((root/"manifest.json").read_text())
     expected={"schema":"clip-release-v1","model_version":SPEC.model_version,
               "preprocess_version":SPEC.preprocess_version,"weight_sha256":WEIGHT_SHA256,
@@ -62,6 +64,11 @@ def build(root):
             "--connect-timeout","15","--max-time","180","--max-filesize","104857600",
             "--output",str(model),f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/onnx/vision_model_quantized.onnx"],check=True)
         if digest_file(model)!=WEIGHT_SHA256:raise ValueError("CLIP weight digest mismatch")
+        from clip_text import TEXT_SHA256
+        for remote,local,cap in (("onnx/text_model_quantized.onnx","text.onnx","83886080"),("tokenizer.json","tokenizer.json","4194304")):
+            subprocess.run(["curl","--fail","--location","--proto","=https","--connect-timeout","15","--max-time","180","--max-filesize",cap,"--output",str(stage/local),f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/{remote}"],check=True)
+        if digest_file(stage/"text.onnx")!=TEXT_SHA256:raise ValueError("Text model digest mismatch")
+        (stage/"text_manifest.json").write_text(json.dumps({"revision":REVISION,"model_sha256":TEXT_SHA256,"tokenizer_sha256":digest_file(stage/"tokenizer.json")},sort_keys=True))
         prepare(stage/NAME,model)
         with closing(sqlite3.connect((stage/NAME).as_uri()+"?mode=ro",uri=True)) as db:
             refs,revision=snapshot(db)

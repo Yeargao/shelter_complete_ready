@@ -87,7 +87,9 @@ def service(request):
 @router.get("/questionnaire")
 def questionnaire(request:Request):
     instance,_=service(request)
-    return instance.public_questionnaire()
+    result=instance.public_questionnaire()
+    result['visual_browse']=visual_enabled(request,result)
+    return result
 @router.post("/recommendations")
 def recommendations(body:RecommendationInput,request:Request):
     instance,connect=service(request)
@@ -103,3 +105,65 @@ def recommendations(body:RecommendationInput,request:Request):
         logger.exception("Adoption recommendation failed");unavailable()
     except Exception:
         logger.exception("Adoption recommendation failed");unavailable()
+
+def visual_enabled(request,config):
+    from adoption_only_runtime import enabled,is_path
+    from clip_intake import enabled as clip_enabled
+    return bool(enabled() and clip_enabled() and low_memory_enabled()
+                and is_path(request.app.state.adoption_db_path)
+                and config.get("data_scope")=="bifor_synthetic_showcase")
+
+class BrowseInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    query:str=Field(default="",max_length=180)
+
+@router.post("/browse")
+def browse(body:BrowseInput,request:Request):
+    """Read-only eligible catalog; CLIP scores only visible profile/source photos.
+    All care restrictions remain deterministic. No care/evidence photos exposed.
+    """
+    from adoption_priority_policy import QUESTIONS
+    from clip_text import prompt,TEXT_VERSION
+    from clip_release import assets_dir
+    from clip_onnx import SPEC
+    from clip_index import rank,source_photos,PhotoRef,IndexIncomplete,normalize
+    from clip_intake import decode_data_url,sha,preview_photo,raw_for
+    from low_memory_runtime import run_worker
+    instance,connect=service(request)
+    if not visual_enabled(request,instance.public_questionnaire()):
+        raise HTTPException(503,"CLIP 領養搜尋未啟用")
+    try:q=prompt(body.query) if body.query.strip() else ""
+    except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+    try:
+        with connect() as db:
+            # Existing service verifies active status, eligibility, clinical facts and
+            # model features; permissive care settings are subsequently filterable.
+            result=instance.recommendations(db,dict.fromkeys(QUESTIONS,2))
+            candidates={row["animal_id"]:row for row in result["recommendations"]}
+            refs=[];primary={}
+            for photo,raw in source_photos(db):
+                if photo.animal_id in candidates:
+                    refs.append(photo);primary.setdefault(photo.animal_id,photo)
+            for aid,url in db.execute("SELECT id,photo_url FROM animals WHERE is_active=1 AND photo_url IS NOT NULL AND trim(photo_url)!='' ORDER BY id"):
+                if aid in candidates:
+                    raw=decode_data_url(url);photo=PhotoRef("animal",str(aid),aid,sha(raw))
+                    refs.append(photo);primary[aid]=photo
+            if q:
+                v=run_worker("clip_text",{"assets":str(assets_dir()),"query":q})
+                if len(v)!=1:raise IndexIncomplete("Incomplete text inference")
+                ranked=rank(db,refs,SPEC,normalize(v[0],SPEC),None)
+                scores={r["animal_id"]:r for r in ranked}
+                if set(scores)!=set(candidates):raise IndexIncomplete("Missing eligible animal visual index")
+                for aid,row in candidates.items():
+                    match=scores[aid];row["visual_score"]=match["score"]
+                    primary[aid]=PhotoRef(match["source"],match["source_key"],aid,match["photo_sha256"])
+                result["recommendations"].sort(key=lambda x:(-x["visual_score"],-x["predicted_adoption_speed"],x["animal_id"]))
+            for i,row in enumerate(result["recommendations"],1):
+                row["rank"]=i
+                photo=primary.get(row["animal_id"])
+                row["photo_preview"]=preview_photo(raw_for(db,photo.source,photo.key)) if photo else None
+        result.update(changed=False,query=q,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
+        return result
+    except (MemoryUnavailable,IndexIncomplete,ValueError,OSError,RuntimeError) as exc:
+        logger.warning("Adoption browse unavailable: %s",type(exc).__name__)
+        raise HTTPException(503,"搜尋模型或索引未完成，請稍後重試；未使用替代搜尋",headers={"Retry-After":"5"}) from exc

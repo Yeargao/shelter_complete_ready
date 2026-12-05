@@ -25,7 +25,7 @@ QUEUE_SECONDS=90
 WORKER_SECONDS=180
 RESERVE=48*MIB
 STOP_MARGIN=16*MIB
-WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB,'clip':210*MIB}
+WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB,'clip':210*MIB,'clip_text':210*MIB}
 MAX_SEGMENT=32*MIB
 MANIFEST_SCHEMA='bifor-onnx-fp32-segments-v1'
 WORKER_LOCK=threading.Lock()
@@ -274,6 +274,9 @@ class BudgetMiddleware:
                         return {'type':'http.request','body':data,'more_body':False}
                     return await original()
                 receive=replay
+            elif path=='/api/adoption/browse':
+                try:admit('adoption')
+                except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
             elif path=='/api/adoption/recommendations':
                 try:admit('adoption')
                 except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')

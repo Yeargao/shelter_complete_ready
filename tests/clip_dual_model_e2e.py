@@ -131,6 +131,11 @@ def api_tests():
         assert sql("SELECT is_active FROM animals WHERE id=?",(nid,))==[(1,)]
         # Existing care-report route: persisted normalized photos must be indexed
         # in the same transaction, including later amendment evidence.
+        # The clean source-only seed has no employees; explicitly seed a CI-only
+        # account/staff mapping rather than assuming the legacy import did so.
+        if not sql("SELECT staff_id FROM weekly_staff_accounts WHERE user_id=2"):
+            person=post(c,h,"/api/resources/staff",{"profile_id":1,"name":"CLIP CI staff","skills":["admin:records"],"available_hours":8,"scheduled_hours":0})
+            mutate("INSERT INTO weekly_staff_accounts(user_id,staff_id) VALUES (?,?)",(2,person["id"]))
         sid=sql("SELECT staff_id FROM weekly_staff_accounts WHERE user_id=2")[0][0]
         tid="clip-ci-care-photo"
         mutate("INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start) VALUES (?,?,?, ?,3,1,?,?,?,?,40)",
