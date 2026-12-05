@@ -19,6 +19,8 @@ from uuid import uuid4
 ROOT=Path(__file__).resolve().parent.parent
 SEED_DB=ROOT/'backend'/'showcase.sqlite3'
 DB=Path(os.environ.get('SHELTER_DB_PATH') or str(SEED_DB)).resolve()
+if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():
+ raise RuntimeError('Build the independent BIFOR showcase database before startup; never copy the original roster into it')
 if DB!=SEED_DB.resolve() and not DB.exists():
  DB.parent.mkdir(parents=True,exist_ok=True)
  if not SEED_DB.is_file():raise RuntimeError('Missing seed SQLite database')

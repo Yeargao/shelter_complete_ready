@@ -10,7 +10,7 @@ permissions:
 jobs:
   source-acquisition:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -153,6 +153,76 @@ jobs:
           (root/'bifor-native-coverage.json').write_text(json.dumps(result,indent=2))
           print(json.dumps(result,indent=2))
           PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bifor-showcase-80-indexed-db
+          path: |
+            ${{ runner.temp }}/bifor-demo-showcase-source.sqlite3
+            ${{ runner.temp }}/bifor-attribution.txt
+            ${{ runner.temp }}/bifor-native-coverage.json
+            ${{ runner.temp }}/bifor-source-audit.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install actual application and browser
+        run: |
+          python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Real-model app and browser acceptance on disposable copy
+        env:
+          GEMINI_API_KEY: ''
+          GOOGLE_API_KEY: ''
+          LLM_ENABLED: '0'
+          SHELTER_AUTH_PASSWORDS: ''
+          SHELTER_PHOTO_BUCKET: ''
+          SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+          SHELTER_MODEL_MODE: demo
+          SHELTER_BIFOR_ENABLED: '1'
+          SHELTER_BIFOR_ISOLATED_ACK: '1'
+          SHELTER_BIFOR_SYNTHETIC_ACK: '1'
+          ADOPTION_EXPERIMENTAL_ENABLED: '1'
+          ADOPTION_SHOWCASE_ENABLED: '1'
+          ADOPTION_SHOWCASE_ISOLATED_ACK: '1'
+          SHELTER_BIFOR_CHECKPOINT_SHA256: cceb7c464ab6fe7346a8627fabf3452fce1d3815a7d95f17fcb279036452b08c
+          OMP_NUM_THREADS: '4'
+          VITE_API_URL: ''
+        run: |
+          set -euo pipefail
+          export SHELTER_DB_PATH="$RUNNER_TEMP/bifor-demo-showcase-e2e.sqlite3"
+          export SHELTER_UPLOAD_DIR="$RUNNER_TEMP/bifor-native-uploads"
+          export SHELTER_BIFOR_CHECKPOINT="$RUNNER_TEMP/bifor.pth"
+          cp "$RUNNER_TEMP/bifor-demo-showcase-source.sqlite3" "$SHELTER_DB_PATH"
+          sha256sum "$RUNNER_TEMP/bifor-demo-showcase-source.sqlite3" > "$RUNNER_TEMP/native-seed.sha256"
+          mkdir -p "$RUNNER_TEMP/bifor-native-diagnostics"
+          python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8001 >"$RUNNER_TEMP/bifor-native-diagnostics/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          npm --prefix frontend run dev >"$RUNNER_TEMP/bifor-native-diagnostics/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+          done
+          python tests/bifor_native_browser.py
+          sha256sum -c "$RUNNER_TEMP/native-seed.sha256"
+          git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/adoption_speed_model_only.zip
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bifor-native-app-diagnostics
+          path: ${{ runner.temp }}/bifor-native-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: bifor-native-coverage
