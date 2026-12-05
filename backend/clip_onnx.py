@@ -10,7 +10,7 @@ REPOSITORY = "Xenova/clip-vit-base-patch32"
 REVISION = "6ef1ebc8b0766a7a8d11b146462c99cdf74dd22d"
 WEIGHT_SHA256 = "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299"
 SPEC = ClipSpec("openai-clip-vit-b32-onnx-int8:" + WEIGHT_SHA256,
-                "clip-rgb-exif-bicubic-short224-center224-v1", 512)
+                "clip-rgb-exif-bicubic-short224-center224-singleton-v2", 512)
 MEAN = (0.48145466, 0.4578275, 0.40821073)
 STD = (0.26862954, 0.26130258, 0.27577711)
 MAX_PIXELS = 4_000_000
@@ -76,7 +76,8 @@ class ClipOnnx:
             raise ValueError("Unexpected CLIP projected embedding output")
         self.inference_calls = 0
 
-    def embed(self, images):
+    def _native_batch(self, images):
+        """Diagnostic only for multi-image batches; dynamic quantization may depend on batch context."""
         import numpy as np
         if not 1 <= len(images) <= 4:
             raise ValueError("CLIP batch outside research limit")
@@ -86,3 +87,13 @@ class ClipOnnx:
         if values.shape != (len(images), SPEC.dimension):
             raise ValueError("Invalid CLIP model output shape")
         return [normalize(v, SPEC) for v in values]
+
+    def embed(self, images):
+        """Public inference contract: isolate every image in the same native batch shape.
+        
+        Callers may group work to bound memory and amortize loading, but a dynamic
+        quantized activation must never change because unrelated photos share a batch.
+        """
+        if not 1 <= len(images) <= 4:
+            raise ValueError("CLIP batch outside research limit")
+        return [self._native_batch([raw])[0] for raw in images]
