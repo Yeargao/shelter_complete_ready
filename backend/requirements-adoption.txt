@@ -1,0 +1,2 @@
+# Optional experimental adoption inference; install only with an approved bundle.
+xgboost==3.0.2

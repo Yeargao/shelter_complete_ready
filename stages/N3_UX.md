@@ -191,3 +191,8 @@ User requested removal of the Chatbot regression section from the AI page and re
 ## 2026-12-04：排程及員工編輯介面修正（待 CI 驗證）
 
 重新排程頁保留任務變動、三項影響計數及排程操作，移除原始求解診斷及舊版衝突區塊。員工新增、編輯、班表編輯和請假編輯共用置中原生 dialog，保留表單驗證、影響預覽與確認。七種 viewport 的置中驗收案例已加入，尚未取得通過證據。此次不變更既有研究驗收門檻。
+
+## 2026-12-05 — adoption readiness (pending)
+Only manager navigation and an isolated adoption page are added; no shared CSS/layout changes. Page explains simulated data, reports model unavailable and does not solicit answers or rank dogs before verified questionnaire/mapping. Existing role routes unchanged. Seven-width and browser acceptance not yet executed for candidate.
+
+Added real isolated browser acceptance case for the new page at 320/360/390/768/1024/1280/1440 CSS px, manager/staff/unauthenticated API boundaries and unchanged animal fields. Not yet executed; no WCAG certification.

@@ -1,0 +1,185 @@
+name: Adoption research and isolated demo verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'research/adoption/**'
+      - 'backend/adoption_*.py'
+      - 'backend/petmatch.py'
+      - 'backend/requirements-adoption.txt'
+      - 'backend/main.py'
+      - 'frontend/src/pages/AdoptionPage.tsx'
+      - 'frontend/src/services/api.ts'
+      - 'tests/test_adoption*.py'
+      - '.github/workflows/adoption-research.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: adoption-research-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  petmatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r research/adoption/requirements-train.txt
+      - run: python -m unittest discover -s tests -p test_adoption_petmatch.py -v
+      - run: python -m unittest discover -s tests -p test_adoption_priority_policy.py -v
+      - name: Pinned source, 80 display dogs and proxy-label model comparison
+        run: python research/adoption/petmatch_pipeline.py --csv data/adoption/allDogDescriptions.csv --manifest data/adoption/petmatch80.json --out artifacts/petmatch --download
+      - name: Isolated DB creation, no-clobber and native inference
+        run: |
+          python research/adoption/petmatch_import.py --manifest data/adoption/petmatch80.json --db data/adoption/petmatch-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
+          python research/adoption/petmatch_import.py --manifest data/adoption/petmatch80.json --db data/adoption/petmatch-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
+          python - <<'PY'
+          import json,sqlite3,sys
+          from pathlib import Path
+          sys.path.insert(0,'backend')
+          from petmatch import PetMatchModel,pair_vector,FIELDS
+          m=PetMatchModel('artifacts/petmatch')
+          records=json.loads(Path('data/adoption/petmatch80.json').read_text())['records']
+          assert len(records)==80 and len({r['source_record_id'] for r in records})==80
+          a=dict(zip(FIELDS,(5,5,3,1,1,1)))
+          assert len(m.predict([pair_vector(r['features'],a) for r in records]))==80
+          with sqlite3.connect('data/adoption/petmatch-demo-80.sqlite3') as db:
+              assert db.execute('SELECT COUNT(*) FROM animals').fetchone()[0]==80
+              assert not db.execute('PRAGMA foreign_key_check').fetchall()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petmatch-proxy-model
+          path: artifacts/petmatch/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petmatch-demo-manifest
+          path: data/adoption/petmatch80.json
+          if-no-files-found: error
+
+  synthetic-return-risk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_adoption_return_risk_audit.py -v
+      - run: python -m unittest discover -s tests -p test_adoption_synthetic_return_risk.py -v
+      - run: python -m pip install -r research/adoption/requirements-train.txt
+      - name: Generate independent synthetic events and display dogs
+        run: python research/adoption/synthetic_return_risk.py --out artifacts/synthetic-data --seed 42
+      - name: Train and evaluate synthetic-only models
+        run: python research/adoption/train_synthetic_return_risk.py --data artifacts/synthetic-data --out artifacts/synthetic-model --seed 42
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-return-risk-data
+          path: artifacts/synthetic-data/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-return-risk-model
+          path: artifacts/synthetic-model/
+          if-no-files-found: error
+
+  adoption-speed-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r backend/requirements-adoption-speed.txt fastapi httpx
+      - run: python -m unittest discover -s tests -p test_adoption_speed_integration.py -v
+
+  adoption-speed-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          python -m pip install -c backend/constraints.txt -r backend/requirements-adoption-speed.txt 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+      - name: Start actual isolated app and test enabled questionnaire at seven widths
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ADOPTION_MODEL_DIR="$RUNNER_TEMP/adoption-speed-fixture"
+          export ADOPTION_EXPERIMENTAL_ENABLED=1
+          db="$RUNNER_TEMP/adoption-speed-demo-browser.sqlite3"
+          python - <<'PY'
+          import os,sys
+          from datetime import date
+          from pathlib import Path
+          sys.path.insert(0,'tests')
+          from test_adoption_speed_integration import build_fixture, import_demo
+          root=Path(os.environ['ADOPTION_MODEL_DIR'])
+          build_fixture(root)
+          import_demo(root/'demo.json',root.parent/'adoption-speed-demo-browser.sqlite3',date(2026,12,5))
+          PY
+          export SHELTER_DB_PATH="$db"
+          export ADOPTION_SPEED_MANIFEST_SHA256="$(sha256sum "$ADOPTION_MODEL_DIR/manifest.json" | cut -d' ' -f1)"
+          mkdir -p "$RUNNER_TEMP/adoption-browser-diagnostics"
+          (cd backend && python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/adoption-browser-diagnostics/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          npm --prefix frontend run dev >"$RUNNER_TEMP/adoption-browser-diagnostics/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+          done
+          python tests/adoption_speed_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adoption-speed-browser-fixture-diagnostics
+          path: ${{ runner.temp }}/adoption-browser-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
 Matched 23 nodes; showing 23 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,9 +13,9 @@ Static extraction only; verify all edges against source.
 - frontend_src_mobile — `:?`
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at six viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L949`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L589`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L978`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L955`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L595`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L984`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -78,14 +78,14 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
 - frontend/src/index.css — L3, L11, L14, L15 (22 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
-- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (29 matches)
+- frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (30 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (18 matches)
-- frontend/src/ux.css — L11, L12, L14, L21 (15 matches)
-- frontend/src/App.tsx — L44 (1 matches)
+- frontend/src/ux.css — L11, L12, L14, L21 (14 matches)
+- frontend/src/App.tsx — L45 (1 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L34, L65, L82 (3 matches)
-- frontend/src/components/common/SmartPanels.tsx — L133 (1 matches)
+- frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L31, L34, L35 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L14 (1 matches)
-- frontend/src/pages/ResourcePage.tsx — L96, L97, L98 (3 matches)
+- frontend/src/pages/ResourcePage.tsx — L93, L94, L95 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)

@@ -1,6 +1,6 @@
 # tests/test_recovery_v4.py
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
 ## Purpose
 Regression or research test code.
@@ -54,6 +54,7 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - in: `tests/test_recovery_v6.py` (imports)
 - in: `tests/test_recovery_v9.py` (calls)
 - in: `tests/test_recovery_v9.py` (imports)
+- out: `backend/adoption_routes.py` (indirect_call)
 - out: `backend/care_recovery.py` (imports)
 - out: `backend/cascade_compensation.py` (imports)
 - out: `backend/clinical_record_correction.py` (imports)

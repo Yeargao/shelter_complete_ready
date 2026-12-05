@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
 Matched 62 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -10,18 +10,18 @@ Static extraction only; verify all edges against source.
 - cancel_session() — `backend/chat_drafts.py:L192`
 - chat_page_context.py — `backend/chat_page_context.py:L1`
 - dialogue_state.py — `backend/dialogue_state.py:L1`
-- admin_action_session() — `backend/chat_agent.py:L310`
-- checked_session_version() — `backend/chat_agent.py:L356`
-- session_version() — `backend/chat_agent.py:L382`
+- admin_action_session() — `backend/chat_agent.py:L311`
+- checked_session_version() — `backend/chat_agent.py:L357`
+- session_version() — `backend/chat_agent.py:L383`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - _slot_text() — `backend/chat_amendment.py:L31`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
-- Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L159`
-- find_slot() — `backend/main.py:L775`
-- eligible_slot() — `backend/main.py:L962`
-- cancel_chat_session() — `backend/weekly_schedule.py:L1695`
+- Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
+- find_slot() — `backend/main.py:L797`
+- eligible_slot() — `backend/main.py:L984`
+- cancel_chat_session() — `backend/weekly_schedule.py:L1697`
 - slot() — `backend/weekly_schedule.py:L124`
-- validate_chat_session_version() — `backend/weekly_schedule.py:L1670`
+- validate_chat_session_version() — `backend/weekly_schedule.py:L1672`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1622`
@@ -36,10 +36,10 @@ Static extraction only; verify all edges against source.
 - .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1179`
 - .test_capacity_blocker_outside_slot_is_candidate() — `tests/test_local_schedule_control.py:L210`
 - .test_expansion_excludes_slots_blocked_by_fixed_tasks() — `tests/test_local_schedule_control.py:L200`
-- .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L675`
-- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5113`
-- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4335`
-- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L4476`
+- .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L676`
+- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5134`
+- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4356`
+- .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L4497`
 - clinical_hash() — `backend/chat_drafts.py:L91`
 
 ## Edges

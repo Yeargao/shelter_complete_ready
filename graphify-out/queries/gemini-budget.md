@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
-Matched 84 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 85 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -16,6 +16,7 @@ Static extraction only; verify all edges against source.
 - test_research_gemini_budget.py — `tests/test_research_gemini_budget.py:L1`
 - GeminiBudgetTests — `tests/test_research_gemini_budget.py:L12`
 - Role-scoped shelter queries and optional Gemini synthesis. — `backend/shelter_chat.py:L1`
+- GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L117`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L58`
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L14`
@@ -29,7 +30,7 @@ Static extraction only; verify all edges against source.
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
-- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5204`
+- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5225`
 - asserted_execution() — `backend/care_dialogue.py:L121`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - Local-first care intent routing. The model may classify, never select a task or… — `backend/care_dialogue.py:L1`
 - Return all plausible (task label, outcome) pairs; never choose by list order. — `backend/care_dialogue.py:L46`
 - SemanticClassification — `backend/care_dialogue.py:L63`
-- validate_classification() — `backend/care_dialogue.py:L69`
 
 ## Edges
 - care_dialogue.py → asserted_execution() (contains; EXTRACTED)
@@ -50,9 +50,7 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → model_choice() (contains; EXTRACTED)
 - care_dialogue.py → next_text() (contains; EXTRACTED)
 - care_dialogue.py → SemanticClassification (contains; EXTRACTED)
-- care_dialogue.py → validate_classification() (contains; EXTRACTED)
 - Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
-- model_choice() → validate_classification() (calls; EXTRACTED)
 - Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
 - Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
 - llm_service.py → gemini_call() (contains; EXTRACTED)
@@ -60,6 +58,7 @@ Static extraction only; verify all edges against source.
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
 - test_research_gemini_budget.py → GeminiBudgetTests (contains; EXTRACTED)
 - ai_tools.py → llm_service.py (imports; EXTRACTED)
+- care_dialogue.py → validate_classification() (contains; EXTRACTED)
 - care_dialogue.py → care_workflow.py (imports; EXTRACTED)
 - care_dialogue.py → agent_mode() (imports; EXTRACTED)
 - care_dialogue.py → generate_tool() (imports; EXTRACTED)
@@ -73,6 +72,7 @@ Static extraction only; verify all edges against source.
 - injury_observation() → re (calls; EXTRACTED)
 - matching_labels() → display_label() (calls; EXTRACTED)
 - matching_labels() → re (calls; EXTRACTED)
+- model_choice() → validate_classification() (calls; EXTRACTED)
 - model_choice() → display_label() (calls; EXTRACTED)
 - model_choice() → result_title() (calls; EXTRACTED)
 - model_choice() → agent_mode() (calls; EXTRACTED)

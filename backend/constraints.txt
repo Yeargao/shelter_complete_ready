@@ -1,0 +1,3 @@
+# Last passing PR20 CI (47351809605); FastAPI 0.165.1 + 1.46.0 raised telemetry get_logger TypeError.
+# Re-evaluate after upstream compatibility is verified.
+opentelemetry-api==1.45.3

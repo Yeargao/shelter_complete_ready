@@ -1,6 +1,6 @@
 # .github/workflows/reversible-care-regression.yml
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
 ## Purpose
 CI workflow.
@@ -28,18 +28,18 @@ Keep branch safety, pinned provenance and permissions; never force push.
 - run — `.github/workflows/reversible-care-regression.yml:L25`
 - name — `.github/workflows/reversible-care-regression.yml:L27`
 - push — `.github/workflows/reversible-care-regression.yml:L3`
-- if — `.github/workflows/reversible-care-regression.yml:L35`
+- if — `.github/workflows/reversible-care-regression.yml:L38`
 - branches — `.github/workflows/reversible-care-regression.yml:L4`
-- frontend — `.github/workflows/reversible-care-regression.yml:L47`
-- runs-on — `.github/workflows/reversible-care-regression.yml:L48`
-- defaults — `.github/workflows/reversible-care-regression.yml:L49`
 - paths-ignore — `.github/workflows/reversible-care-regression.yml:L5`
-- run — `.github/workflows/reversible-care-regression.yml:L50`
-- working-directory — `.github/workflows/reversible-care-regression.yml:L51`
-- steps — `.github/workflows/reversible-care-regression.yml:L52`
-- node-version — `.github/workflows/reversible-care-regression.yml:L58`
-- cache — `.github/workflows/reversible-care-regression.yml:L59`
-- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L60`
+- frontend — `.github/workflows/reversible-care-regression.yml:L50`
+- runs-on — `.github/workflows/reversible-care-regression.yml:L51`
+- defaults — `.github/workflows/reversible-care-regression.yml:L52`
+- run — `.github/workflows/reversible-care-regression.yml:L53`
+- working-directory — `.github/workflows/reversible-care-regression.yml:L54`
+- steps — `.github/workflows/reversible-care-regression.yml:L55`
+- node-version — `.github/workflows/reversible-care-regression.yml:L61`
+- cache — `.github/workflows/reversible-care-regression.yml:L62`
+- cache-dependency-path — `.github/workflows/reversible-care-regression.yml:L63`
 
 ## Cross-module dependency leads
 - No static cross-module edge found; verify imports and callers.

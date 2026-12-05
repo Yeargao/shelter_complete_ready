@@ -44,6 +44,7 @@ class ColdStartTests(unittest.TestCase):
             env={**os.environ,'SHELTER_DB_PATH':str(Path(directory)/'startup.sqlite3'),
                  'SHELTER_UPLOAD_DIR':str(Path(directory)/'uploads'),
                  'SHELTER_MODEL_MODE':'demo','SHELTER_AUTH_PASSWORDS':'',
+                 'ADOPTION_EXPERIMENTAL_ENABLED':'0',
                  'LLM_ENABLED':'0','PYTHONDONTWRITEBYTECODE':'1'}
             script="""
 import sys
@@ -94,12 +95,16 @@ with TestClient(main.app) as client:
         assert response.status_code==staff_status,(path,response.text)
     with main.connect() as db: assert tuple(db.iterdump())==before
     paths=main.app.openapi()['paths']
-    assert not any(p.startswith(('/api/stage2/','/api/occupancy/','/api/adoption/')) for p in paths)
+    assert not any(p.startswith(('/api/stage2/','/api/occupancy/')) for p in paths)
+    assert {p for p in paths if p.startswith('/api/adoption/')}=={'/api/adoption/questionnaire','/api/adoption/recommendations'}
+    assert client.get('/api/adoption/questionnaire',headers=headers).status_code==503
+    assert client.get('/api/adoption/questionnaire',headers=staff).status_code==403
+    assert client.post('/api/adoption/recommendations',headers=headers,json={'questionnaire_version':'unverified','answers':{'1':3}}).status_code==503
     assert '/api/model/evaluation' not in paths
     assert not any(p.startswith('/api/demo/') or p=='/api/tasks/reset-pending' for p in paths)
     assert '/api/agent/care-guide' in paths
     assert '/api/schedule/overview' in paths
-heavy=('numpy','pandas','catboost','ortools','google.genai','lightgbm','sklearn')
+heavy=('numpy','pandas','catboost','ortools','google.genai','lightgbm','sklearn','xgboost')
 loaded=[name for name in heavy if name in sys.modules]
 assert not loaded, loaded
 assert 'stage2_service' not in sys.modules

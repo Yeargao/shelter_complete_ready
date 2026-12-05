@@ -57,3 +57,9 @@ Old offline rule-estimate and global demo-reset implementations, preview CSV, re
 ### 2026-12-03 — PR #16 natural-language schedule and shelter knowledge
 
 Draft PR #16 only; not yet deployed. Managers can ask 「預覽重新排程 今天 局部」 or 「幫我從明天開始重新排程，緊急任務優先」, then review and explicitly save in 資源配置. Staff/manager can ask 「知識庫：健康照護」 or 「知識庫：傷病治療尚未康復的下一步」; role-restricted operations and unknown topics are handled without inventing answers. See [N2](stages/N2_SEMANTIC_ARCHITECTURE.md), [care guide](CARE_WORKFLOW_GUIDE.md), [matrix](stages/REQUIREMENTS_MATRIX.md) and [tests](TEST_EVIDENCE.md).
+
+## 領養媒合（開發中，尚未驗收）
+
+[合成退養風險研究](research/adoption/README.md) 為最新使用者授權方向：自生 41,920 配對事件及 80 展示犬、14+7 特徵、模擬退養標籤。合成評估不代表真實成功率或論文重現；目前既有 PetMatch 執行中路徑保留，待新模型、隔離資料庫與 API/UI 驗收後切換。原生產資料及照護流程不變。
+
+後端依賴以 backend/requirements.txt 與 backend/constraints.txt 管理；CI 明列 FastAPI 安裝時使用同一 constraints，暫時固定最近實測可用的 OpenTelemetry API 版本，避免新依賴解析造成 HTTP 測試失敗。

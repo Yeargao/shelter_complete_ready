@@ -1,9 +1,10 @@
 # Module catalog
 
-Source SHA: `8261e4abbde1f005271ecace14d9a2eca502550c`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
+- [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
@@ -17,6 +18,14 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/historical-retired-model-replay.yml](modules/3868bde90a44ed5f.md) — CI workflow.
 - [.github/workflows/n3-ux.yml](modules/288853b6fb35a272.md) — CI workflow.
 - [.github/workflows/reversible-care-regression.yml](modules/e4cdc4528ff5baab.md) — CI workflow.
+- [backend/adoption_features.py](modules/a7d81950af22474e.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_human.py](modules/6c652861736c7267.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_model.py](modules/51671042a17755a4.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_priority_policy.py](modules/d495277dfe446023.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_service.py](modules/7b3807aab692d3b9.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_speed.py](modules/54610cab4af6d16b.md) — Backend source; inspect actual entry points before editing.
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
 - [backend/annual_vaccine_schedule.py](modules/d689fc2b397255b3.md) — Backend source; inspect actual entry points before editing.
@@ -50,6 +59,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/local_schedule_policy.py](modules/b988353b0dc97eb9.md) — Backend source; inspect actual entry points before editing.
 - [backend/main.py](modules/df5184bf1f67239f.md) — Backend source; inspect actual entry points before editing.
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
+- [backend/petmatch.py](modules/c44517fbc96b17c7.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_projection.py](modules/bffe23c7ffb242c5.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_routes.py](modules/89afb08ec2634f61.md) — Backend source; inspect actual entry points before editing.
@@ -110,6 +120,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/index.css](modules/b6889d573bf68429.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/main.tsx](modules/f687de21d327881c.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/mobile.css](modules/6f69e526c5874b5d.md) — Frontend infrastructure, styles or API integration.
+- [frontend/src/pages/AdoptionPage.tsx](modules/4c40844332fb7cdd.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AgentEvaluation.tsx](modules/5ca9215c4413666a.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalCreate.tsx](modules/48dd7d9bd3be870f.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalDetail.tsx](modules/ff78635eef491fe9.md) — Page-level UI and user journeys.
@@ -134,6 +145,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
+- [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_graphify_governance.py](modules/13465f5e7fd268b1.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
@@ -152,6 +164,17 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/run_natural_language_candidate.py](modules/95bb6fa212e81d54.md) — Regression or research test code.
 - [tests/run_real_chatbot_experiment.py](modules/403102aefaf153ea.md) — Regression or research test code.
 - [tests/schedule_drag_metrics.py](modules/18f428ed3415d6e4.md) — Regression or research test code.
+- [tests/test_adoption_features.py](modules/d554bd2cc8500da0.md) — Regression or research test code.
+- [tests/test_adoption_human.py](modules/bf515299d32c97ff.md) — Regression or research test code.
+- [tests/test_adoption_import.py](modules/d7b886b75aa6a27a.md) — Regression or research test code.
+- [tests/test_adoption_model_contract.py](modules/e9d9f6b436f18e1d.md) — Regression or research test code.
+- [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
+- [tests/test_adoption_petmatch.py](modules/38badab3c718bda3.md) — Regression or research test code.
+- [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
+- [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
+- [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
+- [tests/test_adoption_speed_integration.py](modules/7567e560fb53fd85.md) — Regression or research test code.
+- [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
 - [tests/test_amendment_acceptance.py](modules/8d7ac4466e727bbf.md) — Regression or research test code.
