@@ -878,3 +878,8 @@ Local candidate tests: 23 BIFOR contract tests and 4 coverage tests passed, incl
 ## BIFOR PR #24 first isolated CI
 
 Source 4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697, run 47516280330 job 145662434653: `Ran 23 tests in 1.055s` / `OK`; `Ran 4 tests in 0.009s` / `OK`. PR 47516296768 and checkpoint 47516314975 also success. Generated-only head ee843ffe (240 graph paths) returned action_required (actor github-actions[bot], zero BIFOR jobs); not a functional test result. New HTTP candidate is not yet tested remotely. No model quality, real data, UI or deployment evidence.
+
+
+## 2026-12-05 BIFOR isolated HTTP contract
+
+Source `7ed863eb00dce81ad82e8e55f69375458130d0c7`, push CI https://github.com/Yeargao/shelter_complete_ready/actions/runs/47517147611/job/145665131827 exact checkout: `Ran 29 tests in 1.196s` / `OK`, `Ran 4 tests in 0.007s` / `OK` (33 total, six new HTTP fixture tests). PR BIFOR 47517151474, document 47517151408, Graphify 47517151434, amendment 47517151407, Vercel gate 47517151471 success. Generated `594db7f14ec61f40be211956563318893d5d2dfe` comparison: 243 generated graph paths only; metadata source = 7ed863eb. Fourteen generated-head workflows action_required; no functional pass/fail inferred. Record evidence on branch and run normal CI at resulting latest head. No production DB access, UI activation, real weights, source dataset or deployment. Preserve prior evidence.
