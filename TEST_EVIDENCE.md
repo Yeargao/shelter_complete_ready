@@ -843,3 +843,8 @@ Active direction: pinned historical PetFinder data, six-question manager page, 8
 
 - Exact source commit `de0bdd3d9532f0101a401b7b38bc188e399a5374`; locally reconstructed two Git blobs and verified SHA matches remote: audit `6e89b17a201de263aa7c5f3b151cdde0912fd90d`, test `cd4cf0de4a49d5f94915ad6339ca57fd83b72c31`. `python -m unittest discover -s tests -p 'test_adoption_return_risk_audit.py' -v` ran 4 tests in 0.009s, OK (audit, invalid target, malformed row, schema mismatch). Fixture only; not source dataset or model evidence.
 - PR #21 [legacy PetMatch workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47488713917) passed; steps explicitly train old proxy-label model, so not Dog Adoption Success acceptance. [Document consistency](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47488713873) and [Graphify](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47488713910) passed on de0bdd3. No new model, migration, UI, production database, paid API or deployment acceptance. New exact-head CI pending.
+
+
+## 2026-12-05 synthetic source migration initial CI
+
+- Candidate `2077f1afefc603867395044e5d408f34be097524`, [run 47495026956 job 145596082899](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47495026956/job/145596082899): actual checkout verified. Historical audit 4/4 passed. Synthetic fixture suite 2 passed, 2 errors in mismatch and invalid-input fixtures; tuple/list indexing error, not a failed model metric. Training and artifact upload skipped. Fix only fixture extraction, keep assertions. New exact-head evidence required.

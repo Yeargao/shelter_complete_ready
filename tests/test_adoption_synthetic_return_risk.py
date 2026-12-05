@@ -26,14 +26,14 @@ class SyntheticReturnRiskTests(unittest.TestCase):
         self.assertEqual(generate(42,20,5)[1],generate(42,50,5)[1])
 
     def test_simulated_mismatch_direction(self):
-        row=generate(42,2,1)[0]
+        row=generate(42,2,1)[0][0]
         d={k:row[k] for k in DOG};a={k:row[k] for k in ADOPTER}
         d.update(energy_level=4,separation_anxiety=4)
         self.assertGreater(simulated_logit(d,{**a,"activity_minutes":15,"alone_hours":12}),
                            simulated_logit(d,{**a,"activity_minutes":180,"alone_hours":0}))
 
     def test_reject_invalid(self):
-        r=generate(42,2,1)[0]
+        r=generate(42,2,1)[0][0]
         a={k:r[k] for k in ADOPTER}
         for bad in ({**a,"alone_hours":25},{**a,"yard":True},{**a,"home_type":"unknown"},{**a,"returned":0}):
             with self.assertRaises(ValueError):validate(bad,ADOPTER)
