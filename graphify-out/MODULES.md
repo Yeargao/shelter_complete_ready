@@ -1,11 +1,12 @@
 # Module catalog
 
-Source SHA: `52e3c2c268deed70df0942c252caec077fdebaf9`
+Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
 - [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
+- [.github/workflows/bifor-contract.yml](modules/57a0e368c194813d.md) — CI workflow.
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
 - [.github/workflows/chatbot-isolated-browser.yml](modules/7afdb670ebdc36dc.md) — CI workflow.
@@ -29,6 +30,9 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
 - [backend/annual_vaccine_schedule.py](modules/d689fc2b397255b3.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_inference.py](modules/eb55f1989239e4f4.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_intake.py](modules/f30eb82511e8fd61.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_retrieval.py](modules/d8a4790b259d89ed.md) — Backend source; inspect actual entry points before editing.
 - [backend/care_dialogue.py](modules/8fd4f4bb0c008710.md) — Care rules, outcomes or language mapping.
 - [backend/care_dialogue_cases.py](modules/07c80af6eb50e77b.md) — Care rules, outcomes or language mapping.
 - [backend/care_photos.py](modules/d157ab26eae64311.md) — Care rules, outcomes or language mapping.
@@ -138,6 +142,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/vite-env.d.ts](modules/420f7e3d750cbd70.md) — Frontend infrastructure, styles or API integration.
 - [frontend/tsconfig.json](modules/5c19f37df4b2357c.md) — Configuration or source module.
 - [frontend/vite.config.ts](modules/97c6e2c429ec4831.md) — Configuration or source module.
+- [scripts/audit_demo_coverage.py](modules/161a573d288c08aa.md) — Development and research tooling.
 - [scripts/build_graphify_index.py](modules/f3bdb345d3dff453.md) — Development and research tooling.
 - [scripts/deployment_gate.py](modules/f46ddb159f1c6fd5.md) — Development and research tooling.
 - [scripts/document_governance.py](modules/c718bbd8f5f775c6.md) — Development and research tooling.
@@ -179,6 +184,9 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
 - [tests/test_amendment_acceptance.py](modules/8d7ac4466e727bbf.md) — Regression or research test code.
 - [tests/test_assignment_connection_scope.py](modules/63dfd03f98e2adef.md) — Regression or research test code.
+- [tests/test_bifor_inference.py](modules/f056165b5d98e736.md) — Regression or research test code.
+- [tests/test_bifor_intake.py](modules/e6a529bc9e5a2e32.md) — Regression or research test code.
+- [tests/test_bifor_retrieval.py](modules/5d6bf9939fb0f194.md) — Regression or research test code.
 - [tests/test_care_recovery.py](modules/ac8c9982fd58ca9b.md) — Regression or research test code.
 - [tests/test_care_summary.py](modules/745b6615de72973d.md) — Regression or research test code.
 - [tests/test_care_workflow_dialogue.py](modules/7327405f22103a1f.md) — Regression or research test code.
@@ -191,6 +199,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_cold_start.py](modules/197665bbbd48d180.md) — Regression or research test code.
 - [tests/test_consistency_diagnostic.py](modules/dabeb4e7cbc33707.md) — Regression or research test code.
 - [tests/test_demo_archive.py](modules/f556bacccd595a8f.md) — Regression or research test code.
+- [tests/test_demo_coverage.py](modules/a99a9e629469c30b.md) — Regression or research test code.
 - [tests/test_deployment_gate.py](modules/2bb977dc81c529db.md) — Regression or research test code.
 - [tests/test_document_governance.py](modules/8894ea99e776ee5c.md) — Regression or research test code.
 - [tests/test_document_sync.py](modules/5ef3b135dc792eae.md) — Regression or research test code.
