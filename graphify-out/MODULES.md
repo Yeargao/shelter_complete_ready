@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `ba6623df76147503b8c77cdc16036ac5944e5550`
+Source SHA: `f9c1cc20b5e6f1e830bfc0319253850c1f3bc33b`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -189,6 +189,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
 - [tests/clip_dual_model_e2e.py](modules/420f61f0beb5f90e.md) — Regression or research test code.
 - [tests/clip_native_pilot.py](modules/7c1d73c1743143ed.md) — Regression or research test code.
+- [tests/clip_text_browse_e2e.py](modules/2c955f54afb74867.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.
 - [tests/generate_runtime_contract.py](modules/a60115c948ce9313.md) — Regression or research test code.
 - [tests/hybrid_corpus.py](modules/9c9d5d52258181d3.md) — Regression or research test code.
