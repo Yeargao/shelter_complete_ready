@@ -1,3 +1,10 @@
+# Active blockers — PR #27 CLIP + XGBoost
+
+- PR26 XGBoost-only live baseline verified; preserve service. CLIP weights, actual ONNX inference and accuracy not yet verified; new research CI pending. Original OpenAI CLIP model card excludes deployed use cases including noncommercial; MIT metadata alone does not resolve intended-use suitability. Research-only pilot allowed; no production activation until resolved. Full-source held-out/independent dog identity, T05/T06, automatic UI/API integration, all-photo inventory, threshold validation and dual-model 512MiB / 0.1 CPU resource evidence still missing. No paid upgrade or Gemini fallback.
+- Graphify/document failures from initial PR27 checkpoint corrected at dc051d28; both succeeding on that exact SHA. New source must rebuild and pass current CI.
+
+---
+
 # Active blockers — PR #26 XGBoost-only candidate
 
 ### PR #26 — XGBoost-only capacity proof and release configuration
