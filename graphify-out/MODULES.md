@@ -1,9 +1,11 @@
 # Module catalog
 
-Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
+Source SHA: `0b75b81103d271fc667a20b2e41339ac6201428c`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
+- [.github/workflows/adoption-only-seed.yml](modules/6b06970693bba048.md) — CI workflow.
+- [.github/workflows/adoption-only.yml](modules/bc4b81da55a42b80.md) — CI workflow.
 - [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
 - [.github/workflows/bifor-contract.yml](modules/57a0e368c194813d.md) — CI workflow.
@@ -24,6 +26,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/adoption_features.py](modules/a7d81950af22474e.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_human.py](modules/6c652861736c7267.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_model.py](modules/51671042a17755a4.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_only_runtime.py](modules/f63fb258ce8395f9.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_priority_policy.py](modules/d495277dfe446023.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
@@ -164,6 +167,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/inspect_shelter_snapshot.py](modules/46678daf32cd2c1b.md) — Development and research tooling.
 - [scripts/reconcile_showcase_roster.py](modules/2eebe70692e0f3dd.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
+- [tests/adoption_only_browser.py](modules/f07a024495351461.md) — Regression or research test code.
 - [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_graphify_governance.py](modules/13465f5e7fd268b1.md) — Regression or research test code.
@@ -193,6 +197,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_import.py](modules/d7b886b75aa6a27a.md) — Regression or research test code.
 - [tests/test_adoption_model_contract.py](modules/e9d9f6b436f18e1d.md) — Regression or research test code.
 - [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
+- [tests/test_adoption_only.py](modules/a4ccd894d4912b15.md) — Regression or research test code.
 - [tests/test_adoption_petmatch.py](modules/38badab3c718bda3.md) — Regression or research test code.
 - [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
