@@ -66,7 +66,7 @@ CREATE TABLE vaccination_records (id INTEGER PRIMARY KEY,animal_id INTEGER NOT N
 CREATE TABLE deworming_events (animal_id INTEGER NOT NULL REFERENCES animals(id),intake_date TEXT NOT NULL,completed_date TEXT NOT NULL,source TEXT NOT NULL DEFAULT 'staff_report',PRIMARY KEY(animal_id,intake_date));
 CREATE TABLE bifor_showcase_marker (schema TEXT PRIMARY KEY,seed INTEGER NOT NULL,reference_date TEXT NOT NULL,manifest_sha256 TEXT NOT NULL,model_sha256 TEXT NOT NULL,source_audits_json TEXT NOT NULL);
 CREATE TABLE bifor_showcase_source (animal_id INTEGER PRIMARY KEY REFERENCES animals(id),source_id TEXT UNIQUE NOT NULL,source_json TEXT NOT NULL,breed_code INTEGER NOT NULL,synthetic_rule TEXT NOT NULL);
-CREATE TABLE bifor_showcase_photos (id INTEGER PRIMARY KEY,animal_id INTEGER NOT NULL REFERENCES animals(id),sha256 TEXT UNIQUE NOT NULL,member TEXT NOT NULL,content BLOB NOT NULL);
+CREATE TABLE bifor_showcase_photos (id INTEGER PRIMARY KEY,animal_id INTEGER NOT NULL REFERENCES animals(id),sha256 TEXT UNIQUE NOT NULL,member TEXT NOT NULL,content BLOB NOT NULL,staff_provenance_json TEXT);
 CREATE INDEX bifor_showcase_photos_animal ON bifor_showcase_photos(animal_id);
 """)
             archives={}

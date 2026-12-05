@@ -225,15 +225,28 @@ def adoption_source_ids(c):
   sources.update({r[0]:r[1] for r in c.execute('SELECT animal_id,source_dataset FROM adoption_dog_features')})
  if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='adoption_speed_profiles'").fetchone():
   sources.update({r[0]:'PetFinder.my historical profile research demo' for r in c.execute('SELECT animal_id FROM adoption_speed_profiles')})
+ if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bifor_showcase_source'").fetchone():
+  sources.update({r[0]:'BIFOR original source with synthetic care' for r in c.execute('SELECT animal_id FROM bifor_showcase_source')})
  return sources
 
-def animal_display_row(r, source_ids):
+def animal_display_row(r, source_ids, c=None):
  d=row(r)
+ if source_ids.get(d['id'])=='BIFOR original source with synthetic care':
+  d.update(dataset_scope='synthetic_demo',data_notes=['BIFOR 原始研究犬隻身分與照片；年齡、品種、醫療、領養與入所資料均為合成展示。'])
+ if c is not None and c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bifor_showcase_photos'").fetchone():
+  photo=c.execute('SELECT id,sha256 FROM bifor_showcase_photos WHERE animal_id=? ORDER BY id LIMIT 1',(d['id'],)).fetchone()
+  if photo:
+   from bifor_showcase_index import preview
+   # Initial seed predates index schema; build the index before the runtime.
+   if 'staff_provenance_json' in {r[1] for r in c.execute('PRAGMA table_info(bifor_showcase_photos)')}:
+    p=preview(c,photo['id'],d['id'],photo['sha256'])
+    d['photo_url']=p['photo_preview']
+    d['data_notes']=[*d['data_notes'],p['photo_source'],p['photo_license']]
  if source_ids.get(d['id'])=='PetFinder.my historical profile research demo':
   d.update(dataset_scope='historical_demo',data_notes=['PetFinder.my 歷史刊登研究展示；姓名與入所日期為模擬，照護欄位為歷史刊登狀態，並非現行臨床紀錄或領養資格。'])
  elif d['id'] in source_ids and source_ids[d['id']]=='PetFinder US Shelter Dogs':
   d.update(dataset_scope='petmatch_research_demo',data_notes=['犬隻特徵取自 2019 年 PetFinder 歷史刊登；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])
- elif d['id'] in source_ids:
+ elif d['id'] in source_ids and source_ids[d['id']]!='BIFOR original source with synthetic care':
   d.update(dataset_scope='manydogs_research_demo',data_notes=['犬隻行為及來源人口特徵取自 ManyDogs 1 研究資料；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])
  return d
 
@@ -241,7 +254,7 @@ def get_animal(id):
  with connect() as c:
   r=c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone()
   if not r:raise HTTPException(404,'動物不存在')
-  return animal_display_row(r,adoption_source_ids(c))
+  return animal_display_row(r,adoption_source_ids(c),c)
 
 def resource_totals(animals, food_rate, care_minutes):
  """Use per-animal stored estimates; fall back only for records not yet enriched."""
@@ -257,13 +270,13 @@ def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
  with connect() as c:
   rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
   source_ids=adoption_source_ids(c)
- return [animal_display_row(r,source_ids) for r in rows]
+  return [animal_display_row(r,source_ids,c) for r in rows]
 @app.get('/api/animals/exited')
 def exited_animals(q:str=''):
  with connect() as c:
   rows=c.execute('SELECT * FROM animals WHERE is_active=0 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) ORDER BY exit_date DESC,id DESC',('%'+q+'%','%'+q+'%')).fetchall()
   source_ids=adoption_source_ids(c)
- return [animal_display_row(r,source_ids) for r in rows]
+  return [animal_display_row(r,source_ids,c) for r in rows]
 
 @app.get('/api/animals/{id}/stays')
 def animal_stays(id:int):
@@ -367,7 +380,8 @@ def insert_animal_in_transaction(c,a:AnimalInput):
 @app.post('/api/animals')
 def create_animal(a:AnimalInput):
  from bifor_http import isolated_enabled
- if a.species=='dog' and isolated_enabled(DB):
+ from bifor_showcase_index import is_showcase_path
+ if a.species=='dog' and (isolated_enabled(DB) or is_showcase_path(DB)):
   raise HTTPException(409,'隔離犬隻辨識研究模式：請先完成重複建檔檢查及人工確認')
  with lock,connect() as c:id=insert_animal_in_transaction(c,a)
  return get_animal(id)
@@ -375,7 +389,14 @@ def create_animal(a:AnimalInput):
 def update_animal(id:int,a:AnimalInput):
  if not a.name.strip() or a.intake_date>datetime.now(ZoneInfo('Asia/Taipei')).date():raise HTTPException(422,'名稱或入所日期無效')
  get_animal(id);d=a.model_dump(mode='json');d['name']=a.name.strip()
- with lock,connect() as c:c.execute('UPDATE animals SET '+','.join(k+'=?' for k in d)+' WHERE id=?',(*d.values(),id))
+ with lock,connect() as c:
+  from bifor_showcase_index import is_showcase_path
+  if is_showcase_path(DB):
+   current=c.execute('SELECT species,photo_url FROM animals WHERE id=?',(id,)).fetchone()
+   if not current:raise HTTPException(404,'動物不存在')
+   if current['species']!=a.species:raise HTTPException(409,'展示犬隻不可變更物種')
+   if current['species']=='dog':d['photo_url']=current['photo_url']
+  c.execute('UPDATE animals SET '+','.join(k+'=?' for k in d)+' WHERE id=?',(*d.values(),id))
  return get_animal(id)
 @app.post('/api/animals/{id}/exit')
 def exit_animal(id:int,payload:AnimalExitInput):

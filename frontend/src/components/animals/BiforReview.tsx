@@ -51,7 +51,7 @@ export default function BiforReview({animal,onCancel,onComplete}:{animal:AnimalI
   <h2 id="bifor-title">犬隻重複建檔檢查（隔離研究）</h2>
   <p>即將建檔：{animal.name}。請核對照片中的單一犬隻，先檢查是否已存在。相似度不代表同一犬隻機率。</p>
   {!result&&<>
-   <p className="muted">請提供 1–3 張已裁切、只有該犬隻且具有使用權的照片。額外檢索照片僅供本次比對，尚不會自動保存至照片索引。</p>
+   <p className="muted">請提供 1–3 張已裁切、只有該犬隻且具有使用權的照片。隔離展示資料庫會在確認後保存照片與更新索引；舊版唯讀索引仍需重新建立。</p>
    <div className="flex flex-wrap gap-3">
     {photos.map((p,i)=><div key={p} className="space-y-1 min-w-0"><img src={p} alt={'檢索照片 '+(i+1)} className="rounded-lg w-24 h-24 object-contain"/><button type="button" className="secondary" disabled={busy} onClick={()=>editPhotos(a=>a.filter((_,j)=>j!==i))}>移除照片 {i+1}</button></div>)}
    </div>
@@ -69,7 +69,8 @@ export default function BiforReview({animal,onCancel,onComplete}:{animal:AnimalI
     {result.candidates.map(c=><div className="rounded-lg border p-3 space-y-2 min-w-0" key={c.animal_id}>
      <p className="break-words"><strong>#{c.animal_id} {c.name}</strong> · {c.is_active?'在所':'已離所'}</p>
      <p>Cosine similarity：{c.similarity.toFixed(4)}</p>
-     <p className="muted">比對照片 ID：{c.image_id}。目前未提供精確比對照片預覽，請另開既有動物資料核對；不可只依分數確認。</p>
+     {c.photo_preview&&<div className="space-y-1"><img src={c.photo_preview} alt={'候選比對照片 '+c.image_id} className="max-w-full w-40 h-40 object-contain rounded-lg"/><p className="muted break-words">{c.photo_source} · {c.photo_license}</p></div>}
+     <p className="muted">比對照片 ID：{c.image_id}。{c.photo_preview?'請與原始檢索照片核對，不可只依分數確認。':'目前未提供精確比對照片預覽，請另開既有動物資料核對；不可只依分數確認。'}</p>
      <Link to={'/animals/'+c.animal_id} target="_blank" rel="noopener noreferrer">另開既有動物 #{c.animal_id} 資料</Link>
      {c.is_active?<p className="muted">若確認為同一隻且仍在所，請停止新增，直接使用原紀錄。</p>:<label className="flex items-center gap-2"><input type="radio" name="bifor-choice" value={String(c.animal_id)} checked={choice===String(c.animal_id)} onChange={()=>setChoice(String(c.animal_id))}/>同一犬隻，以原編號重新入所</label>}
     </div>)}

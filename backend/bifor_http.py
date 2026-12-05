@@ -1,8 +1,8 @@
 """Manager-only, explicitly isolated BIFOR intake research API.
 
 A normal deployment remains unchanged. No automatic identity classification.
-New dog intake makes the immutable gallery stale; a verified gallery rebuild
-is required before further checks. This is not the final production workflow.
+Legacy immutable mode requires a rebuild; the synthetic showcase mode writes
+photos and vectors transactionally. No production activation.
 """
 import base64
 import binascii
@@ -18,6 +18,7 @@ from bifor_gallery import load_gallery, snapshot
 from bifor_inference import BiforInference, VerifiedCrop, MAX_IMAGE_BYTES, decode_crop
 from bifor_retrieval import retrieve_candidates
 from bifor_intake import initialize, record_check, confirm, CheckConflict
+from bifor_showcase_index import is_showcase_path, load_index, append_confirmed_photos, preview
 
 log=logging.getLogger(__name__)
 
@@ -54,6 +55,11 @@ def manager(request):
 def settings(core):
     if not isolated_enabled(core.DB):
         raise HTTPException(503,'犬隻辨識尚未啟用：僅供明確授權的隔離研究資料庫使用')
+    if is_showcase_path(core.DB):
+        if os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1':raise HTTPException(503,'合成展示模式尚未確認')
+        ckpt=os.getenv('SHELTER_BIFOR_CHECKPOINT');sha=os.getenv('SHELTER_BIFOR_CHECKPOINT_SHA256')
+        if not ckpt or not sha:raise HTTPException(503,'尚未設定已驗證權重')
+        return ckpt,sha,None,None
     keys=('SHELTER_BIFOR_CHECKPOINT','SHELTER_BIFOR_CHECKPOINT_SHA256','SHELTER_BIFOR_GALLERY','SHELTER_BIFOR_GALLERY_SHA256')
     values=tuple(os.getenv(k) for k in keys)
     if not all(values):raise HTTPException(503,'尚未設定已驗證權重及犬隻照片索引')
@@ -96,25 +102,29 @@ def mount(core):
         ckpt,model_sha,manifest,gallery_sha=settings(core)
         _,crops,payload=material(core,body,request.state.user_id)
         try:
-            gallery=load_gallery(manifest,gallery_sha,model_sha)
             model=load_model(ckpt,model_sha)
-            if model.spec!=gallery.spec:raise ValueError('model/gallery version mismatch')
             queries=model.embed(crops)
+            dynamic=is_showcase_path(core.DB)
             with core.lock,core.connect() as db:
                 # A consistent read snapshot; confirmation rechecks this version.
                 db.execute('BEGIN')
+                gallery=load_index(db,model.spec) if dynamic else load_gallery(manifest,gallery_sha,model_sha)
+                if model.spec!=gallery.spec:raise ValueError('model/gallery version mismatch')
                 revision,dogs=snapshot(db,gallery)
-                db.commit()
                 candidates=retrieve_candidates(queries,gallery.embeddings,gallery.spec)
                 items=[{'animal_id':c.animal_id,'image_id':c.image_id,'photo_sha256':gallery.photo_hashes[c.image_id],
                         'similarity':c.similarity,'name':dogs[c.animal_id]['name'],
                         'is_active':bool(dogs[c.animal_id]['is_active'])} for c in candidates]
+                evidence_items=[dict(i) for i in items]
+                if dynamic:
+                    for i in items:i.update(preview(db,i['image_id'],i['animal_id'],i['photo_sha256']))
+                db.commit()
                 initialize(db)
                 db.commit()
                 check_id=record_check(db,user_id=request.state.user_id,request_key=body.request_key,
                     payload=payload,gallery_revision=revision,model_version=gallery.spec.model_version,
                     candidate_ids=[i['animal_id'] for i in items],
-                    evidence={'candidates':items,'query_sha256':payload['photo_sha256'],
+                    evidence={'candidates':evidence_items,'query_sha256':payload['photo_sha256'],
                               'source_and_permission':payload['source_and_permission'],
                               'verified_by':request.state.user_id,'gallery_sha256':gallery.digest})
             return {'check_id':check_id,'state':'NEEDS_REVIEW','candidates':items,
@@ -128,25 +138,38 @@ def mount(core):
     @router.post('/confirm')
     def confirm_check(body:ConfirmInput,request:Request):
         manager(request)
-        _,model_sha,manifest,gallery_sha=settings(core)
-        animal,_,payload=material(core,body,request.state.user_id)
+        ckpt,model_sha,manifest,gallery_sha=settings(core)
+        animal,crops,payload=material(core,body,request.state.user_id)
         try:
-            gallery=load_gallery(manifest,gallery_sha,model_sha)
-            def revision(db):return snapshot(db,gallery)[0]
+            dynamic=is_showcase_path(core.DB)
+            if dynamic:
+                model=load_model(ckpt,model_sha)
+                vectors=model.embed(crops)
+                spec=model.spec
+            else:
+                gallery=load_gallery(manifest,gallery_sha,model_sha)
+                spec=gallery.spec
+            def revision(db):return snapshot(db,load_index(db,spec) if dynamic else gallery)[0]
             def writer(db,_,existing_id):
-                if existing_id is None:return core.insert_animal_in_transaction(db,animal)
-                row=db.execute('SELECT species FROM animals WHERE id=?',(existing_id,)).fetchone()
-                if not row or row[0]!='dog':raise CheckConflict('Reviewed dog no longer exists')
-                core.readmit_in_transaction(db,existing_id,core.AnimalReadmitInput(intake_date=animal.intake_date))
-                return existing_id
+                if existing_id is None:
+                    animal_id=core.insert_animal_in_transaction(db,animal.model_copy(update={'photo_url':None}) if dynamic else animal)
+                else:
+                    row=db.execute('SELECT species FROM animals WHERE id=?',(existing_id,)).fetchone()
+                    if not row or row[0]!='dog':raise CheckConflict('Reviewed dog no longer exists')
+                    core.readmit_in_transaction(db,existing_id,core.AnimalReadmitInput(intake_date=animal.intake_date))
+                    animal_id=existing_id
+                if dynamic:
+                    append_confirmed_photos(db,animal_id,crops,vectors,spec,payload['source_and_permission'],request.state.user_id)
+                    load_index(db,spec)
+                return animal_id
             with core.lock,core.connect() as db:
                 initialize(db);db.commit()
                 animal_id=confirm(db,user_id=request.state.user_id,check_id=body.check_id,
                     payload=payload,decision=body.decision,existing_id=body.existing_id,reason=body.reason,
-                    current_revision=revision,current_model=gallery.spec.model_version,write_intake=writer)
+                    current_revision=revision,current_model=spec.model_version,write_intake=writer)
             return {'animal_id':animal_id,'state':'CONFIRMED_NEW' if body.decision=='new' else 'CONFIRMED_EXISTING',
                     'animal':core.get_animal(animal_id),
-                    'warning':'新增犬隻後必須重新建立並驗證照片索引，才能繼續檢查。'}
+                    'warning':'照片及索引已於同一交易更新。' if dynamic else '新增犬隻後必須重新建立並驗證照片索引，才能繼續檢查。'}
         except HTTPException:raise
         except CheckConflict as exc:raise HTTPException(409,'檢查已失效或候選不符，請重新檢查') from exc
         except ValueError as exc:raise HTTPException(409,'檢查資料、人工確認或索引不符') from exc
