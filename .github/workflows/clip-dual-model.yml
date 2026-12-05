@@ -9,6 +9,9 @@ on:
       - 'backend/adoption_only_runtime.py'
       - 'frontend/src/**'
       - 'tests/clip_dual_model_e2e.py'
+      - 'tests/clip_text_browse_e2e.py'
+      - 'backend/adoption_routes.py'
+      - 'backend/requirements-low-memory.txt'
       - '.github/workflows/clip-dual-model.yml'
   workflow_dispatch:
 permissions:
@@ -63,6 +66,7 @@ jobs:
             for i in $(seq 1 90); do if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi; sleep 1; done
             test "$ready" = 1
           done
+          python tests/clip_text_browse_e2e.py | tee "$RUNNER_TEMP/clip-dual-evidence/browse.txt"
           python tests/clip_dual_model_e2e.py | tee "$RUNNER_TEMP/clip-dual-evidence/e2e.txt"
           # Timeout test starts a real worker and forces the bounded supervisor
           # to stop it, rather than pretending inference succeeded.
@@ -97,10 +101,12 @@ jobs:
           for i in $(seq 1 30); do if docker exec clip-dual python -c 'import sys;sys.path.insert(0,"/app/backend");from low_memory_runtime import memory_sample,MIB;assert memory_sample().used<220*MIB'; then break; fi; sleep 1; done
           docker update --cpus=0.1 clip-dual
           python tests/clip_dual_model_e2e.py --constrained | tee "$RUNNER_TEMP/clip-dual-evidence/constrained.txt"
+          python tests/clip_text_browse_e2e.py --constrained | tee "$RUNNER_TEMP/clip-dual-evidence/browse-constrained.txt"
           docker exec clip-dual cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events | tee "$RUNNER_TEMP/clip-dual-evidence/cgroup.txt"
           docker exec clip-dual sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
           test "$(docker inspect -f '{{.State.OOMKilled}}' clip-dual)" = false
           docker logs clip-dual >"$RUNNER_TEMP/clip-dual-evidence/backend.log" 2>&1
+          grep 'model_evicted kind=clip_text ' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
           grep 'model_evicted kind=clip' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
           grep 'model_evicted kind=adoption' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
           ! grep -q 'model_evicted kind=bifor' "$RUNNER_TEMP/clip-dual-evidence/backend.log"

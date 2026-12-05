@@ -242,12 +242,14 @@ class BudgetMiddleware:
             clip_photo_write=(os.getenv('SHELTER_CLIP_ENABLED')=='1' and (
                 (method=='PATCH' and path.startswith('/api/animals/')) or
                 (method=='POST' and (path=='/api/animals' or (path.startswith('/api/schedule/tasks/') and path.endswith(('/report','/amendments')))))))
-            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write:
+            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write or path=='/api/adoption/browse':
+                body_limit=4096 if path=='/api/adoption/browse' else MAX_BODY
                 try:
-                    if int(headers.get(b'content-length',b'0'))>MAX_BODY:
+                    if int(headers.get(b'content-length',b'0'))>body_limit:
                         return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
                     if '/bifor/' in path:admit('bifor')
                     elif path.endswith('/check-preview'):admit('clip')
+                    elif path=='/api/adoption/browse':admit('adoption')
                 except (ValueError,MemoryUnavailable):
                     return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
                 # Count streamed bytes, including chunked requests. Limit the
@@ -259,7 +261,7 @@ class BudgetMiddleware:
                             msg=await receive()
                             if msg['type']=='http.disconnect':return
                             chunk=msg.get('body',b'')
-                            if len(body)+len(chunk)>MAX_BODY:
+                            if len(body)+len(chunk)>body_limit:
                                 return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
                             body.extend(chunk)
                             if not msg.get('more_body',False):break
@@ -274,9 +276,6 @@ class BudgetMiddleware:
                         return {'type':'http.request','body':data,'more_body':False}
                     return await original()
                 receive=replay
-            elif path=='/api/adoption/browse':
-                try:admit('adoption')
-                except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
             elif path=='/api/adoption/recommendations':
                 try:admit('adoption')
                 except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')

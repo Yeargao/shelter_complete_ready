@@ -1,0 +1,135 @@
+"""Actual isolated native CLIP text-image search and filter acceptance.
+Preserve original dataset, eligibility and legacy questionnaire API parity.
+"""
+from concurrent.futures import ThreadPoolExecutor
+import itertools
+import math
+import time
+import httpx
+from playwright.sync_api import sync_playwright,expect
+from clip_dual_model_e2e import API,DB,P,ORIGIN,WIDTHS,QUESTIONS,login,post,business_snapshot,source_snapshot,sql,AdoptionSpeedBrowser,check,exact_result,data
+
+B="/api/adoption/browse"
+FILTERS=(("dewormed","驅蟲已完成","yes"),("vaccinated","疫苗已接種","yes"),
+         ("sterilized","已絕育","yes"),("health","健康（不需傷病照護）","healthy"))
+
+def rows(c,h,q=""):
+    result=post(c,h,B,{"query":q})
+    assert result["changed"] is False
+    assert result["search_mode"]==("clip_text" if q else "xgboost")
+    result_rows=result["recommendations"]
+    assert len({r["animal_id"] for r in result_rows})==len(result_rows)
+    assert [r["rank"] for r in result_rows]==list(range(1,len(result_rows)+1))
+    assert all(r["photo_preview"].startswith("data:image/jpeg;base64,") for r in result_rows)
+    if q:
+        assert result["text_model_version"].startswith("clip-text-int8:")
+        assert all(math.isfinite(r["visual_score"]) and -1<=r["visual_score"]<=1 for r in result_rows)
+        assert result_rows==sorted(result_rows,key=lambda r:(-r["visual_score"],-r["predicted_adoption_speed"],r["animal_id"]))
+    else:
+        assert all("visual_score" not in r for r in result_rows)
+        assert result_rows==sorted(result_rows,key=lambda r:(-r["predicted_adoption_speed"],r["animal_id"]))
+    return result
+
+def scores(result):return {r["animal_id"]:r["visual_score"] for r in result["recommendations"]}
+
+def api_test():
+    before=business_snapshot()
+    with httpx.Client(base_url=API,timeout=240) as c:
+        h=login(c);staff=login(c,"02")
+        assert c.get("/api/adoption/questionnaire",headers=h).json()["visual_browse"]
+        post(c,staff,B,{"query":"a dog"},403)
+        assert c.post(B,json={"query":"a dog"}).status_code==401
+        post(c,h,B,{"query":"不會咬人且適合小孩"},422)
+        post(c,h,B,{"query":"x"*181},422)
+        post(c,h,B,{"query":"dog","unexpected":True},422)
+        initial=rows(c,h)
+        assert len(initial["recommendations"])==80
+        dog=rows(c,h,"a dog");car=rows(c,h,"a car")
+        zh=rows(c,h,"黑白長毛狗")
+        assert zh["query"]=="black and white long-haired dog"
+        en=rows(c,h,zh["query"])
+        assert scores(zh)==scores(en)
+        ds,cs=scores(dog),scores(car)
+        assert set(ds)==set(cs)=={r["animal_id"] for r in initial["recommendations"]}
+        mean_d=sum(ds.values())/len(ds);mean_c=sum(cs.values())/len(cs)
+        # Source roster consists entirely of dogs. Only a coarse relevance
+        # smoke, not a validated coat-color or natural-language accuracy dataset.
+        assert mean_d>mean_c,(mean_d,mean_c)
+        print("Actual CLIP dog vs car mean cosine",mean_d,mean_c,flush=True)
+        # Compare all 16 combinations with the unchanged backend filtering policy.
+        for choice in itertools.product((1,2),repeat=4):
+            expected=post(c,h,"/api/adoption/recommendations",{"questionnaire_version":"adoption-priority-v1","answers":dict(zip(QUESTIONS,choice))})
+            visible=[r["animal_id"] for r in initial["recommendations"] if all(v==2 or r[field]==target for v,(field,_,target) in zip(choice,FILTERS))]
+            assert visible==[r["animal_id"] for r in expected["recommendations"]],choice
+        # Missing or stale indexed source vector fails search, not default ranking.
+        source,key,blob=sql("SELECT source,source_key,vector FROM clip_photo_embeddings WHERE source='showcase' ORDER BY source_key LIMIT 1")[0]
+        import sqlite3
+        from contextlib import closing
+        with closing(sqlite3.connect(DB)) as db,db:
+            db.execute("UPDATE clip_photo_embeddings SET vector=? WHERE source=? AND source_key=?",(b"broken",source,key))
+        try:post(c,h,B,{"query":"a dog"},503)
+        finally:
+            with closing(sqlite3.connect(DB)) as db,db:
+                db.execute("UPDATE clip_photo_embeddings SET vector=? WHERE source=? AND source_key=?",(blob,source,key))
+        assert business_snapshot()==before
+    print("CLIP search: actual text inference, 16 filter combinations, RBAC, bad query, corrupted index, no data change",flush=True)
+    return initial
+
+def browser_test(initial):
+    tester=AdoptionSpeedBrowser()
+    strict=[r for r in initial["recommendations"] if all(r[field]==target for field,_,target in FILTERS)]
+    with sync_playwright() as pw:
+        tester.browser=pw.chromium.launch()
+        try:
+            for width in WIDTHS:
+                page=tester.login(width)
+                with page.expect_response(lambda r:r.url.endswith(B) and r.request.method=="POST",timeout=180000) as response:
+                    page.goto(ORIGIN+"/adoption")
+                assert response.value.status==200
+                expect(page.get_by_role("heading",name="搜尋領養動物")).to_be_visible()
+                expect(page.locator("#main-content article")).to_have_count(80,timeout=60000)
+                expect(page.get_by_role("heading",name="領養媒合問卷")).to_have_count(0)
+                requests=[]
+                page.on("request",lambda req:requests.append(req.url) if req.url.endswith(B) else None)
+                for _,label,_ in FILTERS:page.get_by_label(label,exact=True).check()
+                expect(page.locator("#main-content article")).to_have_count(len(strict))
+                assert not requests,"Filter must not trigger another model request"
+                page.get_by_role("button",name="清除篩選").click()
+                expect(page.locator("#main-content article")).to_have_count(80)
+                if width==390:
+                    page.get_by_label("描述想找的動物").fill("黑白長毛狗")
+                    with page.expect_response(lambda r:r.url.endswith(B) and r.request.method=="POST",timeout=180000) as result:
+                        page.get_by_role("button",name="搜尋",exact=True).click()
+                    assert result.value.status==200,result.value.text()[:300]
+                    body=result.value.json()
+                    assert body["search_mode"]=="clip_text"
+                    expect(page.get_by_text("CLIP 相似度：",exact=False).first).to_be_visible()
+                    expect(page.locator("#main-content article").first.get_by_role("link")).to_have_attribute("href","/animals/"+str(body["recommendations"][0]["animal_id"]))
+                    page.get_by_label("驅蟲已完成",exact=True).check()
+                    expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in body["recommendations"]))
+                    with page.expect_response(lambda r:r.url.endswith(B) and r.request.method=="POST",timeout=180000):
+                        page.get_by_role("button",name="清除搜尋").click()
+                    expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in initial["recommendations"]))
+                tester.fit(page)
+                page.context.close()
+                print("Adoption search/filter viewport",width,flush=True)
+        finally:
+            tester.doCleanups();tester.browser.close()
+
+def constrained():
+    before=business_snapshot()
+    _,aid,_,raw=source_snapshot()[0][0]
+    with httpx.Client(base_url=API,timeout=240) as c:
+        h=login(c)
+        start=time.monotonic();rows(c,h,"a brown dog with floppy ears")
+        print("0.1 CPU XGBoost + CLIP text search seconds",time.monotonic()-start,flush=True)
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            a=pool.submit(rows,c,h,"a dog");b=pool.submit(check,c,h,data(raw))
+            a.result();exact_result(b.result(),aid)
+        assert business_snapshot()==before
+    print("Concurrent actual CLIP text, CLIP vision, XGBoost under container limit; no business writes",flush=True)
+
+if __name__=="__main__":
+    import sys
+    if sys.argv[1:]==["--constrained"]:constrained()
+    else:browser_test(api_test())
