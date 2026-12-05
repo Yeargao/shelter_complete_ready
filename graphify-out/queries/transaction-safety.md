@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `f2e56d1ecc0718848e8b040456aeaeb9e39fdec2`
+Source SHA: `9146bded7fe237d8c5611ec427d6b551a9736195`
 
-Matched 143 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 144 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -22,6 +22,7 @@ Static extraction only; verify all edges against source.
 - ShowcaseTests — `tests/test_adoption_showcase.py:L16`
 - load_showcase_predictor() — `backend/adoption_routes.py:L27`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
+- Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_cascade_cycle_rejected() — `tests/test_recovery_v4.py:L213`
 - .test_cascade_independent_clinical_source_retained() — `tests/test_recovery_v4.py:L229`
 - .test_cascade_keeps_other_or_source() — `tests/test_recovery_v4.py:L203`
-- .test_cascade_multilevel_and_atomic_writer() — `tests/test_recovery_v4.py:L187`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)
@@ -78,8 +78,8 @@ Static extraction only; verify all edges against source.
 - ShowcaseAdoptionService → .recommendations() (method; EXTRACTED)
 - agent_evaluation.py → weekly_schema.py (imports_from; EXTRACTED)
 - Optional AI tools; no dependency on the shelter's forecasting models. → ai_tools.py (rationale_for; EXTRACTED)
+- Deterministic source identity selection for the isolated 80-dog showcase. Read… → bifor_dataset.py (rationale_for; EXTRACTED)
 - Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - care_recovery.py → cascade_compensation.py (imports; EXTRACTED)
 - cascade_compensation.py → _availability() (contains; EXTRACTED)
 - cascade_compensation.py → _current() (contains; EXTRACTED)
-- cascade_compensation.py → _exists() (contains; EXTRACTED)
