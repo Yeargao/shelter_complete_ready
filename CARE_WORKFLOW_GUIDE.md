@@ -341,3 +341,17 @@ The candidate offline demo importer creates a new explicitly named SQLite DB wit
 ### 現有展示資料的領養速度模式
 
 獨立隔離 `adoption-showcase-demo-*.sqlite3`，需要 `SHELTER_DB_PATH` 精確指向此副本、`ADOPTION_EXPERIMENTAL_ENABLED=1`、`ADOPTION_SHOWCASE_ENABLED=1`、`ADOPTION_SHOWCASE_ISOLATED_ACK=1`。沿用既有管理者問卷與篩選規則，使用既有固定 SHA 的 native XGBoost ZIP。現行領養資格與品種映射需獨立核對，`ADOPTION_SHOWCASE_REVIEW` 和 `ADOPTION_SHOWCASE_REVIEW_SHA256` 同時配置；review 包含 animal_id、當前欄位 fingerprint、breed_code/source、adoption_eligible、reviewed_by、eligibility_source。沒有核對或欄位變更、缺年齡、未知照護時待確認；其他物種 N/A，先篩選後真實推論。未核對時可開啟問卷但沒有假推薦。歷史資料模式不變，不得用隔離模式當正式領養資格。
+
+
+## BIFOR source-based 80-dog showcase (development checkpoint)
+
+Owner-authorized independent showcase replaces the previous proposal to infer current 80-row provenance from Austin data; the original 162 records and history remain protected. `backend/bifor_dataset.py` audits the official archives without extracting or modifying them. Sibetan identity comes from the full `gt_sibetan.json`, not tracklet folder numbers; YT-BB-Dog uses upstream target folders. Seed 162 orders selection, with two or three distinct RGB crops per identity and different tracklets preferred. Source identity, member name, photo SHA256, archive SHA256, ground-truth SHA256, CC BY 4.0, official source and DOI are retained. The selected identities are source-namespace labels, not independently verified cross-dataset biological identity. A partial audit is explicitly incomplete and must not be imported as a complete 80-dog roster. No image bytes or original clinical records are published by this script. The existing model, intake transaction, care scheduler and production database are unchanged.
+
+Run locally with both verified official archives and explicit root directories (adjust YT root to its actual layout):
+
+```bash
+python backend/bifor_dataset.py --sibetan Sibetan.zip --yt YT-BB-Dog.zip --out dog-source-manifest.json
+python -m unittest discover -s tests -p 'test_bifor_dataset.py' -v
+```
+
+An explicitly partial source audit may use `--partial-audit` with only Sibetan. Full clinical synthetic generation, dual-model DB integration, exact candidate image persistence, real-weight verification and deployment remain separate pending work. Official data source: https://www.lirmm.fr/YT-BB-Dog_Sibetan/; paper DOI: https://doi.org/10.1016/j.ecoinf.2025.103547. Model weight and third-party material rights require separate release verification.

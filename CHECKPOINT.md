@@ -1,5 +1,6 @@
 # Active checkpoint — 2026-12-05 BIFOR v1.1 isolated development
 
+- Owner 2026-12-05 22:00 authorizes independent 80-dog BIFOR-source showcase and development/CI; merge only after all gates and deployment rights. Local uploaded Sibetan archive SHA256 df974f837086ebfb25c439f8464c5102e3fb610f4e81b0f1a85a571852a7c2f9 inspected: 1755 decodable RGB crops, 223 tracklets, official full mapping 59 identities, no cross-tracklet exact hash duplicates. Nested official f(2) upload contains bifor.pth SHA256 cceb7c464ab6fe7346a8627fabf3452fce1d3815a7d95f17fcb279036452b08c; deployment rights still open. Add deterministic source selection with 59+21 target, full mapping, provenance and fail-closed incomplete output; new fixture tests pending exact-head CI. YT-BB-Dog archive unavailable locally (DNS); no 80 database, weight publishing, clinical generation, live integration or release claimed. Graphify f2e56d1 vs 26a817e only generated and document changes; inspected frontend-backend-api, transaction-safety, actual BIFOR HTTP/gallery/inference/intake, adoption routes/showcase/speed, main and CI. Source retrieval timing/tokens unavailable. All 14 existing HEAD PR workflows reported success before this change.
 - Active branch: improve/bifor-adoption-v11
 - Active PR: 24
 - Active phase: N3
