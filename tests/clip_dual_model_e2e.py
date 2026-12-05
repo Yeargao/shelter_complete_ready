@@ -129,7 +129,49 @@ def api_tests():
         exited=check(c,h,replacement);assert not exact_result(exited,nid)["is_active"]
         assert confirm(c,h,exited,animal(replacement),"readmit",nid)["animal_id"]==nid
         assert sql("SELECT is_active FROM animals WHERE id=?",(nid,))==[(1,)]
+        # Existing care-report route: persisted normalized photos must be indexed
+        # in the same transaction, including later amendment evidence.
+        sid=sql("SELECT staff_id FROM weekly_staff_accounts WHERE user_id=2")[0][0]
+        tid="clip-ci-care-photo"
+        mutate("INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,earliest,due,day,staff_id,start) VALUES (?,?,?, ?,3,1,?,?,?,?,40)",
+               (tid,nid,"確認疫苗紀錄","admin:records",TODAY,TODAY,TODAY,sid))
+        path="/api/schedule/tasks/"+tid
+        photo=base64.b64encode(generated(13)).decode()
+        review=check(c,h,url)
+        model=DB.parent/"prepared/clip.onnx"
+        saved=model.with_suffix(".ci-hidden")
+        old=business_snapshot()
+        files_before=set((DB.parent/"uploads").glob("*"))
+        model.rename(saved)
+        try:
+            post(c,h,P+"/check-preview",{"photo_url":url},503)
+            confirm(c,h,review,animal(url),"existing",aid,503)
+            post(c,staff,path+"/report",{"result":"no","note":"CI task photo","photos":[photo]},503)
+            assert not sql("SELECT task_id FROM task_photos WHERE task_id=?",(tid,))
+            assert not sql("SELECT task_id FROM weekly_reports WHERE task_id=?",(tid,))
+            assert set((DB.parent/"uploads").glob("*"))==files_before
+            assert business_snapshot()==old
+            model.write_bytes(b"corrupt CI fixture")
+            post(c,h,P+"/check-preview",{"photo_url":url},503)
+            assert business_snapshot()==old
+        finally:
+            if model.exists():model.unlink()
+            saved.rename(model)
+        post(c,staff,path+"/report",{"result":"no","note":"CI task photo","photos":[photo]})
+        pid,key=sql("SELECT photo_id,storage_key FROM task_photos WHERE task_id=?",(tid,))[0]
+        stored=(DB.parent/"uploads"/key).read_bytes()
+        assert sql("SELECT photo_sha256 FROM clip_photo_embeddings WHERE source='task' AND source_key=?",(pid,))==[(hashlib.sha256(stored).hexdigest(),)]
+        exact_result(check(c,h,data(stored)),nid)
+        opts=c.get(path+"/amendment-options",headers=staff);opts.raise_for_status();opts=opts.json()
+        proposed=next(x["code"] for x in opts["choices"] if x["code"]!="no")
+        req=post(c,staff,path+"/amendments",{"report_id":opts["report_id"],"base_version_id":opts["base_version_id"],"proposed_result":proposed,"proposed_note":"CI amendment","reason":"CI photo evidence","photos":[base64.b64encode(generated(17)).decode()]})
+        apid,akey,ahash=sql("SELECT photo_id,storage_key,sha256 FROM weekly_amendment_photos WHERE request_id=?",(req["request_id"],))[0]
+        stored=(DB.parent/"uploads"/akey).read_bytes()
+        assert hashlib.sha256(stored).hexdigest()==ahash
+        assert sql("SELECT photo_sha256 FROM clip_photo_embeddings WHERE source='task' AND source_key=?",("amendment:"+apid,))==[(ahash,)]
+        exact_result(check(c,h,data(stored)),nid)
         assert source_snapshot()==original
+        print("T06 missing/corrupt weights fail closed; task and amendment photos indexed atomically",flush=True)
         print("T05/T06 API: RBAC, invalid/remote photo, exact query, bypass, CAS, session binding, rollback, idempotency, update, exit/readmit passed",flush=True)
         print("XGBoost 80 native recommendations seconds",adoption(c,h),flush=True)
         return aid
@@ -184,7 +226,20 @@ def constrained():
         assert business_snapshot()==original
     print("Alternating/concurrent actual models; business records unchanged",flush=True)
 
+def pressure():
+    before=business_snapshot()
+    _,aid,_,raw=source_snapshot()[0][0]
+    with httpx.Client(base_url=API,timeout=60) as c:
+        h=login(c)
+        for path,body in ((P+"/check-preview",{"photo_url":data(raw)}),
+            ("/api/adoption/recommendations",{"questionnaire_version":"adoption-priority-v1","answers":dict.fromkeys(QUESTIONS,2)})):
+            r=c.post(path,headers=h,json=body)
+            assert r.status_code==503 and r.headers.get("Retry-After")=="5",(path,r.status_code,r.text[:300])
+        assert business_snapshot()==before
+    print("Actual memory pressure: both native models rejected safely, business snapshot unchanged",flush=True)
+
 if __name__=="__main__":
     import sys
     if sys.argv[1:]==["--constrained"]:constrained()
+    elif sys.argv[1:]==["--pressure"]:pressure()
     else:browser_tests(api_tests())

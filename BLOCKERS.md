@@ -1,5 +1,6 @@
 # Active blockers — PR #27 CLIP + XGBoost
 
+- New release provisioning and full failure/clinical-photo integration tests submitted; require actual exact-head results before merge. 
 - Native integration 47552000963 SUCCESS: 512 MiB/zero swap, 190.16 MiB cgroup peak, no OOM; seven viewports and T05 plus partial T06 passed. New task/amendment immediate indexing and build preparation candidate added; new exact CI, missing/corrupt model, resource pressure/timeout tests, release/provider smoke pending. Existing source unchanged.
 - Dual-model actual E2E workflow added; awaiting CI. Full fault and task photo synchronization gates outstanding.
 - UI auto-check/modal/original-download candidate implemented but browser, T05/T06, task photo freshness, all-photo coverage and resource acceptance pending.
