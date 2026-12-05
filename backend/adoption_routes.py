@@ -36,6 +36,13 @@ def service(request):
     connect=getattr(request.app.state,"adoption_connect",None)
     if os.environ.get("ADOPTION_EXPERIMENTAL_ENABLED")!="1" or not db_path or not connect:unavailable()
     try:
+        if Path(db_path).name.startswith("bifor-demo-showcase-"):
+            if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'
+                    or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1' or Path(db_path).suffix!='.sqlite3'
+                    or not os.getenv('SHELTER_DB_PATH') or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
+            from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SyntheticShowcaseAdoptionService, validate_showcase
+            with connect() as db:validate_showcase(db)
+            return SyntheticShowcaseAdoptionService(load_showcase_predictor(str(ARCHIVE),MODEL_SHA)),connect
         if Path(db_path).name.startswith("adoption-showcase-demo-"):
             # Separate opt-in, never a fallback for the historical bundle or normal DB.
             if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'

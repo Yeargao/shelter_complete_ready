@@ -36,7 +36,7 @@ def inspect_archive(path, root, dataset, seed=SEED):
     if dataset not in ('Sibetan', 'YT-BB-Dog'):
         raise ValueError('Unsupported source')
     prefix = PurePosixPath(root)
-    if prefix.is_absolute() or '..' in prefix.parts or not prefix.parts:
+    if prefix.is_absolute() or '..' in prefix.parts or (not prefix.parts and root != '.'):
         raise ValueError('Explicit dataset root required')
     with ZipFile(path) as archive:
         files = {}
