@@ -1,6 +1,6 @@
 # transaction-safety
 
-Source SHA: `ea269c60a2d7781282b1b91c0abf8749d9680b01`
+Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
 
 Matched 186 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -70,7 +70,6 @@ Static extraction only; verify all edges against source.
 - test_bifor_showcase_seed.py → bifor_showcase_seed.py (imports_from; EXTRACTED)
 - test_bifor_showcase_seed.py → ShowcaseSeedTests (contains; EXTRACTED)
 - ShowcaseSeedTests → SyntheticShowcaseAdoptionService (uses; INFERRED)
-- adoption_only_runtime.py → bifor_showcase_seed.py (imports_from; EXTRACTED)
 - adoption_only_runtime.py → validate_showcase() (imports; EXTRACTED)
 - XGBoost-only, disposable 80-dog academic showcase. No re-identification… → adoption_only_runtime.py (rationale_for; EXTRACTED)
 - validate_db() → validate_showcase() (calls; EXTRACTED)
@@ -83,3 +82,4 @@ Static extraction only; verify all edges against source.
 - service() → ShowcaseAdoptionService (calls; EXTRACTED)
 - service() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
 - service() → validate_showcase() (calls; EXTRACTED)
+- adoption_showcase.py → adoption_priority_policy.py (imports_from; EXTRACTED)
