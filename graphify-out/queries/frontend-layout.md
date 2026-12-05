@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
+Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
 
-Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 112 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -95,11 +95,11 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L56, L92, L94, L96 (22 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
-- frontend/src/components/common/CameraCapture.tsx — L95, L98, L99, L100 (10 matches)
+- frontend/src/components/common/CameraCapture.tsx — L100, L103, L104, L105 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L8, L18, L19, L20 (8 matches)

@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
+Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
 
 Matched 7 nodes; showing 7 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -66,8 +66,8 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (25 matches)
 - frontend/src/services/api.ts — L80 (1 matches)
-- frontend/src/components/common/CameraCapture.tsx — L103, L107 (2 matches)
+- frontend/src/components/common/CameraCapture.tsx — L108, L112 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L29 (1 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L137 (1 matches)

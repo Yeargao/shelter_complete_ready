@@ -1,14 +1,14 @@
 # frontend-components
 
-Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
+Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
 
-Matched 275 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 277 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AnimalForm.tsx — `frontend/src/components/animals/AnimalForm.tsx:L1`
 - AnimalForm() — `frontend/src/components/animals/AnimalForm.tsx:L22`
-- update() — `frontend/src/components/animals/AnimalForm.tsx:L31`
+- update() — `frontend/src/components/animals/AnimalForm.tsx:L53`
 - defaults — `frontend/src/components/animals/AnimalForm.tsx:L8`
 - BiforReview.tsx — `frontend/src/components/animals/BiforReview.tsx:L1`
 - BiforReview() — `frontend/src/components/animals/BiforReview.tsx:L8`
@@ -27,20 +27,20 @@ Static extraction only; verify all edges against source.
 - assignmentPresentation.ts — `frontend/src/components/common/assignmentPresentation.ts:L1`
 - visibleAssignments() — `frontend/src/components/common/assignmentPresentation.ts:L3`
 - CameraCapture.tsx — `frontend/src/components/common/CameraCapture.tsx:L1`
-- CameraCapture() — `frontend/src/components/common/CameraCapture.tsx:L36`
-- close() — `frontend/src/components/common/CameraCapture.tsx:L46`
-- select() — `frontend/src/components/common/CameraCapture.tsx:L88`
-- startCamera() — `frontend/src/components/common/CameraCapture.tsx:L61`
-- stopTracks() — `frontend/src/components/common/CameraCapture.tsx:L45`
-- takePhoto() — `frontend/src/components/common/CameraCapture.tsx:L76`
-- cameraError() — `frontend/src/components/common/CameraCapture.tsx:L29`
-- photoFile() — `frontend/src/components/common/CameraCapture.tsx:L23`
+- CameraCapture() — `frontend/src/components/common/CameraCapture.tsx:L41`
+- close() — `frontend/src/components/common/CameraCapture.tsx:L51`
+- select() — `frontend/src/components/common/CameraCapture.tsx:L93`
+- startCamera() — `frontend/src/components/common/CameraCapture.tsx:L66`
+- stopTracks() — `frontend/src/components/common/CameraCapture.tsx:L50`
+- takePhoto() — `frontend/src/components/common/CameraCapture.tsx:L81`
+- cameraError() — `frontend/src/components/common/CameraCapture.tsx:L34`
+- photoFile() — `frontend/src/components/common/CameraCapture.tsx:L28`
+- prepareOriginal() — `frontend/src/components/common/CameraCapture.tsx:L23`
 - preparePhoto() — `frontend/src/components/common/CameraCapture.tsx:L6`
 - CarePhotoHistory.tsx — `frontend/src/components/common/CarePhotoHistory.tsx:L1`
 - CarePhotoHistory() — `frontend/src/components/common/CarePhotoHistory.tsx:L13`
 - Thumbnail() — `frontend/src/components/common/CarePhotoHistory.tsx:L5`
 - chatPageContext.ts — `frontend/src/components/common/chatPageContext.ts:L1`
-- PageContext — `frontend/src/components/common/chatPageContext.ts:L3`
 
 ## Edges
 - AnimalForm.tsx → AnimalForm() (contains; EXTRACTED)
@@ -69,6 +69,7 @@ Static extraction only; verify all edges against source.
 - CameraCapture.tsx → CameraCapture() (contains; EXTRACTED)
 - CameraCapture.tsx → cameraError() (contains; EXTRACTED)
 - CameraCapture.tsx → photoFile() (contains; EXTRACTED)
+- CameraCapture.tsx → prepareOriginal() (contains; EXTRACTED)
 - CameraCapture.tsx → preparePhoto() (contains; EXTRACTED)
 - CameraCapture() → close() (contains; EXTRACTED)
 - CameraCapture() → select() (contains; EXTRACTED)
@@ -76,7 +77,6 @@ Static extraction only; verify all edges against source.
 - CameraCapture() → stopTracks() (contains; EXTRACTED)
 - CameraCapture() → takePhoto() (contains; EXTRACTED)
 - close() → stopTracks() (calls; EXTRACTED)
-- select() → preparePhoto() (indirect_call; INFERRED)
 - startCamera() → stopTracks() (calls; EXTRACTED)
 - startCamera() → cameraError() (calls; EXTRACTED)
 - takePhoto() → close() (calls; EXTRACTED)
@@ -90,7 +90,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/animals/BiforReview.tsx — L8 (1 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L5 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L8 (1 matches)
-- frontend/src/components/common/CameraCapture.tsx — L23, L36 (2 matches)
+- frontend/src/components/common/CameraCapture.tsx — L28, L41 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
 - frontend/src/components/common/Labels.tsx — L1, L2, L3, L4 (4 matches)

@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
+Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -18,6 +18,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/chatbot-natural-language-candidate.yml](modules/401c113958f2ee28.md) — CI workflow.
 - [.github/workflows/chatbot-research-validation.yml](modules/9987d49461653026.md) — CI workflow.
 - [.github/workflows/chatbot-semantic-pilot.yml](modules/380bad9f160b7b76.md) — CI workflow.
+- [.github/workflows/clip-dual-model.yml](modules/a8626a023fa89917.md) — CI workflow.
 - [.github/workflows/clip-index.yml](modules/084b4a4d9b6cbc17.md) — CI workflow.
 - [.github/workflows/clip-native-pilot.yml](modules/1d5cd5cd2d646cd2.md) — CI workflow.
 - [.github/workflows/deployment-gate.yml](modules/29ceae47be278d73.md) — CI workflow.
@@ -184,6 +185,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/bifor_low_memory_smoke.py](modules/55d7eade851567b8.md) — Regression or research test code.
 - [tests/bifor_native_browser.py](modules/d4e75ddef91d727e.md) — Regression or research test code.
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
+- [tests/clip_dual_model_e2e.py](modules/420f61f0beb5f90e.md) — Regression or research test code.
 - [tests/clip_native_pilot.py](modules/7c1d73c1743143ed.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.
 - [tests/generate_runtime_contract.py](modules/a60115c948ce9313.md) — Regression or research test code.

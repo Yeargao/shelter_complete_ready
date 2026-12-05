@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
+Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
 
-Matched 96 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 97 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -18,7 +18,7 @@ Static extraction only; verify all edges against source.
 - login() — `frontend/src/App.tsx:L73`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
-- unavailable() — `backend/clip_intake.py:L194`
+- unavailable() — `backend/clip_intake.py:L209`
 - MemoryUnavailable — `backend/low_memory_runtime.py:L33`
 - login() — `backend/main.py:L69`
 - LoginInput — `backend/main.py:L51`
@@ -28,6 +28,7 @@ Static extraction only; verify all edges against source.
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
 - .login() — `tests/adoption_speed_browser.py:L24`
 - .login() — `tests/bifor_browser.py:L25`
+- login() — `tests/clip_dual_model_e2e.py:L44`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .test_routes_fail_closed() — `tests/test_adoption_readiness.py:L35`
 - .login() — `tests/test_agent_live_api.py:L25`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L355`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L360`
-- .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L520`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
@@ -85,9 +85,9 @@ Static extraction only; verify all edges against source.
 - bifor_http.py → MemoryUnavailable (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L81, L166 (2 matches)
+- frontend/src/services/api.ts — L81, L178 (2 matches)
 - frontend/src/App.tsx — L9, L14, L16, L17 (5 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L30, L31, L95, L109 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
@@ -98,7 +98,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AdoptionPage.tsx — L28 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2, L4 (2 matches)
-- frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
+- frontend/src/pages/AnimalDetail.tsx — L28, L32, L39 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L13, L19 (2 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)

@@ -1,13 +1,13 @@
 # frontend-backend-api
 
-Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
+Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
 
 Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - decision_endpoint() — `backend/chat_telemetry.py:L39`
-- All photo sources, all animal statuses; no limit or external fetch. — `backend/clip_intake.py:L105`
+- All photo sources, all animal statuses; no limit or external fetch. — `backend/clip_intake.py:L109`
 - HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
 - Fetch 162 distinct Austin Animal Center intakes from 2026-10-23 onward. Run… — `backend/tools/import_austin_162.py:L1`
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
@@ -85,19 +85,19 @@ Static extraction only; verify all edges against source.
 - main.py → care_workflow.py (imports_from; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L8, L125, L161 (3 matches)
+- frontend/src/services/api.ts — L8, L112, L137, L173 (4 matches)
 - backend/adoption_routes.py — L87, L91 (2 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
-- backend/clip_intake.py — L212, L219, L228, L254 (4 matches)
+- backend/clip_intake.py — L227, L234, L243, L269 (4 matches)
 - backend/main.py — L68, L281, L286, L292 (47 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
 - backend/weekly_schedule.py — L817, L847, L870, L938 (29 matches)
 - frontend/src/App.tsx — L61, L85 (2 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L44, L67, L98 (3 matches)
 - frontend/src/components/animals/BiforReview.tsx — L28, L42 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
