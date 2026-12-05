@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `de0bdd3d9532f0101a401b7b38bc188e399a5374`
+Source SHA: `bfa49724ef336aaead53505858f089e3185119e3`
 
 Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
