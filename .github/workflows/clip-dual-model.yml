@@ -1,0 +1,83 @@
+name: CLIP XGBoost isolated dual-model acceptance
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/clip_*.py'
+      - 'backend/low_memory*.py'
+      - 'backend/main.py'
+      - 'backend/adoption_only_runtime.py'
+      - 'frontend/src/**'
+      - 'tests/clip_dual_model_e2e.py'
+      - '.github/workflows/clip-dual-model.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Verify exact source and build frontend
+        run: |
+          git rev-parse HEAD
+          python -m pip install -r backend/requirements.txt -r backend/requirements-adoption-speed.txt -r backend/requirements-low-memory.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Prepare exact pinned native model and offline gallery
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/clip-demo" "$RUNNER_TEMP/clip-dual-evidence"
+          curl --fail --location --proto '=https' --connect-timeout 15 --max-time 180 -o "$RUNNER_TEMP/clip-demo/clip.onnx" 'https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6ef1ebc8b0766a7a8d11b146462c99cdf74dd22d/onnx/vision_model_quantized.onnx'
+          echo "583fd1110a514667812fee7d684952aaf82a99b959760c8d7dca7e0ab9839299  $RUNNER_TEMP/clip-demo/clip.onnx" | sha256sum --check
+          python backend/clip_intake.py --prepare "$RUNNER_TEMP/clip-demo/adoption-only-demo-clip-e2e.sqlite3" --weights "$RUNNER_TEMP/clip-demo/clip.onnx"
+      - name: Actual isolated app T05 T06 and dual model constrained requests
+        run: |
+          set -euo pipefail
+          docker build -f backend/Dockerfile.low-memory -t shelter-clip-dual .
+          export SHELTER_DB_PATH="$RUNNER_TEMP/clip-demo/adoption-only-demo-clip-e2e.sqlite3"
+          docker run -d --name clip-dual --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8001:8001 -v "$RUNNER_TEMP/clip-demo:/demo" -e SHELTER_DB_PATH=/demo/adoption-only-demo-clip-e2e.sqlite3 -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_CLIP_ENABLED=1 -e SHELTER_CLIP_ONNX_PATH=/demo/clip.onnx -e SHELTER_BIFOR_ENABLED=0 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e LLM_ENABLED=0 shelter-clip-dual
+          npm --prefix frontend run dev >"$RUNNER_TEMP/clip-dual-evidence/frontend.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; docker logs clip-dual >"$RUNNER_TEMP/clip-dual-evidence/backend.log" 2>&1 || true; docker rm -f clip-dual >/dev/null 2>&1 || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi; sleep 1; done
+            test "$ready" = 1
+          done
+          python tests/clip_dual_model_e2e.py | tee "$RUNNER_TEMP/clip-dual-evidence/e2e.txt"
+          docker update --cpus=0.1 clip-dual
+          python tests/clip_dual_model_e2e.py --constrained | tee "$RUNNER_TEMP/clip-dual-evidence/constrained.txt"
+          docker exec clip-dual cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events | tee "$RUNNER_TEMP/clip-dual-evidence/cgroup.txt"
+          docker exec clip-dual sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
+          test "$(docker inspect -f '{{.State.OOMKilled}}' clip-dual)" = false
+          docker logs clip-dual >"$RUNNER_TEMP/clip-dual-evidence/backend.log" 2>&1
+          grep 'model_evicted kind=clip' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
+          grep 'model_evicted kind=adoption' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
+          ! grep -q 'model_evicted kind=bifor' "$RUNNER_TEMP/clip-dual-evidence/backend.log"
+          git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clip-dual-evidence
+          path: ${{ runner.temp }}/clip-dual-evidence/
+          if-no-files-found: ignore
+          retention-days: 7

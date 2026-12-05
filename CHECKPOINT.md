@@ -35,6 +35,8 @@
 
 - Resume 02:05: source d9bf346f37d98a059c65ef4d3e2b2cce25d52711 all 17/17 PR CI success, including Graphify 47550968737 and XGBoost-only 47550968739. Generated head d9d177e5f3a95ace5ca1bf8012d4912e5f3c6b93 only generated changes; metadata source exact d9bf346f. Generated head action_required is not pass. Reapply unpushed UI commit c1fc999938bee272b83e9f310955aed89b4336cf without force. Read AGENTS, GRAPHIFY, frontend-backend-api/transaction-safety and actual clip_intake, runtime, adoption workflow/browser. Retrieval totals unavailable. Add additive receipt migration, source image validation, derived vector removal, atomic offline publication. Actual dual-model/browser acceptance pending. Owner defers retraining and intended-use review; no production changes.
 
+- UI source 71b04d9be296fa4a0a9dd3e28f6b5badc0583c4c pushed successfully; added exact-source dual-model acceptance workflow with real pinned CLIP, 240 offline embeddings, isolated DB and seven viewport automatic upload/original-download, T05/T06 CAS/idempotency/rollback/exit/readmit/update, actual 512 MiB zero swap and 0.1 CPU concurrent CLIP/XGBoost. Not yet executed; additional missing model/pressure/timeout, task photo synchronization and startup provisioning remain. No main/provider changes.
+
 ---
 
 # Active checkpoint — 2026-12-06 XGBoost-only online showcase
