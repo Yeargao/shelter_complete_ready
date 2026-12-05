@@ -126,18 +126,27 @@
         "tests/test_adoption_human.py",
         ".github/workflows/adoption-research.yml",
         "tests/test_adoption_import.py",
-        "tests/test_adoption_native_smoke.py"
+        "tests/test_adoption_native_smoke.py",
+        "backend/bifor_*.py",
+        "scripts/audit_demo_coverage.py",
+        "tests/test_bifor_*.py",
+        "tests/test_demo_coverage.py",
+        ".github/workflows/bifor-contract.yml"
       ],
       "authorities": [
         "backend/care_workflow.py",
         "backend/report_reversal.py",
         "backend/care_photos.py",
-        "backend/tools/inspect_duration_evidence.py"
+        "backend/tools/inspect_duration_evidence.py",
+        "backend/bifor_http.py",
+        "backend/bifor_gallery.py",
+        "backend/bifor_intake.py"
       ],
       "tests": [
         "tests/test_care_workflow_dialogue.py",
         "tests/test_consistency_diagnostic.py",
-        "tests/test_cold_start.py"
+        "tests/test_cold_start.py",
+        "tests/test_bifor_http.py"
       ],
       "references": [
         {

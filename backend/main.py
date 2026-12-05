@@ -359,12 +359,17 @@ def readmit_animal(id:int,payload:AnimalReadmitInput):
 
 @app.get('/api/animals/{id}')
 def animal(id:int):return get_animal(id)
-@app.post('/api/animals')
-def create_animal(a:AnimalInput):
+def insert_animal_in_transaction(c,a:AnimalInput):
  if not a.name.strip() or a.intake_date>datetime.now(ZoneInfo('Asia/Taipei')).date():raise HTTPException(422,'名稱或入所日期無效')
  d=a.model_dump(mode='json');d['name']=a.name.strip();keys=list(d)
- with lock,connect() as c:
-  cur=c.execute('INSERT INTO animals ('+','.join(keys)+') VALUES ('+','.join('?' for _ in keys)+')',tuple(d.values()));id=cur.lastrowid
+ return c.execute('INSERT INTO animals ('+','.join(keys)+') VALUES ('+','.join('?' for _ in keys)+')',tuple(d.values())).lastrowid
+
+@app.post('/api/animals')
+def create_animal(a:AnimalInput):
+ from bifor_http import isolated_enabled
+ if a.species=='dog' and isolated_enabled(DB):
+  raise HTTPException(409,'隔離犬隻辨識研究模式：請先完成重複建檔檢查及人工確認')
+ with lock,connect() as c:id=insert_animal_in_transaction(c,a)
  return get_animal(id)
 @app.patch('/api/animals/{id}')
 def update_animal(id:int,a:AnimalInput):
@@ -1127,6 +1132,9 @@ from adoption_routes import router as adoption_router
 app.state.adoption_connect=connect
 app.state.adoption_db_path=DB
 app.include_router(adoption_router)
+
+from bifor_http import mount as mount_bifor
+app.include_router(mount_bifor(sys.modules[__name__]))
 
 from ai_tools import mount as mount_ai_tools
 app.include_router(mount_ai_tools(sys.modules[__name__]))

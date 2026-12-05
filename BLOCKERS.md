@@ -1,6 +1,7 @@
 # Active blockers — BIFOR v1.1 candidate
 
 - BIFOR-B01: official f(2) weight digest/license, legitimate same-dog gallery/query and open-set evaluation missing. No identity quality claims.
+- BIFOR-B06: generated bot HEAD returned action_required for all 13 workflows, no jobs for BIFOR; prior three BIFOR source runs passed. Latest source CI pending; do not bypass required checks.
 - BIFOR-B02: transaction core is isolated; needs real gallery revision, server RBAC/HTTP integration and existing intake writer, UI and concurrency/E2E evidence. Do not bypass checks.
 - BIFOR-B03: original 80 animal IDs and authorized database absent; two-model read-only audit intentionally cannot certify full coverage. Do not mutate or replace existing data.
 - BIFOR-B04: adoption runtime needs trusted isolated data/manifest or independently accepted adapter. Do not remove existing isolation or clinical eligibility protection.

@@ -1,6 +1,6 @@
 """Transactional human confirmation of a server-generated BIFOR check.
 
-Not mounted in HTTP yet. Caller must enforce authenticated manager RBAC, supply
+The isolated HTTP adapter and any other caller must enforce authenticated manager RBAC, supply
 trusted gallery revision and bind the exact intake payload. The writer must use
 this SQLite connection and perform only transactional SQL (no external effects).
 No auto-merge and no threshold-based identity authorization.
@@ -33,6 +33,11 @@ def initialize(db):
                (state<>'NEEDS_REVIEW' AND result_animal_id IS NOT NULL)))''')
 
 
+    db.execute("""CREATE TABLE IF NOT EXISTS bifor_check_evidence (
+        check_id TEXT PRIMARY KEY REFERENCES bifor_intake_checks(check_id),
+        snapshot_json TEXT NOT NULL)""")
+
+
 def _now():
     return int(datetime.now(timezone.utc).timestamp())
 
@@ -50,7 +55,7 @@ def _transaction(db):
 
 
 def record_check(db, *, user_id, request_key, payload, gallery_revision, model_version,
-                 candidate_ids, ttl_seconds=600):
+                 candidate_ids, ttl_seconds=600, evidence=None):
     """Persist trusted candidate snapshot, never infer identity from scores."""
     _manager(user_id)
     if (not isinstance(request_key,str) or not 1<=len(request_key)<=128
@@ -62,16 +67,22 @@ def record_check(db, *, user_id, request_key, payload, gallery_revision, model_v
         raise ValueError('Invalid check inputs')
     digest=payload_digest(payload)
     candidates=json.dumps(list(candidate_ids),separators=(',',':'))
+    snapshot=json.dumps(evidence,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False) if evidence is not None else None
     _transaction(db)
     try:
         old=db.execute('SELECT check_id,request_digest,gallery_revision,model_version,candidates_json FROM bifor_intake_checks WHERE request_key=?',(request_key,)).fetchone()
         if old:
             if tuple(old[1:])!=(digest,gallery_revision,model_version,candidates):
                 raise CheckConflict('Idempotency key reused with different check')
+            saved=db.execute('SELECT snapshot_json FROM bifor_check_evidence WHERE check_id=?',(old[0],)).fetchone()
+            if (saved[0] if saved else None)!=snapshot:
+                raise CheckConflict('Idempotency key reused with different evidence')
             db.commit();return old[0]
         check_id=secrets.token_urlsafe(24)
         db.execute('''INSERT INTO bifor_intake_checks(check_id,request_key,request_digest,gallery_revision,model_version,candidates_json,created_by,expires_at,state) VALUES(?,?,?,?,?,?,?,?,'NEEDS_REVIEW')''',
                    (check_id,request_key,digest,gallery_revision,model_version,candidates,user_id,_now()+ttl_seconds))
+        if snapshot is not None:
+            db.execute('INSERT INTO bifor_check_evidence VALUES(?,?)',(check_id,snapshot))
         db.commit();return check_id
     except BaseException:
         db.rollback();raise

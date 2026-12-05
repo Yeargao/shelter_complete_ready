@@ -873,3 +873,8 @@ PR23 source 52e3c2c268deed70df0942c252caec077fdebaf9; local new runtime Git blob
 ## 2026-12-05 BIFOR isolated candidate
 
 Local candidate tests: 23 BIFOR contract tests and 4 coverage tests passed, including 8 transaction tests. Synthetic data and fixture weights only; remote exact revision still unverified. No acceptance of official model, actual DB, production application, deployment, or N2/N3. Previous evidence retained unchanged.
+
+
+## BIFOR PR #24 first isolated CI
+
+Source 4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697, run 47516280330 job 145662434653: `Ran 23 tests in 1.055s` / `OK`; `Ran 4 tests in 0.009s` / `OK`. PR 47516296768 and checkpoint 47516314975 also success. Generated-only head ee843ffe (240 graph paths) returned action_required (actor github-actions[bot], zero BIFOR jobs); not a functional test result. New HTTP candidate is not yet tested remotely. No model quality, real data, UI or deployment evidence.

@@ -4,6 +4,7 @@ on:
     branches: [improve/bifor-adoption-v11]
     paths:
       - 'backend/bifor_*.py'
+      - 'backend/main.py'
       - 'scripts/audit_demo_coverage.py'
       - 'tests/test_bifor_*.py'
       - 'tests/test_demo_coverage.py'
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'backend/bifor_*.py'
+      - 'backend/main.py'
       - 'scripts/audit_demo_coverage.py'
       - 'tests/test_bifor_*.py'
       - 'tests/test_demo_coverage.py'
@@ -34,7 +36,7 @@ jobs:
       - name: Install CPU-only test dependencies
         run: |
           python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install 'Pillow>=10,<14'
+          python -m pip install -c backend/constraints.txt 'Pillow>=10,<14' 'fastapi>=0.115,<1' 'httpx>=0.28,<1'
       - name: Verify exact revision and isolated contracts
         run: |
           set -euo pipefail
