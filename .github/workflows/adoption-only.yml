@@ -44,7 +44,7 @@ jobs:
           docker build -f backend/Dockerfile.low-memory -t shelter-adoption-only .
           mkdir -p "$RUNNER_TEMP/adoption-only" "$RUNNER_TEMP/adoption-only-evidence"
           export SHELTER_DB_PATH="$RUNNER_TEMP/adoption-only/adoption-only-demo-e2e.sqlite3"
-          docker run -d --name adoption-only --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8001:8001 \
+          docker run -d --name adoption-only --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8001:8001 \
             -v "$RUNNER_TEMP/adoption-only:/demo" \
             -e SHELTER_DB_PATH=/demo/adoption-only-demo-e2e.sqlite3 -e SHELTER_UPLOAD_DIR=/demo/uploads \
             -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 \

@@ -5,11 +5,12 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 import httpx
-from adoption_speed_browser import AdoptionSpeedBrowser,ORIGIN,WIDTHS,QUESTIONS
+import adoption_speed_browser as ab
+ORIGIN,WIDTHS,QUESTIONS=ab.ORIGIN,ab.WIDTHS,ab.QUESTIONS
 from playwright.sync_api import sync_playwright,expect
 import unittest
 
-class AdoptionOnlyBrowser(AdoptionSpeedBrowser):
+class AdoptionOnlyBrowser(ab.AdoptionSpeedBrowser):
     def setUp(self):
         self.db=Path(os.environ['SHELTER_DB_PATH'])
         self.assertEqual(self.db.name,'adoption-only-demo-e2e.sqlite3')
