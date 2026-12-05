@@ -1,14 +1,16 @@
 # interaction-events
 
-Source SHA: `52e3c2c268deed70df0942c252caec077fdebaf9`
+Source SHA: `4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697`
 
-Matched 65 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 68 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
+- confirm() — `backend/bifor_intake.py:L80`
+- Transactional human confirmation of a server-generated BIFOR check. Not mounted… — `backend/bifor_intake.py:L1`
 - handled() — `backend/chat_agent.py:L512`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
@@ -25,6 +27,7 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
+- .confirm() — `tests/test_bifor_intake.py:L24`
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
@@ -38,13 +41,19 @@ Static extraction only; verify all edges against source.
 - .test_confirmation_receipt_correlates_without_raw_identifier() — `tests/test_chat_report_drafts.py:L2225`
 - .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1090`
 - .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1491`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
-- .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
-- .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
 
 ## Edges
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
+- bifor_intake.py → confirm() (contains; EXTRACTED)
+- confirm() → CheckConflict (calls; EXTRACTED)
+- confirm() → _manager() (calls; EXTRACTED)
+- confirm() → _now() (calls; EXTRACTED)
+- confirm() → payload_digest() (calls; EXTRACTED)
+- confirm() → _transaction() (calls; EXTRACTED)
+- confirm() → json (calls; EXTRACTED)
+- Transactional human confirmation of a server-generated BIFOR check. Not mounted… → bifor_intake.py (rationale_for; EXTRACTED)
+- Recheck latest revision inside the same write transaction; consume once.… → confirm() (rationale_for; EXTRACTED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
@@ -74,15 +83,6 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar.tsx → TouchDragHandle.tsx (imports_from; EXTRACTED)
 - ScheduleCalendar.tsx → TouchDragHandle() (imports; EXTRACTED)
 - ScheduleCalendar() → TouchDragHandle() (calls; EXTRACTED)
-- ShelterChat() → confirm() (contains; EXTRACTED)
-- confirm() → syncStatuses() (calls; EXTRACTED)
-- confirm() → executeCommand() (calls; EXTRACTED)
-- TouchDragHandle.tsx → TouchDrag (contains; EXTRACTED)
-- TouchDragHandle.tsx → TouchSlot (contains; EXTRACTED)
-- TouchDragHandle.tsx → react (imports_from; EXTRACTED)
-- TouchDragHandle() → clear() (contains; EXTRACTED)
-- TouchDragHandle() → down() (contains; EXTRACTED)
-- TouchDragHandle() → finish() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L106, L109, L122 (3 matches)
