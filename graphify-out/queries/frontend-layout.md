@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
+Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
 
 Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -96,10 +96,10 @@ Static extraction only; verify all edges against source.
 - frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
+- frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (14 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
 - frontend/src/components/common/CameraCapture.tsx — L95, L98, L99, L100 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L8, L18, L19, L20 (8 matches)
-- frontend/src/components/common/LlmUsage.tsx — L20, L26, L32, L33 (5 matches)

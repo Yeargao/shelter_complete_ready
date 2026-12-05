@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
+Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
 
-Matched 92 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 93 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -25,6 +25,7 @@ Static extraction only; verify all edges against source.
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
 - .login() — `tests/adoption_speed_browser.py:L24`
+- .login() — `tests/bifor_browser.py:L25`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .test_routes_fail_closed() — `tests/test_adoption_readiness.py:L35`
 - .login() — `tests/test_agent_live_api.py:L25`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L520`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
-- .routes() — `tests/test_document_governance.py:L1253`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
@@ -85,9 +85,10 @@ Static extraction only; verify all edges against source.
 - mount_recovery_routes() → new_local_photo_writes() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L81, L157 (2 matches)
+- frontend/src/services/api.ts — L81, L166 (2 matches)
 - frontend/src/App.tsx — L9, L14, L16, L17 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L67, L81 (3 matches)
+- frontend/src/components/animals/BiforReview.tsx — L58, L73 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L18, L32 (2 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
@@ -96,10 +97,9 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AdoptionPage.tsx — L26 (1 matches)
-- frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
+- frontend/src/pages/AnimalCreate.tsx — L2, L4 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L13, L19 (2 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)
 - frontend/src/pages/ResourcePage.tsx — L307, L362 (2 matches)
-- frontend/src/pages/StaffHome.tsx — L46, L47, L118, L126 (5 matches)

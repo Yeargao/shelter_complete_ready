@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
+Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
 
-Matched 269 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 275 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,6 +10,12 @@ Static extraction only; verify all edges against source.
 - AnimalForm() — `frontend/src/components/animals/AnimalForm.tsx:L22`
 - update() — `frontend/src/components/animals/AnimalForm.tsx:L31`
 - defaults — `frontend/src/components/animals/AnimalForm.tsx:L8`
+- BiforReview.tsx — `frontend/src/components/animals/BiforReview.tsx:L1`
+- BiforReview() — `frontend/src/components/animals/BiforReview.tsx:L8`
+- check() — `frontend/src/components/animals/BiforReview.tsx:L22`
+- confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
+- editPhotos() — `frontend/src/components/animals/BiforReview.tsx:L19`
+- resetCheck() — `frontend/src/components/animals/BiforReview.tsx:L16`
 - aiStatus.ts — `frontend/src/components/common/aiStatus.ts:L1`
 - aiGuidance() — `frontend/src/components/common/aiStatus.ts:L20`
 - guidance — `frontend/src/components/common/aiStatus.ts:L1`
@@ -35,12 +41,6 @@ Static extraction only; verify all edges against source.
 - Thumbnail() — `frontend/src/components/common/CarePhotoHistory.tsx:L5`
 - chatPageContext.ts — `frontend/src/components/common/chatPageContext.ts:L1`
 - PageContext — `frontend/src/components/common/chatPageContext.ts:L3`
-- readChatPageContext() — `frontend/src/components/common/chatPageContext.ts:L16`
-- useChatPageContext() — `frontend/src/components/common/chatPageContext.ts:L8`
-- DailyTimeline.tsx — `frontend/src/components/common/DailyTimeline.tsx:L1`
-- adjacentQuarterHourPairs() — `frontend/src/components/common/DailyTimeline.tsx:L14`
-- DailyTimeline() — `frontend/src/components/common/DailyTimeline.tsx:L27`
-- fmt() — `frontend/src/components/common/DailyTimeline.tsx:L9`
 
 ## Edges
 - AnimalForm.tsx → AnimalForm() (contains; EXTRACTED)
@@ -49,6 +49,16 @@ Static extraction only; verify all edges against source.
 - AnimalForm.tsx → CameraCapture() (imports; EXTRACTED)
 - AnimalForm() → update() (contains; EXTRACTED)
 - AnimalForm() → CameraCapture() (calls; EXTRACTED)
+- BiforReview.tsx → BiforReview() (contains; EXTRACTED)
+- BiforReview.tsx → CameraCapture.tsx (imports_from; EXTRACTED)
+- BiforReview.tsx → CameraCapture() (imports; EXTRACTED)
+- BiforReview() → check() (contains; EXTRACTED)
+- BiforReview() → confirm() (contains; EXTRACTED)
+- BiforReview() → editPhotos() (contains; EXTRACTED)
+- BiforReview() → resetCheck() (contains; EXTRACTED)
+- BiforReview() → CameraCapture() (calls; EXTRACTED)
+- confirm() → resetCheck() (calls; EXTRACTED)
+- editPhotos() → resetCheck() (calls; EXTRACTED)
 - aiStatus.ts → aiGuidance() (contains; EXTRACTED)
 - aiStatus.ts → guidance (contains; EXTRACTED)
 - AmendmentCard.tsx → AmendmentCard() (contains; EXTRACTED)
@@ -73,20 +83,11 @@ Static extraction only; verify all edges against source.
 - CarePhotoHistory.tsx → CarePhotoHistory() (contains; EXTRACTED)
 - CarePhotoHistory.tsx → Thumbnail() (contains; EXTRACTED)
 - CarePhotoHistory() → Thumbnail() (calls; EXTRACTED)
-- chatPageContext.ts → PageContext (contains; EXTRACTED)
-- chatPageContext.ts → readChatPageContext() (contains; EXTRACTED)
-- chatPageContext.ts → useChatPageContext() (contains; EXTRACTED)
-- DailyTimeline.tsx → adjacentQuarterHourPairs() (contains; EXTRACTED)
-- DailyTimeline.tsx → DailyTimeline() (contains; EXTRACTED)
-- DailyTimeline.tsx → fmt() (contains; EXTRACTED)
-- DailyTimeline() → adjacentQuarterHourPairs() (calls; EXTRACTED)
-- DailyTimeline() → fmt() (calls; EXTRACTED)
-- AnimalForm.tsx → scheduleDates.ts (imports_from; EXTRACTED)
-- AnimalForm.tsx → taipeiToday() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/timelineLayout.ts — L4 (1 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L22 (1 matches)
+- frontend/src/components/animals/BiforReview.tsx — L8 (1 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L5 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L8 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L23, L36 (2 matches)
@@ -102,4 +103,3 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
 - frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
-- frontend/src/components/common/TouchDragHandle.tsx — L8 (1 matches)

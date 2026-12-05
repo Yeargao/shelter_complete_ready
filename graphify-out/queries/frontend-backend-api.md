@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
+Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
 
 Matched 104 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - main.py → ai_tools.py (imports_from; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L8, L116, L152 (3 matches)
+- frontend/src/services/api.ts — L8, L125, L161 (3 matches)
 - backend/adoption_routes.py — L54, L58 (2 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L86, L93, L128 (3 matches)
@@ -97,9 +97,9 @@ Static extraction only; verify all edges against source.
 - backend/weekly_schedule.py — L817, L847, L870, L938 (29 matches)
 - frontend/src/App.tsx — L61, L85 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L70 (1 matches)
+- frontend/src/components/animals/BiforReview.tsx — L28, L42 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
 - frontend/src/components/common/ShelterChat.tsx — L78, L202 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
-- frontend/src/components/common/smartState.ts — L19 (1 matches)

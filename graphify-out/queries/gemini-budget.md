@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
+Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
 
-Matched 85 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 86 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -18,6 +18,7 @@ Static extraction only; verify all edges against source.
 - Role-scoped shelter queries and optional Gemini synthesis. — `backend/shelter_chat.py:L1`
 - GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L118`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
+- GEMINI_API_KEY — `.github/workflows/bifor-contract.yml:L61`
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L58`
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L14`
 - real-gemini — `.github/workflows/chat-agent-regression.yml:L26`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - next_text() — `backend/care_dialogue.py:L92`
 - Local-first care intent routing. The model may classify, never select a task or… — `backend/care_dialogue.py:L1`
 - Return all plausible (task label, outcome) pairs; never choose by list order. — `backend/care_dialogue.py:L46`
-- SemanticClassification — `backend/care_dialogue.py:L63`
 
 ## Edges
 - care_dialogue.py → asserted_execution() (contains; EXTRACTED)
@@ -49,7 +49,6 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → matching_labels() (contains; EXTRACTED)
 - care_dialogue.py → model_choice() (contains; EXTRACTED)
 - care_dialogue.py → next_text() (contains; EXTRACTED)
-- care_dialogue.py → SemanticClassification (contains; EXTRACTED)
 - Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
 - Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
@@ -58,6 +57,7 @@ Static extraction only; verify all edges against source.
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
 - test_research_gemini_budget.py → GeminiBudgetTests (contains; EXTRACTED)
 - ai_tools.py → llm_service.py (imports; EXTRACTED)
+- care_dialogue.py → SemanticClassification (contains; EXTRACTED)
 - care_dialogue.py → validate_classification() (contains; EXTRACTED)
 - care_dialogue.py → care_workflow.py (imports; EXTRACTED)
 - care_dialogue.py → agent_mode() (imports; EXTRACTED)
@@ -80,6 +80,6 @@ Static extraction only; verify all edges against source.
 - next_text() → display_label() (calls; EXTRACTED)
 - next_text() → next_task() (calls; EXTRACTED)
 - next_text() → result_title() (calls; EXTRACTED)
-- SemanticClassification → BaseModel (inherits; EXTRACTED)
 - care_summary.py → llm_service.py (imports; EXTRACTED)
 - chat_agent.py → care_dialogue.py (imports; EXTRACTED)
+- chat_agent.py → chat_telemetry.py (imports; EXTRACTED)

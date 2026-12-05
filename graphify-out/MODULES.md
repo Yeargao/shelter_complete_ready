@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `7ed863eb00dce81ad82e8e55f69375458130d0c7`
+Source SHA: `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -95,6 +95,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/package.json](modules/da6498268e99511d.md) — Configuration or source module.
 - [frontend/src/App.tsx](modules/e56cb91573ddb6a9.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/components/animals/AnimalForm.tsx](modules/206e664fcd84963b.md) — Reusable UI components.
+- [frontend/src/components/animals/BiforReview.tsx](modules/9fe5959f9c9c3350.md) — Reusable UI components.
 - [frontend/src/components/common/AmendmentCard.tsx](modules/cdf3b4dadf5262d9.md) — Reusable UI components.
 - [frontend/src/components/common/AmendmentPhotos.tsx](modules/0a7ef60765732da7.md) — Reusable UI components.
 - [frontend/src/components/common/CameraCapture.tsx](modules/7a1978fe7c7f8c46.md) — Reusable UI components.
@@ -156,6 +157,8 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_graphify_governance.py](modules/13465f5e7fd268b1.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
+- [tests/bifor_browser.py](modules/bf1cca3645c7ab9f.md) — Regression or research test code.
+- [tests/bifor_browser_fixture.py](modules/605a9033cd09fe91.md) — Regression or research test code.
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.
 - [tests/generate_runtime_contract.py](modules/a60115c948ce9313.md) — Regression or research test code.
