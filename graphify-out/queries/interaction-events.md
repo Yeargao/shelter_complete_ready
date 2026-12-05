@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `f3bcb7ef98e1052cb860b9057dfcb9d2eaf55850`
+Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
 
-Matched 77 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 78 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,6 +20,7 @@ Static extraction only; verify all edges against source.
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
 - Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
+- confirm() — `backend/clip_intake.py:L255`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
-- submit() — `tests/test_chat_report_drafts.py:L532`
 
 ## Edges
 - confirm_check() → confirm() (calls; EXTRACTED)

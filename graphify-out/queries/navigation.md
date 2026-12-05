@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `f3bcb7ef98e1052cb860b9057dfcb9d2eaf55850`
+Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
 
-Matched 95 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 96 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -18,6 +18,7 @@ Static extraction only; verify all edges against source.
 - login() — `frontend/src/App.tsx:L73`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
+- unavailable() — `backend/clip_intake.py:L194`
 - MemoryUnavailable — `backend/low_memory_runtime.py:L33`
 - login() — `backend/main.py:L69`
 - LoginInput — `backend/main.py:L51`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L355`
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L360`
 - .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L520`
-- route_font() — `tests/test_chatbot_visual_regression.py:L20`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)

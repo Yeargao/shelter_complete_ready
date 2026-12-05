@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `f3bcb7ef98e1052cb860b9057dfcb9d2eaf55850`
+Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
 
 Matched 63 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -18,8 +18,8 @@ Static extraction only; verify all edges against source.
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
 - One session scoped to caller/worker; never retains or returns image bytes. — `backend/clip_onnx.py:L50`
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
-- find_slot() — `backend/main.py:L836`
-- eligible_slot() — `backend/main.py:L1023`
+- find_slot() — `backend/main.py:L851`
+- eligible_slot() — `backend/main.py:L1038`
 - cancel_chat_session() — `backend/weekly_schedule.py:L1697`
 - slot() — `backend/weekly_schedule.py:L124`
 - validate_chat_session_version() — `backend/weekly_schedule.py:L1672`

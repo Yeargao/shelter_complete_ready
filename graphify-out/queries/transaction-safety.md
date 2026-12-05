@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `f3bcb7ef98e1052cb860b9057dfcb9d2eaf55850`
+Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
 
-Matched 186 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 187 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -35,12 +35,12 @@ Static extraction only; verify all edges against source.
 - load_showcase_predictor() — `backend/adoption_routes.py:L28`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
+- Opt-in CLIP intake review on the isolated showcase. No identity verdict,… — `backend/clip_intake.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
 - Opt-in, Linux cgroup-aware execution of the two showcase models. The web… — `backend/low_memory_runtime.py:L1`
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
-- ensure_weekly_schema() — `backend/weekly_schedule.py:L2347`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)

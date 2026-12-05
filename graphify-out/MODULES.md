@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `f3bcb7ef98e1052cb860b9057dfcb9d2eaf55850`
+Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -70,6 +70,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/clinical_record_correction.py](modules/a6047152df915efe.md) — Backend source; inspect actual entry points before editing.
 - [backend/clinical_void.py](modules/9da8de0df5b1b0bc.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_index.py](modules/a3e1af573659190c.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_intake.py](modules/b5316f967c992c61.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_onnx.py](modules/74a48423d51129eb.md) — Backend source; inspect actual entry points before editing.
 - [backend/consistency_audit.py](modules/5587ce874637145d.md) — Backend source; inspect actual entry points before editing.
 - [backend/dependency_policy.py](modules/7fab80e382e9c597.md) — Backend source; inspect actual entry points before editing.

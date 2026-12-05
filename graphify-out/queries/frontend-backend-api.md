@@ -1,12 +1,13 @@
 # frontend-backend-api
 
-Source SHA: `f3bcb7ef98e1052cb860b9057dfcb9d2eaf55850`
+Source SHA: `d9bf346f37d98a059c65ef4d3e2b2cce25d52711`
 
-Matched 106 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - decision_endpoint() — `backend/chat_telemetry.py:L39`
+- All photo sources, all animal statuses; no limit or external fetch. — `backend/clip_intake.py:L105`
 - HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
 - Fetch 162 distinct Austin Animal Center intakes from 2026-10-23 onward. Run… — `backend/tools/import_austin_162.py:L1`
 - react-router-dom@^6.28.0 — `frontend/package.json:L15`
@@ -22,25 +23,24 @@ Static extraction only; verify all edges against source.
 - .test_literal_endpoint() — `tests/test_document_sync.py:L763`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
-- add_staff() — `backend/main.py:L497`
-- adoption_source_ids() — `backend/main.py:L232`
-- allocate() — `backend/main.py:L870`
-- analyze_animal_photo() — `backend/main.py:L1161`
-- animal() — `backend/main.py:L386`
-- animal_deworming() — `backend/main.py:L574`
-- animal_display_row() — `backend/main.py:L242`
-- animal_stays() — `backend/main.py:L294`
-- animal_vaccinations() — `backend/main.py:L568`
-- AnimalExitInput — `backend/main.py:L210`
-- AnimalInput — `backend/main.py:L197`
-- AnimalReadmitInput — `backend/main.py:L215`
-- animals() — `backend/main.py:L281`
+- add_staff() — `backend/main.py:L512`
+- adoption_source_ids() — `backend/main.py:L238`
+- allocate() — `backend/main.py:L885`
+- analyze_animal_photo() — `backend/main.py:L1176`
+- animal() — `backend/main.py:L392`
+- animal_deworming() — `backend/main.py:L589`
+- animal_display_row() — `backend/main.py:L248`
+- animal_stays() — `backend/main.py:L300`
+- animal_vaccinations() — `backend/main.py:L583`
+- AnimalExitInput — `backend/main.py:L216`
+- AnimalInput — `backend/main.py:L203`
+- AnimalReadmitInput — `backend/main.py:L221`
+- animals() — `backend/main.py:L287`
 - auth_guard() — `backend/main.py:L77`
-- batch_reassign() — `backend/main.py:L1148`
-- BatchRequest — `backend/main.py:L1143`
-- build_tasks() — `backend/main.py:L759`
-- change_task() — `backend/main.py:L604`
-- check_stay_preview() — `backend/main.py:L317`
+- batch_reassign() — `backend/main.py:L1163`
+- BatchRequest — `backend/main.py:L1158`
+- build_tasks() — `backend/main.py:L774`
+- change_task() — `backend/main.py:L619`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -61,7 +61,6 @@ Static extraction only; verify all edges against source.
 - main.py → BatchRequest (contains; EXTRACTED)
 - main.py → build_tasks() (contains; EXTRACTED)
 - main.py → change_task() (contains; EXTRACTED)
-- main.py → check_stay_preview() (contains; EXTRACTED)
 - animals() → adoption_source_ids() (calls; EXTRACTED)
 - animals() → animal_display_row() (calls; EXTRACTED)
 - batch_reassign() → BatchRequest (references; EXTRACTED)
@@ -70,6 +69,7 @@ Static extraction only; verify all edges against source.
 - chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
 - decision_endpoint() → decorate() (indirect_call; INFERRED)
 - Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
+- All photo sources, all animal statuses; no limit or external fetch. → inventory() (rationale_for; EXTRACTED)
 - main.py → adoption_only_runtime.py (imports_from; EXTRACTED)
 - main.py → enabled() (imports; EXTRACTED)
 - main.py → is_path() (imports; EXTRACTED)
@@ -90,7 +90,8 @@ Static extraction only; verify all edges against source.
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
-- backend/main.py — L68, L275, L280, L286 (47 matches)
+- backend/clip_intake.py — L212, L219, L228, L254 (4 matches)
+- backend/main.py — L68, L281, L286, L292 (47 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
@@ -102,4 +103,3 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
 - frontend/src/components/common/ShelterChat.tsx — L78, L202 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
-- frontend/src/components/common/TaskPhotos.tsx — L10 (1 matches)
