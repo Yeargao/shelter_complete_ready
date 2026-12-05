@@ -1,3 +1,18 @@
+# Dog Adoption Success — migration candidate (2026-12-05)
+
+Owner approved replacement of the active PetMatch implementation using synthetic adoption-event outcomes (`returned`: 0 kept, 1 returned). This is not a verified paper reproduction or real-world success probability. PetMatch remains the existing runtime until the replacement is verified; historical notes below are retained. No raw or derived data redistribution until publisher license review. Public references: https://www.kaggle.com/datasets/sergionefedov/dog-adoption-success-does-the-match-last ; https://www.kaggle.com/code/zohairbaloch/who-comes-back-predicting-dog-adoption-returns/log ; https://hyper.ai/en/datasets/54234 . Notebook reports 42,000 x 32; another notebook displays publisher dictionary names `age_years`, `weight_kg`, `days_in_shelter`, `previously_returned`. Original bytes not obtained.
+
+Read-only source audit (not a training pipeline):
+
+```sh
+python research/adoption/return_risk_audit.py --csv path/to/events.csv --dictionary path/to/data_dictionary.csv --version VERIFIED_VERSION --license-reference VERIFIED_LICENSE_REFERENCE --out artifacts/return-risk/source-audit.json
+python -m unittest discover -s tests -p 'test_adoption_return_risk_audit.py' -v
+```
+
+Supply actual source version/license reference, not placeholders. Audit reports hashes, dictionary agreement, row/column counts, binary labels, duplicates and blank counts; review dtype, nonblank unknown markers, units, category values and possible grouping keys independently. No automatic approval, model, 80-dog import or runtime changes. Do not publish audit output until license review. Reserve 80 complete dog rows before train/validation/test; exclude outcome-derived and post-adoption features. Compare Dummy, Logistic Regression, Random Forest and XGBoost after schema verification. See current CHECKPOINT/BLOCKERS.
+
+---
+
 # Active research: PetMatch-inspired alternative (2026-12-05)
 
 Supersedes ManyDogs for active adoption API and workflow; old code and historical tests are retained. This is not an exact reproduction.

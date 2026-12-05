@@ -1,4 +1,8 @@
-# Active blockers — 2026-12-05 adoption readiness
+# Active blockers — 2026-12-05 Dog Adoption Success migration
+
+- DAS-B01: original Kaggle event CSV, dictionary, version and license not verified. Local DNS blocks Kaggle and GitHub clone. Public notebook confirms reported 42,000 x 32, not original bytes. Audit candidate does not approve training or redistribution. Verify exact field meanings, values, IDs, missingness and source hash before mapping.
+- DAS-B02: baseline 1dbec707 PR #21 all 13 workflows action_required (adoption run 47472121599). Cause not established; no CI bypass. Training, DB, API/UI replacement, SHAP, regression and Graphify remain unaccepted.
+- DAS-B03: active deployment policy permits main-only native deployment and prohibits enabling previews. No branch preview or main merge authorized under current scope.
 
 - A-B01: full paper received; five clusters and 14 factors confirmed. Original human thresholds, exact cosine vectors, XGBoost parameters, Table 1/Fig.6 discrepancy and original model still unresolved.
 - A-B02: 14-factor coverage calculation establishes 126 complete vectors at >=80% item coverage (230 at >=75%); actual Python dry-run and model inference still unverified. No synthetic behavior imputation or DB import.

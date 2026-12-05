@@ -1,8 +1,10 @@
-# Active checkpoint — 2026-12-05 ManyDogs adoption readiness
+# Active checkpoint — 2026-12-05 Dog Adoption Success migration
 
 - Active branch: improve/manydogs-adoption
 - Active PR: 21
 - Active phase: N3
+- New adoption scope: owner approved Dog Adoption Success implementation on 2026-12-05. Source audit candidate added; PetMatch runtime remains unchanged until verified replacement. No main merge, production data writes, preview policy changes or paid API.
+- Baseline HEAD: 1dbec707bce093b5eb90f7a2322fd64e34c7af68; PR #21 open/draft. All 13 baseline PR workflows completed action_required, including adoption run 47472121599; no pass claimed. Local GitHub and Kaggle DNS failed. Original CSV and publisher license unavailable; source audit tests added, not yet run. Graphify source 2146d8010ecf697a51c7924fb54f8b70464bed84 compare showed generated graph-only changes; consulted frontend-backend-api and actual adoption routes, service, PetMatch model, UI, requirements, README, AGENTS and deployment policy. Retrieval tokens/timing unavailable. New source requires existing Graphify regeneration.
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
