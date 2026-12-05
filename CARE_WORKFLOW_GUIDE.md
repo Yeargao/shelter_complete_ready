@@ -381,3 +381,31 @@ Offline: `python backend/bifor_showcase_seed.py --sibetan Sibetan.zip --yt YT-BB
 ### 2026-12-05 — Native browser failure and repair
 - Exact source f13ff3123d3d677cc7d26526e201c8c19b537d62, run 47531722743 job 145710190444: real data, XGBoost, official f(2) digest and 240-vector/80-query native stages passed; indexed DB artifact 15937567877 (3961405 bytes). Browser test failed 7 subtests at Playwright get_by_alt_text partial matching `候選比對照片 1` also matched image IDs 139 and 110 (strict mode violation). API portions after subtests completed, but overall job FAILED; no seven-width pass. Fix exact locator and assert a unique visible image with exact returned src, retain all widths, gate success print on full width coverage. Trigger native workflow on test changes. New exact-head CI pending. Prior contract run 47531722731 job 145710190371 passed 39+4+4+7=54 tests; fixture browser 145710190034 passed. No paid calls.
 - Read-only provider inspection: Render production shelter-backend is free, autoDeploy main, build `pip install -r backend/requirements.txt`; last live commit 873d8343da474c24ca4aee100425b1e5b371520c. Staging is a separate older branch, free and manual deploy. Vercel shelter-complete-ready production READY at same main SHA. No deployment changes. Render Free local SQLite/uploads are lost on restart, redeploy or idle spin-down (https://render.com/docs/free); persistent disk requires paid service. Current service cannot satisfy persistent-write requirements with local SQLite; no paid resource changes authorized. Upstream BIFOR GitHub metadata MIT code license; official dataset website states `All the datasets cited here are licensed under the Creative Commons Attribution 4.0 International license.` The separately downloaded weights are not expressly covered by that sentence. Kaggle competition terms allow academic and other noncommercial use of competition data; live deployment rights still not positively established. Preserve release gate.
+
+### 2026-12-05 22:49 Asia/Taipei — native app acceptance passed
+- Exact functional/test source f0ba8f58ac767d09028056992a25a5774903494d, GitHub Actions native source run 47532224685/job 145711749591 COMPLETED SUCCESS. Actual 80 source-labelled dogs, 240 photos/embeddings, native XGBoost 80/80 and BIFOR 80 held-out-photo Top-5 queries, gallery digest aa0f0a7bce76909b410d5d3d0e290ccede859d92b7845d329829b8b2cc2d682a. Native browser log: `Native browser width passed: 320`, 360, 390, 768, 1024, 1280, 1440; `Native app acceptance: 7 viewports, 16 questionnaire combinations, concurrent CAS, RBAC, care and resource integration`; `Ran 1 test in 21.994s` / `OK`; source seed SHA check OK. Actual app on disposable copy, not model accuracy, not production deployment. Indexed DB artifact 15938141477 (3961405 bytes), source-only artifact 15937163661. Original tracked DBs/model untouched. Contract and ordinary PR checks largely passed; confirm remaining exact-source workflows individually before release. Graphify generated head 5e99ab8b19d6a175b806ac98aeb780d17427ac0f requires source equivalence verification. New docs-only receipt does not create new functional proof.
+- Local CPU resource probe using actual uploaded f(2) checkpoint (pre-extracted separately), exact ConvNeXt-small adapter architecture and 3 original crops, strict SHA and tensor load, plus XGBoost native model and one valid synthetic input: process peak RSS 697.9 MiB, BIFOR batch of 3 took 0.752 s, finite 768-d vectors and XGBoost prediction. This excludes full FastAPI, scheduling, concurrency overhead and is not Render measurement. Render Free and Starter both 512 MB, below observed probe peak (https://render.com/docs/compute-plans); durable SQLite needs a persistent disk or separate durable datastore. Standard 2 GB is a candidate to benchmark, not certified capacity; no paid changes. Upstream MIT notice retained in THIRD_PARTY_NOTICES.md; inspected uploaded inner f(2) archive contains bifor.pth only, no license. Dataset rights confirmed separately; external checkpoint/public model operation rights remain open. No merge or deployment, no change to original live service.
+
+### Run the accepted isolated academic demo locally
+
+Download the indexed database artifact from https://github.com/Yeargao/shelter_complete_ready/actions/runs/47532224685/artifacts/15938141477 (short-lived). Extract it to a new private working folder; keep the original seed and work on a copy whose name starts with bifor-demo-showcase-. Obtain the official f(2) checkpoint from its source independently; do not publish weight bytes. Use PowerShell in repository root (adjust paths to your local files; do not point to backend/showcase.sqlite3 or production). Local-only demo passwords are not production credentials.
+
+```powershell
+python -m pip install -r backend/requirements.txt -r backend/requirements-adoption-speed.txt
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+npm --prefix frontend ci
+$env:SHELTER_DB_PATH = (Resolve-Path ".\bifor-demo-showcase-source.sqlite3").Path
+$env:SHELTER_BIFOR_CHECKPOINT = (Resolve-Path ".\bifor.pth").Path
+$env:SHELTER_BIFOR_CHECKPOINT_SHA256 = "cceb7c464ab6fe7346a8627fabf3452fce1d3815a7d95f17fcb279036452b08c"
+$env:SHELTER_BIFOR_ENABLED = "1"
+$env:SHELTER_BIFOR_ISOLATED_ACK = "1"
+$env:SHELTER_BIFOR_SYNTHETIC_ACK = "1"
+$env:ADOPTION_EXPERIMENTAL_ENABLED = "1"
+$env:ADOPTION_SHOWCASE_ENABLED = "1"
+$env:ADOPTION_SHOWCASE_ISOLATED_ACK = "1"
+$env:LLM_ENABLED = "0"
+$env:OMP_NUM_THREADS = "4"
+python -m uvicorn main:app --app-dir backend --host 127.0.0.1 --port 8001
+```
+
+In another terminal run `npm --prefix frontend run dev`. Open http://127.0.0.1:8000 locally. The default manager account in the isolated demo uses password 01; do not expose this test configuration to the network. No production settings or provider changes are implied. Use SQLite backup before modifying a valuable demo DB; the original 162-row database remains separate.

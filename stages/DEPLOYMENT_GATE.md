@@ -9,6 +9,10 @@ The workflow named Vercel deployment gate is retained as read-only plan, contrac
 
 Official reference: [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration). “If a branch matches multiple rules and at least one rule is `true`, a deployment will occur.”
 
+## PR #24 dual-model release prerequisites (2026-12-05)
+
+The original operational deployment remains at main 873d8343da474c24ca4aee100425b1e5b371520c, Vercel READY and Render live as read at 22:35–22:49 Asia/Taipei. The current Render production service uses Free compute, autoDeploy main and only backend/requirements.txt; do not switch its database or modify settings. Free 512 MB cannot be certified for the measured 697.9 MiB local model-only peak and does not persist local SQLite across restarts. A paid persistent-disk service (single worker) or separately designed durable external database needs owner cost authorization and capacity testing. Preserve original production data via verified backup and separate database/service; no in-place replacement. BIFOR external weights and XGBoost public deployment rights remain unresolved; see THIRD_PARTY_NOTICES.md. A successful isolated native acceptance is not a release clearance. Do not merge or deploy PR #24 before all gates, license, durability and exact-revision provider validation conditions are met.
+
 ## Historical API deployment design (retired; do not follow commands below)
 # CI/CD Deployment Gate — Vercel production
 

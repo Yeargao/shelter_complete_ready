@@ -13,6 +13,7 @@
 | 文件治理 | [DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md) |
 | UI/UX、測試與歷史證據 | [N3 UX](stages/N3_UX.md)、[TEST_EVIDENCE.md](TEST_EVIDENCE.md) |
 | 部署現行政策 | [DEPLOYMENT_GATE.md](stages/DEPLOYMENT_GATE.md) 的 Active policy |
+| BIFOR / XGBoost 第三方授權 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)；隔離展示啟動方式見 [CARE_WORKFLOW_GUIDE.md](CARE_WORKFLOW_GUIDE.md) |
 
 舊版 README_V2/V3、整合說明、歷史研究資料及歷史測試結果不代表目前狀態。現行工作以 CHECKPOINT.md 頂部唯一區塊及 BLOCKERS.md 頂部清單為準；依需求 ID、SHA 或標題查 TEST_EVIDENCE.md 原始證據，不把歷史結果當新版本驗收。請核對目前 SHA、Graphify 及 CI。正式規格與實際原始碼分別作為需求和行為依據。
 
