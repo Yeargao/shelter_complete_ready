@@ -62,3 +62,39 @@ jobs:
           name: petmatch-demo-manifest
           path: data/adoption/petmatch80.json
           if-no-files-found: error
+
+  return-risk-source-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Source audit contract (fixture only)
+        run: python -m unittest discover -s tests -p test_adoption_return_risk_audit.py -v
+      - name: Obtain public source in ephemeral runner (no credentials, no data upload)
+        run: |
+          python -m pip install kagglehub==1.0.3
+          python - <<'PY'
+          import json, sys
+          from pathlib import Path
+          import kagglehub
+          sys.path.insert(0, 'research/adoption')
+          from return_risk_audit import audit, SOURCE
+          root = Path(kagglehub.dataset_download('sergionefedov/dog-adoption-success-does-the-match-last'))
+          if root.parent.name != 'versions' or not root.name.isdecimal():
+              raise RuntimeError('Cannot verify resolved source version from KaggleHub cache path')
+          csvs = sorted(root.rglob('*.csv'))
+          dictionaries = [p for p in csvs if p.name == 'data_dictionary.csv']
+          events = [p for p in csvs if p.name != 'data_dictionary.csv']
+          if len(dictionaries) != 1 or len(events) != 1:
+              raise RuntimeError('Unexpected dataset file layout; review before mapping')
+          report = audit(events[0], dictionaries[0], root.name, SOURCE + ' (license unverified)')
+          print(json.dumps({k: report[k] for k in ('version','csv_sha256','dictionary_sha256','row_count','column_count','target_counts','duplicate_row_count','duplicate_id_count','possible_group_identifiers','license_review_verified','status')}, sort_keys=True))
+          print(json.dumps({k: {x: v[x] for x in ('declared_type','blank_count','distinct_nonblank')} for k,v in report['columns'].items()}, sort_keys=True))
+          print('Source audit only. No license approval, training, dataset artifact, or model publication.')
+          PY

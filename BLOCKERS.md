@@ -1,6 +1,7 @@
 # Active blockers — 2026-12-05 Dog Adoption Success migration
 
 - DAS-B01: original Kaggle event CSV, dictionary, version and license not verified. Local DNS blocks Kaggle and GitHub clone. Public notebook confirms reported 42,000 x 32, not original bytes. Audit candidate does not approve training or redistribution. Verify exact field meanings, values, IDs, missingness and source hash before mapping.
+- DAS-B04: remote CI execution resumed on de0bdd3; legacy PetMatch passed, not new model. New public-download audit job attempts source acquisition without credentials, uploads no CSV or derived artifacts. License review remains outstanding even if download succeeds.
 - DAS-B02: baseline 1dbec707 PR #21 all 13 workflows action_required (adoption run 47472121599). Cause not established; no CI bypass. Training, DB, API/UI replacement, SHAP, regression and Graphify remain unaccepted.
 - DAS-B03: active deployment policy permits main-only native deployment and prohibits enabling previews. No branch preview or main merge authorized under current scope.
 

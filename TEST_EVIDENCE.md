@@ -837,3 +837,9 @@ Candidate commits c9a3855 (14-factor preparation), a5c874e (native dog training,
 
 ## 2026-12-05 — PetMatch supersedes ManyDogs on PR21
 Active direction: pinned historical PetFinder data, six-question manager page, 80 complete-case isolated demo, proxy-label XGBoost/RF/KNN experiment. Original training labels unavailable; exact reproduction blocked. Existing ManyDogs work is historical. No source download, real training, current CI, enabled browser or production deployment has been verified for this change. Graphify publication pending existing CI. No production writes or merge.
+
+
+## 2026-12-05 Dog Adoption Success — source audit fixture evidence
+
+- Exact source commit `de0bdd3d9532f0101a401b7b38bc188e399a5374`; locally reconstructed two Git blobs and verified SHA matches remote: audit `6e89b17a201de263aa7c5f3b151cdde0912fd90d`, test `cd4cf0de4a49d5f94915ad6339ca57fd83b72c31`. `python -m unittest discover -s tests -p 'test_adoption_return_risk_audit.py' -v` ran 4 tests in 0.009s, OK (audit, invalid target, malformed row, schema mismatch). Fixture only; not source dataset or model evidence.
+- PR #21 [legacy PetMatch workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47488713917) passed; steps explicitly train old proxy-label model, so not Dog Adoption Success acceptance. [Document consistency](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47488713873) and [Graphify](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47488713910) passed on de0bdd3. No new model, migration, UI, production database, paid API or deployment acceptance. New exact-head CI pending.
