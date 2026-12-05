@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `f9c1cc20b5e6f1e830bfc0319253850c1f3bc33b`
+Source SHA: `d75c68c3f5e977ef41b1eaccc5f044b220531218`
 
 Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -86,7 +86,7 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L8, L112, L138, L174 (4 matches)
-- backend/adoption_routes.py — L87, L93, L120 (3 matches)
+- backend/adoption_routes.py — L87, L93, L119 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)

@@ -1,6 +1,6 @@
 # tests/test_recovery_v4.py
 
-Source SHA: `f9c1cc20b5e6f1e830bfc0319253850c1f3bc33b`
+Source SHA: `d75c68c3f5e977ef41b1eaccc5f044b220531218`
 
 ## Purpose
 Regression or research test code.
