@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `11c9c2f4e1bdc7959f9464cbf3a0ba6e2d71d6d3`
+Source SHA: `b7a7ab7cb6b0185a263e03655f097ba3650a4a1e`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -21,6 +21,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/adoption_features.py](modules/a7d81950af22474e.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_human.py](modules/6c652861736c7267.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_model.py](modules/51671042a17755a4.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_priority_policy.py](modules/d495277dfe446023.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_service.py](modules/7b3807aab692d3b9.md) — Backend source; inspect actual entry points before editing.
@@ -167,6 +168,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_model_contract.py](modules/e9d9f6b436f18e1d.md) — Regression or research test code.
 - [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
 - [tests/test_adoption_petmatch.py](modules/38badab3c718bda3.md) — Regression or research test code.
+- [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
 - [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
