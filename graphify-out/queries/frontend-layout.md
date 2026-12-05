@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `b7a7ab7cb6b0185a263e03655f097ba3650a4a1e`
+Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
 
 Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,8 +13,8 @@ Static extraction only; verify all edges against source.
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L952`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L981`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L955`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L984`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -33,9 +33,9 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L51`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L55`
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
-- reset() — `frontend/src/pages/AdoptionPage.tsx:L15`
+- reset() — `frontend/src/pages/AdoptionPage.tsx:L16`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
 - AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
 - examples — `frontend/src/pages/AgentEvaluation.tsx:L5`

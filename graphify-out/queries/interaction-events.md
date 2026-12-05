@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `b7a7ab7cb6b0185a263e03655f097ba3650a4a1e`
+Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
 
 Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -40,7 +40,7 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L749`
+- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L752`
 
 ## Edges
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L71, L72, L219 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L21, L34, L36, L40 (6 matches)
+- frontend/src/pages/AdoptionPage.tsx — L22, L38, L40, L44 (6 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `b7a7ab7cb6b0185a263e03655f097ba3650a4a1e`
+Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
 
-Matched 90 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 91 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -51,10 +51,12 @@ Static extraction only; verify all edges against source.
 - test_recovery_routes.py → recovery_routes.py (imports_from; EXTRACTED)
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
 - adoption_routes.py → load_service() (contains; EXTRACTED)
+- adoption_routes.py → load_speed_service() (contains; EXTRACTED)
 - adoption_routes.py → questionnaire() (contains; EXTRACTED)
 - adoption_routes.py → RecommendationInput (contains; EXTRACTED)
 - adoption_routes.py → recommendations() (contains; EXTRACTED)
 - adoption_routes.py → service() (contains; EXTRACTED)
+- adoption_routes.py → AdoptionSpeedModel (imports; EXTRACTED)
 - adoption_routes.py → PetMatchModel (imports; EXTRACTED)
 - adoption_routes.py → fastapi (imports_from; EXTRACTED)
 - adoption_routes.py → functools (imports_from; EXTRACTED)
@@ -81,8 +83,6 @@ Static extraction only; verify all edges against source.
 - recovery_routes.py → fastapi_responses (imports_from; EXTRACTED)
 - recovery_routes.py → pydantic (imports_from; EXTRACTED)
 - mount_recovery_routes() → new_local_photo_writes() (calls; EXTRACTED)
-- mount_recovery_routes() → read() (calls; EXTRACTED)
-- mount_recovery_routes() → amendment_notifications() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L157 (2 matches)
@@ -95,7 +95,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L72, L234 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L25 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L26 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

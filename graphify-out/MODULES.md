@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `b7a7ab7cb6b0185a263e03655f097ba3650a4a1e`
+Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -25,6 +25,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_service.py](modules/7b3807aab692d3b9.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_speed.py](modules/54610cab4af6d16b.md) — Backend source; inspect actual entry points before editing.
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
 - [backend/annual_vaccine_schedule.py](modules/d689fc2b397255b3.md) — Backend source; inspect actual entry points before editing.
@@ -171,6 +172,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
+- [tests/test_adoption_speed_integration.py](modules/7567e560fb53fd85.md) — Regression or research test code.
 - [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
