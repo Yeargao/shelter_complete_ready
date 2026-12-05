@@ -1,9 +1,10 @@
 # Module catalog
 
-Source SHA: `0b75b81103d271fc667a20b2e41339ac6201428c`
+Source SHA: `ea269c60a2d7781282b1b91c0abf8749d9680b01`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
+- [.github/workflows/adoption-only-live.yml](modules/72c8401961c8c5f8.md) — CI workflow.
 - [.github/workflows/adoption-only-seed.yml](modules/6b06970693bba048.md) — CI workflow.
 - [.github/workflows/adoption-only.yml](modules/bc4b81da55a42b80.md) — CI workflow.
 - [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
