@@ -1,5 +1,8 @@
 # Active checkpoint — 2026-12-06 XGBoost-only online showcase
 
+### PR #26 — fix legacy adoption dependency regression
+- Exact ea269c60 run 47541706438 job 145741206429 failed three existing speed integration tests because importing adoption_only_runtime for path selection eagerly imported bifor_showcase_seed/Pillow in the legacy minimal XGBoost test environment. Move the source validation import to validate_db only; preserve existing dependency footprint and all tests. No CI bypass. Existing PetMatch, historical speed browser and synthetic return-risk jobs passed. Need fresh exact-source full CI.
+
 ### PR #26 — first constrained test infrastructure failure
 - Exact source 1b858542 run 47541251396/job 145739789299: actual seed unit test, XGBoost native inference, frontend build and container health passed; browser test failed before inference because the host runner could not open the root-owned 0600 SQLite created by the non-root-unconfigured container, and unittest also discovered the imported legacy test class. Set container UID/GID to the runner's (production seed copy remains private to service user), import base test as module rather than class to preserve only intended subclass discovery. Keep every required test and hard cap. New exact-head acceptance pending. Document consistency first run 47541251389 failed active PR mismatch; repaired by scope update, no research gate bypass.
 

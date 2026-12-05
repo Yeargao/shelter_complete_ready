@@ -13,7 +13,6 @@ import shutil
 import sqlite3
 import tempfile
 
-from bifor_showcase_seed import validate_showcase, SCHEMA
 from low_memory_runtime import file_hash
 
 ROOT=Path(__file__).resolve().parent
@@ -34,6 +33,7 @@ def is_path(path):
     return p.name.startswith('adoption-only-demo-') and p.suffix=='.sqlite3'
 
 def validate_db(path, *, seed=False):
+    from bifor_showcase_seed import validate_showcase, SCHEMA
     p=Path(path).resolve()
     if not p.is_file() or (seed and not 0<p.stat().st_size<=MAX_SEED_BYTES):
         raise ValueError('Missing or invalid adoption-only database')
