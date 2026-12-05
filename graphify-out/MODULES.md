@@ -1,12 +1,13 @@
 # Module catalog
 
-Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
+Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
 - [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
 - [.github/workflows/bifor-contract.yml](modules/57a0e368c194813d.md) — CI workflow.
+- [.github/workflows/bifor-low-memory.yml](modules/1efb44bcd8368d3b.md) — CI workflow.
 - [.github/workflows/bifor-source-acquisition.yml](modules/aad312ab747e9154.md) — CI workflow.
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
@@ -65,9 +66,12 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/consistency_audit.py](modules/5587ce874637145d.md) — Backend source; inspect actual entry points before editing.
 - [backend/dependency_policy.py](modules/7fab80e382e9c597.md) — Backend source; inspect actual entry points before editing.
 - [backend/dialogue_state.py](modules/c337b28f1ff4a290.md) — Backend source; inspect actual entry points before editing.
+- [backend/export_bifor_onnx.py](modules/7afc2925014998d9.md) — Backend source; inspect actual entry points before editing.
 - [backend/historical_recovery.py](modules/40659ecdff3ee001.md) — Backend source; inspect actual entry points before editing.
 - [backend/llm_service.py](modules/f84e22ac2359a2f5.md) — Model transport, usage and limits.
 - [backend/local_schedule_policy.py](modules/b988353b0dc97eb9.md) — Backend source; inspect actual entry points before editing.
+- [backend/low_memory_runtime.py](modules/3c17e2df046b6184.md) — Backend source; inspect actual entry points before editing.
+- [backend/low_memory_worker.py](modules/9c258fe789c7c59a.md) — Backend source; inspect actual entry points before editing.
 - [backend/main.py](modules/df5184bf1f67239f.md) — Backend source; inspect actual entry points before editing.
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
 - [backend/petmatch.py](modules/c44517fbc96b17c7.md) — Backend source; inspect actual entry points before editing.
@@ -166,6 +170,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
 - [tests/bifor_browser.py](modules/bf1cca3645c7ab9f.md) — Regression or research test code.
 - [tests/bifor_browser_fixture.py](modules/605a9033cd09fe91.md) — Regression or research test code.
+- [tests/bifor_low_memory_parity.py](modules/449de0fda9deb9c7.md) — Regression or research test code.
 - [tests/bifor_native_browser.py](modules/d4e75ddef91d727e.md) — Regression or research test code.
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.
@@ -202,6 +207,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_bifor_http.py](modules/9409ae0496f6e47e.md) — Regression or research test code.
 - [tests/test_bifor_inference.py](modules/f056165b5d98e736.md) — Regression or research test code.
 - [tests/test_bifor_intake.py](modules/e6a529bc9e5a2e32.md) — Regression or research test code.
+- [tests/test_bifor_low_memory.py](modules/fe20f68db0c16dd1.md) — Regression or research test code.
 - [tests/test_bifor_retrieval.py](modules/5d6bf9939fb0f194.md) — Regression or research test code.
 - [tests/test_bifor_showcase_index.py](modules/fcc173666082555b.md) — Regression or research test code.
 - [tests/test_bifor_showcase_seed.py](modules/3b916133bcfd6f96.md) — Regression or research test code.

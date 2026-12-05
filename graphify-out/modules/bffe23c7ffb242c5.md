@@ -1,6 +1,6 @@
 # backend/recovery_projection.py
 
-Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
+Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -28,6 +28,7 @@ Verify permissions, database effects, compatibility and existing tests.
 ## Cross-module dependency leads
 - in: `backend/care_recovery.py` (calls)
 - in: `backend/care_recovery.py` (imports)
+- in: `backend/low_memory_runtime.py` (calls)
 - in: `tests/test_recovery_acceptance_tools.py` (imports)
 - in: `tests/test_recovery_v4.py` (imports)
 - in: `tests/test_recovery_v5.py` (imports)

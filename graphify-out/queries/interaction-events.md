@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
+Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
 
 Matched 77 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -9,8 +9,8 @@ Static extraction only; verify all edges against source.
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
-- ConfirmInput — `backend/bifor_http.py:L45`
-- confirm_check() — `backend/bifor_http.py:L139`
+- ConfirmInput — `backend/bifor_http.py:L51`
+- confirm_check() — `backend/bifor_http.py:L150`
 - confirm() — `backend/bifor_intake.py:L91`
 - Transactional human confirmation of a server-generated BIFOR check. The… — `backend/bifor_intake.py:L1`
 - append_confirmed_photos() — `backend/bifor_showcase_index.py:L88`
@@ -54,9 +54,9 @@ Static extraction only; verify all edges against source.
 - mount() → confirm() (calls; EXTRACTED)
 - mount() → append_confirmed_photos() (calls; EXTRACTED)
 - confirm_check() → load_gallery() (calls; EXTRACTED)
-- confirm_check() → load_model() (calls; EXTRACTED)
 - confirm_check() → manager() (calls; EXTRACTED)
 - confirm_check() → material() (calls; EXTRACTED)
+- confirm_check() → model_for() (calls; EXTRACTED)
 - confirm_check() → revision() (indirect_call; INFERRED)
 - confirm_check() → writer() (indirect_call; INFERRED)
 - confirm_check() → settings() (calls; EXTRACTED)

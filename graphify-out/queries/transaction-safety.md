@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
+Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
 
-Matched 184 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 185 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -31,16 +31,16 @@ Static extraction only; verify all edges against source.
 - test_bifor_showcase_index.py — `tests/test_bifor_showcase_index.py:L1`
 - test_bifor_showcase_seed.py — `tests/test_bifor_showcase_seed.py:L1`
 - ShowcaseSeedTests — `tests/test_bifor_showcase_seed.py:L13`
-- load_showcase_predictor() — `backend/adoption_routes.py:L27`
+- load_showcase_predictor() — `backend/adoption_routes.py:L28`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
+- Opt-in, Linux cgroup-aware execution of the two showcase models. The web… — `backend/low_memory_runtime.py:L1`
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L2347`
 - ADOPTION_SHOWCASE_ENABLED — `.github/workflows/bifor-source-acquisition.yml:L191`
-- ADOPTION_SHOWCASE_ISOLATED_ACK — `.github/workflows/bifor-source-acquisition.yml:L192`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)

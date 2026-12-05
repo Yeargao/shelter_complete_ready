@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
+Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
 
-Matched 94 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 95 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -12,12 +12,13 @@ Static extraction only; verify all edges against source.
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
 - adoption_routes.py — `backend/adoption_routes.py:L1`
-- unavailable() — `backend/adoption_routes.py:L16`
+- unavailable() — `backend/adoption_routes.py:L17`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
 - login() — `frontend/src/App.tsx:L73`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
+- MemoryUnavailable — `backend/low_memory_runtime.py:L33`
 - login() — `backend/main.py:L61`
 - LoginInput — `backend/main.py:L43`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
@@ -40,10 +41,10 @@ Static extraction only; verify all edges against source.
 - .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L360`
 - .test_n3_navigation_landmarks_and_role() — `tests/test_chatbot_browser_acceptance.py:L520`
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
-- .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
+- adoption_routes.py → MemoryUnavailable (imports; EXTRACTED)
 - login() → LoginInput (references; EXTRACTED)
 - recovery_routes.py → mount_recovery_routes() (contains; EXTRACTED)
 - HTTP routes mounted inside the existing authenticated schedule router. The… → recovery_routes.py (rationale_for; EXTRACTED)
@@ -63,6 +64,9 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → AdoptionSpeedPredictor (imports; EXTRACTED)
 - adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → validate_showcase() (imports; EXTRACTED)
+- adoption_routes.py → low_memory_runtime.py (imports_from; EXTRACTED)
+- adoption_routes.py → enabled() (imports; EXTRACTED)
+- adoption_routes.py → EvictingAdoptionPredictor (imports; EXTRACTED)
 - adoption_routes.py → PetMatchModel (imports; EXTRACTED)
 - adoption_routes.py → fastapi (imports_from; EXTRACTED)
 - adoption_routes.py → functools (imports_from; EXTRACTED)
@@ -74,15 +78,11 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → typing (imports_from; EXTRACTED)
 - Manager-only read-only adoption API; explicit opt-in + isolated DB required. → adoption_routes.py (rationale_for; EXTRACTED)
 - recommendations() → unavailable() (calls; EXTRACTED)
+- recommendations() → MemoryUnavailable (uses; INFERRED)
 - service() → unavailable() (calls; EXTRACTED)
-- main.py → adoption_routes.py (imports_from; EXTRACTED)
-- main.py → login() (contains; EXTRACTED)
-- main.py → LoginInput (contains; EXTRACTED)
-- login() → post (references; EXTRACTED)
-- login() → refresh_consistency_safely() (calls; EXTRACTED)
-- login() → token_for() (calls; EXTRACTED)
-- LoginInput → BaseModel (inherits; EXTRACTED)
-- recovery_routes.py → new_local_photo_writes() (imports; EXTRACTED)
+- bifor_http.py → MemoryUnavailable (imports; EXTRACTED)
+- material() → MemoryUnavailable (uses; INFERRED)
+- mount() → MemoryUnavailable (uses; INFERRED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L166 (2 matches)

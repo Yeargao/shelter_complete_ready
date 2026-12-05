@@ -1,6 +1,6 @@
 # backend/adoption_showcase.py
 
-Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
+Source SHA: `fabfd2f9e3cd82526333853487e229b5c0c5896a`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -39,7 +39,7 @@ Verify permissions, database effects, compatibility and existing tests.
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 5 of 5 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L51`
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L53`
 - in: `backend/bifor_showcase_seed.py` — import at `backend/bifor_showcase_seed.py:L18`
 - in: `tests/test_adoption_showcase.py` — import at `tests/test_adoption_showcase.py:L11`
 - out: `backend/adoption_priority_policy.py` — import at `backend/adoption_showcase.py:L12`
