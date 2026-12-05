@@ -274,7 +274,9 @@ def resource_totals(animals, food_rate, care_minutes):
 
 @app.get('/healthz')
 def healthz():
- return {'status':'ok','health_catboost':'retired','adoption_catboost':'retired','occupancy_catboost':'retired'}
+ result={'status':'ok','health_catboost':'retired','adoption_catboost':'retired','occupancy_catboost':'retired'}
+ if adoption_only_enabled():result['adoption_only']=True
+ return result
 @app.get('/api/animals')
 def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
  with connect() as c:
@@ -389,10 +391,11 @@ def insert_animal_in_transaction(c,a:AnimalInput):
 
 @app.post('/api/animals')
 def create_animal(a:AnimalInput):
- from bifor_http import isolated_enabled
- from bifor_showcase_index import is_showcase_path
- if not adoption_only_enabled() and a.species=='dog' and (isolated_enabled(DB) or is_showcase_path(DB)):
-  raise HTTPException(409,'隔離犬隻辨識研究模式：請先完成重複建檔檢查及人工確認')
+ if not adoption_only_enabled():
+  from bifor_http import isolated_enabled
+  from bifor_showcase_index import is_showcase_path
+  if a.species=='dog' and (isolated_enabled(DB) or is_showcase_path(DB)):
+   raise HTTPException(409,'隔離犬隻辨識研究模式：請先完成重複建檔檢查及人工確認')
  with lock,connect() as c:id=insert_animal_in_transaction(c,a)
  return get_animal(id)
 @app.patch('/api/animals/{id}')
@@ -401,7 +404,7 @@ def update_animal(id:int,a:AnimalInput):
  get_animal(id);d=a.model_dump(mode='json');d['name']=a.name.strip()
  with lock,connect() as c:
   from bifor_showcase_index import is_showcase_path
-  if is_showcase_path(DB) or adoption_only_path(DB):
+  if is_showcase_path(DB) or (adoption_only_path(DB) and c.execute('SELECT 1 FROM bifor_showcase_source WHERE animal_id=?',(id,)).fetchone()):
    current=c.execute('SELECT species,photo_url FROM animals WHERE id=?',(id,)).fetchone()
    if not current:raise HTTPException(404,'動物不存在')
    if current['species']!=a.species:raise HTTPException(409,'展示犬隻不可變更物種')

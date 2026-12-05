@@ -52,6 +52,25 @@ class AdoptionOnlyBrowser(AdoptionSpeedBrowser):
             self.assertEqual(h.get('/api/adoption/questionnaire',headers=staff).status_code,403)
             self.assertEqual(h.get('/api/adoption/questionnaire').status_code,401)
         self.assertEqual(self.snapshot(),before)
-        print('Adoption-only: 7 viewports, 16 answer combinations, no BIFOR endpoints or mutations',flush=True)
+        # New intake must work normally with no BIFOR review or index.
+        page=self.login(390);page.goto(ORIGIN+'/animals/new')
+        page.get_by_label('名稱（必填）').fill('Adoption-only new intake')
+        with page.expect_response(lambda r:r.url.endswith('/api/animals') and r.request.method=='POST') as response:
+            page.get_by_role('button',name='儲存動物',exact=True).click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        ident=response.value.json()['id'];expect(page).to_have_url(ORIGIN+'/animals/'+str(ident))
+        self.assertEqual(page.get_by_role('region',name='犬隻重複建檔檢查（隔離研究）').count(),0)
+        after=self.snapshot()
+        self.assertEqual(len(after[0]),81);self.assertEqual(after[0][:80],before[0]);self.assertEqual(after[1:],before[1:])
+        with closing(sqlite3.connect(self.db)) as db:
+            self.assertIsNone(db.execute("SELECT 1 FROM sqlite_master WHERE name='bifor_showcase_vectors'").fetchone())
+            self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
+        # The unreviewed new dog is not auto-approved for adoption. It is not part of the seed.
+        with httpx.Client(base_url=ORIGIN,timeout=180) as h:
+            token=h.post('/api/auth/login',json={'password':'01'}).json()['token']
+            r=h.post('/api/adoption/recommendations',headers={'Authorization':'Bearer '+token},json={'questionnaire_version':'adoption-priority-v1','answers':dict.fromkeys(QUESTIONS,2)})
+            self.assertEqual(r.status_code,200,r.text);d=r.json()
+            self.assertEqual(d['candidate_count'],81);self.assertEqual(len(d['recommendations']),80);self.assertNotIn(ident,[x['animal_id'] for x in d['recommendations']])
+        print('Adoption-only: 7 viewports, 16 answer combinations, normal intake, no BIFOR endpoints or vectors',flush=True)
 
 if __name__=='__main__':unittest.main(verbosity=2)
