@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
+Source SHA: `fc76022d0b51031e7424949a1b4c68a6a99fcbcf`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -73,6 +73,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/clip_index.py](modules/a3e1af573659190c.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_intake.py](modules/b5316f967c992c61.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_onnx.py](modules/74a48423d51129eb.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_release.py](modules/cba3d99daca38811.md) — Backend source; inspect actual entry points before editing.
 - [backend/consistency_audit.py](modules/5587ce874637145d.md) — Backend source; inspect actual entry points before editing.
 - [backend/dependency_policy.py](modules/7fab80e382e9c597.md) — Backend source; inspect actual entry points before editing.
 - [backend/dialogue_state.py](modules/c337b28f1ff4a290.md) — Backend source; inspect actual entry points before editing.

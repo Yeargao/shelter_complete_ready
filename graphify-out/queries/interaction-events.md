@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `1dcb34987fd72e305d6df8c3fa859ffbdc3c13ca`
+Source SHA: `fc76022d0b51031e7424949a1b4c68a6a99fcbcf`
 
 Matched 79 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,7 +20,7 @@ Static extraction only; verify all edges against source.
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
 - Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
-- confirm() — `backend/clip_intake.py:L270`
+- confirm() — `backend/clip_intake.py:L295`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
