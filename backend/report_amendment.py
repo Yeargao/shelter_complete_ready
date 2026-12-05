@@ -197,6 +197,8 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
         raise ValueError('已有尚未處理的異常申請')
     if db.execute("SELECT 1 FROM weekly_correction_requests WHERE report_id=? AND status='pending'",(report_id,)).fetchone():
         raise ValueError('已有舊版更正申請，須管理者先核對')
+    from clip_intake import task_vectors,store_task_photo
+    vectors=task_vectors(images)
     request_id=uuid4().hex
     db.execute("""INSERT INTO weekly_report_amendments
         (request_id,report_id,task_id,task_instance_id,animal_id,stay_id,original_result,
@@ -206,8 +208,10 @@ def submit(db, task_id, uid, staff_id, report_id, proposed_result, reason,
         (request_id,report_id,task_id,original['task_instance_id'],original['animal_id'],original['stay_id'],
          original['original_result'],proposed_result,original['original_note'],proposed_note,proposed_date,
          evidence_reference,reason,uid,staff_id,recovery.stamp(),original['base_version_id']))
-    for position,(image,digest) in enumerate(zip(images,digests)):
-        db.execute('INSERT INTO weekly_amendment_photos VALUES (?,?,?,?,?)',(uuid4().hex,request_id,(save_photo or save)(image),digest,position))
+    for position,(image,digest,vector) in enumerate(zip(images,digests,vectors)):
+        pid=uuid4().hex
+        db.execute('INSERT INTO weekly_amendment_photos VALUES (?,?,?,?,?)',(pid,request_id,(save_photo or save)(image),digest,position))
+        store_task_photo(db,"amendment:"+pid,original['animal_id'],image,vector)
     history._event(db,report_id,'AMENDMENT_REQUESTED',uid,'employee',reason,{'request_id':request_id,'proposed_result':proposed_result})
     return _row(db,request_id)
 

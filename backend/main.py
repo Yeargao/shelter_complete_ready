@@ -24,7 +24,10 @@ if adoption_only_enabled():
  if os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH') or not adoption_only_path(DB):
   raise RuntimeError('Adoption-only mode requires explicitly isolated adoption-only DB and acknowledgment')
  if os.getenv('SHELTER_BIFOR_ENABLED')=='1':raise RuntimeError('BIFOR cannot be enabled in adoption-only mode')
- provision_adoption_only(DB)
+ if os.getenv("SHELTER_CLIP_ENABLED")=="1" and not DB.exists():
+  from clip_release import provision_prepared
+  provision_prepared(DB)
+ else:provision_adoption_only(DB)
 elif adoption_only_path(DB):
  raise RuntimeError('Adoption-only DB requires explicit opt-in')
 if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():

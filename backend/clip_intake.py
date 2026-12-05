@@ -40,7 +40,8 @@ def enabled():
 
 
 def weights():
-    path = os.getenv("SHELTER_CLIP_ONNX_PATH", "")
+    from clip_release import assets_dir
+    path = os.getenv("SHELTER_CLIP_ONNX_PATH") or str(assets_dir()/"clip.onnx")
     if not path or not Path(path).is_file():
         raise MemoryUnavailable("CLIP weights unavailable")
     return str(Path(path).resolve())
@@ -116,6 +117,11 @@ def inventory(db):
         for pid,aid,key in db.execute("SELECT photo_id,animal_id,storage_key FROM task_photos ORDER BY photo_id"):
             raw=task_raw(key)
             yield PhotoRef("task",pid,aid,sha(raw)),raw
+    if has_table(db,"weekly_amendment_photos"):
+        for pid,aid,key,digest in db.execute("SELECT p.photo_id,a.animal_id,p.storage_key,p.sha256 FROM weekly_amendment_photos p LEFT JOIN weekly_report_amendments a ON a.request_id=p.request_id ORDER BY p.photo_id"):
+            raw=task_raw(key)
+            if sha(raw)!=digest:raise IndexIncomplete("Amendment photo digest mismatch")
+            yield PhotoRef("task","amendment:"+pid,aid,sha(raw)),raw
 
 
 @dataclass(frozen=True)
@@ -174,6 +180,12 @@ def raw_for(db,source,key):
         row=db.execute("SELECT photo_url FROM animals WHERE id=?",(key,)).fetchone()
         if not row or not row[0]:raise HTTPException(404,"找不到動物照片")
         return decode_data_url(row[0])
+    if source=="task" and key.startswith("amendment:") and has_table(db,"weekly_amendment_photos"):
+        row=db.execute("SELECT storage_key,sha256 FROM weekly_amendment_photos WHERE photo_id=?",(key.split(":",1)[1],)).fetchone()
+        if row:
+            raw=task_raw(row[0])
+            if sha(raw)!=row[1]:raise IndexIncomplete("Amendment photo digest mismatch")
+            return raw
     if source=="task" and has_table(db,"task_photos"):
         row=db.execute("SELECT storage_key FROM task_photos WHERE photo_id=?",(key,)).fetchone()
         if row:return task_raw(row[0])
@@ -199,6 +211,19 @@ def update_photo(db,aid,url):
         store(db,photo,raw,SPEC,embed([raw])[0])
 
 
+def task_vectors(images):
+    """Precompute before any new local/S3 photo side effect; no writes here."""
+    if not enabled():return [None]*len(images)
+    if not images:return []
+    try:return embed(images)
+    except (ValueError,OSError,RuntimeError,Error) as exc:raise unavailable(exc) from exc
+
+
+def store_task_photo(db,pid,aid,raw,vector):
+    if vector is not None:
+        store(db,PhotoRef("task",pid,aid,sha(raw)),raw,SPEC,vector)
+
+
 def manager(request):
     if getattr(request.state,"user_id",None)!=1:
         raise HTTPException(403,"僅管理者可檢查重複建檔")
@@ -207,7 +232,7 @@ def manager(request):
 
 
 def unavailable(exc):
-    return HTTPException(503,"CLIP 尚未完成模型檢查：模型、圖片或索引無法使用，請重新檢查；未建立動物資料")
+    return HTTPException(503,"CLIP 尚未完成模型檢查：模型、圖片或索引無法使用，請重新檢查；未完成本次檢查或資料寫入")
 
 
 class CheckInput(BaseModel):
@@ -286,6 +311,8 @@ def mount(legacy):
                 else:
                     if row["expires"]<time.time() or row["photo_sha"]!=sha(raw) or row["model_version"]!=SPEC.model_version or row["preprocess_version"]!=SPEC.preprocess_version:
                         raise HTTPException(409,"照片、模型或檢查已變更，請重新檢查")
+                    from clip_onnx import WEIGHT_SHA256,digest_file
+                    if digest_file(weights())!=WEIGHT_SHA256:raise MemoryUnavailable("CLIP weights changed after review")
                     _,revision=snapshot(db)
                     if revision!=row["gallery_sha"]:raise HTTPException(409,"動物或索引已變更，請重新檢查")
                     if body.decision=="new":

@@ -238,7 +238,11 @@ class BudgetMiddleware:
             except TimeoutError:return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
         finally:self.waiters-=1
         try:
-            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or (os.getenv('SHELTER_CLIP_ENABLED')=='1' and scope.get('method')=='PATCH' and path.startswith('/api/animals/')):
+            method=scope.get('method')
+            clip_photo_write=(os.getenv('SHELTER_CLIP_ENABLED')=='1' and (
+                (method=='PATCH' and path.startswith('/api/animals/')) or
+                (method=='POST' and (path=='/api/animals' or (path.startswith('/api/schedule/tasks/') and path.endswith(('/report','/amendments')))))))
+            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write:
                 try:
                     if int(headers.get(b'content-length',b'0'))>MAX_BODY:
                         return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')

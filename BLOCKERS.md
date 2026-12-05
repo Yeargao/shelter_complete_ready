@@ -1,5 +1,6 @@
 # Active blockers — PR #27 CLIP + XGBoost
 
+- Native integration 47552000963 SUCCESS: 512 MiB/zero swap, 190.16 MiB cgroup peak, no OOM; seven viewports and T05 plus partial T06 passed. New task/amendment immediate indexing and build preparation candidate added; new exact CI, missing/corrupt model, resource pressure/timeout tests, release/provider smoke pending. Existing source unchanged.
 - Dual-model actual E2E workflow added; awaiting CI. Full fault and task photo synchronization gates outstanding.
 - UI auto-check/modal/original-download candidate implemented but browser, T05/T06, task photo freshness, all-photo coverage and resource acceptance pending.
 - Owner 01:54 defers retraining and intended-use suitability review; do not block other engineering tasks on those topics. Actual T01 passed, cross-tracklet weakness retained. Integration candidate added; exact CI, frontend auto check, task photo sync, offline/provisioned index, constrained dual-model E2E and release acceptance not yet verified. External URL retrieval intentionally disabled (SSRF protection), require safe local import. No production settings changed.

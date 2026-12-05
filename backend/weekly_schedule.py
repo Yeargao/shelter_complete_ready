@@ -2177,11 +2177,15 @@ def mount(legacy):
                            (task_id,old_status,event_id))
         if body.photos:
             from care_photos import save, validate
+            from clip_intake import task_vectors,store_task_photo
             images = [validate(encoded) for encoded in body.photos]
-            for image in images:
+            vectors=task_vectors(images)
+            for image,vector in zip(images,vectors):
                 key = (save_photo or save)(image)
+                pid=uuid4().hex
                 db.execute('INSERT INTO task_photos VALUES (?,?,?,?,?,?)',
-                           (uuid4().hex, task_id, animal_id, staff_id, datetime.now(TAIPEI).isoformat(), key))
+                           (pid, task_id, animal_id, staff_id, datetime.now(TAIPEI).isoformat(), key))
+                store_task_photo(db,pid,animal_id,image,vector)
         if result in care.ISSUE_RESULTS:
             prior_issue=(historical_replay.get('issue') or {}) if historical_replay else {}
             db.execute('INSERT INTO weekly_issues(task_id,animal_id,note,resolved_at) VALUES (?,?,?,?)',
