@@ -1,5 +1,15 @@
 # Active checkpoint — CLIP + XGBoost candidate (2026-12-06)
 
+- Active branch: improve/clip-xgboost-v12
+- Active PR: 27
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 74e215b7b8a099a89e562ac07d43a3a33a28f8af
+- Source 9fb036e63ef30cb3080305c66ba48543ba2cac64: CLIP contract run 47548037253 job 145761057074 log: Ran 6 tests in 0.008s / OK. No real model inference in these tests. Graphify run 47548037012 job 145761056232: 11 retrieval tests OK; document audit failed because first active block omitted mandatory fields. Document run 47548037120 job 145761056642: 88 unit tests OK, same active checkpoint errors. Restore inherited mandatory fields and correct active PR; no gate changes or fake review receipts. Baseline main now 13/13 push workflows success. Latest PR CI must be rechecked.
+
 - Development branch: `improve/clip-xgboost-v12`, base `74e215b7b8a099a89e562ac07d43a3a33a28f8af` (merged PR #26). New release candidate; never merge until all owner-specified T01–T06, real-model and provider gates pass. XGBoost-only previous live release remains available.
 - Verified exact PR #26 head: all 15 workflows success. Render production deploy dep-dca4ens0916s73d871h0 live and Vercel production dpl_2mfZ3mw55L1MVD5ZnbwdFGGU96oh READY, both at base SHA. Push run 47547051719 live XGBoost smoke success. Main post-merge ordinary isolated browser workflow was still in progress at lookup. These are baseline evidence, NOT new CLIP evidence.
 - Graphify: read GRAPHIFY.md, index and frontend-backend-api topic at source 5a7778d299e9e7c30b4e052cd00ba78c8f124215; Compare to base showed only generated files and five documents. Verified actual ai_tools, low_memory_runtime/worker, main, AnimalCreate/Form, SmartPanels, source seed/index, adoption routes. Connector environment could not git clone (DNS unavailable); unknown retrieval totals null. New source requires Graphify rebuild.
