@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
+Source SHA: `52e3c2c268deed70df0942c252caec077fdebaf9`
 
 Matched 85 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,7 +16,7 @@ Static extraction only; verify all edges against source.
 - test_research_gemini_budget.py — `tests/test_research_gemini_budget.py:L1`
 - GeminiBudgetTests — `tests/test_research_gemini_budget.py:L12`
 - Role-scoped shelter queries and optional Gemini synthesis. — `backend/shelter_chat.py:L1`
-- GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L117`
+- GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L118`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L58`
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L14`

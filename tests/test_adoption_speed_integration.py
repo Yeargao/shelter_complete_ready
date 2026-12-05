@@ -3,6 +3,7 @@ import itertools,json,os,sqlite3,sys,tempfile,unittest
 from contextlib import closing,contextmanager
 from datetime import date
 from pathlib import Path
+from zipfile import ZipFile
 from unittest.mock import patch
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -12,7 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'backend'),str(ROOT/'research/adoption')]
-from adoption_speed import FEATURES,CAT,SCHEMA,SOURCE,QUESTIONS,VERSION,project,sha,AdoptionSpeedModel
+from adoption_speed import FEATURES,CAT,SCHEMA,SOURCE,QUESTIONS,VERSION,project,sha,AdoptionSpeedModel,AdoptionSpeedPredictor,MODEL_ONLY_SCHEMA,MODEL_FILES
 from adoption_routes import router,load_speed_service
 from import_adoption_speed import import_demo
 
@@ -93,4 +94,58 @@ class SpeedIntegration(unittest.TestCase):
             self.assertEqual(self.client.get('/api/adoption/questionnaire',headers=self.header).status_code,503)
         with self.assertRaises(FileExistsError):import_demo(self.bundle/'demo.json',self.db,date(2026,12,4))
         with self.assertRaises(ValueError):import_demo(self.bundle/'demo.json',self.db.parent/'production.sqlite3',date(2026,12,5))
+
+    def test_separate_archive_retains_private_provenance(self):
+        answers=dict.fromkeys(QUESTIONS,2)
+        original=self.recommend(answers).json()
+        archive=self.db.parent/'fixture-model-only.zip'
+        m=json.loads((self.bundle/'manifest.json').read_text())
+        with ZipFile(archive,'w') as z:
+            for name in MODEL_FILES:z.write(self.bundle/name,name)
+            z.writestr('model-manifest.json',json.dumps(dict(m,schema=MODEL_ONLY_SCHEMA,sha256={k:m['sha256'][k] for k in MODEL_FILES})))
+        for name in MODEL_FILES:(self.bundle/name).unlink()
+        before=sha(self.db)
+        with patch.dict(os.environ,{'ADOPTION_SPEED_MODEL_ARCHIVE':str(archive),'ADOPTION_SPEED_MODEL_ARCHIVE_SHA256':sha(archive)}):
+            actual=self.recommend(answers)
+            self.assertEqual(actual.status_code,200,actual.text)
+            self.assertEqual(actual.json(),original)
+            with patch.dict(os.environ,{'ADOPTION_SPEED_MODEL_ARCHIVE_SHA256':'incorrect'}):
+                self.assertEqual(self.recommend(answers).status_code,503)
+            with patch.dict(os.environ,{'ADOPTION_SPEED_MODEL_ARCHIVE_SHA256':''}):
+                self.assertEqual(self.recommend(answers).status_code,503)
+            self.assertEqual(self.client.post('/api/adoption/recommendations',headers={'x-fixture-role':'2'},json={'questionnaire_version':VERSION,'answers':answers}).status_code,403)
+            # A model-only file cannot activate the API without the private manifest.
+            with patch.dict(os.environ,{'ADOPTION_MODEL_DIR':str(self.db.parent)}):
+                self.assertEqual(self.recommend(answers).status_code,503)
+        self.assertEqual(before,sha(self.db))
+
+class PublishedModelOnlyTests(unittest.TestCase):
+    ARCHIVE=ROOT/'backend/adoption_assets/adoption_speed_model_only.zip'
+    DIGEST='d0ef93fc38ecef719fc5303ba53b752a5adae8d608ac4bdbe067e6e0e6dd3c49'
+
+    def test_actual_model_no_source_data_needed(self):
+        with ZipFile(self.ARCHIVE) as z:
+            self.assertEqual(set(z.namelist()),MODEL_FILES|{'model-manifest.json'})
+            self.assertEqual(len(z.namelist()),3)
+        model=AdoptionSpeedPredictor(self.ARCHIVE,self.DIGEST)
+        # Independently specified software probes, not training or held-out rows.
+        profiles=[
+            dict(Type=1,Age=0,Breed1=0,Gender=1,Vaccinated=1,Dewormed=1,Sterilized=1,Health=1),
+            dict(Type=2,Age=300,Breed1=999999,Gender=2,Vaccinated=2,Dewormed=2,Sterilized=2,Health=3),
+            dict(Type=1,Age=67,Breed1=999999,Gender=2,Vaccinated=3,Dewormed=3,Sterilized=3,Health=2)]
+        np.testing.assert_allclose(model.predict(profiles),[2.40126895904541,2.915806770324707,2.475745439529419],rtol=0,atol=1e-6)
+        self.assertEqual(model.predict([]),[])
+        with self.assertRaises(ValueError):model.predict([dict(profiles[0],Age=-1)])
+        with self.assertRaises(ValueError):AdoptionSpeedPredictor(self.ARCHIVE,'incorrect')
+
+    def test_model_archive_tamper_and_extra_member(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/'test.zip'
+            for extra in (True,False):
+                with ZipFile(self.ARCHIVE) as src,ZipFile(p,'w') as dst:
+                    for name in src.namelist():
+                        dst.writestr(name,src.read(name) if extra or name!='encoder.json' else b'{}')
+                    if extra:dst.writestr('unexpected.txt','not allowed')
+                with self.assertRaises(ValueError):AdoptionSpeedPredictor(p,sha(p))
+
 if __name__=='__main__':unittest.main()

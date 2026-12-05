@@ -858,3 +858,13 @@ Owner-supplied source processed in private local environment. Native XGBoost 3.1
 ## 2026-12-05 native integration CI follow-up
 
 Exact source fc030108eeaeff81573eca035963a89e5d547727: [adoption research workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47501348777) success, new native model test job 145615860617 passed (independent synthetic fixture, not real-source metrics), historical jobs passed. [Care workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47501348707) backend 145615860536 failed `ModuleNotFoundError: No module named 'scipy'` when collecting new test, frontend passed. Fix CI dependencies without skipping original tests or weakening cold-start. Graphify and document consistency/Vercel gate succeeded on fc030108; release and new exact-head browser acceptance not established.
+
+
+## 2026-12-05 model-only transport and release scope
+
+Owner requested model-only publication to main. Local model-only ZIP has exact three files model.ubj (277408 bytes), encoder.json (1909), model-manifest.json (599); SHA256 d0ef93fc38ecef719fc5303ba53b752a5adae8d608ac4bdbe067e6e0e6dd3c49; decoded library transport independently SHA256 verified, GitHub blob 470b3000181c55f7e8c0ae10cad3f3dd53249195 exactly matched local Git hash. No model attributes, 82 encoded columns, 180 trees. Three independent probes using original private native predictor yielded 2.40126895904541, 2.915806770324707, 2.475745439529419; stored as software checks, not historical samples or empirical metrics. Previous PR21 13/13 success and merged dfe55829. New exact-head model-only and broad CI pending; no source data published or production data changes.
+
+
+## 2026-12-05 model-only split compatibility and checkpoint fix
+
+PR23 source 52e3c2c268deed70df0942c252caec077fdebaf9; local new runtime Git blob 3b7e213688cebc384b88596cc3f9e79afe6790e6 independently matches GitHub. Native actual model-only ZIP and private full bundle predict identical 80 held-out display scores; all 16 recommendation responses identical after splitting model and private demo/golden data. Read-only DB SHA unchanged. No rows published. Document CI [47511135951](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47511135951) failed only operational error active PR mismatch; corrected pending placeholder to actual PR23, preserving advisory/research gates.
