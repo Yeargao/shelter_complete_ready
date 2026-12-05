@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `d0859f98bcb18e36c4fdc571ebc2d83e8e34d5b0`
+Source SHA: `f2e56d1ecc0718848e8b040456aeaeb9e39fdec2`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -26,6 +26,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_service.py](modules/7b3807aab692d3b9.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_showcase.py](modules/a52403cf3cacaa0b.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_speed.py](modules/54610cab4af6d16b.md) — Backend source; inspect actual entry points before editing.
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
@@ -153,6 +154,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/inspect_shelter_snapshot.py](modules/46678daf32cd2c1b.md) — Development and research tooling.
+- [scripts/reconcile_showcase_roster.py](modules/2eebe70692e0f3dd.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
 - [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
@@ -184,6 +186,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
+- [tests/test_adoption_showcase.py](modules/854346a136fc578d.md) — Regression or research test code.
 - [tests/test_adoption_speed_integration.py](modules/7567e560fb53fd85.md) — Regression or research test code.
 - [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.

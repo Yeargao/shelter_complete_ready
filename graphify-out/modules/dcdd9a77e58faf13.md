@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `d0859f98bcb18e36c4fdc571ebc2d83e8e34d5b0`
+Source SHA: `f2e56d1ecc0718848e8b040456aeaeb9e39fdec2`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -116,6 +116,5 @@ Showing 32 of 39 candidate locations. Verify runtime resolution.
 
 ## Test leads (verify actual coverage)
 - `backend/test_chat_agent.py`
-- `tests/test_bifor_http.py`
 - `tests/test_chat_report_drafts.py`
 - `tests/test_document_governance.py`

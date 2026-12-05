@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `d0859f98bcb18e36c4fdc571ebc2d83e8e34d5b0`
+Source SHA: `f2e56d1ecc0718848e8b040456aeaeb9e39fdec2`
 
 Matched 62 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -62,7 +62,6 @@ Static extraction only; verify all edges against source.
 - run_typed_read_plan() → checked_session_version() (calls; EXTRACTED)
 - run_typed_read_plan() → session_version() (contains; EXTRACTED)
 - session_version() → read_only_connection() (calls; EXTRACTED)
-- session_version() → auth() (indirect_call; INFERRED)
 - chat_amendment.py → _slot_text() (contains; EXTRACTED)
 - _parts() → _slot_text() (calls; EXTRACTED)
 - One parser for the exact preview and confirmation; no hidden slots. → parse_canonical() (rationale_for; EXTRACTED)
@@ -83,3 +82,4 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → validate_payload() (contains; EXTRACTED)
 - chat_drafts.py → report_notes.py (imports_from; EXTRACTED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
+- chat_drafts.py → datetime (imports_from; EXTRACTED)
