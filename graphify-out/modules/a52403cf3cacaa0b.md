@@ -1,6 +1,6 @@
 # backend/adoption_showcase.py
 
-Source SHA: `9146bded7fe237d8c5611ec427d6b551a9736195`
+Source SHA: `05a5a1ea824055558a37a6f664cf4ec2c65d0590`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -23,6 +23,10 @@ Verify permissions, database effects, compatibility and existing tests.
 ## Cross-module dependency leads
 - in: `backend/adoption_routes.py` (calls)
 - in: `backend/adoption_routes.py` (imports)
+- in: `backend/bifor_showcase_seed.py` (calls)
+- in: `backend/bifor_showcase_seed.py` (imports)
+- in: `backend/bifor_showcase_seed.py` (imports_from)
+- in: `backend/bifor_showcase_seed.py` (uses)
 - in: `tests/test_adoption_showcase.py` (calls)
 - in: `tests/test_adoption_showcase.py` (imports_from)
 - in: `tests/test_adoption_showcase.py` (uses)
@@ -34,8 +38,9 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/adoption_speed.py` (imports_from)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 4 of 4 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L44`
+Showing 5 of 5 candidate locations. Verify runtime resolution.
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L51`
+- in: `backend/bifor_showcase_seed.py` — import at `backend/bifor_showcase_seed.py:L18`
 - in: `tests/test_adoption_showcase.py` — import at `tests/test_adoption_showcase.py:L11`
 - out: `backend/adoption_priority_policy.py` — import at `backend/adoption_showcase.py:L12`
 - out: `backend/adoption_speed.py` — import at `backend/adoption_showcase.py:L11`

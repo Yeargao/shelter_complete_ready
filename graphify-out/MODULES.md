@@ -1,12 +1,13 @@
 # Module catalog
 
-Source SHA: `9146bded7fe237d8c5611ec427d6b551a9736195`
+Source SHA: `05a5a1ea824055558a37a6f664cf4ec2c65d0590`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
 - [.github/workflows/adoption-research.yml](modules/7025517c6eafab61.md) — CI workflow.
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
 - [.github/workflows/bifor-contract.yml](modules/57a0e368c194813d.md) — CI workflow.
+- [.github/workflows/bifor-source-acquisition.yml](modules/aad312ab747e9154.md) — CI workflow.
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
 - [.github/workflows/chatbot-isolated-browser.yml](modules/7afdb670ebdc36dc.md) — CI workflow.
@@ -37,6 +38,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/bifor_inference.py](modules/eb55f1989239e4f4.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_intake.py](modules/f30eb82511e8fd61.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_retrieval.py](modules/d8a4790b259d89ed.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_showcase_seed.py](modules/640adf412a132d8e.md) — Backend source; inspect actual entry points before editing.
 - [backend/care_dialogue.py](modules/8fd4f4bb0c008710.md) — Care rules, outcomes or language mapping.
 - [backend/care_dialogue_cases.py](modules/07c80af6eb50e77b.md) — Care rules, outcomes or language mapping.
 - [backend/care_photos.py](modules/d157ab26eae64311.md) — Care rules, outcomes or language mapping.
@@ -199,6 +201,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_bifor_inference.py](modules/f056165b5d98e736.md) — Regression or research test code.
 - [tests/test_bifor_intake.py](modules/e6a529bc9e5a2e32.md) — Regression or research test code.
 - [tests/test_bifor_retrieval.py](modules/5d6bf9939fb0f194.md) — Regression or research test code.
+- [tests/test_bifor_showcase_seed.py](modules/3b916133bcfd6f96.md) — Regression or research test code.
 - [tests/test_care_recovery.py](modules/ac8c9982fd58ca9b.md) — Regression or research test code.
 - [tests/test_care_summary.py](modules/745b6615de72973d.md) — Regression or research test code.
 - [tests/test_care_workflow_dialogue.py](modules/7327405f22103a1f.md) — Regression or research test code.

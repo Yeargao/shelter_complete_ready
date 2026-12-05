@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `9146bded7fe237d8c5611ec427d6b551a9736195`
+Source SHA: `05a5a1ea824055558a37a6f664cf4ec2c65d0590`
 
 Matched 94 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -61,6 +61,8 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → AdoptionSpeedModel (imports; EXTRACTED)
 - adoption_routes.py → AdoptionSpeedPredictor (imports; EXTRACTED)
+- adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
+- adoption_routes.py → validate_showcase() (imports; EXTRACTED)
 - adoption_routes.py → PetMatchModel (imports; EXTRACTED)
 - adoption_routes.py → fastapi (imports_from; EXTRACTED)
 - adoption_routes.py → functools (imports_from; EXTRACTED)
@@ -81,8 +83,6 @@ Static extraction only; verify all edges against source.
 - login() → token_for() (calls; EXTRACTED)
 - LoginInput → BaseModel (inherits; EXTRACTED)
 - recovery_routes.py → new_local_photo_writes() (imports; EXTRACTED)
-- recovery_routes.py → read() (imports; EXTRACTED)
-- recovery_routes.py → report_notes.py (imports_from; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L166 (2 matches)
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L72, L234 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L27 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L28 (1 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2, L4 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L27, L30, L37 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
