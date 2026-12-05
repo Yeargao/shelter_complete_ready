@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `a37ef7d31b8fc480fd4659db84b054e99ea73329`
+Source SHA: `ba6623df76147503b8c77cdc16036ac5944e5550`
 
-Matched 97 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -53,6 +53,8 @@ Static extraction only; verify all edges against source.
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
 - adoption_routes.py → enabled() (imports; EXTRACTED)
 - adoption_routes.py → is_path() (imports; EXTRACTED)
+- adoption_routes.py → browse() (contains; EXTRACTED)
+- adoption_routes.py → BrowseInput (contains; EXTRACTED)
 - adoption_routes.py → load_service() (contains; EXTRACTED)
 - adoption_routes.py → load_showcase_predictor() (contains; EXTRACTED)
 - adoption_routes.py → load_speed_service() (contains; EXTRACTED)
@@ -60,32 +62,30 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → RecommendationInput (contains; EXTRACTED)
 - adoption_routes.py → recommendations() (contains; EXTRACTED)
 - adoption_routes.py → service() (contains; EXTRACTED)
+- adoption_routes.py → visual_enabled() (contains; EXTRACTED)
 - adoption_routes.py → load_reviews() (imports; EXTRACTED)
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → AdoptionSpeedModel (imports; EXTRACTED)
 - adoption_routes.py → AdoptionSpeedPredictor (imports; EXTRACTED)
 - adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → validate_showcase() (imports; EXTRACTED)
+- adoption_routes.py → IndexIncomplete (imports; EXTRACTED)
+- adoption_routes.py → normalize() (imports; EXTRACTED)
+- adoption_routes.py → PhotoRef (imports; EXTRACTED)
+- adoption_routes.py → rank() (imports; EXTRACTED)
+- adoption_routes.py → source_photos() (imports; EXTRACTED)
+- adoption_routes.py → decode_data_url() (imports; EXTRACTED)
+- adoption_routes.py → enabled() (imports; EXTRACTED)
+- adoption_routes.py → preview_photo() (imports; EXTRACTED)
+- adoption_routes.py → raw_for() (imports; EXTRACTED)
+- adoption_routes.py → sha() (imports; EXTRACTED)
+- adoption_routes.py → assets_dir() (imports; EXTRACTED)
+- adoption_routes.py → prompt() (imports; EXTRACTED)
 - adoption_routes.py → low_memory_runtime.py (imports_from; EXTRACTED)
 - adoption_routes.py → enabled() (imports; EXTRACTED)
-- adoption_routes.py → EvictingAdoptionPredictor (imports; EXTRACTED)
-- adoption_routes.py → PetMatchModel (imports; EXTRACTED)
-- adoption_routes.py → fastapi (imports_from; EXTRACTED)
-- adoption_routes.py → functools (imports_from; EXTRACTED)
-- adoption_routes.py → hashlib (imports; EXTRACTED)
-- adoption_routes.py → logging (imports; EXTRACTED)
-- adoption_routes.py → os (imports; EXTRACTED)
-- adoption_routes.py → pathlib (imports_from; EXTRACTED)
-- adoption_routes.py → pydantic (imports_from; EXTRACTED)
-- adoption_routes.py → typing (imports_from; EXTRACTED)
-- Manager-only read-only adoption API; explicit opt-in + isolated DB required. → adoption_routes.py (rationale_for; EXTRACTED)
-- recommendations() → unavailable() (calls; EXTRACTED)
-- recommendations() → MemoryUnavailable (uses; INFERRED)
-- service() → unavailable() (calls; EXTRACTED)
-- bifor_http.py → MemoryUnavailable (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L81, L178 (2 matches)
+- frontend/src/services/api.ts — L81, L179 (2 matches)
 - frontend/src/App.tsx — L9, L14, L16, L17 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L31, L95, L109 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L72, L234 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L28 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L28, L86 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2, L4 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L32, L39 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
