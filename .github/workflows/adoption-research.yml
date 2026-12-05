@@ -5,6 +5,7 @@ on:
     paths:
       - 'research/adoption/**'
       - 'backend/adoption_*.py'
+      - 'backend/adoption_assets/adoption_speed_model_only.zip'
       - 'backend/petmatch.py'
       - 'backend/requirements-adoption.txt'
       - 'backend/main.py'

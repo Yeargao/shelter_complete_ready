@@ -1,14 +1,17 @@
 """Isolated historical-profile adoption-speed research runtime; no production clinical approval."""
 import hashlib
 import json
-import math
 from pathlib import Path
+from io import BytesIO
+from zipfile import ZipFile
 from adoption_priority_policy import VERSION, QUESTIONS, rank_candidates, validate_answers
 
 FEATURES = ('Type','Age','Breed1','Gender','Vaccinated','Dewormed','Sterilized','Health')
 CAT = tuple(k for k in FEATURES if k != 'Age')
 SOURCE = 'PetFinder.my historical profile research demo'
 SCHEMA = 'adoption-speed-native-v1'
+MODEL_ONLY_SCHEMA = 'adoption-speed-model-only-v1'
+MODEL_FILES = {'model.ubj','encoder.json'}
 FLAGS = {1:'yes',2:'no',3:'unknown'}
 LIMITATIONS = ['歷史刊登資料與模擬領養資格，非目前待領養動物或實際病歷。', '領養難度為 0–4 序位模型分數，越大越優先，非天數或成功率。', '資料未知或狀態變更須重新評估；不核准實際領養。']
 
@@ -31,29 +34,38 @@ def project(f, breed):
                 dewormed=FLAGS[f['Dewormed']], sterilized=FLAGS[f['Sterilized']],
                 health_status={1:'healthy',2:'needs_review',3:'serious'}[f['Health']])
 
-class AdoptionSpeedModel:
-    def __init__(self, directory, expected_sha):
+class AdoptionSpeedPredictor:
+    """Model-only inference from a pinned archive, without listings or labels."""
+
+    def __init__(self, archive, expected_sha):
         import xgboost as xgb
-        d=Path(directory)
-        if not expected_sha or sha(d/'manifest.json') != expected_sha:
-            raise ValueError('Untrusted manifest')
-        m=json.loads((d/'manifest.json').read_text())
-        if m['schema']!=SCHEMA or m['features']!=list(FEATURES) or m['xgboost_version']!=xgb.__version__ or m['target']!='AdoptionSpeed':
-            raise ValueError('Incompatible model manifest')
-        if set(m['sha256'])!={'model.ubj','encoder.json','golden.json','demo.json'}:
-            raise ValueError('Incomplete bundle')
-        for name,digest in m['sha256'].items():
-            if sha(d/name)!=digest:raise ValueError('Bundle hash mismatch')
-        self.encoder=json.loads((d/'encoder.json').read_text())
-        self.model=xgb.Booster(); self.model.load_model(str(d/'model.ubj'))
-        if self.model.num_features()!=self.encoder['width']:raise ValueError('Feature count mismatch')
-        self.manifest=m;self.demo_digest=m['sha256']['demo.json']
-        demo=json.loads((d/'demo.json').read_text())
-        self.demo={r['source_id']:r for r in demo['records']}
-        if demo['schema']!=SCHEMA or demo['source']!=SOURCE or len(demo['records'])!=80 or len(self.demo)!=80:raise ValueError('Invalid demo bundle')
-        golden=json.loads((d/'golden.json').read_text())
-        if not golden or any(abs(a-b['score'])>1e-6 for a,b in zip(self.predict([g['features'] for g in golden]),golden)):
-            raise ValueError('Golden prediction mismatch')
+        raw = Path(archive).read_bytes()
+        if not expected_sha or hashlib.sha256(raw).hexdigest()!=expected_sha:
+            raise ValueError('Untrusted model archive')
+        with ZipFile(BytesIO(raw)) as z:
+            entries = z.infolist()
+            if (len(entries)!=3 or {e.filename for e in entries}!=MODEL_FILES|{'model-manifest.json'}
+                    or any(e.file_size>8*1024*1024 for e in entries)):
+                raise ValueError('Invalid model-only archive')
+            m=json.loads(z.read('model-manifest.json'))
+            if (m['schema']!=MODEL_ONLY_SCHEMA or m['features']!=list(FEATURES)
+                    or m['xgboost_version']!=xgb.__version__ or m['target']!='AdoptionSpeed'
+                    or set(m['sha256'])!=MODEL_FILES):
+                raise ValueError('Incompatible model-only manifest')
+            data={name:z.read(name) for name in MODEL_FILES}
+            if any(hashlib.sha256(raw_bytes).hexdigest()!=m['sha256'][name]
+                   for name,raw_bytes in data.items()):
+                raise ValueError('Model-only member hash mismatch')
+        self._load_native(data['encoder.json'],data['model.ubj'])
+        self.manifest=m
+
+    def _load_native(self, encoder_bytes, model_bytes):
+        import xgboost as xgb
+        self.encoder=json.loads(encoder_bytes)
+        self.model=xgb.Booster()
+        self.model.load_model(bytearray(model_bytes))
+        if self.model.num_features()!=self.encoder['width']:
+            raise ValueError('Feature count mismatch')
 
     def predict(self, profiles):
         import numpy as np
@@ -73,6 +85,39 @@ class AdoptionSpeedModel:
         y=self.model.predict(xgb.DMatrix(matrix))
         if len(y)!=len(profiles) or not np.isfinite(y).all():raise ValueError('Invalid model predictions')
         return [float(v) for v in np.clip(y,0,4)]
+
+class AdoptionSpeedModel(AdoptionSpeedPredictor):
+    def __init__(self, directory, expected_sha, model_archive=None, archive_sha=None):
+        import xgboost as xgb
+        d=Path(directory)
+        if not expected_sha or sha(d/'manifest.json') != expected_sha:
+            raise ValueError('Untrusted manifest')
+        m=json.loads((d/'manifest.json').read_text())
+        if m['schema']!=SCHEMA or m['features']!=list(FEATURES) or m['xgboost_version']!=xgb.__version__ or m['target']!='AdoptionSpeed':
+            raise ValueError('Incompatible model manifest')
+        if set(m['sha256'])!={'model.ubj','encoder.json','golden.json','demo.json'}:
+            raise ValueError('Incomplete bundle')
+        # A separate model archive must match the original pinned private manifest.
+        # This never relaxes the demo provenance, golden or isolated database checks.
+        if bool(model_archive)!=bool(archive_sha):
+            raise ValueError('Both model archive path and hash required')
+        private_files=set(m['sha256'])-MODEL_FILES if model_archive else set(m['sha256'])
+        for name in private_files:
+            if sha(d/name)!=m['sha256'][name]:raise ValueError('Bundle hash mismatch')
+        if model_archive:
+            super().__init__(model_archive,archive_sha)
+            if (self.manifest['model_version']!=m['model_version']
+                    or any(self.manifest['sha256'][k]!=m['sha256'][k] for k in MODEL_FILES)):
+                raise ValueError('Model archive/private manifest mismatch')
+        else:
+            self._load_native((d/'encoder.json').read_bytes(),(d/'model.ubj').read_bytes())
+        self.manifest=m;self.demo_digest=m['sha256']['demo.json']
+        demo=json.loads((d/'demo.json').read_text())
+        self.demo={r['source_id']:r for r in demo['records']}
+        if demo['schema']!=SCHEMA or demo['source']!=SOURCE or len(demo['records'])!=80 or len(self.demo)!=80:raise ValueError('Invalid demo bundle')
+        golden=json.loads((d/'golden.json').read_text())
+        if not golden or any(abs(a-b['score'])>1e-6 for a,b in zip(self.predict([g['features'] for g in golden]),golden)):
+            raise ValueError('Golden prediction mismatch')
 
     def public_questionnaire(self):
         return {'questionnaire_version':VERSION,'model_version':self.manifest['model_version'],'language':'zh-TW','limitations':LIMITATIONS,'items':[{'id':k,'text':v,'options':[{'value':1,'label':'否'},{'value':2,'label':'是'}]} for k,v in QUESTIONS.items()],'options':[]}

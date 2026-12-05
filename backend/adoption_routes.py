@@ -20,9 +20,9 @@ def load_service(path,manifest_digest):
     from petmatch import PetMatchModel
     return PetMatchModel(path)
 @lru_cache(maxsize=1)
-def load_speed_service(path,manifest_digest):
+def load_speed_service(path,manifest_digest,archive=None,archive_digest=None):
     from adoption_speed import AdoptionSpeedModel
-    return AdoptionSpeedModel(path,manifest_digest)
+    return AdoptionSpeedModel(path,manifest_digest,archive,archive_digest)
 def service(request):
     if getattr(request.state,"user_id",None)!=1:
         raise HTTPException(403,"僅管理者可使用領養推薦")
@@ -34,7 +34,9 @@ def service(request):
         path=Path(path).resolve()
         if Path(db_path).name.startswith("adoption-speed-demo-"):
             digest=os.environ.get("ADOPTION_SPEED_MANIFEST_SHA256")
-            instance=load_speed_service(str(path),digest)
+            archive=os.environ.get('ADOPTION_SPEED_MODEL_ARCHIVE')
+            archive_digest=os.environ.get('ADOPTION_SPEED_MODEL_ARCHIVE_SHA256')
+            instance=load_speed_service(str(path),digest,archive,archive_digest)
             with connect() as db:
                 marker=db.execute("SELECT manifest_sha256 FROM adoption_speed_import").fetchone()
                 if not marker or marker[0]!=instance.demo_digest:unavailable()

@@ -1,5 +1,6 @@
-# Active blockers — 2026-12-05 adoption-speed isolated integration
+# Active blockers — 2026-12-05 model-only publication
 
+- ASP-B05: model-only archive bytes verified; new branch commit, independent loading, split private bundle and exact-head CI must be verified before authorized main release. Real API activation still requires separately authorized isolated DB and private demo/golden manifest, or an independently accepted real-data adapter with staff eligibility. No original data uploaded or production DB changed; commercial rights not inferred.
 - ASP-B04: fc030108 care workflow failed due to missing SciPy in broad discovery; optional dependency install moved after original cold-start gate. New enabled browser fixture added; current exact-head outcome pending. Prior new adoption fixture CI passed, not real data release.
 - ASP-B03: private real XGBoost bundle and 80 historical profiles available locally; public repository must not receive competition data or unapproved derived model. Confirm deployment and distribution rights, permitted private artifact delivery and Render isolated DB configuration; no production data writes. Exact-head CI/browser and deployment status pending. Historical ASP-B01/B02 below superseded for local data/training/isolated router, not for real-world mapping/clinical eligibility or full deployment.
 
