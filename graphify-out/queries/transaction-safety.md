@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `b7f4225fcc80e02d09788b2fc7d08e6180c17b98`
+Source SHA: `56fdceefef5658bf57e6c6892cb941d17cd02b7b`
 
-Matched 162 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 180 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,6 +10,9 @@ Static extraction only; verify all edges against source.
 - adoption_showcase.py — `backend/adoption_showcase.py:L1`
 - Read-only adoption-speed adapter for a separately authorized showcase copy. No… — `backend/adoption_showcase.py:L1`
 - ShowcaseAdoptionService — `backend/adoption_showcase.py:L65`
+- bifor_showcase_index.py — `backend/bifor_showcase_index.py:L1`
+- is_showcase_path() — `backend/bifor_showcase_index.py:L22`
+- Versioned SQLite-backed BIFOR gallery for the independent synthetic showcase.… — `backend/bifor_showcase_index.py:L1`
 - bifor_showcase_seed.py — `backend/bifor_showcase_seed.py:L1`
 - create_showcase() — `backend/bifor_showcase_seed.py:L47`
 - Offline creation of an independent, synthetic-care BIFOR showcase. No training,… — `backend/bifor_showcase_seed.py:L1`
@@ -25,6 +28,7 @@ Static extraction only; verify all edges against source.
 - reconcile_showcase_roster.py — `scripts/reconcile_showcase_roster.py:L1`
 - test_adoption_showcase.py — `tests/test_adoption_showcase.py:L1`
 - ShowcaseTests — `tests/test_adoption_showcase.py:L16`
+- test_bifor_showcase_index.py — `tests/test_bifor_showcase_index.py:L1`
 - test_bifor_showcase_seed.py — `tests/test_bifor_showcase_seed.py:L1`
 - ShowcaseSeedTests — `tests/test_bifor_showcase_seed.py:L13`
 - load_showcase_predictor() — `backend/adoption_routes.py:L27`
@@ -37,14 +41,14 @@ Static extraction only; verify all edges against source.
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L2347`
 - P17 read-only migration analysis. The current document gate retains authority. — `scripts/document_governance.py:L1`
 - Compare only annotated case-level keys. Role denial has a separate scope. — `tests/nl_development_metrics.py:L101`
-- run_case() — `tests/run_hybrid_scenarios.py:L306`
-- run_case() — `tests/run_natural_language_candidate.py:L85`
-- setup_case() — `tests/run_natural_language_candidate.py:L49`
-- .test_t12_t24_migration_rollback_preserves_legacy_bytes() — `tests/test_document_governance.py:L215`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)
 - Read-only adoption-speed adapter for a separately authorized showcase copy. No… → adoption_showcase.py (rationale_for; EXTRACTED)
+- bifor_showcase_index.py → is_showcase_path() (contains; EXTRACTED)
+- bifor_showcase_index.py → bifor_showcase_seed.py (imports_from; EXTRACTED)
+- bifor_showcase_index.py → validate_showcase() (imports; EXTRACTED)
+- Versioned SQLite-backed BIFOR gallery for the independent synthetic showcase.… → bifor_showcase_index.py (rationale_for; EXTRACTED)
 - bifor_showcase_seed.py → adoption_showcase.py (imports_from; EXTRACTED)
 - bifor_showcase_seed.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - bifor_showcase_seed.py → create_showcase() (contains; EXTRACTED)
@@ -57,11 +61,12 @@ Static extraction only; verify all edges against source.
 - SharedMigrationTests → .test_legacy_agent_migration_is_atomic_and_retryable() (method; EXTRACTED)
 - weekly_schema.py → chat_drafts.py (imports; EXTRACTED)
 - weekly_schema.py → report_reversal.py (imports; EXTRACTED)
-- run_case() → setup_case() (calls; EXTRACTED)
 - test_adoption_showcase.py → adoption_showcase.py (imports_from; EXTRACTED)
 - test_adoption_showcase.py → reconcile_showcase_roster.py (imports_from; EXTRACTED)
 - test_adoption_showcase.py → ShowcaseTests (contains; EXTRACTED)
 - ShowcaseTests → ShowcaseAdoptionService (uses; INFERRED)
+- test_bifor_showcase_index.py → bifor_showcase_index.py (imports_from; EXTRACTED)
+- test_bifor_showcase_index.py → bifor_showcase_seed.py (imports_from; EXTRACTED)
 - test_bifor_showcase_seed.py → bifor_showcase_seed.py (imports_from; EXTRACTED)
 - test_bifor_showcase_seed.py → ShowcaseSeedTests (contains; EXTRACTED)
 - ShowcaseSeedTests → SyntheticShowcaseAdoptionService (uses; INFERRED)
@@ -78,8 +83,3 @@ Static extraction only; verify all edges against source.
 - adoption_showcase.py → rank_candidates() (imports; EXTRACTED)
 - adoption_showcase.py → validate_answers() (imports; EXTRACTED)
 - adoption_showcase.py → fingerprint() (contains; EXTRACTED)
-- adoption_showcase.py → load_reviews() (contains; EXTRACTED)
-- adoption_showcase.py → profile() (contains; EXTRACTED)
-- adoption_showcase.py → verified_review() (contains; EXTRACTED)
-- adoption_showcase.py → adoption_speed.py (imports_from; EXTRACTED)
-- adoption_showcase.py → AdoptionSpeedPredictor (imports; EXTRACTED)

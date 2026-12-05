@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `b7f4225fcc80e02d09788b2fc7d08e6180c17b98`
+Source SHA: `56fdceefef5658bf57e6c6892cb941d17cd02b7b`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -38,6 +38,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/bifor_inference.py](modules/eb55f1989239e4f4.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_intake.py](modules/f30eb82511e8fd61.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_retrieval.py](modules/d8a4790b259d89ed.md) — Backend source; inspect actual entry points before editing.
+- [backend/bifor_showcase_index.py](modules/41a55df831e06e01.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_showcase_seed.py](modules/640adf412a132d8e.md) — Backend source; inspect actual entry points before editing.
 - [backend/care_dialogue.py](modules/8fd4f4bb0c008710.md) — Care rules, outcomes or language mapping.
 - [backend/care_dialogue_cases.py](modules/07c80af6eb50e77b.md) — Care rules, outcomes or language mapping.
@@ -201,6 +202,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_bifor_inference.py](modules/f056165b5d98e736.md) — Regression or research test code.
 - [tests/test_bifor_intake.py](modules/e6a529bc9e5a2e32.md) — Regression or research test code.
 - [tests/test_bifor_retrieval.py](modules/5d6bf9939fb0f194.md) — Regression or research test code.
+- [tests/test_bifor_showcase_index.py](modules/fcc173666082555b.md) — Regression or research test code.
 - [tests/test_bifor_showcase_seed.py](modules/3b916133bcfd6f96.md) — Regression or research test code.
 - [tests/test_care_recovery.py](modules/ac8c9982fd58ca9b.md) — Regression or research test code.
 - [tests/test_care_summary.py](modules/745b6615de72973d.md) — Regression or research test code.

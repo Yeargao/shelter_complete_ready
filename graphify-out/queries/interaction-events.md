@@ -1,18 +1,19 @@
 # interaction-events
 
-Source SHA: `b7f4225fcc80e02d09788b2fc7d08e6180c17b98`
+Source SHA: `56fdceefef5658bf57e6c6892cb941d17cd02b7b`
 
-Matched 75 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 76 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
-- ConfirmInput — `backend/bifor_http.py:L44`
-- confirm_check() — `backend/bifor_http.py:L129`
+- ConfirmInput — `backend/bifor_http.py:L45`
+- confirm_check() — `backend/bifor_http.py:L139`
 - confirm() — `backend/bifor_intake.py:L91`
 - Transactional human confirmation of a server-generated BIFOR check. The… — `backend/bifor_intake.py:L1`
+- append_confirmed_photos() — `backend/bifor_showcase_index.py:L87`
 - handled() — `backend/chat_agent.py:L512`
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - confirm() — `backend/chat_drafts.py:L204`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
 - submit() — `tests/test_chat_report_drafts.py:L532`
 - .test_admin_rule_receipts_share_preview_and_confirmation_validators() — `tests/test_chat_report_drafts.py:L416`
-- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1484`
 
 ## Edges
 - confirm_check() → confirm() (calls; EXTRACTED)
@@ -48,16 +48,21 @@ Static extraction only; verify all edges against source.
 - .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
 - bifor_http.py → ConfirmInput (contains; EXTRACTED)
 - bifor_http.py → confirm() (imports; EXTRACTED)
+- bifor_http.py → append_confirmed_photos() (imports; EXTRACTED)
 - ConfirmInput → CheckInput (inherits; EXTRACTED)
 - mount() → confirm_check() (contains; EXTRACTED)
 - mount() → confirm() (calls; EXTRACTED)
+- mount() → append_confirmed_photos() (calls; EXTRACTED)
 - confirm_check() → load_gallery() (calls; EXTRACTED)
+- confirm_check() → load_model() (calls; EXTRACTED)
 - confirm_check() → manager() (calls; EXTRACTED)
 - confirm_check() → material() (calls; EXTRACTED)
 - confirm_check() → revision() (indirect_call; INFERRED)
 - confirm_check() → writer() (indirect_call; INFERRED)
 - confirm_check() → settings() (calls; EXTRACTED)
 - confirm_check() → initialize() (calls; EXTRACTED)
+- confirm_check() → is_showcase_path() (calls; EXTRACTED)
+- writer() → append_confirmed_photos() (calls; EXTRACTED)
 - bifor_intake.py → confirm() (contains; EXTRACTED)
 - confirm() → CheckConflict (calls; EXTRACTED)
 - confirm() → _manager() (calls; EXTRACTED)
@@ -67,22 +72,17 @@ Static extraction only; verify all edges against source.
 - confirm() → json (calls; EXTRACTED)
 - Transactional human confirmation of a server-generated BIFOR check. The… → bifor_intake.py (rationale_for; EXTRACTED)
 - Recheck latest revision inside the same write transaction; consume once.… → confirm() (rationale_for; EXTRACTED)
+- bifor_showcase_index.py → append_confirmed_photos() (contains; EXTRACTED)
+- append_confirmed_photos() → decode_crop() (calls; EXTRACTED)
+- append_confirmed_photos() → CheckConflict (calls; EXTRACTED)
+- append_confirmed_photos() → put_vector() (calls; EXTRACTED)
+- append_confirmed_photos() → hashlib (calls; EXTRACTED)
+- append_confirmed_photos() → json (calls; EXTRACTED)
 - chat() → handled() (contains; EXTRACTED)
 - handled() → record_function() (calls; EXTRACTED)
 - report_draft() → confirm() (calls; EXTRACTED)
 - One parser for the exact preview and confirmation; no hidden slots. → parse_canonical() (rationale_for; EXTRACTED)
 - chat_drafts.py → confirm() (contains; EXTRACTED)
-- confirm() → display_label() (calls; EXTRACTED)
-- confirm() → live_status() (calls; EXTRACTED)
-- confirm() → task() (calls; EXTRACTED)
-- confirm() → transition() (calls; EXTRACTED)
-- confirm() → validate_payload() (calls; EXTRACTED)
-- confirm() → json (calls; EXTRACTED)
-- Persist a validated server-generated command, never client-submitted data. → prepare() (rationale_for; EXTRACTED)
-- Validate again and apply through the single weekly report writer. Return an… → confirm() (rationale_for; EXTRACTED)
-- Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
-- Summarize observable handler results, not hidden model reasoning. This is a… → decision_trace() (rationale_for; EXTRACTED)
-- mount_recovery_routes() → submit_amendment() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L106, L109, L122 (3 matches)
