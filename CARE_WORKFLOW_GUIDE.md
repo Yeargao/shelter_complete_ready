@@ -416,3 +416,35 @@ In another terminal run `npm --prefix frontend run dev`. Open http://127.0.0.1:8
 
 ### 2026-12-05 — constrained export fidelity verified, CI repair
 - Run 47535464064 job 145721767578 at fabfd2f9: exact checkpoint export 9 FP32 segments, max 24050925 bytes, manifest c2d35d3e4f14e4e822356297b35fab1c9f5db2c1d453c945b6661c18206e4c36. Actual 80 identity parity `max_abs=2.63667566e-07, min_cosine=0.999999999999, identical_top5=80`. Three policy tests pass; two admission tests failed because offline parity environment lacked Starlette. Keep all tests, replace rejection helper with native ASGI JSON response (no dependency), preserve RBAC before admission and add bounded chunk/timeout handling, safe worker error category and observable eviction logs. Also compare original vs batched XGBoost all 80, actual 350 MiB controlled pressure refusal/recovery, 0.1 CPU quota alternating three-photo and 80-profile inference. No hard-cap proof from failed first run. Graphify generated-only head f422bb9 confirmed. Re-run exact-source CI.
+
+### 2026-12-05 23:31 Asia/Taipei — 512 MiB dual-model capacity gate passed
+- Exact functional/test source 6a1f9de72106fea4d7a6529961d9df10098edf73: all 17 triggered workflows SUCCESS. Native contract run 47535990482 job 145723411146: 45+4+4+7=60 tests OK; fixture browser job 145723410881 passed. Constrained run 47535990602/job 145723411568 SUCCESS: pinned original f(2) -> 9 FP32 ONNX segments, largest 24050925 bytes (22.94 MiB), deterministic manifest SHA256 c2d35d3e4f14e4e822356297b35fab1c9f5db2c1d453c945b6661c18206e4c36. 80 actual identity probes vs original gallery: max_abs 2.63667566e-07, min_cosine 0.999999999999, identical Top5 80/80. XGBoost 80 profiles max_abs 0.0, batches 32/32/16. Whole actual app at hard cgroup 536870912 bytes, swap max 0, 1 CPU: all seven viewport tests and 16 questionnaire combinations, real care update, concurrent CAS/idempotency, RBAC, candidate previews and source/DB integrity passed. Pressure injection to about 350 MiB: BIFOR/adoption/BIFOR 503 with Retry-After 5 in 0.001s each; no animal/stay/clinical/photo/vector mutation. After release docker update cpus=0.1: BIFOR three original crops 200/25.480s, adoption 80 recommendations 200/12.300s, BIFOR three crops 200/25.506s. Sampled container working-set peaks 183.6/171.8/186.0 MiB; all-test cgroup memory.peak 381698048 bytes (364.016 MiB, includes ballast and file cache); memory.events max 0, oom 0, oom_kill 0, Docker OOMKilled false, no native worker remaining. Original source seed sha check OK, tracked DB/model unchanged. Artifact 15939547216 retains sanitized backend/frontend/cgroup/CPU/pressure evidence only (7 days). Graphify generated head 4c168ecdcb03cd115f8e563a9b694de0c4d4462f compare to tested source 266 graph-only paths, no functional changes. No paid calls, no retraining, no checkpoint or derived ONNX binaries uploaded. This is actual Docker constrained acceptance for dual-model flows, not a real Render deployment, all-feature solver benchmark, or empirical model accuracy claim. Batch shrink policy unit-tested; actual moderate-pressure shrink latency not separately measured.
+- Owner waives persistence for temporary isolated demo; no persistence blocker in that scope. Docker RAM capacity gate is resolved for tested workflows. Public external BIFOR checkpoint and XGBoost operational deployment rights and live provider configuration/runtime verification remain unresolved; do not merge main or deploy until original release conditions are satisfied. 0.1 CPU latency is an explicit performance tradeoff; no paid tier upgrade. One ASGI worker is required, 5 MiB BIFOR JSON and 4 MP crop limits are intentional bounded-resource restrictions; do not silently relax or claim multiple-worker support.
+
+### Run the constrained dual-model showcase (Linux / Docker)
+
+The capacity-accepted source is `6a1f9de72106fea4d7a6529961d9df10098edf73`. See the [512 MiB workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47535990602) and [evidence artifact](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47535990602/artifacts/15939547216).
+
+1. Obtain the authorized official original BIFOR f(2) checkpoint independently. Offline export on a machine with enough RAM; never install/load PyTorch in the constrained web process. Use the exact checkpoint hash. Export directory must not already exist.
+2. Download the accepted indexed seed from run 47532224685, keep it separate from the original shelter database and use a disposable copy. CI artifacts expire after seven days; rerun the official source acquisition workflow to regenerate the attributed seed, verify its gallery digest, and update the pinned acquisition run for the constrained workflow before re-testing.
+3. Example (Bash on Linux, repository root; set up the export dependencies in a separate virtual environment):
+```bash
+python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install onnx==1.20.1 'Pillow>=10,<14'
+CHECKPOINT_SHA=cceb7c464ab6fe7346a8627fabf3452fce1d3815a7d95f17fcb279036452b08c
+python backend/export_bifor_onnx.py --checkpoint /path/to/bifor.pth --sha256 "$CHECKPOINT_SHA" --output ./private-segments
+MANIFEST=$(sha256sum ./private-segments/manifest.json | cut -d ' ' -f 1)
+# CI-verified manifest SHA: c2d35d3e4f14e4e822356297b35fab1c9f5db2c1d453c945b6661c18206e4c36
+test "$MANIFEST" = c2d35d3e4f14e4e822356297b35fab1c9f5db2c1d453c945b6661c18206e4c36
+mkdir -p ./private-demo
+cp /path/to/bifor-demo-showcase-source.sqlite3 ./private-demo/bifor-demo-showcase-e2e.sqlite3
+docker build -f backend/Dockerfile.low-memory -t shelter-low-memory .
+docker run --rm --name shelter-budget --memory=512m --memory-swap=512m --cpus=0.1 --pids-limit=256 -p 127.0.0.1:8001:8001 \
+  -v "$PWD/private-demo:/demo" -v "$PWD/private-segments:/models:ro" \
+  -e SHELTER_DB_PATH=/demo/bifor-demo-showcase-e2e.sqlite3 -e SHELTER_UPLOAD_DIR=/demo/uploads \
+  -e SHELTER_BIFOR_ENABLED=1 -e SHELTER_BIFOR_ISOLATED_ACK=1 -e SHELTER_BIFOR_SYNTHETIC_ACK=1 \
+  -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 \
+  -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e LLM_ENABLED=0 \
+  -e SHELTER_BIFOR_CHECKPOINT_SHA256="$CHECKPOINT_SHA" -e SHELTER_BIFOR_ONNX_DIR=/models -e SHELTER_BIFOR_ONNX_MANIFEST_SHA256="$MANIFEST" shelter-low-memory
+```
+Run `npm --prefix frontend ci` and `npm --prefix frontend run dev` separately. Open http://127.0.0.1:8000 (local demo only). The container exposes only loopback and uses one ASGI worker. The default local demo password is not a production credential. Never upload the checkpoint, exported weights, original production DB or secrets. Do not activate public deployment using this local-demo command. Render release requires verified permitted build asset delivery, actual authorization, secure auth and provider-specific acceptance; ephemeral data loss on restart is accepted only for the disposable demo. The current Render build command does not install the opt-in native runtime dependencies. No provider setting has been changed.
