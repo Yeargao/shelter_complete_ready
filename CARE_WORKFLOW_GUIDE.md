@@ -336,3 +336,8 @@ The candidate offline demo importer creates a new explicitly named SQLite DB wit
 ### 隔離 BIFOR 前端候選介面
 
 新增動物的犬隻送出前查詢伺服器 BIFOR 狀態；正常停用時沿用原新增流程，隔離模式必要但未設定時拒絕儲存。啟用時保留表單內容，進入 1–3 張單犬照片與來源授權確認、候選 ID/分數/既有資料連結、人工確認依據；已在所候選只能返回既有資料，已離所候選可沿用原編號重新入所，不確定返回且不寫入。確認結果不明時只能重試相同確認。候選精確比對照片尚未提供，額外照片尚不會保存或更新 gallery。正常編輯、非犬隻與其他照護流程未改動。七種寬度的實際 app 瀏覽器 fixture 測試不等於官方模型驗收。
+
+
+### 現有展示資料的領養速度模式
+
+獨立隔離 `adoption-showcase-demo-*.sqlite3`，需要 `SHELTER_DB_PATH` 精確指向此副本、`ADOPTION_EXPERIMENTAL_ENABLED=1`、`ADOPTION_SHOWCASE_ENABLED=1`、`ADOPTION_SHOWCASE_ISOLATED_ACK=1`。沿用既有管理者問卷與篩選規則，使用既有固定 SHA 的 native XGBoost ZIP。現行領養資格與品種映射需獨立核對，`ADOPTION_SHOWCASE_REVIEW` 和 `ADOPTION_SHOWCASE_REVIEW_SHA256` 同時配置；review 包含 animal_id、當前欄位 fingerprint、breed_code/source、adoption_eligible、reviewed_by、eligibility_source。沒有核對或欄位變更、缺年齡、未知照護時待確認；其他物種 N/A，先篩選後真實推論。未核對時可開啟問卷但沒有假推薦。歷史資料模式不變，不得用隔離模式當正式領養資格。

@@ -23,14 +23,29 @@ def load_service(path,manifest_digest):
 def load_speed_service(path,manifest_digest,archive=None,archive_digest=None):
     from adoption_speed import AdoptionSpeedModel
     return AdoptionSpeedModel(path,manifest_digest,archive,archive_digest)
+@lru_cache(maxsize=1)
+def load_showcase_predictor(archive,digest):
+    from adoption_speed import AdoptionSpeedPredictor
+    return AdoptionSpeedPredictor(archive,digest)
+
 def service(request):
     if getattr(request.state,"user_id",None)!=1:
         raise HTTPException(403,"僅管理者可使用領養推薦")
     path=os.environ.get("ADOPTION_MODEL_DIR")
     db_path=getattr(request.app.state,"adoption_db_path",None)
     connect=getattr(request.app.state,"adoption_connect",None)
-    if os.environ.get("ADOPTION_EXPERIMENTAL_ENABLED")!="1" or not path or not db_path or not connect:unavailable()
+    if os.environ.get("ADOPTION_EXPERIMENTAL_ENABLED")!="1" or not db_path or not connect:unavailable()
     try:
+        if Path(db_path).name.startswith("adoption-showcase-demo-"):
+            # Separate opt-in, never a fallback for the historical bundle or normal DB.
+            if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'
+                    or Path(db_path).suffix!='.sqlite3' or not os.getenv('SHELTER_DB_PATH')
+                    or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
+            from adoption_showcase import ARCHIVE, MODEL_SHA, ShowcaseAdoptionService, load_reviews
+            predictor=load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
+            reviews=load_reviews(os.getenv('ADOPTION_SHOWCASE_REVIEW'),os.getenv('ADOPTION_SHOWCASE_REVIEW_SHA256'))
+            return ShowcaseAdoptionService(predictor,reviews),connect
+        if not path:unavailable()
         path=Path(path).resolve()
         if Path(db_path).name.startswith("adoption-speed-demo-"):
             digest=os.environ.get("ADOPTION_SPEED_MANIFEST_SHA256")

@@ -135,7 +135,10 @@
         "frontend/src/components/animals/BiforReview.tsx",
         "tests/bifor_browser*.py",
         "scripts/inspect_shelter_snapshot.py",
-        "tests/test_demo_snapshot.py"
+        "tests/test_demo_snapshot.py",
+        "backend/adoption_showcase.py",
+        "scripts/reconcile_showcase_roster.py",
+        "tests/test_adoption_showcase.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -144,7 +147,8 @@
         "backend/tools/inspect_duration_evidence.py",
         "backend/bifor_http.py",
         "backend/bifor_gallery.py",
-        "backend/bifor_intake.py"
+        "backend/bifor_intake.py",
+        "backend/adoption_showcase.py"
       ],
       "tests": [
         "tests/test_care_workflow_dialogue.py",
@@ -152,7 +156,8 @@
         "tests/test_cold_start.py",
         "tests/test_bifor_http.py",
         "tests/bifor_browser.py",
-        "tests/test_demo_snapshot.py"
+        "tests/test_demo_snapshot.py",
+        "tests/test_adoption_showcase.py"
       ],
       "references": [
         {

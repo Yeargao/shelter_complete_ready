@@ -898,3 +898,8 @@ Source `6561f0e3c4a5ac12fb684079c31b9c19cecf75b6`, exact checkout in [contract C
 ## 2026-12-05 tracked snapshot inventory and private BIFOR pilot
 
 Prior exact checkpoint 2d2180396a8195d84c26b51668a2eab48909109c all 14 PR workflow conclusions success. Private pilot evidence in PR #24 comment 7438147309: strict checkpoint loaded, 39 known cross-sequence query/gallery and 20 unknown identities, rank1 25/39, rank5 35/39, mAP 0.7411273911; top-score ranges overlap, no threshold acceptance. No raw data, embeddings or model bytes committed. Owner confirms GitHub source. Main contains showcase.sqlite3 (blob 251776ec773d17133299650e3804001cba6c46f2), backup and model-only archive (blob 470b3000181c55f7e8c0ae10cad3f3dd53249195). New read-only inventory CI pending; no actual roster counts inferred from filename. Historical private adoption bundle not found in checked locations; README distinguishes model-only publication from private original demo. Existing 80-demo IDs, actual gallery and real eligibility still need validation.
+
+
+## 2026-12-05 tracked source and showcase adoption candidate
+
+Actual prior snapshot CI job 145691348844 on d0859f98bcb18e36c4fdc571ebc2d83e8e34d5b0 passed 29+4+4 tests, tracked 162 total/80 active (63 dog,9 cat,8 other), all 162 age/photo missing, zero FK violations; artifact 15934088950. 80 active digest and all-ID digest pinned in reconciliation. New code does not overwrite DB, uses conservative CSV match, per-active-ID two-model coverage, explicit current-profile review gate, actual model-only native archive in isolated mode. Tests pending; no actual animal approved or scored, no private historical data claim. Prior generated-only c9049489 returned action_required. No production change.
