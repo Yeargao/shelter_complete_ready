@@ -55,9 +55,13 @@ def inspect_archive(path, root, dataset, seed=SEED):
             if member.suffix.lower() not in SUFFIXES or not member.is_relative_to(prefix):
                 continue
             relative = member.relative_to(prefix)
-            if len(relative.parts) != 2:
+            if len(relative.parts)==2:
+                track=relative.parts[0]
+            elif dataset=='YT-BB-Dog' and len(relative.parts)==3 and relative.parts[0] in ('train','test'):
+                track='/'.join(relative.parts[:2])
+            else:
                 raise ValueError('Unexpected source image layout: ' + name)
-            images.setdefault(relative.parts[0], []).append(entry)
+            images.setdefault(track, []).append(entry)
         if not images:
             raise ValueError('No source images')
         label_hash = None
@@ -81,7 +85,11 @@ def inspect_archive(path, root, dataset, seed=SEED):
             if set(owners) != set(images):
                 raise ValueError('Ground truth/tracklet mismatch')
         else:
-            owners = {track: track for track in images}
+            owners = {track: track.rsplit('/',1)[-1] for track in images}
+            if len(set(owners.values()))!=len(owners):
+                raise ValueError('Repeated YT-BB-Dog identity across source splits')
+            if any('/' in t for t in images) and any('/' not in t for t in images):
+                raise ValueError('Mixed split and unsplit YT-BB-Dog layout')
         grouped = {}
         hashes = {}
         invalid = 0
@@ -113,7 +121,12 @@ def inspect_archive(path, root, dataset, seed=SEED):
     def order(value):
         return digest(f'{seed}:{dataset}:{value}'.encode())
     records = []
-    for identity, tracks in sorted(grouped.items(), key=lambda item: order(item[0])):
+    # Prefer held-out YT-BB-Dog source labels; not an independent model test.
+    def identity_order(item):
+        identity,tracks=item
+        split=next(iter(tracks)).split('/')[0]
+        return (0 if dataset=='YT-BB-Dog' and split=='test' else 1,order(identity))
+    for identity, tracks in sorted(grouped.items(), key=identity_order):
         # Take different tracklets first, then additional frames if necessary.
         queues = [sorted(photos, key=lambda p: order(p['member']))
                   for _, photos in sorted(tracks.items(), key=lambda item: order(item[0]))]
@@ -125,6 +138,7 @@ def inspect_archive(path, root, dataset, seed=SEED):
         if len(chosen) >= 2:
             records.append({'source_id': dataset + ':' + identity, 'dataset': dataset,
                             'original_identity': identity, 'photos': chosen,
+                            'source_split': chosen[0]['tracklet'].split('/')[0] if dataset=='YT-BB-Dog' and '/' in chosen[0]['tracklet'] else None,
                             'source_url': SOURCE_URL, 'license': LICENSE, 'citation': DOI,
                             'license_url': 'https://creativecommons.org/licenses/by/4.0/',
                             'attribution': 'Eugênio Dias Ribeiro Neto et al., Ecological Informatics (2025), DOI '+DOI,
@@ -133,6 +147,7 @@ def inspect_archive(path, root, dataset, seed=SEED):
     return {'dataset': dataset, 'archive_sha256': archive_digest(path),
             'ground_truth_sha256': label_hash, 'source_identities': len(set(owners.values())),
             'tracklets': len(images), 'eligible_identities': len(records),
+            'source_split_counts': {k:sum(t.startswith(k+'/') for t in images) for k in ('train','test')} if dataset=='YT-BB-Dog' else {},
             'unique_valid_photos': len(hashes), 'invalid_photos': invalid}, records
 
 

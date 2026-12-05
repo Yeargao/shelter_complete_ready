@@ -66,6 +66,18 @@ class SourceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             inspect_archive(*sib, 'Sibetan')
 
+    def test_yt_split_labels_and_test_priority(self):
+        yt=archive(self.root/'yt.zip','YT-BB-Dog',{'train/0':[1,2],'test/2000':[3,4]})
+        audit,rows=inspect_archive(*yt,'YT-BB-Dog')
+        self.assertEqual(audit['source_split_counts'],{'train':1,'test':1})
+        self.assertEqual([r['source_id'] for r in rows],['YT-BB-Dog:2000','YT-BB-Dog:0'])
+        self.assertEqual(rows[0]['source_split'],'test')
+        self.assertEqual(rows[0]['photos'][0]['tracklet'],'test/2000')
+
+    def test_yt_repeated_label_across_splits_is_rejected(self):
+        yt=archive(self.root/'yt.zip','YT-BB-Dog',{'train/0':[1,2],'test/0':[3,4]})
+        with self.assertRaises(ValueError):inspect_archive(*yt,'YT-BB-Dog')
+
     def test_cross_identity_hash_collision_is_rejected(self):
         yt = archive(self.root / 'y.zip', 'YT-BB-Dog', {'a': [1, 2], 'b': [1, 3]})
         with self.assertRaises(ValueError):

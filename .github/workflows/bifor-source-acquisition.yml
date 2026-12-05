@@ -61,10 +61,15 @@ jobs:
                   if p.suffix.lower() in ('.jpg','.jpeg','.png','.webp') and '__MACOSX' not in p.parts:
                       targets.setdefault(str(p.parent.parent),set()).add(p.parent.name)
           print('Archive layout (image parent root, target directory count):',json.dumps({p:len(t) for p,t in sorted(targets.items())},ensure_ascii=False),flush=True)
-          roots=[p for p,t in targets.items() if len(t)==2723 and not any(part.startswith('__MACOSX') for part in PurePosixPath(p).parts)]
-          if len(roots)!=1:raise ValueError('Official YT-BB-Dog target root not uniquely confirmed')
+          # Observed official v1 layout: original train/test split, not augmented copy.
+          roots=[str(PurePosixPath(p).parent) for p,t in targets.items()
+                 if PurePosixPath(p).name=='train' and len(t)==2000
+                 and len(targets.get(str(PurePosixPath(p).parent/'test'),set()))==723]
+          if len(roots)!=1:raise ValueError('Official train/test layout not uniquely confirmed')
+          assert not (targets[str(PurePosixPath(roots[0])/'train')] & targets[str(PurePosixPath(roots[0])/'test')]), 'Cross-split source label overlap'
           result=create_showcase((root/'Sibetan.zip','Sibetan'),(yt,roots[0]),root/'bifor-demo-showcase-source.sqlite3',date(2026,12,5))
           assert [a['source_identities'] for a in result['source_audits']]==[59,2723]
+          assert result['source_audits'][1]['source_split_counts']=={'train':2000,'test':723}
           result['yt_outer_sha256']=archive_digest(root/'YT-BB-Dog.zip')
           (root/'bifor-source-audit.json').write_text(json.dumps(result,indent=2))
           print(json.dumps(result,indent=2))
