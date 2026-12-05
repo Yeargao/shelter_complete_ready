@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `d4696df077ff53a92ec7e008f92d1ff7809126d9`
+Source SHA: `f13ff3123d3d677cc7d26526e201c8c19b537d62`
 
 Matched 94 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -18,8 +18,8 @@ Static extraction only; verify all edges against source.
 - login() — `frontend/src/App.tsx:L73`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
-- login() — `backend/main.py:L59`
-- LoginInput — `backend/main.py:L41`
+- login() — `backend/main.py:L61`
+- LoginInput — `backend/main.py:L43`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`

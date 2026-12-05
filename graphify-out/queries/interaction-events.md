@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `d4696df077ff53a92ec7e008f92d1ff7809126d9`
+Source SHA: `f13ff3123d3d677cc7d26526e201c8c19b537d62`
 
-Matched 76 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 77 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -32,6 +32,7 @@ Static extraction only; verify all edges against source.
 - HTTPRedirectHandler — `:`
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
+- .confirmation() — `tests/bifor_native_browser.py:L73`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .confirm() — `tests/test_bifor_http.py:L89`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 - .submit() — `tests/test_care_workflow_dialogue.py:L29`
 - submit() — `tests/test_chat_report_drafts.py:L532`
-- .test_admin_rule_receipts_share_preview_and_confirmation_validators() — `tests/test_chat_report_drafts.py:L416`
 
 ## Edges
 - confirm_check() → confirm() (calls; EXTRACTED)

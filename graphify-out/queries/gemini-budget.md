@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `d4696df077ff53a92ec7e008f92d1ff7809126d9`
+Source SHA: `f13ff3123d3d677cc7d26526e201c8c19b537d62`
 
-Matched 86 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -19,6 +19,7 @@ Static extraction only; verify all edges against source.
 - GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L118`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
 - GEMINI_API_KEY — `.github/workflows/bifor-contract.yml:L95`
+- GEMINI_API_KEY — `.github/workflows/bifor-source-acquisition.yml:L179`
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L58`
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L14`
 - real-gemini — `.github/workflows/chat-agent-regression.yml:L26`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - model_choice() — `backend/care_dialogue.py:L83`
 - next_text() — `backend/care_dialogue.py:L92`
 - Local-first care intent routing. The model may classify, never select a task or… — `backend/care_dialogue.py:L1`
-- Return all plausible (task label, outcome) pairs; never choose by list order. — `backend/care_dialogue.py:L46`
 
 ## Edges
 - care_dialogue.py → asserted_execution() (contains; EXTRACTED)
@@ -51,7 +51,6 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → next_text() (contains; EXTRACTED)
 - Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
-- Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
 - llm_service.py → gemini_call() (contains; EXTRACTED)
 - Shared Gemini transport, local quota ledger and summary cache. → llm_service.py (rationale_for; EXTRACTED)
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
@@ -80,6 +79,7 @@ Static extraction only; verify all edges against source.
 - next_text() → display_label() (calls; EXTRACTED)
 - next_text() → next_task() (calls; EXTRACTED)
 - next_text() → result_title() (calls; EXTRACTED)
+- Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
 - care_summary.py → llm_service.py (imports; EXTRACTED)
 - chat_agent.py → care_dialogue.py (imports; EXTRACTED)
 - chat_agent.py → chat_telemetry.py (imports; EXTRACTED)

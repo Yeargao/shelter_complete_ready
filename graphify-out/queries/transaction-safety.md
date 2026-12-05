@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `d4696df077ff53a92ec7e008f92d1ff7809126d9`
+Source SHA: `f13ff3123d3d677cc7d26526e201c8c19b537d62`
 
-Matched 180 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 184 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -39,8 +39,8 @@ Static extraction only; verify all edges against source.
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 - .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
 - ensure_weekly_schema() — `backend/weekly_schedule.py:L2347`
-- P17 read-only migration analysis. The current document gate retains authority. — `scripts/document_governance.py:L1`
-- Compare only annotated case-level keys. Role denial has a separate scope. — `tests/nl_development_metrics.py:L101`
+- ADOPTION_SHOWCASE_ENABLED — `.github/workflows/bifor-source-acquisition.yml:L190`
+- ADOPTION_SHOWCASE_ISOLATED_ACK — `.github/workflows/bifor-source-acquisition.yml:L191`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)

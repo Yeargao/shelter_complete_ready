@@ -1,6 +1,6 @@
 # tests/bifor_browser.py
 
-Source SHA: `d4696df077ff53a92ec7e008f92d1ff7809126d9`
+Source SHA: `f13ff3123d3d677cc7d26526e201c8c19b537d62`
 
 ## Purpose
 Regression or research test code.
@@ -20,8 +20,13 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
 
 ## Cross-module dependency leads
-- No static cross-module edge found; verify imports and callers.
+- in: `tests/bifor_native_browser.py` (imports)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 1 of 1 candidate locations. Verify runtime resolution.
+- in: `tests/bifor_native_browser.py` — import at `tests/bifor_native_browser.py:L22`
 
 ## Test leads (verify actual coverage)
 - `tests/bifor_browser.py`
 - `tests/bifor_browser_fixture.py`
+- `tests/bifor_native_browser.py`
