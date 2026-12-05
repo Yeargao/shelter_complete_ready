@@ -1,4 +1,7 @@
-# Active blockers — 2026-12-05 synthetic adoption migration
+# Active blockers — 2026-12-05 adoption-speed priority
+
+- ASP-B01: PetFinder.my original competition labeled data, terms, exact source bytes and paper full text unavailable/unverified; do not fabricate adoption outcomes or claim exact reproduction. Need actual feature mapping and grouped data split.
+- ASP-B02: candidate policy not mounted; need verified clinical adapter and adoption eligibility source, trained model and score invalidation, 80 demo records, API/UI and regressions. Unknowns require review. Baseline e5ce51d all 13 workflows action_required; no new pass claimed. Prior synthetic return-risk items below are historical, not new objectives.
 
 - SYN-B01: synthetic generator/schema/training candidate and CI added; actual exact-head execution, model metrics, artifact verification and complete migration pending. Private source not required for the new user-authorized synthetic scope. Original source cannot be claimed reproduced; 403 remains historical evidence (47488998759 job 145577176923).
 - SYN-B02: isolated transactional 80-dog import, new runtime bundle loading, questionnaire/API, explanation, safety review, regression and deployment not yet accepted. Existing PetMatch runtime remains until replacement. No main merge or preview policy change.
