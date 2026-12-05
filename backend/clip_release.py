@@ -27,6 +27,8 @@ def verify(root):
     from clip_intake import snapshot
     from clip_text import verify_assets
     verify_assets(root)
+    from clip_translate import verify as verify_translation
+    verify_translation(root)
     doc=json.loads((root/"manifest.json").read_text())
     expected={"schema":"clip-release-v1","model_version":SPEC.model_version,
               "preprocess_version":SPEC.preprocess_version,"weight_sha256":WEIGHT_SHA256,
@@ -69,6 +71,8 @@ def build(root):
             subprocess.run(["curl","--fail","--location","--proto","=https","--connect-timeout","15","--max-time","180","--max-filesize",cap,"--output",str(stage/local),f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/{remote}"],check=True)
         if digest_file(stage/"text.onnx")!=TEXT_SHA256:raise ValueError("Text model digest mismatch")
         (stage/"text_manifest.json").write_text(json.dumps({"revision":REVISION,"model_sha256":TEXT_SHA256,"tokenizer_sha256":digest_file(stage/"tokenizer.json")},sort_keys=True))
+        from clip_translate import prepare as prepare_translation
+        prepare_translation(stage)
         prepare(stage/NAME,model)
         with closing(sqlite3.connect((stage/NAME).as_uri()+"?mode=ro",uri=True)) as db:
             refs,revision=snapshot(db)

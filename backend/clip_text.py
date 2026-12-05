@@ -8,32 +8,12 @@ from clip_index import normalize
 
 TEXT_SHA256="73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a"
 TEXT_VERSION="clip-text-int8:"+TEXT_SHA256
-# Small explicit visual vocabulary, not a general translator. Never guess health,
-# personality, actual age, eligibility or other nonvisual clinical facts.
-PHRASES={
-    "我想找":"","我想要":"","我想領養":"","想找":"","找一隻":"","一隻":"",
-    "黑白相間":" black and white ","黑白":" black and white ",
-    "黑色":" black ","白色":" white ","棕色":" brown ","咖啡色":" brown ",
-    "黃色":" yellow ","金色":" golden ","灰色":" gray ",
-    "長毛":" long-haired ","短毛":" short-haired ","捲毛":" curly-haired ",
-    "蓬鬆":" fluffy ","垂耳":" floppy ears ","立耳":" upright ears ",
-    "尖耳":" pointed ears ","大耳朵":" big ears ","小型":" small ","大型":" large ",
-    "斑點":" spotted ","條紋":" striped ","幼犬":" puppy ",
-    "狗狗":" dog ","犬隻":" dog ","小狗":" dog ","狗":" dog ","犬":" dog ",
-    "貓咪":" cat ","貓":" cat ","動物":" animal ","的":" ","有":" with ",
-    "和":" and ","與":" and ","、":" ","，":" ","。":" "," ":" ",
-}
 def prompt(query):
-    q=unicodedata.normalize("NFKC",query).strip()
-    if not q or len(q)>180:raise ValueError("請輸入 1–180 字的外觀描述")
-    if re.search(r"[\u3400-\u9fff]",q):
-        # Longest first; unrecognized fragments are rejected, never silently dropped.
-        keys=sorted(PHRASES,key=len,reverse=True)
-        for key in keys:q=q.replace(key,PHRASES[key])
-        if re.search(r"[\u3400-\u9fff]",q):
-            raise ValueError("中文僅支援常見外觀詞；請改用英文描述或下方照護篩選器")
-    q=" ".join(q.split())
-    if not q or not q.isascii():raise ValueError("請使用英文或支援的中文外觀描述")
+    q=" ".join(unicodedata.normalize("NFKC",query).split())
+    if not q or len(q)>512 or not re.search(r"[A-Za-z]",q):
+        raise ValueError("請輸入有效英文外觀描述")
+    from clip_translate import needs_translation
+    if needs_translation(q):raise ValueError("中文需完成翻譯")
     return q
 
 def verify_assets(root):

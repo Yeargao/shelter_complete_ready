@@ -39,16 +39,31 @@ def api_test():
         assert c.get("/api/adoption/questionnaire",headers=h).json()["visual_browse"]
         post(c,staff,B,{"query":"a dog"},403)
         assert c.post(B,json={"query":"a dog"}).status_code==401
-        post(c,h,B,{"query":"不會咬人且適合小孩"},422)
+        post(c,h,B,{"query":"!!!"},422)
         post(c,h,B,{"query":"x"*181},422)
         post(c,h,B,{"query":"dog","unexpected":True},422)
         initial=rows(c,h)
         assert len(initial["recommendations"])==80
         dog=rows(c,h,"a dog");car=rows(c,h,"a car")
-        zh=rows(c,h,"黑白長毛狗")
-        assert zh["query"]=="black and white long-haired dog"
+        zh=rows(c,h,"我想找一隻有黑白相間的長毛和垂下來的耳朵的狗")
+        import re
+        assert zh["translation_model_version"].startswith("opus-mt-zh-en-ct2-int8:")
+        assert re.search(r"[A-Za-z]",zh["query"]) and not re.search(r"[\u3400-\u9fff]",zh["query"])
+        assert all(word in zh["query"].lower() for word in ("black","white","dog")),zh["query"]
         en=rows(c,h,zh["query"])
-        assert scores(zh)==scores(en)
+        assert en["translation_model_version"] is None and scores(zh)==scores(en)
+        print("Actual OPUS-MT translated English:",zh["query"],flush=True)
+        second=rows(c,h,"一隻棕色的狗，鼻子周圍有白色斑紋")
+        assert second["translation_model_version"] and "dog" in second["query"].lower()
+        print("Actual OPUS-MT second translation:",second["query"],flush=True)
+        # Missing translator fails closed; English still bypasses it.
+        model=DB.parent/"prepared/translation/model.bin"
+        hidden=model.with_suffix(".ci-hidden")
+        model.rename(hidden)
+        try:
+            post(c,h,B,{"query":"一隻黑色的狗"},503)
+            assert scores(rows(c,h,"a dog"))==scores(dog)
+        finally:model.rename(hidden)
         ds,cs=scores(dog),scores(car)
         assert set(ds)==set(cs)=={r["animal_id"] for r in initial["recommendations"]}
         mean_d=sum(ds.values())/len(ds);mean_c=sum(cs.values())/len(cs)
@@ -121,8 +136,8 @@ def constrained():
     _,aid,_,raw=source_snapshot()[0][0]
     with httpx.Client(base_url=API,timeout=240) as c:
         h=login(c)
-        start=time.monotonic();rows(c,h,"a brown dog with floppy ears")
-        print("0.1 CPU XGBoost + CLIP text search seconds",time.monotonic()-start,flush=True)
+        start=time.monotonic();rows(c,h,"我想找一隻棕色的狗，耳朵垂下來")
+        print("0.1 CPU OPUS-MT + XGBoost + CLIP text search seconds",time.monotonic()-start,flush=True)
         with ThreadPoolExecutor(max_workers=2) as pool:
             a=pool.submit(rows,c,h,"a dog");b=pool.submit(check,c,h,data(raw))
             a.result();exact_result(b.result(),aid)

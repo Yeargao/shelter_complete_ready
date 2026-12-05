@@ -108,8 +108,7 @@ def recommendations(body:RecommendationInput,request:Request):
 
 def visual_enabled(request,config):
     from adoption_only_runtime import enabled,is_path
-    from clip_intake import enabled as clip_enabled
-    return bool(enabled() and clip_enabled() and low_memory_enabled()
+    return bool(enabled() and os.getenv('SHELTER_CLIP_ENABLED')=='1' and low_memory_enabled()
                 and is_path(request.app.state.adoption_db_path)
                 and config.get("data_scope")=="bifor_synthetic_showcase")
 
@@ -122,19 +121,28 @@ def browse(body:BrowseInput,request:Request):
     """Read-only eligible catalog; CLIP scores only visible profile/source photos.
     All care restrictions remain deterministic. No care/evidence photos exposed.
     """
+    instance,connect=service(request)
+    if not visual_enabled(request,instance.public_questionnaire()):
+        raise HTTPException(503,"CLIP 領養搜尋未啟用")
     from adoption_priority_policy import QUESTIONS
     from clip_text import prompt,TEXT_VERSION
+    from clip_translate import needs_translation,VERSION as TRANSLATION_VERSION
     from clip_release import assets_dir
     from clip_onnx import SPEC
     from clip_index import rank,source_photos,PhotoRef,IndexIncomplete,normalize
     from clip_intake import decode_data_url,sha,preview_photo,raw_for
     from low_memory_runtime import run_worker
-    instance,connect=service(request)
-    if not visual_enabled(request,instance.public_questionnaire()):
-        raise HTTPException(503,"CLIP 領養搜尋未啟用")
-    try:q=prompt(body.query) if body.query.strip() else ""
-    except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+    original=body.query.strip()
+    translated=bool(original and needs_translation(original))
+    if original and not translated:
+        try:q=prompt(original)
+        except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+    else:q=""
     try:
+        if translated:
+            values=run_worker("translate",{"assets":str(assets_dir()),"query":original})
+            if len(values)!=1 or not isinstance(values[0],str):raise ValueError("Incomplete translation")
+            q=prompt(values[0])
         with connect() as db:
             # Existing service verifies active status, eligibility, clinical facts and
             # model features; permissive care settings are subsequently filterable.
@@ -162,7 +170,7 @@ def browse(body:BrowseInput,request:Request):
                 row["rank"]=i
                 photo=primary.get(row["animal_id"])
                 row["photo_preview"]=preview_photo(raw_for(db,photo.source,photo.key)) if photo else None
-        result.update(changed=False,query=q,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
+        result.update(changed=False,query=q,translation_model_version=TRANSLATION_VERSION if translated else None,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
         return result
     except (MemoryUnavailable,IndexIncomplete,ValueError,OSError,RuntimeError) as exc:
         logger.warning("Adoption browse unavailable: %s",type(exc).__name__)

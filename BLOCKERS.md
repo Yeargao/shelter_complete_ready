@@ -1,5 +1,6 @@
 # Active blockers — PR #27 CLIP + XGBoost
 
+- Prior native text/vision/XGB integration passed run 47554715659; two regression failures root-caused and addressed, new exact CI pending. General offline translation added with pinned pack; actual download/quality/memory and full release gates pending.
 - Added actual text search/filter test suite (including three native paths on constrained container); exact run results needed. 
 - Owner adds adoption natural-language CLIP search and filter browsing. New matching text encoder, UI and read-only API implementation pending actual CI and resource/relevance proof. Previous dual-model 47552997318 failed due missing staff fixture; fixed fixture, retest needed.
 - New release provisioning and full failure/clinical-photo integration tests submitted; require actual exact-head results before merge. 

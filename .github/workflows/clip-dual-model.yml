@@ -106,6 +106,7 @@ jobs:
           docker exec clip-dual sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
           test "$(docker inspect -f '{{.State.OOMKilled}}' clip-dual)" = false
           docker logs clip-dual >"$RUNNER_TEMP/clip-dual-evidence/backend.log" 2>&1
+          grep 'model_evicted kind=translate ' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
           grep 'model_evicted kind=clip_text ' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
           grep 'model_evicted kind=clip' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
           grep 'model_evicted kind=adoption' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
