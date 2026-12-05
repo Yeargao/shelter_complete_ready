@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `2146d8010ecf697a51c7924fb54f8b70464bed84`
+Source SHA: `de0bdd3d9532f0101a401b7b38bc188e399a5374`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -167,6 +167,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
 - [tests/test_adoption_petmatch.py](modules/38badab3c718bda3.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
+- [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
 - [tests/test_amendment_acceptance.py](modules/8d7ac4466e727bbf.md) — Regression or research test code.
