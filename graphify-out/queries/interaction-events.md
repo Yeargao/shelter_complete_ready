@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
-Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 65 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -22,6 +22,7 @@ Static extraction only; verify all edges against source.
 - confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L202`
 - submitMove() — `frontend/src/pages/ResourcePage.tsx:L141`
 - HTTPRedirectHandler — `:`
+- .submit() — `tests/adoption_speed_browser.py:L33`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .submit() — `tests/test_care_recovery.py:L39`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1497`
 - .test_read_interruption_retains_confirming_draft() — `tests/test_chat_report_drafts.py:L1725`
 - .test_report_confirmation_receipt_uses_actual_date_rule_without_identifiers() — `tests/test_chat_report_drafts.py:L2243`
-- .submit_amendment_ui() — `tests/test_chatbot_browser_acceptance.py:L752`
 
 ## Edges
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)

@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
-Matched 91 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 92 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -24,6 +24,7 @@ Static extraction only; verify all edges against source.
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
+- .login() — `tests/adoption_speed_browser.py:L24`
 - Execute frozen workflow scenarios through real authenticated HTTP routes. Each… — `tests/run_hybrid_scenarios.py:L1`
 - .test_routes_fail_closed() — `tests/test_adoption_readiness.py:L35`
 - .login() — `tests/test_agent_live_api.py:L25`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - route_font() — `tests/test_chatbot_visual_regression.py:L20`
 - .test_health_and_login_do_not_import_prediction_or_solver_libraries() — `tests/test_cold_start.py:L42`
 - .routes() — `tests/test_document_governance.py:L1253`
-- Reuse existing synthetic graph fixtures; only exercise new decision routes. — `tests/test_document_governance.py:L1249`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)

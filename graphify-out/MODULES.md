@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `fc030108eeaeff81573eca035963a89e5d547727`
+Source SHA: `e4fc82eb69b252f8690eb4182b703cc9785a9a82`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -145,6 +145,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
+- [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
 - [tests/benchmark_graphify_governance.py](modules/13465f5e7fd268b1.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
