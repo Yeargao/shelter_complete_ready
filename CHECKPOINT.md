@@ -1,7 +1,7 @@
 # Active checkpoint — 2026-12-05 BIFOR v1.1 isolated development
 
 - Active branch: improve/bifor-adoption-v11
-- Active PR: pending
+- Active PR: 24
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -10,6 +10,7 @@
 - Base main: 873d8343da474c24ca4aee100425b1e5b371520c
 - Owner requested continued implementation through CI. Development branch only; no production merge or deployment authorization.
 - T02/T03/T04 isolated candidate: retrieval, checkpoint-pinned inference adapter, transactional human confirmation, two-model read-only inventory. Not mounted in HTTP; no production DB access. Existing adoption page, manager permissions and fail-closed routes unchanged.
+- PR #24 opened as draft; first source commit 4acb6ba6a053b4e229d5da1b9b7bdcd645f9b697. No merge or deployment.
 - Local 27 fixture tests passed (23 BIFOR + 4 coverage); remote exact-head tests pending. No actual BIFOR weights, private 80-record snapshot, image provenance, full model inventory or real-model acceptance. T06 remains blocked by authorized data/manifest or validated independent adapter.
 - Graphify prior source 52e3c2c268deed70df0942c252caec077fdebaf9 compared to base: generated paths and documentation only; navigation/frontend-backend-api leads checked against actual main.py, adoption_routes.py, adoption_speed.py and deployment/document policies. Rebuild via existing workflow. Unknown retrieval metrics remain unknown. No paid API calls.
 
