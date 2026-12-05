@@ -544,7 +544,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         nav = manager.get_by_role('navigation', name='主要導覽')
         nav.get_by_role('link', name='領養', exact=True).click()
         expect(manager.get_by_role('heading', name='領養', exact=True)).to_be_visible()
-        expect(manager.get_by_role('alert').filter(has_text='原論文問卷')).to_be_visible()
+        expect(manager.get_by_role('alert').filter(has_text='PetMatch 問卷')).to_be_visible()
         for width in (320, 360, 390, 768, 1024, 1280, 1440):
             with self.subTest(width=width):
                 manager.set_viewport_size({'width':width,'height':900})

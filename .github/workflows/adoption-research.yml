@@ -5,8 +5,11 @@ on:
     paths:
       - 'research/adoption/**'
       - 'backend/adoption_*.py'
+      - 'backend/petmatch.py'
       - 'backend/requirements-adoption.txt'
       - 'backend/main.py'
+      - 'frontend/src/pages/AdoptionPage.tsx'
+      - 'frontend/src/services/api.ts'
       - 'tests/test_adoption*.py'
       - '.github/workflows/adoption-research.yml'
   workflow_dispatch:
@@ -16,9 +19,9 @@ concurrency:
   group: adoption-research-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  manydogs:
+  petmatch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,140 +30,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Pinned source and 80-dog preparation
+      - run: python -m pip install -r research/adoption/requirements-train.txt
+      - run: python -m unittest discover -s tests -p test_adoption_petmatch.py -v
+      - name: Pinned source, 80 display dogs and proxy-label model comparison
+        run: python research/adoption/petmatch_pipeline.py --csv data/adoption/allDogDescriptions.csv --manifest data/adoption/petmatch80.json --out artifacts/petmatch --download
+      - name: Isolated DB creation, no-clobber and native inference
         run: |
-          python research/adoption/download_data.py --out data/adoption --source manydogs
-          python research/adoption/prepare_data.py --data data/adoption --seed 42 --out data/adoption/selected80.json
-      - name: Create fresh demo database and verify no-clobber/idempotency
-        run: |
-          python research/adoption/import_demo.py --manifest data/adoption/selected80.json --db data/adoption/manydogs-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
-          python research/adoption/import_demo.py --manifest data/adoption/selected80.json --db data/adoption/manydogs-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
-          python -m unittest discover -s tests -p test_adoption_import.py -v
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: manydogs-selected80
-          path: |
-            data/adoption/selected80.json
-            data/adoption/data_manifest_manydogs.json
-          if-no-files-found: error
-  human:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python research/adoption/download_data.py --out data/adoption --source human
-      - name: Validate source keys and aggregate calibration independently
-        run: |
+          python research/adoption/petmatch_import.py --manifest data/adoption/petmatch80.json --db data/adoption/petmatch-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
+          python research/adoption/petmatch_import.py --manifest data/adoption/petmatch80.json --db data/adoption/petmatch-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
           python - <<'PY'
-          import sys,json
+          import json,sqlite3,sys
           from pathlib import Path
-          sys.path.insert(0,'research/adoption')
-          from prepare_human import questionnaire,profile,verify_source
-          data=Path('data/adoption')
-          for name in ('big_five_scores.csv','trait_scoring_keys.csv'):verify_source(data/name)
-          q=questionnaire(data/'trait_scoring_keys.csv')
-          p=profile(data/'big_five_scores.csv')
-          print(json.dumps({'items':len(q['items']),'profile':p},indent=2))
-          (data/'human-profile-audit.json').write_text(json.dumps({'items':len(q['items']),'profile':p},indent=2))
-          PY
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: human-calibration-audit
-          path: |
-            data/adoption/human-profile-audit.json
-            data/adoption/data_manifest_human.json
-          if-no-files-found: error
-  native-model-contract:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python -m pip install -r research/adoption/requirements-train.txt
-      - name: Native model software smoke test (synthetic data, not research evidence)
-        run: python -m unittest discover -s tests -p test_adoption_native_smoke.py -v
-  real-dog-model:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python research/adoption/download_data.py --out data/adoption --source dog
-      - run: python -m pip install -r research/adoption/requirements-train.txt
-      - run: python research/adoption/train.py --data data/adoption --seed 42 --out artifacts/adoption
-      - run: python research/adoption/verify_bundle.py --bundle artifacts/adoption
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: trained-dog-bundle
-          path: artifacts/adoption/
-          if-no-files-found: error
-  external-inference:
-    needs: [manydogs,human,real-dog-model,native-model-contract]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - uses: actions/download-artifact@v4
-        with:
-          name: manydogs-selected80
-          path: data/adoption
-      - uses: actions/download-artifact@v4
-        with:
-          name: trained-dog-bundle
-          path: artifacts/adoption
-      - run: python research/adoption/download_data.py --out data/adoption --source human
-      - run: python -m pip install -r research/adoption/requirements-train.txt
-      - run: python research/adoption/prepare_human.py --data data/adoption --dog-bundle artifacts/adoption --out artifacts/adoption-complete
-      - run: python research/adoption/verify_bundle.py --bundle artifacts/adoption-complete
-      - name: Actual 80-dog native predictions
-        run: |
-          python - <<'PY'
-          import json,sys
-          from pathlib import Path
-          from collections import Counter
           sys.path.insert(0,'backend')
-          from adoption_service import AdoptionService
-          service=AdoptionService('artifacts/adoption-complete')
-          manifest=json.loads(Path('data/adoption/selected80.json').read_text())
-          records=manifest['records']
-          pred=service.model.predict([r['features'] for r in records])
-          assert len(pred)==80 and len({r['source_record_id'] for r in records})==80
-          summary={'count':len(pred),'class_counts':dict(Counter(pred))}
-          print(json.dumps(summary))
-          Path('data/adoption/external-inference.json').write_text(json.dumps(summary,indent=2))
+          from petmatch import PetMatchModel,pair_vector,FIELDS
+          m=PetMatchModel('artifacts/petmatch')
+          records=json.loads(Path('data/adoption/petmatch80.json').read_text())['records']
+          assert len(records)==80 and len({r['source_record_id'] for r in records})==80
+          a=dict(zip(FIELDS,(5,5,3,1,1,1)))
+          assert len(m.predict([pair_vector(r['features'],a) for r in records]))==80
+          with sqlite3.connect('data/adoption/petmatch-demo-80.sqlite3') as db:
+              assert db.execute('SELECT COUNT(*) FROM animals').fetchone()[0]==80
+              assert not db.execute('PRAGMA foreign_key_check').fetchall()
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: adoption-complete-bundle
-          path: artifacts/adoption-complete/
+          name: petmatch-proxy-model
+          path: artifacts/petmatch/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: adoption-external-inference
-          path: data/adoption/external-inference.json
+          name: petmatch-demo-manifest
+          path: data/adoption/petmatch80.json
           if-no-files-found: error

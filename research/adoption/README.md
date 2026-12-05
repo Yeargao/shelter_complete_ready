@@ -1,3 +1,20 @@
+# Active research: PetMatch-inspired alternative (2026-12-05)
+
+Supersedes ManyDogs for active adoption API and workflow; old code and historical tests are retained. This is not an exact reproduction.
+Sources: https://dspace.ups.edu.ec/handle/123456789/29961 (PDF pp.31–32: age, size, gender, good_with_children, good_with_dogs, good_with_cats); https://github.com/the-pudding/data/tree/06700edc46aa423f2c1247cddbad0aa1afd301e8/dog-shelters . The Pudding, Amber Thomas, PetFinder snapshot 2019-09-20; documentation reports 58,180 rows. CSV pinned to Git blob 592edeae9a4e0c76428cf7c1838475fe30180e42. Actual downloaded bytes must verify before use. Do not redistribute raw dataset without reviewing terms.
+
+PetMatch provides no verified original training labels or trained artifact. This adaptation uses six animal attributes and six encoded preferences, generates explicit synthetic binary rule-agreement labels, compares XGBoost, Random Forest and KNN on dogs held out before pair generation, reserves 80 complete-case dogs outside train/test and uses the native XGBoost model for ranking. Metrics measure agreement with rules, not real compatibility; there is no claim of matching the paper's reported metrics. Unknown environment is not false and is never assumed safe; complete-case selection introduces bias. No preference is a wildcard. Children/dogs/cats present are hard constraints outside ML. Age is categorical, not invented months. Name/intake date are simulated; unknown medical facts remain unknown; no fabricated completed clinical history. PetFinder fixed status is a historical listing field, not a treatment record.
+
+```sh
+python -m pip install -r research/adoption/requirements-train.txt
+python research/adoption/petmatch_pipeline.py --csv data/adoption/allDogDescriptions.csv --manifest data/adoption/petmatch80.json --out artifacts/petmatch --download
+python research/adoption/petmatch_import.py --manifest data/adoption/petmatch80.json --db data/adoption/petmatch-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
+python -m unittest discover -s tests -p 'test_adoption_petmatch.py' -v
+```
+
+Launch the normal backend with SHELTER_DB_PATH pointing to that isolated DB, ADOPTION_EXPERIMENTAL_ENABLED=1 and ADOPTION_MODEL_DIR pointing to artifacts/petmatch. Keep manager authorization, no production DB writes or answer persistence. Use fresh output paths on repeat training; import refuses to overwrite different databases. Training, source coverage, real inference and enabled UI are pending actual CI verification.
+
+## Historical ManyDogs notes (superseded, not active)
 # Adoption research — source-verified features (not yet trained)
 Full chapter supplied by owner: Gowda & Das, DOI 10.1007/978-981-96-4139-0_7, pp. 61–75. Body pp. 65,67–68,70–73 establishes K=5, 14 factor scores, column-mean imputation, StandardScaler, XGBoost, 80/20 split, SMOTE, five human categories and cosine similarity. Table 1 and Fig. 6 differ; Table 1 used as numerical reference. Table 6 counts are not actual adoption outcomes. Human thresholds, exact composite vectors, original split/parameters and model artifact remain unspecified. The abstract counts are not authoritative. Original DogID/BreedID use and resampled test figures raise leakage concerns; separate honest generalized implementation is required.
 

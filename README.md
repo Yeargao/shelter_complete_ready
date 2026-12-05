@@ -60,6 +60,6 @@ Draft PR #16 only; not yet deployed. Managers can ask 「預覽重新排程 今�
 
 ## 領養媒合（開發中，尚未驗收）
 
-[ManyDogs / adoption readiness](research/adoption/README.md) 記錄固定資料版本、缺失檢查及研究阻礙。新增管理者領養入口，模型未驗證時回傳 503；現有展示資料及四大照護流程不變。
+[PetMatch / adoption research](research/adoption/README.md) 為現行研究方向，PetFinder 六項特徵與繁體中文問卷、80 犬隔離展示資料；代理標籤訓練不等於原論文重現。管理者入口需驗證模型及隔離資料庫，原生產資料及照護流程不變。
 
 後端依賴以 backend/requirements.txt 與 backend/constraints.txt 管理；CI 明列 FastAPI 安裝時使用同一 constraints，暫時固定最近實測可用的 OpenTelemetry API 版本，避免新依賴解析造成 HTTP 測試失敗。

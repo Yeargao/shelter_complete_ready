@@ -221,11 +221,13 @@ def row(r):
 
 def adoption_source_ids(c):
  if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='adoption_dog_features'").fetchone():return set()
- return {r[0] for r in c.execute('SELECT animal_id FROM adoption_dog_features')}
+ return {r[0]:r[1] for r in c.execute('SELECT animal_id,source_dataset FROM adoption_dog_features')}
 
 def animal_display_row(r, source_ids):
  d=row(r)
- if d['id'] in source_ids:
+ if d['id'] in source_ids and source_ids[d['id']]=='PetFinder US Shelter Dogs':
+  d.update(dataset_scope='petmatch_research_demo',data_notes=['犬隻特徵取自 2019 年 PetFinder 歷史刊登；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])
+ elif d['id'] in source_ids:
   d.update(dataset_scope='manydogs_research_demo',data_notes=['犬隻行為及來源人口特徵取自 ManyDogs 1 研究資料；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])
  return d
 
