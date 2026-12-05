@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
+Source SHA: `f4adb0857e07bfb5582abe41e26d0040b8b79a8e`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -8,6 +8,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/amendment-contract-acceptance.yml](modules/a98dee025fb73f19.md) — CI workflow.
 - [.github/workflows/bifor-contract.yml](modules/57a0e368c194813d.md) — CI workflow.
 - [.github/workflows/bifor-low-memory.yml](modules/1efb44bcd8368d3b.md) — CI workflow.
+- [.github/workflows/bifor-render-provision.yml](modules/46a53e8ad3ec69a3.md) — CI workflow.
 - [.github/workflows/bifor-source-acquisition.yml](modules/aad312ab747e9154.md) — CI workflow.
 - [.github/workflows/chat-agent-regression.yml](modules/a7f5f7258f1683e2.md) — CI workflow.
 - [.github/workflows/chatbot-hybrid-scenarios.yml](modules/a6ad5f17a20dfc0c.md) — CI workflow.
@@ -76,8 +77,10 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
 - [backend/petmatch.py](modules/c44517fbc96b17c7.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
+- [backend/provision_render_showcase.py](modules/9006adfc38bd033f.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_projection.py](modules/bffe23c7ffb242c5.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_routes.py](modules/89afb08ec2634f61.md) — Backend source; inspect actual entry points before editing.
+- [backend/render_showcase.py](modules/a7509d5c2dc1f0a1.md) — Backend source; inspect actual entry points before editing.
 - [backend/report_amendment.py](modules/6fd1f6af5ee25228.md) — Reversal and reporting services.
 - [backend/report_history.py](modules/bf6f0bb9019d9002.md) — Reversal and reporting services.
 - [backend/report_notes.py](modules/8968f187eb6317f3.md) — Reversal and reporting services.
@@ -163,6 +166,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/inspect_shelter_snapshot.py](modules/46678daf32cd2c1b.md) — Development and research tooling.
 - [scripts/reconcile_showcase_roster.py](modules/2eebe70692e0f3dd.md) — Development and research tooling.
+- [scripts/render_build_showcase.sh](modules/b069f6938c82b2a5.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
 - [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
@@ -170,6 +174,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
 - [tests/bifor_browser.py](modules/bf1cca3645c7ab9f.md) — Regression or research test code.
 - [tests/bifor_browser_fixture.py](modules/605a9033cd09fe91.md) — Regression or research test code.
+- [tests/bifor_hosted_smoke.py](modules/ceb1e8460c4c09f0.md) — Regression or research test code.
 - [tests/bifor_low_memory_parity.py](modules/449de0fda9deb9c7.md) — Regression or research test code.
 - [tests/bifor_low_memory_smoke.py](modules/55d7eade851567b8.md) — Regression or research test code.
 - [tests/bifor_native_browser.py](modules/d4e75ddef91d727e.md) — Regression or research test code.
@@ -209,6 +214,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_bifor_inference.py](modules/f056165b5d98e736.md) — Regression or research test code.
 - [tests/test_bifor_intake.py](modules/e6a529bc9e5a2e32.md) — Regression or research test code.
 - [tests/test_bifor_low_memory.py](modules/fe20f68db0c16dd1.md) — Regression or research test code.
+- [tests/test_bifor_render_provision.py](modules/c2e0e381a85dc8aa.md) — Regression or research test code.
 - [tests/test_bifor_retrieval.py](modules/5d6bf9939fb0f194.md) — Regression or research test code.
 - [tests/test_bifor_showcase_index.py](modules/fcc173666082555b.md) — Regression or research test code.
 - [tests/test_bifor_showcase_seed.py](modules/3b916133bcfd6f96.md) — Regression or research test code.

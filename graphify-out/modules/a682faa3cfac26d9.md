@@ -1,6 +1,6 @@
 # backend/tools/set_demo_roster_82.py
 
-Source SHA: `6a1f9de72106fea4d7a6529961d9df10098edf73`
+Source SHA: `f4adb0857e07bfb5582abe41e26d0040b8b79a8e`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
