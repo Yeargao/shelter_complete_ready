@@ -1,3 +1,13 @@
+# Active blockers — BIFOR v1.1 candidate
+
+- BIFOR-B01: official f(2) weight digest/license, legitimate same-dog gallery/query and open-set evaluation missing. No identity quality claims.
+- BIFOR-B02: transaction core is isolated; needs real gallery revision, server RBAC/HTTP integration and existing intake writer, UI and concurrency/E2E evidence. Do not bypass checks.
+- BIFOR-B03: original 80 animal IDs and authorized database absent; two-model read-only audit intentionally cannot certify full coverage. Do not mutate or replace existing data.
+- BIFOR-B04: adoption runtime needs trusted isolated data/manifest or independently accepted adapter. Do not remove existing isolation or clinical eligibility protection.
+- BIFOR-B05: exact-head CI and Graphify pending; no production merge or deploy.
+
+---
+
 # Active blockers — 2026-12-05 model-only publication
 
 - ASP-B06: PR23 document consistency 47511135951 failed `active PR mismatch`; checkpoint corrected to actual PR23. No other document-integrity failure identified; research-review advisories remain. Exact-head re-verification pending.

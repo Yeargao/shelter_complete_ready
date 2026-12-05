@@ -868,3 +868,8 @@ Owner requested model-only publication to main. Local model-only ZIP has exact t
 ## 2026-12-05 model-only split compatibility and checkpoint fix
 
 PR23 source 52e3c2c268deed70df0942c252caec077fdebaf9; local new runtime Git blob 3b7e213688cebc384b88596cc3f9e79afe6790e6 independently matches GitHub. Native actual model-only ZIP and private full bundle predict identical 80 held-out display scores; all 16 recommendation responses identical after splitting model and private demo/golden data. Read-only DB SHA unchanged. No rows published. Document CI [47511135951](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47511135951) failed only operational error active PR mismatch; corrected pending placeholder to actual PR23, preserving advisory/research gates.
+
+
+## 2026-12-05 BIFOR isolated candidate
+
+Local candidate tests: 23 BIFOR contract tests and 4 coverage tests passed, including 8 transaction tests. Synthetic data and fixture weights only; remote exact revision still unverified. No acceptance of official model, actual DB, production application, deployment, or N2/N3. Previous evidence retained unchanged.
