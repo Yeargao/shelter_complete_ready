@@ -85,8 +85,12 @@ def initialize(db):
         photo_sha TEXT NOT NULL, gallery_sha TEXT NOT NULL,
         model_version TEXT NOT NULL, preprocess_version TEXT NOT NULL,
         vector_json TEXT NOT NULL, candidates_json TEXT NOT NULL,
-        confirmation_sha TEXT, result_id INTEGER REFERENCES animals(id)
+        confirmation_sha TEXT, result_id INTEGER REFERENCES animals(id),
+        decision TEXT, reason TEXT, confirmed_at REAL
     )""")
+    cols={r[1] for r in db.execute("PRAGMA table_info(clip_intake_checks)")}
+    for name,kind in (("decision","TEXT"),("reason","TEXT"),("confirmed_at","REAL")):
+        if name not in cols:db.execute(f"ALTER TABLE clip_intake_checks ADD COLUMN {name} {kind}")
 
 
 def has_table(db,name):
@@ -103,7 +107,8 @@ def task_raw(key):
 
 def inventory(db):
     """All photo sources, all animal statuses; no limit or external fetch."""
-    yield from source_photos(db)
+    for photo,raw in source_photos(db):
+        yield photo,validate_raw(raw)
     for aid,url in db.execute("SELECT id,photo_url FROM animals WHERE photo_url IS NOT NULL AND trim(photo_url)!='' ORDER BY id"):
         raw=decode_data_url(url)
         yield PhotoRef("animal",str(aid),aid,sha(raw)),raw
@@ -151,6 +156,14 @@ def snapshot(db,refresh=False):
 
 
 def raw_for(db,source,key):
+    if source=="primary":
+        row=db.execute("SELECT photo_url FROM animals WHERE id=?",(key,)).fetchone()
+        if not row:raise HTTPException(404,"找不到動物")
+        if row[0]:return decode_data_url(row[0])
+        if has_table(db,"bifor_showcase_photos"):
+            p=db.execute("SELECT id FROM bifor_showcase_photos WHERE animal_id=? ORDER BY id LIMIT 1",(key,)).fetchone()
+            if p:return raw_for(db,"showcase",str(p[0]))
+        raise HTTPException(404,"找不到動物照片")
     if source=="showcase":
         if not has_table(db,"bifor_showcase_photos"):raise HTTPException(404,"找不到來源照片")
         row=db.execute("SELECT content,sha256 FROM bifor_showcase_photos WHERE id=?",(key,)).fetchone()
@@ -177,7 +190,9 @@ def preview_photo(raw):
 
 
 def update_photo(db,aid,url):
-    if not url:return
+    if not url:
+        db.execute("DELETE FROM clip_photo_embeddings WHERE source='animal' AND source_key=?",(str(aid),))
+        return
     raw=decode_data_url(url)
     photo=PhotoRef("animal",str(aid),aid,sha(raw))
     if cached(db,photo,SPEC) is None:
@@ -290,7 +305,7 @@ def mount(legacy):
                         else:
                             if not animal[0]:raise HTTPException(409,"離所動物應選擇重新入所")
                             changed=False
-                    db.execute("UPDATE clip_intake_checks SET confirmation_sha=?,result_id=? WHERE check_id=?",(receipt,aid,body.check_id))
+                    db.execute("UPDATE clip_intake_checks SET confirmation_sha=?,result_id=?,decision=?,reason=?,confirmed_at=? WHERE check_id=?",(receipt,aid,body.decision,body.reason.strip(),time.time(),body.check_id))
             return {"animal_id":aid,"animal":legacy.get_animal(aid),"changed":changed}
         except (IndexIncomplete,MemoryUnavailable,ValueError,OSError,sqlite3.Error,Error) as exc:
             raise unavailable(exc) from exc
@@ -300,12 +315,21 @@ def mount(legacy):
 def prepare(destination,model_path):
     """Offline, fresh isolated copy only. Never overwrite or open the live DB."""
     from adoption_only_runtime import provision, is_path, SEED
+    from tempfile import TemporaryDirectory
     from clip_onnx import ClipOnnx
     dest=Path(destination).resolve()
     if not is_path(dest) or dest.exists() or dest==SEED.resolve() or dest==Path(os.getenv("SHELTER_DB_PATH","/nonexistent")).resolve():
         raise ValueError("Fresh offline isolated destination required")
     model=ClipOnnx(model_path)
-    provision(dest)
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(prefix=".clip-index-",dir=dest.parent) as td:
+        tmp=Path(td)/"adoption-only-demo-preparation.sqlite3"
+        provision(tmp)
+        prepare_index(tmp,model)
+        os.link(tmp,dest)  # publish fully committed index only; never overwrite
+
+
+def prepare_index(dest,model):
     with closing(sqlite3.connect(dest)) as db:
         db.execute("PRAGMA foreign_keys=ON")
         with db:

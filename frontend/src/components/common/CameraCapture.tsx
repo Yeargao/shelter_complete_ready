@@ -19,6 +19,11 @@ export async function preparePhoto(file:File):Promise<string>{
   return data;
  }finally{URL.revokeObjectURL(url);}
 }
+// CLIP intake only: preserve source bytes for independent exact-photo testing.
+async function prepareOriginal(file:File):Promise<string>{
+ if(file.size>3.5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('CLIP 原始圖片限 JPEG、PNG、WebP，最多 3.5 MiB');
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(Error('無法讀取圖片'));reader.onerror=()=>reject(Error('無法讀取圖片'));reader.readAsDataURL(file);});
+}
 // Convert a normalized photo back into a File for older report/comparison flows.
 export function photoFile(data:string):File{
  const bytes=atob(data.split(',')[1]),buffer=new Uint8Array(bytes.length);
@@ -33,7 +38,7 @@ function cameraError(e:unknown):string{
  if(name==='NotReadableError'||name==='AbortError')return '相機無法啟動，可能被其他 App 使用，請關閉後重試。';
  return '無法開啟相機，請重試或使用備用拍照方式。';
 }
-export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,label='手機拍照',albumLimit=1}:{onPhoto:(photo:string)=>void;disabled?:boolean;cameraOnly?:boolean;label?:string;albumLimit?:number}){
+export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,label='手機拍照',albumLimit=1,preserveOriginal=false}:{onPhoto:(photo:string)=>void;disabled?:boolean;cameraOnly?:boolean;label?:string;albumLimit?:number;preserveOriginal?:boolean}){
  const camera=useRef<HTMLInputElement>(null),album=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null);
  const cameraDialog=useRef<HTMLElement>(null),cameraTrigger=useRef<HTMLElement|null>(null);
  const cameraOverlay=useRef<HTMLDivElement>(null);
@@ -90,7 +95,7 @@ export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,l
   const limit=input===album.current?albumLimit:1;
   if(files.length>limit){setError('最多可再選擇 '+limit+' 張照片');return;}
   setBusy(true);setError('');
-  try{const photos=await Promise.all(files.map(preparePhoto));if(alive.current)photos.forEach(onPhoto);}catch(e){if(alive.current)setError(e instanceof Error?e.message:String(e));}finally{if(alive.current)setBusy(false);}
+  try{const photos=await Promise.all(files.map(preserveOriginal?prepareOriginal:preparePhoto));if(alive.current)photos.forEach(onPhoto);}catch(e){if(alive.current)setError(e instanceof Error?e.message:String(e));}finally{if(alive.current)setBusy(false);}
  }
  return <div className="space-y-1">
   <input hidden style={{display:'none'}} ref={camera} type="file" accept="image/*" capture="environment" onChange={e=>void select(e.currentTarget)}/>
