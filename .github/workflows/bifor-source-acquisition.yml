@@ -43,7 +43,8 @@ jobs:
                   p=PurePosixPath(n)
                   if p.suffix.lower() in ('.jpg','.jpeg','.png','.webp'):
                       targets.setdefault(str(p.parent.parent),set()).add(p.parent.name)
-          roots=[p for p,t in targets.items() if len(t)==2723]
+          print('Archive layout (image parent root, target directory count):',json.dumps({p:len(t) for p,t in sorted(targets.items())},ensure_ascii=False),flush=True)
+          roots=[p for p,t in targets.items() if len(t)==2723 and not any(part.startswith('__MACOSX') for part in PurePosixPath(p).parts)]
           if len(roots)!=1:raise ValueError('Official YT-BB-Dog target root not uniquely confirmed')
           result=create_showcase((root/'Sibetan.zip','Sibetan'),(yt,roots[0]),root/'bifor-demo-showcase-source.sqlite3',date(2026,12,5))
           assert [a['source_identities'] for a in result['source_audits']]==[59,2723]
