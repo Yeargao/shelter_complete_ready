@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `f13ff3123d3d677cc7d26526e201c8c19b537d62`
+Source SHA: `f0ba8f58ac767d09028056992a25a5774903494d`
 
 Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -19,7 +19,7 @@ Static extraction only; verify all edges against source.
 - GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L118`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
 - GEMINI_API_KEY — `.github/workflows/bifor-contract.yml:L95`
-- GEMINI_API_KEY — `.github/workflows/bifor-source-acquisition.yml:L179`
+- GEMINI_API_KEY — `.github/workflows/bifor-source-acquisition.yml:L180`
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/chat-agent-regression.yml:L58`
 - run_real_gemini — `.github/workflows/chat-agent-regression.yml:L14`
 - real-gemini — `.github/workflows/chat-agent-regression.yml:L26`
