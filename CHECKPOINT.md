@@ -1,3 +1,20 @@
+# Active checkpoint — 2026-12-05 model-only upload
+
+- Active branch: model/adoption-speed-v1
+- Active PR: 22
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: dfe55829b45ddf8e7dff17da99cc72ce3cd09fe8
+- PR #21 merged at dfe55829; all 13 exact-head PR workflows passed; Vercel READY and Render live verified at that SHA in previous turn. No real-model runtime activation or production DB migration.
+- Owner requested model-only upload, expressly excluding original dataset. Added exactly one ZIP in 31762245092daad9a6aefc63b7917b95da0dc6ab, backend/adoption_models/petfinder-xgb-1500db1ccfa5.zip. Contains only model.ubj, encoder.json, model-manifest.json; no source rows, golden examples, labels or historical display profiles. ZIP CRC, manifest hashes and Git Blob SHA 470b3000181c55f7e8c0ae10cad3f3dd53249195 verified; ZIP SHA-256 d0ef93fc38ecef719fc5303ba53b752a5adae8d608ac4bdbe067e6e0e6dd3c49; size 57223 bytes. User authorized upload of model only, noncommercial research purpose; competition terms do not expressly resolve redistribution rights for trained weights, no claim of commercial-use clearance.
+- Graphify INDEX source e4fc82eb; consulted research-experiments and actual adoption_speed.py, adoption_routes.py, document_sync.py, document-consistency.yml. Runtime still requires demo-bound manifest and isolated DB; model upload alone is not production activation. No unrelated program change, no paid APIs, no production data writes. Retrieval timing/tokens unavailable.
+- Initial PR22 document consistency run 47509022828 failed active branch/PR mismatch because checkpoint still pointed to merged PR21. Correct checkpoint and record evidence, preserve research gates. Current exact-head CI and release pending.
+
+---
+
 # Active checkpoint — 2026-12-05 adoption-speed isolated integration
 
 - Active branch: improve/manydogs-adoption

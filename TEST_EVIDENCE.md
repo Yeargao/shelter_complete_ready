@@ -858,3 +858,8 @@ Owner-supplied source processed in private local environment. Native XGBoost 3.1
 ## 2026-12-05 native integration CI follow-up
 
 Exact source fc030108eeaeff81573eca035963a89e5d547727: [adoption research workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47501348777) success, new native model test job 145615860617 passed (independent synthetic fixture, not real-source metrics), historical jobs passed. [Care workflow](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47501348707) backend 145615860536 failed `ModuleNotFoundError: No module named 'scipy'` when collecting new test, frontend passed. Fix CI dependencies without skipping original tests or weakening cold-start. Graphify and document consistency/Vercel gate succeeded on fc030108; release and new exact-head browser acceptance not established.
+
+
+## 2026-12-05 model-only upload
+
+Owner explicitly requested model upload excluding source dataset. ZIP contains only model.ubj, encoder.json, model-manifest.json. Local CRC and SHA-256 manifest verification passed; archive SHA-256 d0ef93fc38ecef719fc5303ba53b752a5adae8d608ac4bdbe067e6e0e6dd3c49, 57223 bytes. GitHub blob 470b3000181c55f7e8c0ae10cad3f3dd53249195 equals locally calculated Git blob SHA. Commit 31762245092daad9a6aefc63b7917b95da0dc6ab added only backend/adoption_models/petfinder-xgb-1500db1ccfa5.zip. PR #22 first document consistency run 47509022828 failed active branch mismatch/active PR mismatch, not a model test failure. Update active checkpoint without weakening gate. No original competition data, private demonstration database, or labels included; no production DB change; runtime not enabled. Exact-head CI and deployment pending.
