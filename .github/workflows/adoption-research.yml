@@ -109,3 +109,77 @@ jobs:
           python-version: '3.11'
       - run: python -m pip install -r backend/requirements-adoption-speed.txt fastapi httpx
       - run: python -m unittest discover -s tests -p test_adoption_speed_integration.py -v
+
+  adoption-speed-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        run: |
+          python -m pip install -c backend/constraints.txt -r backend/requirements-adoption-speed.txt 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+      - name: Start actual isolated app and test enabled questionnaire at seven widths
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ADOPTION_MODEL_DIR="$RUNNER_TEMP/adoption-speed-fixture"
+          export ADOPTION_EXPERIMENTAL_ENABLED=1
+          db="$RUNNER_TEMP/adoption-speed-demo-browser.sqlite3"
+          python - <<'PY'
+          import os,sys
+          from datetime import date
+          from pathlib import Path
+          sys.path.insert(0,'tests')
+          from test_adoption_speed_integration import build_fixture, import_demo
+          root=Path(os.environ['ADOPTION_MODEL_DIR'])
+          build_fixture(root)
+          import_demo(root/'demo.json',root.parent/'adoption-speed-demo-browser.sqlite3',date(2026,12,5))
+          PY
+          export SHELTER_DB_PATH="$db"
+          export ADOPTION_SPEED_MANIFEST_SHA256="$(sha256sum "$ADOPTION_MODEL_DIR/manifest.json" | cut -d' ' -f1)"
+          mkdir -p "$RUNNER_TEMP/adoption-browser-diagnostics"
+          (cd backend && python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/adoption-browser-diagnostics/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          npm --prefix frontend run dev >"$RUNNER_TEMP/adoption-browser-diagnostics/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+          done
+          python tests/adoption_speed_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: adoption-speed-browser-fixture-diagnostics
+          path: ${{ runner.temp }}/adoption-browser-diagnostics/
+          if-no-files-found: ignore
+          retention-days: 7

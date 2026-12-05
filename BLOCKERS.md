@@ -1,5 +1,6 @@
 # Active blockers — 2026-12-05 adoption-speed isolated integration
 
+- ASP-B04: fc030108 care workflow failed due to missing SciPy in broad discovery; optional dependency install moved after original cold-start gate. New enabled browser fixture added; current exact-head outcome pending. Prior new adoption fixture CI passed, not real data release.
 - ASP-B03: private real XGBoost bundle and 80 historical profiles available locally; public repository must not receive competition data or unapproved derived model. Confirm deployment and distribution rights, permitted private artifact delivery and Render isolated DB configuration; no production data writes. Exact-head CI/browser and deployment status pending. Historical ASP-B01/B02 below superseded for local data/training/isolated router, not for real-world mapping/clinical eligibility or full deployment.
 
 - ASP-B01: PetFinder.my original competition labeled data, terms, exact source bytes and paper full text unavailable/unverified; do not fabricate adoption outcomes or claim exact reproduction. Need actual feature mapping and grouped data split.
