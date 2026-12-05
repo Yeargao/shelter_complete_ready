@@ -1,0 +1,262 @@
+"""Opt-in, Linux cgroup-aware execution of the two showcase models.
+The web process holds no native model. One bounded request at a time; workers
+are reaped on success, failure, pressure or timeout. No fallback predictions.
+"""
+import asyncio
+from dataclasses import dataclass
+import hashlib
+import json
+import logging
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+
+MIB=1024*1024
+LOG=logging.getLogger(__name__)
+ROOT=Path(__file__).resolve().parent
+MAX_BODY=5*MIB
+MAX_CROP_PIXELS=4_000_000
+MAX_QUEUE=8
+QUEUE_SECONDS=90
+WORKER_SECONDS=180
+RESERVE=48*MIB
+STOP_MARGIN=16*MIB
+WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB}
+MAX_SEGMENT=32*MIB
+MANIFEST_SCHEMA='bifor-onnx-fp32-segments-v1'
+WORKER_LOCK=threading.Lock()
+
+class MemoryUnavailable(RuntimeError):
+    pass
+
+def enabled():
+    return os.getenv('SHELTER_LOW_MEMORY_MODE')=='1'
+
+def file_hash(path):
+    h=hashlib.sha256()
+    with Path(path).open('rb') as f:
+        while chunk:=f.read(MIB):h.update(chunk)
+    return h.hexdigest()
+
+@dataclass(frozen=True)
+class Memory:
+    used:int
+    limit:int
+
+def memory_sample():
+    """Container working set, including the HTTP process and all child workers.
+    Inactive file pages are reclaimable; do not subtract active anonymous memory.
+    Fail closed if cgroup accounting is unavailable.
+    """
+    try:
+        cap=int(os.getenv('SHELTER_MEMORY_LIMIT_MIB','512'))*MIB
+        if not 128*MIB<=cap<=16*1024*MIB:raise ValueError('memory cap')
+        entries=Path('/proc/self/cgroup').read_text().splitlines()
+        root=Path('/sys/fs/cgroup')
+        v2=[r.split(':',2)[2] for r in entries if r.startswith('0::')]
+        if v2:
+            dirs=[root/v2[0].lstrip('/'),root]
+            for d in dirs:
+                if not (d/'memory.current').is_file():continue
+                raw=(d/'memory.max').read_text().strip()
+                limit=min(cap,int(raw)) if raw!='max' else cap
+                stat=dict(line.split() for line in (d/'memory.stat').read_text().splitlines())
+                used=max(0,int((d/'memory.current').read_text())-int(stat.get('inactive_file','0')))
+                return Memory(used,limit)
+        for row in entries:
+            _,controllers,relative=row.split(':',2)
+            if 'memory' not in controllers.split(','):continue
+            for d in (root/'memory'/relative.lstrip('/'),root/'memory'):
+                if not (d/'memory.usage_in_bytes').is_file():continue
+                stat=dict(line.split() for line in (d/'memory.stat').read_text().splitlines())
+                limit=min(cap,int((d/'memory.limit_in_bytes').read_text()))
+                used=max(0,int((d/'memory.usage_in_bytes').read_text())-int(stat.get('total_inactive_file','0')))
+                return Memory(used,limit)
+    except (OSError,ValueError,IndexError) as exc:
+        raise MemoryUnavailable('Memory accounting unavailable') from exc
+    raise MemoryUnavailable('Linux memory cgroup required')
+
+def choose_batch(remaining,maximum,memory,fixed,per_item,reserve=RESERVE):
+    if remaining<1 or maximum<1 or per_item<1 or fixed<0:raise ValueError('Invalid batch constraints')
+    n=min(remaining,maximum,(memory.limit-memory.used-reserve-fixed)//per_item)
+    if n<1:raise MemoryUnavailable('Insufficient memory for one item')
+    return n
+
+def admit(kind, sample=None):
+    m=memory_sample() if sample is None else sample
+    if m.limit-m.used < RESERVE+WORKER_RESERVE[kind]:
+        raise MemoryUnavailable('Insufficient container memory to start model')
+
+def manifest(directory,expected_sha,checkpoint_sha):
+    from bifor_inference import DIMENSION, PREPROCESS
+    directory=Path(directory).resolve()
+    p=directory/'manifest.json'
+    if not expected_sha or p.stat().st_size>64*1024 or file_hash(p)!=expected_sha:
+        raise ValueError('Untrusted segmented model manifest')
+    doc=json.loads(p.read_text())
+    if (doc.get('schema')!=MANIFEST_SCHEMA or doc.get('checkpoint_sha256')!=checkpoint_sha
+            or doc.get('preprocess')!=PREPROCESS or doc.get('dimension')!=DIMENSION
+            or not 1<=len(doc.get('segments',[]))<=64):
+        raise ValueError('Incompatible segmented model manifest')
+    for i,s in enumerate(doc['segments']):
+        if s.get('name')!=f'part-{i:03d}.onnx' or type(s.get('bytes')) is not int or not 0<s['bytes']<=MAX_SEGMENT:
+            raise ValueError('Invalid segment metadata')
+        if len(s.get('sha256',''))!=64:raise ValueError('Invalid segment hash')
+    return doc
+
+def validate_crop_budget(raw):
+    from PIL import Image
+    from io import BytesIO
+    with Image.open(BytesIO(raw)) as im:
+        if im.width*im.height>MAX_CROP_PIXELS:
+            raise ValueError('Low-memory mode: crop exceeds 4 megapixels')
+    m=memory_sample()
+    if m.limit-m.used<RESERVE+32*MIB:
+        raise MemoryUnavailable('Insufficient memory to decode image')
+
+def run_worker(kind,request,crops=()):
+    # Route-level ASGI admission owns the whole request; this lock also protects
+    # non-HTTP callers in the same process. Never run two native runtimes together.
+    if not WORKER_LOCK.acquire(blocking=False):raise MemoryUnavailable('Model worker busy')
+    try:
+        admit(kind)
+        with tempfile.TemporaryDirectory(prefix='shelter-model-') as td:
+            work=Path(td)
+            if crops:
+                for i,crop in enumerate(crops):
+                    (work/f'crop-{i}.img').write_bytes(crop.content)
+                request={**request,'crop_count':len(crops)}
+            request_path=work/'request.json'
+            request_path.write_text(json.dumps(request,allow_nan=False))
+            env={k:os.environ[k] for k in ('PATH','SYSTEMROOT','LANG','LC_ALL','TMPDIR','SHELTER_MEMORY_LIMIT_MIB') if k in os.environ}
+            env.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',
+                       NUMEXPR_NUM_THREADS='1',PYTHONUNBUFFERED='1')
+            started=time.monotonic()
+            proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
+                                  stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL,env=env,cwd=ROOT)
+            peak=0
+            try:
+                while proc.poll() is None:
+                    m=memory_sample();peak=max(peak,m.used)
+                    if m.used>=m.limit-STOP_MARGIN:
+                        raise MemoryUnavailable('Worker stopped before memory ceiling')
+                    if time.monotonic()-started>WORKER_SECONDS:
+                        raise MemoryUnavailable('Model worker timeout')
+                    time.sleep(.05)
+                if proc.returncode!=0:raise MemoryUnavailable('Model worker failed')
+                out=work/'result.json'
+                if not out.is_file() or out.stat().st_size>2*MIB:
+                    raise MemoryUnavailable('Invalid worker response')
+                result=json.loads(out.read_text())
+                LOG.info('model_evicted kind=%s worker_pid=%d peak_working_mib=%.1f batches=%s elapsed_ms=%d',
+                         kind,proc.pid,peak/MIB,result['batches'],int((time.monotonic()-started)*1000))
+                return result['values']
+            finally:
+                if proc.poll() is None:proc.kill()
+                proc.wait()
+    finally:
+        WORKER_LOCK.release()
+
+class SegmentedBifor:
+    def __init__(self,checkpoint_sha):
+        from bifor_inference import DIMENSION, PREPROCESS
+        from bifor_retrieval import EmbeddingSpec
+        self.directory=Path(os.environ['SHELTER_BIFOR_ONNX_DIR']).resolve()
+        self.digest=os.environ['SHELTER_BIFOR_ONNX_MANIFEST_SHA256']
+        manifest(self.directory,self.digest,checkpoint_sha)
+        self.spec=EmbeddingSpec('bifor-f2:'+checkpoint_sha,PREPROCESS,DIMENSION)
+        self.checkpoint_sha=checkpoint_sha
+
+    def embed(self,crops):
+        from bifor_retrieval import normalize
+        if not 1<=len(crops)<=3:raise ValueError('Invalid online crop count')
+        values=run_worker('bifor',{'directory':str(self.directory),'manifest_sha':self.digest,
+                                  'checkpoint_sha':self.checkpoint_sha},crops)
+        if len(values)!=len(crops):raise ValueError('Incomplete worker embeddings')
+        return [normalize(v,self.spec) for v in values]
+
+class EvictingAdoptionPredictor:
+    def __init__(self,archive,digest):
+        from adoption_speed import read_model_archive
+        from importlib.metadata import version
+        self.archive=str(Path(archive).resolve());self.digest=digest
+        self.manifest,data=read_model_archive(self.archive,digest,version('xgboost'))
+        self.encoder=json.loads(data['encoder.json'])
+
+    def predict(self,profiles):
+        from adoption_speed import validate_profile
+        if not profiles:return []
+        if len(profiles)>1000:raise ValueError('Too many profiles for low-memory mode')
+        for p in profiles:validate_profile(p)
+        values=run_worker('adoption',{'archive':self.archive,'digest':self.digest,'profiles':profiles})
+        import math
+        if len(values)!=len(profiles) or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=4 for v in values):
+            raise ValueError('Invalid worker predictions')
+        return values
+
+class BudgetMiddleware:
+    """Bounded FIFO admission before FastAPI parses JSON / loads models.
+    All API requests serialize in this opt-in demo mode, including care/solver
+    requests, so a solver cannot start while a native model worker is resident.
+    """
+    def __init__(self,app,verify_token):
+        self.app=app;self.verify_token=verify_token
+        self.lock=asyncio.Lock();self.waiters=0
+
+    async def reject(self,scope,receive,send,status,detail):
+        from starlette.responses import JSONResponse
+        await JSONResponse({'detail':detail},status_code=status,headers={'Retry-After':'5'} if status==503 else None)(scope,receive,send)
+
+    async def __call__(self,scope,receive,send):
+        path=scope.get('path','').rstrip('/')
+        if scope['type']!='http' or not path.startswith('/api/') or scope.get('method')=='OPTIONS':
+            return await self.app(scope,receive,send)
+        headers=dict(scope.get('headers',[]))
+        if path!='/api/auth/login':
+            token=headers.get(b'authorization',b'').decode('latin1').removeprefix('Bearer ').strip()
+            if not self.verify_token(token):
+                return await self.app(scope,receive,send) # existing auth rejects before parsing
+        if self.waiters>=MAX_QUEUE:
+            return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
+        self.waiters+=1
+        try:
+            try:await asyncio.wait_for(self.lock.acquire(),QUEUE_SECONDS)
+            except TimeoutError:return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
+        finally:self.waiters-=1
+        try:
+            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm'):
+                try:
+                    if int(headers.get(b'content-length',b'0'))>MAX_BODY:
+                        return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
+                    admit('bifor')
+                except (ValueError,MemoryUnavailable):
+                    return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
+                # Count streamed bytes, including chunked requests. Limit the
+                # buffered body before the framework allocates/parses JSON.
+                body=bytearray()
+                while True:
+                    msg=await receive()
+                    if msg['type']=='http.disconnect':return
+                    body.extend(msg.get('body',b''))
+                    if len(body)>MAX_BODY:
+                        return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
+                    if not msg.get('more_body',False):break
+                raw=bytes(body);del body
+                original=receive
+                async def replay():
+                    nonlocal raw
+                    if raw is not None:
+                        data=raw;raw=None
+                        return {'type':'http.request','body':data,'more_body':False}
+                    return await original()
+                receive=replay
+            elif path=='/api/adoption/recommendations':
+                try:admit('adoption')
+                except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
+            await self.app(scope,receive,send)
+        finally:self.lock.release()

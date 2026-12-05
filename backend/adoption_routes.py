@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from typing import Annotated
 router=APIRouter(prefix="/api/adoption",tags=["adoption"])
+from low_memory_runtime import enabled as low_memory_enabled, EvictingAdoptionPredictor, MemoryUnavailable
 logger=logging.getLogger(__name__)
 class RecommendationInput(BaseModel):
     model_config=ConfigDict(extra="forbid")
@@ -42,7 +43,8 @@ def service(request):
                     or not os.getenv('SHELTER_DB_PATH') or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
             from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SyntheticShowcaseAdoptionService, validate_showcase
             with connect() as db:validate_showcase(db)
-            return SyntheticShowcaseAdoptionService(load_showcase_predictor(str(ARCHIVE),MODEL_SHA)),connect
+            predictor=EvictingAdoptionPredictor(ARCHIVE,MODEL_SHA) if low_memory_enabled() else load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
+            return SyntheticShowcaseAdoptionService(predictor),connect
         if Path(db_path).name.startswith("adoption-showcase-demo-"):
             # Separate opt-in, never a fallback for the historical bundle or normal DB.
             if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'
@@ -84,6 +86,8 @@ def recommendations(body:RecommendationInput,request:Request):
         raise HTTPException(409,"問卷版本已變更，請重新載入")
     try:
         with connect() as db:return instance.recommendations(db,body.answers)
+    except MemoryUnavailable as exc:
+        raise HTTPException(503,'模型記憶體不足或繁忙，請稍後重試',headers={'Retry-After':'5'}) from exc
     except ValueError as exc:
         if str(exc) in ("請回答全部六題","問卷選項無效","Invalid questionnaire"):
             raise HTTPException(422,"問卷答案無效") from None

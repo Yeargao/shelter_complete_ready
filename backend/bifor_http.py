@@ -20,7 +20,13 @@ from bifor_retrieval import retrieve_candidates
 from bifor_intake import initialize, record_check, confirm, CheckConflict
 from bifor_showcase_index import is_showcase_path, load_index, append_confirmed_photos, preview
 
+from low_memory_runtime import enabled as low_memory_enabled, SegmentedBifor, MemoryUnavailable, validate_crop_budget
+
 log=logging.getLogger(__name__)
+
+def model_for(core,path,digest):
+    if low_memory_enabled() and is_showcase_path(core.DB):return SegmentedBifor(digest)
+    return load_model(path,digest)
 
 def isolated_enabled(db_path):
     return (os.getenv('SHELTER_BIFOR_ENABLED')=='1'
@@ -58,7 +64,9 @@ def settings(core):
     if is_showcase_path(core.DB):
         if os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1':raise HTTPException(503,'合成展示模式尚未確認')
         ckpt=os.getenv('SHELTER_BIFOR_CHECKPOINT');sha=os.getenv('SHELTER_BIFOR_CHECKPOINT_SHA256')
-        if not ckpt or not sha:raise HTTPException(503,'尚未設定已驗證權重')
+        if not sha or (not ckpt and not low_memory_enabled()):raise HTTPException(503,'尚未設定已驗證權重')
+        if low_memory_enabled() and not (os.getenv('SHELTER_BIFOR_ONNX_DIR') and os.getenv('SHELTER_BIFOR_ONNX_MANIFEST_SHA256')):
+            raise HTTPException(503,'尚未設定已驗證分段權重')
         return ckpt,sha,None,None
     keys=('SHELTER_BIFOR_CHECKPOINT','SHELTER_BIFOR_CHECKPOINT_SHA256','SHELTER_BIFOR_GALLERY','SHELTER_BIFOR_GALLERY_SHA256')
     values=tuple(os.getenv(k) for k in keys)
@@ -77,6 +85,7 @@ def material(core,body,user_id):
         crops=[]; hashes=[]
         for encoded in body.photos:
             raw=base64.b64decode(encoded,validate=True)
+            if low_memory_enabled() and is_showcase_path(core.DB):validate_crop_budget(raw)
             crop=VerifiedCrop(raw,user_id)
             decode_crop(crop)
             crops.append(crop);hashes.append(hashlib.sha256(raw).hexdigest())
@@ -84,6 +93,7 @@ def material(core,body,user_id):
         payload={'animal':animal.model_dump(mode='json'),'photo_sha256':hashes,
                  'source_and_permission':body.source_and_permission.strip(),'verified_by':user_id}
         return animal,crops,payload
+    except MemoryUnavailable as exc:raise HTTPException(503,'目前記憶體不足，請稍後重試',headers={'Retry-After':'5'}) from exc
     except (ValueError, OSError, binascii.Error, ValidationError) as exc:
         raise HTTPException(422,'犬隻資料或照片格式無效') from exc
 
@@ -102,7 +112,7 @@ def mount(core):
         ckpt,model_sha,manifest,gallery_sha=settings(core)
         _,crops,payload=material(core,body,request.state.user_id)
         try:
-            model=load_model(ckpt,model_sha)
+            model=model_for(core,ckpt,model_sha)
             queries=model.embed(crops)
             dynamic=is_showcase_path(core.DB)
             with core.lock,core.connect() as db:
@@ -130,6 +140,7 @@ def mount(core):
             return {'check_id':check_id,'state':'NEEDS_REVIEW','candidates':items,
                     'model_version':gallery.spec.model_version,'changed':False,'can_confirm_active_existing':dynamic,
                     'warning':'相似度不是同一犬隻機率；必須人工確認，無候選也不代表新個體。'}
+        except MemoryUnavailable as exc:raise HTTPException(503,'模型記憶體不足或繁忙，請稍後重試',headers={'Retry-After':'5'}) from exc
         except CheckConflict as exc:raise HTTPException(409,'檢查資料已變更，請重新檢查') from exc
         except Exception as exc:
             log.exception('Isolated BIFOR check unavailable')
@@ -143,7 +154,7 @@ def mount(core):
         try:
             dynamic=is_showcase_path(core.DB)
             if dynamic:
-                model=load_model(ckpt,model_sha)
+                model=model_for(core,ckpt,model_sha)
                 vectors=model.embed(crops)
                 spec=model.spec
             else:
@@ -172,6 +183,7 @@ def mount(core):
                     'animal':core.get_animal(animal_id),
                     'warning':'照片及索引已於同一交易更新。' if dynamic else '新增犬隻後必須重新建立並驗證照片索引，才能繼續檢查。'}
         except HTTPException:raise
+        except MemoryUnavailable as exc:raise HTTPException(503,'模型記憶體不足或繁忙，請稍後重試',headers={'Retry-After':'5'}) from exc
         except CheckConflict as exc:raise HTTPException(409,'檢查已失效或候選不符，請重新檢查') from exc
         except ValueError as exc:raise HTTPException(409,'檢查資料、人工確認或索引不符') from exc
         except Exception as exc:

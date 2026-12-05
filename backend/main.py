@@ -1166,3 +1166,12 @@ app.include_router(mount_ai_tools(sys.modules[__name__]))
 def optimize_week_alias(week:date|None=None):
  target=week or datetime.now(ZoneInfo('Asia/Taipei')).date()
  return RedirectResponse(f'/api/schedule/preview?week={target.isoformat()}',status_code=307)
+
+
+# Only the explicitly isolated synthetic showcase may opt into the 512 MiB runtime.
+from low_memory_runtime import enabled as low_memory_enabled, BudgetMiddleware
+if low_memory_enabled():
+ if not DB.name.startswith('bifor-demo-showcase-') or DB.suffix!='.sqlite3' or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1':
+  raise RuntimeError('Low-memory runtime requires the explicitly isolated synthetic showcase')
+ if int(os.getenv('WEB_CONCURRENCY','1'))!=1:raise RuntimeError('Low-memory runtime requires a single ASGI worker')
+ app.add_middleware(BudgetMiddleware,verify_token=verify_token)

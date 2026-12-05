@@ -34,28 +34,32 @@ def project(f, breed):
                 dewormed=FLAGS[f['Dewormed']], sterilized=FLAGS[f['Sterilized']],
                 health_status={1:'healthy',2:'needs_review',3:'serious'}[f['Health']])
 
+def read_model_archive(archive,expected_sha,installed_version):
+    raw = Path(archive).read_bytes()
+    if not expected_sha or hashlib.sha256(raw).hexdigest()!=expected_sha:
+        raise ValueError('Untrusted model archive')
+    with ZipFile(BytesIO(raw)) as z:
+        entries = z.infolist()
+        if (len(entries)!=3 or {e.filename for e in entries}!=MODEL_FILES|{'model-manifest.json'}
+                or any(e.file_size>8*1024*1024 for e in entries)):
+            raise ValueError('Invalid model-only archive')
+        m=json.loads(z.read('model-manifest.json'))
+        if (m['schema']!=MODEL_ONLY_SCHEMA or m['features']!=list(FEATURES)
+                or m['xgboost_version']!=installed_version or m['target']!='AdoptionSpeed'
+                or set(m['sha256'])!=MODEL_FILES):
+            raise ValueError('Incompatible model-only manifest')
+        data={name:z.read(name) for name in MODEL_FILES}
+        if any(hashlib.sha256(raw_bytes).hexdigest()!=m['sha256'][name]
+               for name,raw_bytes in data.items()):
+            raise ValueError('Model-only member hash mismatch')
+    return m,data
+
 class AdoptionSpeedPredictor:
     """Model-only inference from a pinned archive, without listings or labels."""
 
     def __init__(self, archive, expected_sha):
         import xgboost as xgb
-        raw = Path(archive).read_bytes()
-        if not expected_sha or hashlib.sha256(raw).hexdigest()!=expected_sha:
-            raise ValueError('Untrusted model archive')
-        with ZipFile(BytesIO(raw)) as z:
-            entries = z.infolist()
-            if (len(entries)!=3 or {e.filename for e in entries}!=MODEL_FILES|{'model-manifest.json'}
-                    or any(e.file_size>8*1024*1024 for e in entries)):
-                raise ValueError('Invalid model-only archive')
-            m=json.loads(z.read('model-manifest.json'))
-            if (m['schema']!=MODEL_ONLY_SCHEMA or m['features']!=list(FEATURES)
-                    or m['xgboost_version']!=xgb.__version__ or m['target']!='AdoptionSpeed'
-                    or set(m['sha256'])!=MODEL_FILES):
-                raise ValueError('Incompatible model-only manifest')
-            data={name:z.read(name) for name in MODEL_FILES}
-            if any(hashlib.sha256(raw_bytes).hexdigest()!=m['sha256'][name]
-                   for name,raw_bytes in data.items()):
-                raise ValueError('Model-only member hash mismatch')
+        m,data=read_model_archive(archive,expected_sha,xgb.__version__)
         self._load_native(data['encoder.json'],data['model.ubj'])
         self.manifest=m
 
