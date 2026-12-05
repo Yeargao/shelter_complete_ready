@@ -541,10 +541,13 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_adoption_readiness_role_and_reflow(self):
         manager = self.page('01')
         before = self.query_db('SELECT id, is_active, health_status, sterilized FROM animals ORDER BY id')
+        # Login opens the modal chat; close via its real accessible control before navigating.
+        if manager.locator('#shelter-chat-dialog').is_visible():
+            manager.get_by_role('button', name='關閉聊天').click()
         nav = manager.get_by_role('navigation', name='主要導覽')
         nav.get_by_role('link', name='領養', exact=True).click()
         expect(manager.get_by_role('heading', name='領養', exact=True)).to_be_visible()
-        expect(manager.get_by_role('alert').filter(has_text='PetMatch 問卷')).to_be_visible()
+        expect(manager.get_by_role('alert').filter(has_text='領養速度問卷')).to_be_visible()
         for width in (320, 360, 390, 768, 1024, 1280, 1440):
             with self.subTest(width=width):
                 manager.set_viewport_size({'width':width,'height':900})

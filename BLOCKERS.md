@@ -1,4 +1,6 @@
-# Active blockers — 2026-12-05 adoption-speed priority
+# Active blockers — 2026-12-05 adoption-speed isolated integration
+
+- ASP-B03: private real XGBoost bundle and 80 historical profiles available locally; public repository must not receive competition data or unapproved derived model. Confirm deployment and distribution rights, permitted private artifact delivery and Render isolated DB configuration; no production data writes. Exact-head CI/browser and deployment status pending. Historical ASP-B01/B02 below superseded for local data/training/isolated router, not for real-world mapping/clinical eligibility or full deployment.
 
 - ASP-B01: PetFinder.my original competition labeled data, terms, exact source bytes and paper full text unavailable/unverified; do not fabricate adoption outcomes or claim exact reproduction. Need actual feature mapping and grouped data split.
 - ASP-B02: candidate policy not mounted; need verified clinical adapter and adoption eligibility source, trained model and score invalidation, 80 demo records, API/UI and regressions. Unknowns require review. Baseline e5ce51d all 13 workflows action_required; no new pass claimed. Prior synthetic return-risk items below are historical, not new objectives.

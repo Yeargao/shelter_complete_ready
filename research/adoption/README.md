@@ -1,3 +1,19 @@
+# Active adoption-speed integration (2026-12-05)
+
+The owner supplied the original Kaggle training archive and lookup tables and requested integration and deployment. Private experiment selected XGBoost on 7,650 train/1,835 validation/1,986 test and 80 group-held-out historical display profiles. Native UBJ + JSON encoder exactly matched pipeline predictions for all 11,551 retained rows (max absolute error 0.0). No original/derived profile, breed table, trained weights or golden data is committed or published. Kaggle https://www.kaggle.com/competitions/petfinder-adoption-prediction/rules permits noncommercial research but restricts redistribution to nonparticipants; public operational deployment and derived-model rights remain unverified. The public repo contains generic code and independent test fixtures only.
+
+Export and import on an authorized private machine using the supplied training experiment (train_adoption_speed.py, output/metrics.json, output/model.joblib):
+```sh
+python research/adoption/export_adoption_speed.py --experiment /private/adoption_speed_experiment --train /private/train.zip --breeds /private/BreedLabels.csv --colors /private/ColorLabels.csv --out /private/adoption-speed-bundle
+python research/adoption/import_adoption_speed.py --manifest /private/adoption-speed-bundle/demo.json --db /private/adoption-speed-demo-80.sqlite3 --intake-reference 2026-12-05 --apply
+python -m pip install -r backend/requirements.txt -r backend/requirements-adoption-speed.txt
+```
+Export requires original training versions (Python 3.13.5, sklearn 1.8.0, XGBoost 3.1.3), separate environment if needed. Set SHELTER_DB_PATH to the isolated DB **after** import, ADOPTION_EXPERIMENTAL_ENABLED=1, ADOPTION_MODEL_DIR to the private bundle, ADOPTION_SPEED_MANIFEST_SHA256 to independently verified manifest hash. Launch normal backend/frontend. Production DB paths fail closed; no runtime joblib. New route only accepts exact isolated data/manifest, keeps prior PetMatch replay only on its explicit isolated path. The feature projection checks exact source features, current animal row, source provenance, clinical unknown flags, and invalidates changed records. Display profiles model historical listing facts, not current clinical evidence. Serious-health profiles excluded, minor-health listing may participate only in simulated eligibility; no real-world approval. No fabricated vaccinations or deworming event history. Names/intake date simulated. Health status needs_review maps to historical minor only for exact matched demo record; no inference about current real animal. Stable descending model score after acceptance rules, with unknown/changed states reviewed. No automatic application or public user role expansion.
+
+Local private isolated SQLite import: 80 rows (41 dogs, 39 cats), second import no-op, zero FK violations. Real model isolated router + fixture auth: 6 tests passed, 16 question combinations, all-no 25 / all-yes 58 with 22 review; not full main app/RBAC/browser or production proof. CI native fixture independent from original training; preserve old regression jobs. Browser previous failure was modal blocking nav; close modal using real button before checking same role/reflow assertions. Exact new-head CI, current main branch reconciliation and authorized deployment pending.
+
+---
+
 # Active candidate — adoption-speed priority (2026-12-05)
 
 Owner changed direction: predict animal adoption speed from animal profile only; adopter questionnaire is a deterministic hard filter, not an ML input. Rank the harder-to-adopt eligible animals first. Prior PetMatch and synthetic return-risk work is historical; existing runtime and historical regression remain unchanged until validated replacement. No main merge or production change authorized.

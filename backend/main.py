@@ -220,12 +220,18 @@ def row(r):
  d=dict(r);d.update(stay_id=d['id'],intake_at=d['intake_date'],stay_days=max(0,(date.today()-date.fromisoformat(d['intake_date'])).days),dataset_scope='synthetic_demo',data_notes=['此動物為固定亂數種子產生的展示資料，不是真實收容所紀錄。']);return d
 
 def adoption_source_ids(c):
- if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='adoption_dog_features'").fetchone():return set()
- return {r[0]:r[1] for r in c.execute('SELECT animal_id,source_dataset FROM adoption_dog_features')}
+ sources={}
+ if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='adoption_dog_features'").fetchone():
+  sources.update({r[0]:r[1] for r in c.execute('SELECT animal_id,source_dataset FROM adoption_dog_features')})
+ if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='adoption_speed_profiles'").fetchone():
+  sources.update({r[0]:'PetFinder.my historical profile research demo' for r in c.execute('SELECT animal_id FROM adoption_speed_profiles')})
+ return sources
 
 def animal_display_row(r, source_ids):
  d=row(r)
- if d['id'] in source_ids and source_ids[d['id']]=='PetFinder US Shelter Dogs':
+ if source_ids.get(d['id'])=='PetFinder.my historical profile research demo':
+  d.update(dataset_scope='historical_demo',data_notes=['PetFinder.my 歷史刊登研究展示；姓名與入所日期為模擬，照護欄位為歷史刊登狀態，並非現行臨床紀錄或領養資格。'])
+ elif d['id'] in source_ids and source_ids[d['id']]=='PetFinder US Shelter Dogs':
   d.update(dataset_scope='petmatch_research_demo',data_notes=['犬隻特徵取自 2019 年 PetFinder 歷史刊登；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])
  elif d['id'] in source_ids:
   d.update(dataset_scope='manydogs_research_demo',data_notes=['犬隻行為及來源人口特徵取自 ManyDogs 1 研究資料；姓名、入所日期為展示用合成資料，未知醫療狀態並非實際病歷。'])

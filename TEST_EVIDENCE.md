@@ -848,3 +848,8 @@ Active direction: pinned historical PetFinder data, six-question manager page, 8
 ## 2026-12-05 synthetic source migration initial CI
 
 - Candidate `2077f1afefc603867395044e5d408f34be097524`, [run 47495026956 job 145596082899](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47495026956/job/145596082899): actual checkout verified. Historical audit 4/4 passed. Synthetic fixture suite 2 passed, 2 errors in mismatch and invalid-input fixtures; tuple/list indexing error, not a failed model metric. Training and artifact upload skipped. Fix only fixture extraction, keep assertions. New exact-head evidence required.
+
+
+## 2026-12-05 adoption-speed private local evidence
+
+Owner-supplied source processed in private local environment. Native XGBoost 3.1.3 export and original pipeline matched all 7,650/1,835/1,986/80 rows exactly (max abs error 0.0). Isolated SQLite import 80 rows, 41 dog/39 cat; idempotent second apply, FK check empty. Isolated HTTP router with explicit auth fixture: six tests in 0.994s, OK, including all 16 questionnaire combinations, stable descending order, filter assertions, no DB mutation on reads, invalid/stale answers, role checks, changed profile invalidation, bad manifest 503. All-no 25; all-yes 58, 22 need review. These are pre-commit private tests, not matching full repository/production or remote CI; code changes to importer close read-only DB connection. No original data or trained bundle published. Prior exact b7a7ab7 12/13 workflows passed; browser [47498044041](https://github.com/Yeargao/shelter_complete_ready/actions/runs/47498044041) failed because open chat modal intercepted navigation click. New exact head pending.
