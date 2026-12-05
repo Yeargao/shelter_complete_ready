@@ -63,6 +63,17 @@ def bifor_vectors(directory,manifest_sha,checkpoint_sha,paths):
         batches.append(n);offset+=n
     return result,batches
 
+def clip_vectors(weights,paths):
+    from clip_onnx import ClipOnnx
+    model=ClipOnnx(weights)
+    result=[];batches=[];offset=0
+    while offset<len(paths):
+        # Scheduling groups may shrink, but native graph always sees one image.
+        n=choose_batch(len(paths)-offset,4,memory_sample(),16*MIB,24*MIB)
+        result.extend(model.embed([p.read_bytes() for p in paths[offset:offset+n]]))
+        batches.append(n);offset+=n
+    return result,batches
+
 def adoption_values(archive,digest,profiles):
     from adoption_speed import AdoptionSpeedPredictor
     model=AdoptionSpeedPredictor(archive,digest)
@@ -82,6 +93,10 @@ def main():
         if type(n) is not int or not 1<=n<=3:raise ValueError('Invalid crop count')
         values,batches=bifor_vectors(req['directory'],req['manifest_sha'],req['checkpoint_sha'],
                                     [root/f'crop-{i}.img' for i in range(n)])
+    elif kind=='clip':
+        n=req['crop_count']
+        if type(n) is not int or not 1<=n<=4:raise ValueError('Invalid CLIP image count')
+        values,batches=clip_vectors(req['weights'],[root/f'crop-{i}.img' for i in range(n)])
     elif kind=='adoption':
         if not 1<=len(req['profiles'])<=1000:raise ValueError('Invalid profile count')
         values,batches=adoption_values(req['archive'],req['digest'],req['profiles'])
