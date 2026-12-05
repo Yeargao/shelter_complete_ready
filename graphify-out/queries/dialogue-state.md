@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `c9b59de0b735dfe73b43e7d7839e63b75d74b021`
 
-Matched 62 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 63 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -16,6 +16,7 @@ Static extraction only; verify all edges against source.
 - One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
 - _slot_text() — `backend/chat_amendment.py:L31`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
+- One session scoped to caller/worker; never retains or returns image bytes. — `backend/clip_onnx.py:L50`
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
 - find_slot() — `backend/main.py:L836`
 - eligible_slot() — `backend/main.py:L1023`
@@ -40,12 +41,10 @@ Static extraction only; verify all edges against source.
 - .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5134`
 - .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4356`
 - .test_chat_schedule_session_clear_is_login_scoped_and_session_expiry_rechecked() — `tests/test_weekly_schedule.py:L4497`
-- clinical_hash() — `backend/chat_drafts.py:L91`
 
 ## Edges
 - session_version() → checked_session_version() (calls; EXTRACTED)
 - chat_drafts.py → cancel_session() (contains; EXTRACTED)
-- chat_drafts.py → clinical_hash() (contains; EXTRACTED)
 - eligible_slot() → find_slot() (calls; EXTRACTED)
 - chat_agent.py → admin_action_session() (contains; EXTRACTED)
 - chat_agent.py → chat_drafts.py (imports; EXTRACTED)
@@ -66,6 +65,7 @@ Static extraction only; verify all edges against source.
 - _parts() → _slot_text() (calls; EXTRACTED)
 - One parser for the exact preview and confirmation; no hidden slots. → parse_canonical() (rationale_for; EXTRACTED)
 - chat_drafts.py → care_workflow.py (imports; EXTRACTED)
+- chat_drafts.py → clinical_hash() (contains; EXTRACTED)
 - chat_drafts.py → confirm() (contains; EXTRACTED)
 - chat_drafts.py → dump() (contains; EXTRACTED)
 - chat_drafts.py → live_status() (contains; EXTRACTED)
