@@ -1,6 +1,6 @@
 # tests/test_demo_archive.py
 
-Source SHA: `05a5a1ea824055558a37a6f664cf4ec2c65d0590`
+Source SHA: `b7f4225fcc80e02d09788b2fc7d08e6180c17b98`
 
 ## Purpose
 Regression or research test code.
