@@ -1,0 +1,27 @@
+name: CLIP index contract
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'backend/clip_index.py'
+      - 'tests/test_clip_index.py'
+      - '.github/workflows/clip-index.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  index-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Deterministic index contract (not CLIP model acceptance)
+        run: |
+          git rev-parse HEAD
+          python -m unittest discover -s tests -p test_clip_index.py -v
