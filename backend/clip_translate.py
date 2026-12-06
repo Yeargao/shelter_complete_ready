@@ -1,6 +1,9 @@
 """Pinned offline zh->en OPUS-MT translation, isolated from the web process.
 Original Helsinki-NLP / OPUS-MT (CC BY 4.0); converted by Second Dawn to
 CTranslate2 INT8, not retrained. No external inference or query logging.
+Input script normalization: opencc-python-reimplemented 0.1.7 (Apache License),
+https://pypi.org/project/opencc-python-reimplemented/0.1.7/ ; OpenCC dictionaries.
+This is a separately versioned preprocessing candidate, not new model weights.
 """
 import json
 from pathlib import Path
@@ -59,8 +62,17 @@ def validate_chinese_query(query):
         raise ValueError("中文或中英混合描述最多25字（不含空白）")
     return q
 
-def translate(root,query):
+TRANSLATION_PREPROCESS_VERSION="opencc-t2s-0.1.7-v1"
+
+def translation_source(query):
+    # Apply the original budget BEFORE conversion; do not drop any attributes.
     query=validate_chinese_query(query)
+    from opencc import OpenCC
+    converted=OpenCC('t2s').convert(query)
+    return validate_chinese_query(converted)
+
+def translate(root,query):
+    query=translation_source(query)
     import ctranslate2
     import sentencepiece as spm
     directory=verify(root)

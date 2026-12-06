@@ -71,7 +71,7 @@ def token_budget_test():
     import sys
     from pathlib import Path
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"backend"))
-    from clip_translate import validate_chinese_query
+    from clip_translate import validate_chinese_query,translation_source
     from clip_text import fit_translated_prompt,verified_tokenizer,token_ids,TextTokenBudgetError,MAX_PROMPT_CHARS,MAX_TRANSLATION_CHARS,prompt
     root=DB.parent/"prepared"
     assert validate_chinese_query("狗"*25)=="狗"*25
@@ -80,6 +80,9 @@ def token_budget_test():
         try:validate_chinese_query(q)
         except ValueError:pass
         else:raise AssertionError("Chinese budget bypass")
+    assert translation_source("棕色長毛，不要白色斑紋") == "棕色长毛,不要白色斑纹"
+    assert translation_source("黑白相間的長毛和耳朵") == "黑白相间的长毛和耳朵"
+    assert translation_source("一隻狗abc") == "一只狗abc"
     tok=verified_tokenizer(root)
     fixture="I'm looking for a dog with "+("black white "*45)+"and long hair without spots"
     assert len(fixture)>MAX_PROMPT_CHARS and len(token_ids(tok,fixture))>77
