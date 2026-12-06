@@ -1,8 +1,8 @@
 # design-system
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
-Matched 7 nodes; showing 7 nodes and up to 40 adjacent edges.
+Matched 8 nodes; showing 8 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -11,6 +11,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L37`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
+- Regularized Fisher-style diagonal feature weighting using training labels. — `tests/clip_independent_dogfacenet.py:L101`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 - .test_t02_safety_style_or_new_consumer_invalidates_proof() — `tests/test_document_governance.py:L121`
 
@@ -66,8 +67,8 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (25 matches)
 - frontend/src/services/api.ts — L80 (1 matches)
-- frontend/src/components/common/CameraCapture.tsx — L103, L107 (2 matches)
+- frontend/src/components/common/CameraCapture.tsx — L108, L112 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L29 (1 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L137 (1 matches)

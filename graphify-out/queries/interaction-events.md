@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
-Matched 77 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 79 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,6 +20,7 @@ Static extraction only; verify all edges against source.
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
 - Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
+- confirm() — `backend/clip_intake.py:L295`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
@@ -33,14 +34,13 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
 - .confirmation() — `tests/bifor_native_browser.py:L73`
+- confirm() — `tests/clip_dual_model_e2e.py:L63`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .confirm() — `tests/test_bifor_http.py:L89`
 - .confirm() — `tests/test_bifor_intake.py:L24`
 - .submit() — `tests/test_care_recovery.py:L39`
 - .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
-- .submit() — `tests/test_care_workflow_dialogue.py:L29`
-- submit() — `tests/test_chat_report_drafts.py:L532`
 
 ## Edges
 - confirm_check() → confirm() (calls; EXTRACTED)
@@ -86,9 +86,9 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L106, L109, L122 (3 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L34, L49, L50, L51 (13 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L56, L76, L77, L78 (21 matches)
 - frontend/src/components/animals/BiforReview.tsx — L56, L59, L60, L61 (10 matches)
-- frontend/src/components/common/CameraCapture.tsx — L96, L97, L99, L100 (7 matches)
+- frontend/src/components/common/CameraCapture.tsx — L101, L102, L104, L105 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L18, L20, L22, L23 (7 matches)
@@ -97,9 +97,9 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L71, L72, L219 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (6 matches)
+- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (12 matches)
 - frontend/src/pages/AnimalCreate.tsx — L4 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L27, L33 (2 matches)
+- frontend/src/pages/AnimalDetail.tsx — L28, L31, L35 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
 - frontend/src/pages/ResourcePage.tsx — L40, L50, L291, L292 (70 matches)

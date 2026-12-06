@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -18,6 +18,11 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/chatbot-natural-language-candidate.yml](modules/401c113958f2ee28.md) — CI workflow.
 - [.github/workflows/chatbot-research-validation.yml](modules/9987d49461653026.md) — CI workflow.
 - [.github/workflows/chatbot-semantic-pilot.yml](modules/380bad9f160b7b76.md) — CI workflow.
+- [.github/workflows/clip-dual-model.yml](modules/a8626a023fa89917.md) — CI workflow.
+- [.github/workflows/clip-independent-dogfacenet.yml](modules/094ceea350f87cd4.md) — CI workflow.
+- [.github/workflows/clip-independent-mpdd.yml](modules/25a5fb0d45410004.md) — CI workflow.
+- [.github/workflows/clip-index.yml](modules/084b4a4d9b6cbc17.md) — CI workflow.
+- [.github/workflows/clip-native-pilot.yml](modules/1d5cd5cd2d646cd2.md) — CI workflow.
 - [.github/workflows/deployment-gate.yml](modules/29ceae47be278d73.md) — CI workflow.
 - [.github/workflows/document-consistency.yml](modules/510b75ceaf0be238.md) — CI workflow.
 - [.github/workflows/graphify-index.yml](modules/fd850d1cad19d0e5.md) — CI workflow.
@@ -67,6 +72,12 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/cleanup_long_stay.py](modules/8acd6e4fde6a5cf9.md) — Backend source; inspect actual entry points before editing.
 - [backend/clinical_record_correction.py](modules/a6047152df915efe.md) — Backend source; inspect actual entry points before editing.
 - [backend/clinical_void.py](modules/9da8de0df5b1b0bc.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_index.py](modules/a3e1af573659190c.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_intake.py](modules/b5316f967c992c61.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_onnx.py](modules/74a48423d51129eb.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_release.py](modules/cba3d99daca38811.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_text.py](modules/437b792b1d2f795f.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_translate.py](modules/7587c2dec0eaeaa6.md) — Backend source; inspect actual entry points before editing.
 - [backend/consistency_audit.py](modules/5587ce874637145d.md) — Backend source; inspect actual entry points before editing.
 - [backend/dependency_policy.py](modules/7fab80e382e9c597.md) — Backend source; inspect actual entry points before editing.
 - [backend/dialogue_state.py](modules/c337b28f1ff4a290.md) — Backend source; inspect actual entry points before editing.
@@ -179,6 +190,11 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/bifor_low_memory_smoke.py](modules/55d7eade851567b8.md) — Regression or research test code.
 - [tests/bifor_native_browser.py](modules/d4e75ddef91d727e.md) — Regression or research test code.
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
+- [tests/clip_dual_model_e2e.py](modules/420f61f0beb5f90e.md) — Regression or research test code.
+- [tests/clip_independent_dogfacenet.py](modules/da6fe0b9b1d88f43.md) — Regression or research test code.
+- [tests/clip_mpdd_research.py](modules/deaa5d677a8593b6.md) — Regression or research test code.
+- [tests/clip_native_pilot.py](modules/7c1d73c1743143ed.md) — Regression or research test code.
+- [tests/clip_text_browse_e2e.py](modules/2c955f54afb74867.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.
 - [tests/generate_runtime_contract.py](modules/a60115c948ce9313.md) — Regression or research test code.
 - [tests/hybrid_corpus.py](modules/9c9d5d52258181d3.md) — Regression or research test code.
@@ -227,6 +243,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_chatbot_browser_acceptance.py](modules/03f4549875d3e794.md) — Regression or research test code.
 - [tests/test_chatbot_experiment_metrics.py](modules/24a65f848ec7b315.md) — Regression or research test code.
 - [tests/test_chatbot_visual_regression.py](modules/f05205a19dedd234.md) — Regression or research test code.
+- [tests/test_clip_index.py](modules/bd761582a7e4e5f0.md) — Regression or research test code.
 - [tests/test_cold_start.py](modules/197665bbbd48d180.md) — Regression or research test code.
 - [tests/test_consistency_diagnostic.py](modules/dabeb4e7cbc33707.md) — Regression or research test code.
 - [tests/test_demo_archive.py](modules/f556bacccd595a8f.md) — Regression or research test code.

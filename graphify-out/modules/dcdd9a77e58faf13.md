@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -83,7 +83,7 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 Showing 32 of 39 candidate locations. Verify runtime resolution.
 - in: `backend/agent_evaluation.py` — import at `backend/agent_evaluation.py:L10`
 - in: `backend/test_chat_agent.py` — import at `backend/test_chat_agent.py:L6`
-- in: `backend/weekly_schedule.py` — import at `backend/weekly_schedule.py:L2362`
+- in: `backend/weekly_schedule.py` — import at `backend/weekly_schedule.py:L2366`
 - in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L353`
 - in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L499`
 - in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L887`

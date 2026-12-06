@@ -93,18 +93,31 @@ export type ClinicalDateInput={table:ClinicalRecord['table'];key:ClinicalRecord[
 export type ClinicalDatePreview={fingerprint:string;before:Record<string,unknown>;after:Record<string,unknown>;blockers:string[];schedule_changes:{before:Record<string,unknown>;after:Record<string,unknown>}[]};
 export type ClinicalVoidPreview={fingerprint:string;blockers:string[];records:ClinicalRecord[];clinical_changes:Record<string,unknown>;cancellations:{task:{task_id:string;label:string;staff_id:number|null;quarters:number}}[];preserved_independent_doses:{key:Record<string,unknown>;record:Record<string,unknown>}[]};
 export type CareGuide={groups:{group:string;nodes:{id:string;label:string;priority:number|null}[];edges:{source:string;result:string;title:string;target:string;condition:string|null}[]}[];capabilities:{name:string;roles:string[];writes:boolean;confirmation:boolean}[]};
-export type AdoptionQuestionnaire={data_scope?:string;questionnaire_version:string;model_version:string;language:string;limitations:string[];items:{id:string;text:string;options:{value:number;label:string}[]}[];options:{value:number;label:string}[]};
-export type AdoptionResult={data_scope?:string;not_applicable_count?:number;model_version:string;candidate_count:number;excluded_count:number;needs_review_count?:number;limitations:string[];recommendations:{animal_id:number;rank:number;name:string;breed:string|null;age_months:number|null;age_class?:string;size_class?:string;trait_label?:string;similarity?:number;reason?:string;limitations?:string[];predicted_adoption_speed?:number;species?:string;dewormed?:string;vaccinated?:string;sterilized?:string;health?:string}[]};
+export type AdoptionQuestionnaire={visual_browse?:boolean;data_scope?:string;questionnaire_version:string;model_version:string;language:string;limitations:string[];items:{id:string;text:string;options:{value:number;label:string}[]}[];options:{value:number;label:string}[]};
+export type AdoptionResult={query?:string;search_mode?:'clip_text'|'xgboost';text_model_version?:string|null;data_scope?:string;not_applicable_count?:number;model_version:string;candidate_count:number;excluded_count:number;needs_review_count?:number;limitations:string[];recommendations:{visual_score?:number;photo_preview?:string|null;animal_id:number;rank:number;name:string;breed:string|null;age_months:number|null;age_class?:string;size_class?:string;trait_label?:string;similarity?:number;reason?:string;limitations?:string[];predicted_adoption_speed?:number;species?:string;dewormed?:string;vaccinated?:string;sterilized?:string;health?:string}[]};
 export type BiforStatus={enabled:boolean;required:boolean;reason:string;research_only?:boolean};
 export type BiforCheckInput={request_key:string;animal:AnimalInput;photos:string[];verified_single_dog:boolean;source_and_permission:string};
 export type BiforCandidate={animal_id:number;image_id:number;photo_sha256:string;similarity:number;name:string;is_active:boolean;photo_preview?:string;photo_source?:string;photo_license?:string};
 export type BiforCheck={check_id:string;state:'NEEDS_REVIEW';candidates:BiforCandidate[];model_version:string;changed:false;warning:string;can_confirm_active_existing?:boolean};
 export type BiforConfirmInput=BiforCheckInput&{check_id:string;decision:'new'|'existing';existing_id:number|null;reason:string};
 export type BiforConfirmation={animal_id:number;state:'CONFIRMED_NEW'|'CONFIRMED_EXISTING';animal:Animal;warning:string};
+export type ClipCandidate={animal_id:number;name:string;is_active:boolean;score:number;exact_sha256_match:boolean;source:string;source_key:string;photo_preview:string};
+export type ClipCheck={mode:'clip_embedding';check_id:string;model_version:string;preprocess_version:string;gallery_photos:number;gallery_animals:number;candidates:ClipCandidate[];confirmation_required:true;threshold_validated:boolean;warning:string};
+export type ClipDecision='new'|'existing'|'readmit';
 export const api = {
+  clipStatus:()=>request<{enabled:boolean;required:boolean;model_version:string|null;reason:string}>('/api/animals/clip/status'),
+  clipCheck:(photo_url:string)=>request<ClipCheck>('/api/animals/clip/check-preview',{method:'POST',body:JSON.stringify({photo_url})}),
+  clipConfirm:(body:{check_id:string;animal:AnimalInput;decision:ClipDecision;existing_id:number|null;reason:string})=>request<{animal_id:number;animal:Animal;changed:boolean}>('/api/animals/clip/confirm',{method:'POST',body:JSON.stringify(body)}),
+  downloadClipPhoto:async(source:string,key:string)=>{
+    const response=await fetch(base+'/api/animals/clip/original/'+encodeURIComponent(source)+'/'+encodeURIComponent(key),{headers:{Authorization:'Bearer '+(sessionStorage.getItem('shelter_token')||'')}});
+    if(!response.ok)throw Error('無法取得原始照片');
+    const blob=await response.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');
+    try{a.href=url;a.download='animal-'+key+'.'+(blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg');a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  },
   biforStatus:()=>request<BiforStatus>('/api/animals/bifor/status'),
   biforCheck:(body:BiforCheckInput)=>request<BiforCheck>('/api/animals/bifor/check-preview',{method:'POST',body:JSON.stringify(body)}),
   biforConfirm:(body:BiforConfirmInput)=>request<BiforConfirmation>('/api/animals/bifor/confirm',{method:'POST',body:JSON.stringify(body)}),
+  adoptionBrowse:(query:string)=>request<AdoptionResult>('/api/adoption/browse',{method:'POST',body:JSON.stringify({query})}),
   adoptionQuestionnaire:()=>request<AdoptionQuestionnaire>('/api/adoption/questionnaire'),
   adoptionRecommend:(body:{questionnaire_version:string;answers:Record<string,number>})=>request<AdoptionResult>('/api/adoption/recommendations',{method:'POST',body:JSON.stringify(body)}),
   careGuide:()=>request<CareGuide>('/api/agent/care-guide'),

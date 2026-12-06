@@ -17,6 +17,7 @@ export default function AnimalDetail(){
  const id=Number(useParams().id),client=useQueryClient(),[editing,setEditing]=useState(false);
  const animal=useQuery({queryKey:['animal',id],queryFn:()=>api.animal(id),enabled:Number.isInteger(id)});
  useChatPageContext({page:'animal_detail',animal_id:animal.data?.id,intake_date:animal.data?.intake_date??undefined});
+ const clipStatus=useQuery({queryKey:['clip-status'],queryFn:api.clipStatus,enabled:manager,retry:false});const [downloadError,setDownloadError]=useState('');
  const healthTasks=useQuery({queryKey:['tasks'],queryFn:api.tasks,enabled:manager});
  const save=useMutation({mutationFn:(a:AnimalInput)=>api.update(id,a),onSuccess:async()=>{setEditing(false);await Promise.all([client.invalidateQueries({queryKey:['animal',id]}),client.invalidateQueries({queryKey:['animals']}),client.invalidateQueries({queryKey:['health']}),client.invalidateQueries({queryKey:['summary']})]);}});
  if(animal.isLoading)return <Loading/>;if(animal.error)return <ErrorView error={animal.error}/>;if(!animal.data)return null;
@@ -27,6 +28,7 @@ export default function AnimalDetail(){
  <div className="flex justify-between items-center"><Link to={returnTo}>← 返回動物列表</Link>{manager&&<button onClick={()=>setEditing(!editing)}>{editing?'關閉編輯':'修改資料'}</button>}</div>
  <div className="panel space-y-4"><div className="flex flex-wrap items-center justify-between gap-3"><div><div className="eyebrow ux-profile-eyebrow">ANIMAL PROFILE · #{a.id}</div><h1>{a.species==='dog'?'🐕':a.species==='cat'?'🐈':'🐾'} {a.name}</h1><p className="muted">{a.breed||'品種未填'} · {a.sex==='male'?'雄性':a.sex==='female'?'雌性':'性別未知'} · {a.age_months??'—'} 個月</p></div><span className="status !text-lg !px-5 !py-3 !font-bold !rounded-xl shadow-sm" style={['serious','sick','injured'].includes(a.health_status)?{color:'#b91c1c',background:'#fee2e2'}:a.health_status!=='healthy'?{color:'#92400e',background:'#fef3c7'}:{}}>{healthLabel(a.health_status)}</span></div>
  {a.photo_url&&<img className="ux-profile-photo" src={a.photo_url} alt={a.name}/>}
+ {manager&&clipStatus.data?.enabled&&a.photo_url&&<div><button type="button" className="secondary" onClick={()=>{setDownloadError('');void api.downloadClipPhoto('primary',String(id)).catch(e=>setDownloadError(e.message));}}>下載原始照片（CLIP 測試）</button>{downloadError&&<p role="alert">{downloadError}</p>}</div>}
  {manager&&<Link className="action-link" to={`/resources?animal=${a.id}`}>建立照護任務</Link>}
  <div className="grid md:grid-cols-3 gap-3">{[['入所日期',a.intake_date],['已停留',`${a.stay_days??'—'} 天`],['動物編號',`#${a.id}`],['疫苗',tri(a.vaccinated)],['驅蟲',tri(a.dewormed)],['絕育',tri(a.sterilized)]].map(([k,v])=><div className="rounded-xl bg-slate-50 p-4" key={k}><div className="muted text-sm">{k}</div><strong>{v}</strong></div>)}</div>
  </div>

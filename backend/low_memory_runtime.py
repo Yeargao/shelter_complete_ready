@@ -25,7 +25,7 @@ QUEUE_SECONDS=90
 WORKER_SECONDS=180
 RESERVE=48*MIB
 STOP_MARGIN=16*MIB
-WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB}
+WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB,'clip':210*MIB,'clip_text':210*MIB,'translate':240*MIB}
 MAX_SEGMENT=32*MIB
 MANIFEST_SCHEMA='bifor-onnx-fp32-segments-v1'
 WORKER_LOCK=threading.Lock()
@@ -228,7 +228,7 @@ class BudgetMiddleware:
         if path!='/api/auth/login':
             token=headers.get(b'authorization',b'').decode('latin1').removeprefix('Bearer ').strip()
             uid=self.verify_token(token)
-            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/adoption/'))):
+            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/'))):
                 return await self.app(scope,receive,send) # existing RBAC rejects before model work
         if self.waiters>=MAX_QUEUE:
             return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
@@ -238,11 +238,18 @@ class BudgetMiddleware:
             except TimeoutError:return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
         finally:self.waiters-=1
         try:
-            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm'):
+            method=scope.get('method')
+            clip_photo_write=(os.getenv('SHELTER_CLIP_ENABLED')=='1' and (
+                (method=='PATCH' and path.startswith('/api/animals/')) or
+                (method=='POST' and (path=='/api/animals' or (path.startswith('/api/schedule/tasks/') and path.endswith(('/report','/amendments')))))))
+            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write or path=='/api/adoption/browse':
+                body_limit=4096 if path=='/api/adoption/browse' else MAX_BODY
                 try:
-                    if int(headers.get(b'content-length',b'0'))>MAX_BODY:
+                    if int(headers.get(b'content-length',b'0'))>body_limit:
                         return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
-                    admit('bifor')
+                    if '/bifor/' in path:admit('bifor')
+                    elif path.endswith('/check-preview'):admit('clip')
+                    elif path=='/api/adoption/browse':admit('adoption')
                 except (ValueError,MemoryUnavailable):
                     return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
                 # Count streamed bytes, including chunked requests. Limit the
@@ -254,7 +261,7 @@ class BudgetMiddleware:
                             msg=await receive()
                             if msg['type']=='http.disconnect':return
                             chunk=msg.get('body',b'')
-                            if len(body)+len(chunk)>MAX_BODY:
+                            if len(body)+len(chunk)>body_limit:
                                 return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
                             body.extend(chunk)
                             if not msg.get('more_body',False):break

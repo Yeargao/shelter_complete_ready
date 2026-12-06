@@ -24,7 +24,10 @@ if adoption_only_enabled():
  if os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH') or not adoption_only_path(DB):
   raise RuntimeError('Adoption-only mode requires explicitly isolated adoption-only DB and acknowledgment')
  if os.getenv('SHELTER_BIFOR_ENABLED')=='1':raise RuntimeError('BIFOR cannot be enabled in adoption-only mode')
- provision_adoption_only(DB)
+ if os.getenv("SHELTER_CLIP_ENABLED")=="1" and not DB.exists():
+  from clip_release import provision_prepared
+  provision_prepared(DB)
+ else:provision_adoption_only(DB)
 elif adoption_only_path(DB):
  raise RuntimeError('Adoption-only DB requires explicit opt-in')
 if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():
@@ -191,6 +194,12 @@ def init():
    c.execute('INSERT INTO staff (profile_id,name,skills,available_hours,scheduled_hours,attending,weekly_hours) VALUES (?,?,?,?,?,?,?)',(1,'王助理','[]',6,0,1,30))
 
 init()
+from clip_intake import enabled as clip_enabled
+if clip_enabled():
+ if not adoption_only_enabled() or not adoption_only_path(DB) or os.getenv('SHELTER_LOW_MEMORY_MODE')!='1':
+  raise RuntimeError('CLIP requires isolated showcase and low-memory runtime')
+ from clip_intake import initialize as initialize_clip
+ with lock,connect() as c:initialize_clip(c)
 
 WORK_DATE=datetime.now(ZoneInfo("Asia/Taipei")).date() # Taiwan-local task scheduling date
 
@@ -250,7 +259,7 @@ def animal_display_row(r, source_ids, c=None):
    # Source-only seeds include staff provenance column; no embedding required for display.
    if 'staff_provenance_json' in {r[1] for r in c.execute('PRAGMA table_info(bifor_showcase_photos)')}:
     p=preview(c,photo['id'],d['id'],photo['sha256'])
-    d['photo_url']=p['photo_preview']
+    if not clip_enabled() or not d['photo_url']:d['photo_url']=p['photo_preview']
     d['data_notes']=[*d['data_notes'],p['photo_source'],p['photo_license']]
  if source_ids.get(d['id'])=='PetFinder.my historical profile research demo':
   d.update(dataset_scope='historical_demo',data_notes=['PetFinder.my 歷史刊登研究展示；姓名與入所日期為模擬，照護欄位為歷史刊登狀態，並非現行臨床紀錄或領養資格。'])
@@ -391,6 +400,7 @@ def insert_animal_in_transaction(c,a:AnimalInput):
 
 @app.post('/api/animals')
 def create_animal(a:AnimalInput):
+ if clip_enabled() and a.photo_url:raise HTTPException(409,'請先完成 CLIP 重複建檔檢查與人工確認')
  if not adoption_only_enabled():
   from bifor_http import isolated_enabled
   from bifor_showcase_index import is_showcase_path
@@ -408,7 +418,15 @@ def update_animal(id:int,a:AnimalInput):
    current=c.execute('SELECT species,photo_url FROM animals WHERE id=?',(id,)).fetchone()
    if not current:raise HTTPException(404,'動物不存在')
    if current['species']!=a.species:raise HTTPException(409,'展示犬隻不可變更物種')
-   if current['species']=='dog':d['photo_url']=current['photo_url']
+   if current['species']=='dog':
+    if not clip_enabled():d['photo_url']=current['photo_url']
+    elif d['photo_url']==animal_display_row(c.execute('SELECT * FROM animals WHERE id=?',(id,)).fetchone(),adoption_source_ids(c),c)['photo_url']:
+     d['photo_url']=current['photo_url']
+  if clip_enabled():
+   from clip_intake import update_photo,unavailable
+   c.execute('BEGIN IMMEDIATE')
+   try:update_photo(c,id,d['photo_url'])
+   except (ValueError,OSError,RuntimeError,sqlite3.Error) as exc:raise unavailable(exc) from exc
   c.execute('UPDATE animals SET '+','.join(k+'=?' for k in d)+' WHERE id=?',(*d.values(),id))
  return get_animal(id)
 @app.post('/api/animals/{id}/exit')
@@ -1178,6 +1196,8 @@ else:
 
 from ai_tools import mount as mount_ai_tools
 app.include_router(mount_ai_tools(sys.modules[__name__]))
+from clip_intake import mount as mount_clip_intake
+app.include_router(mount_clip_intake(sys.modules[__name__]))
 
 @app.post('/api/resources/optimize', deprecated=True)
 def optimize_week_alias(week:date|None=None):

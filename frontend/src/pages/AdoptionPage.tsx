@@ -54,15 +54,60 @@ function Questionnaire({data}:{data:AdoptionQuestionnaire}){
   </form>}
  </div>
 }
+const FILTERS=[
+ ['dewormed','驅蟲已完成','yes'],['vaccinated','疫苗已接種','yes'],
+ ['sterilized','已絕育','yes'],['health','健康（不需傷病照護）','healthy']
+] as const;
+function Browse(){
+ const [input,setInput]=useState(''),[submitted,setSubmitted]=useState('');
+ const [filters,setFilters]=useState<Record<string,boolean>>({});
+ const query=useQuery({queryKey:['adoption-browse',submitted],queryFn:()=>api.adoptionBrowse(submitted),retry:false,refetchOnWindowFocus:false,staleTime:0,gcTime:0});
+ const normalized=input.normalize('NFKC');
+ const isChinese=/[\u3400-\u9fff\u{20000}-\u{2fa1f}]/u.test(normalized);
+ const chineseLength=Array.from(normalized.replace(/\s/gu,'')).length;
+ const tooLong=isChinese&&chineseLength>25;
+ const results=(query.data?.recommendations??[]).filter(a=>FILTERS.every(([field,,value])=>!filters[field]||a[field]===value));
+ return <div className="space-y-4">
+  <form className="panel space-y-3" onSubmit={e=>{e.preventDefault();if(query.isFetching||tooLong)return;const q=input.trim();if(q===submitted)void query.refetch();else setSubmitted(q)}}>
+   <h2>搜尋領養動物</h2>
+   <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
+   <p id="adoption-query-limit" className="muted" role={tooLong?"alert":undefined}>中文或中英混合描述最多25字（不含空白）{isChinese?`，目前 ${chineseLength}/25 字`:""}{tooLong?"，請縮短描述。":""}</p>
+   <p className="muted">CLIP 依照片外觀搜尋；中文描述會先在本機模型翻譯為英文，再交給 CLIP；英文直接搜尋。翻譯與外觀相似度可能有誤，健康、個性、照護與資格不由照片推斷。</p>
+   <p className="muted">翻譯模型：Helsinki-NLP / OPUS-MT（CC BY 4.0，Second Dawn INT8 轉換）。</p>
+   <div className="flex flex-wrap gap-2"><button type="submit" disabled={query.isFetching||tooLong}>搜尋</button><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button></div>
+   <fieldset className="space-y-2 min-w-0"><legend className="font-medium">照護條件篩選（預設不限）</legend>
+    <div className="flex flex-wrap gap-3">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>setFilters(f=>({...f,[field]:e.target.checked}))}/>{label}</label>)}</div>
+    <button type="button" className="secondary" onClick={()=>setFilters({})}>清除篩選</button>
+   </fieldset>
+  </form>
+  {query.isFetching&&<p role="status">正在計算領養排序{ submitted?'及 CLIP 圖文相似度':''}…</p>}
+  {query.isError&&<div className="panel"><p role="alert">{query.error instanceof Error?query.error.message:'搜尋失敗'}</p><button type="button" onClick={()=>void query.refetch()}>重試</button></div>}
+  {query.data&&!query.isError&&<div className="space-y-3">
+   <h2>領養優先推薦（研究展示）</h2>
+   <p role="status">符合篩選：{results.length} 隻 · {submitted?'CLIP 圖文相似度排序':'XGBoost 領養難度排序'}</p>
+   {submitted&&<p className="muted">模型使用的英文描述：{query.data.query}；相似度不是領養成功率。</p>}
+   {!results.length&&<p role="status">目前沒有符合條件的研究展示動物。</p>}
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0">
+    {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
+    <h3>{i+1}. <Link to={'/animals/'+a.animal_id}>{a.name}</Link></h3>
+    <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · {a.breed??'品種未知'} · {a.age_months===null?'年齡未知':a.age_months+' 個月'}</p>
+    <p>驅蟲：{a.dewormed==='yes'?'已完成':'未完成'} · 疫苗：{a.vaccinated==='yes'?'已接種':'未接種'} · 絕育：{a.sterilized==='yes'?'已絕育':'未絕育'}</p>
+    <p>健康：{a.health==='healthy'?'健康（合成）':'傷病照護（合成）'}</p>
+    {a.visual_score!==undefined&&<p>CLIP 相似度：{a.visual_score.toFixed(3)}</p>}
+    <p className="muted">領養難度：{a.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（非天數或成功率）</p>
+   </article>)}</div>
+  </div>}
+ </div>
+}
 export default function AdoptionPage(){
  const query=useQuery({queryKey:['adoption-questionnaire'],queryFn:api.adoptionQuestionnaire,retry:false,refetchOnWindowFocus:false});
  return <section className="space-y-5">
   <div><h1>領養</h1><p className="muted">照護條件篩選與領養優先順序 · 研究展示</p></div>
   <div className="panel space-y-3">
    <p>{query.data?.data_scope==='bifor_synthetic_showcase'?'原始研究犬隻照片與合成照護資料；僅供展示，不代表真實醫療或領養資格。':query.data?.data_scope==='showcase_current_review'?'使用隔離展示資料庫現有動物；缺值及未核對資格不列入推薦。':'歷史刊登動物並非目前待領養動物，照護狀態與領養資格為研究展示。'}推薦不代表實際領養成功率或核准，不會修改動物或照護紀錄。</p>
-   {query.isPending?<p role="status">正在檢查問卷與模型…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
+   {query.isPending?<p role="status">正在檢查領養資料與模型…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}
   </div>
-  {query.data&&<Questionnaire key={query.data.questionnaire_version+':'+query.data.model_version} data={query.data}/>}
+  {query.data&&(query.data.visual_browse?<Browse/>:<Questionnaire key={query.data.questionnaire_version+':'+query.data.model_version} data={query.data}/>)}
  </section>
 }

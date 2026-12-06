@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
-Matched 111 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -33,14 +33,14 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L57`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L102`
+- Browse() — `frontend/src/pages/AdoptionPage.tsx:L61`
+- FILTERS — `frontend/src/pages/AdoptionPage.tsx:L57`
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
 - reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
 - AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
 - examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
-- FlowGraph() — `frontend/src/pages/AgentEvaluation.tsx:L19`
-- renderNode() — `frontend/src/pages/AgentEvaluation.tsx:L21`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -66,14 +66,14 @@ Static extraction only; verify all edges against source.
 - timelineLayout.ts → timelineColumns() (contains; EXTRACTED)
 - timelineColumns() → flush() (contains; EXTRACTED)
 - AdoptionPage.tsx → AdoptionPage() (contains; EXTRACTED)
+- AdoptionPage.tsx → Browse() (contains; EXTRACTED)
+- AdoptionPage.tsx → FILTERS (contains; EXTRACTED)
 - AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
+- AdoptionPage() → Browse() (calls; EXTRACTED)
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
 - AgentEvaluation.tsx → examples (contains; EXTRACTED)
-- AgentEvaluation.tsx → FlowGraph() (contains; EXTRACTED)
-- AgentEvaluation() → FlowGraph() (calls; EXTRACTED)
-- FlowGraph() → renderNode() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -95,11 +95,11 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L34, L65, L68, L69 (11 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L56, L92, L94, L96 (22 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
-- frontend/src/components/common/CameraCapture.tsx — L95, L98, L99, L100 (10 matches)
+- frontend/src/components/common/CameraCapture.tsx — L100, L103, L104, L105 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L8, L18, L19, L20 (8 matches)

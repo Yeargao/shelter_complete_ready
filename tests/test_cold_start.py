@@ -96,10 +96,13 @@ with TestClient(main.app) as client:
     with main.connect() as db: assert tuple(db.iterdump())==before
     paths=main.app.openapi()['paths']
     assert not any(p.startswith(('/api/stage2/','/api/occupancy/')) for p in paths)
-    assert {p for p in paths if p.startswith('/api/adoption/')}=={'/api/adoption/questionnaire','/api/adoption/recommendations'}
+    assert {p for p in paths if p.startswith('/api/adoption/')}=={'/api/adoption/questionnaire','/api/adoption/recommendations','/api/adoption/browse'}
     assert client.get('/api/adoption/questionnaire',headers=headers).status_code==503
     assert client.get('/api/adoption/questionnaire',headers=staff).status_code==403
     assert client.post('/api/adoption/recommendations',headers=headers,json={'questionnaire_version':'unverified','answers':{'1':3}}).status_code==503
+    assert client.post('/api/adoption/browse',headers=headers,json={'query':'dog'}).status_code==503
+    assert client.post('/api/adoption/browse',headers=staff,json={'query':'dog'}).status_code==403
+    assert client.post('/api/adoption/browse',json={'query':'dog'}).status_code==401
     assert client.get('/api/animals/bifor/status',headers=headers).json()['enabled'] is False
     assert client.get('/api/animals/bifor/status',headers=staff).status_code==403
     assert client.get('/api/animals/bifor/status').status_code==401
@@ -107,7 +110,7 @@ with TestClient(main.app) as client:
     assert not any(p.startswith('/api/demo/') or p=='/api/tasks/reset-pending' for p in paths)
     assert '/api/agent/care-guide' in paths
     assert '/api/schedule/overview' in paths
-heavy=('torch','torchvision','numpy','pandas','catboost','ortools','google.genai','lightgbm','sklearn','xgboost')
+heavy=('torch','torchvision','numpy','pandas','catboost','ortools','google.genai','lightgbm','sklearn','xgboost','onnxruntime','ctranslate2','sentencepiece')
 loaded=[name for name in heavy if name in sys.modules]
 assert not loaded, loaded
 assert 'stage2_service' not in sys.modules

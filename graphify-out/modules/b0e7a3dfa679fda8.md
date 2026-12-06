@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `5a7778d299e9e7c30b4e052cd00ba78c8f124215`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
 ## Purpose
 Regression or research test code.
@@ -48,6 +48,7 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 ## Cross-module dependency leads
 - out: `backend/chat_agent.py` (calls)
 - out: `backend/chat_intent.py` (calls)
+- out: `backend/clip_intake.py` (calls)
 - out: `tests/nl_development_metrics.py` (calls)
 - out: `tests/nl_development_metrics.py` (imports)
 - out: `tests/test_agent_live_api.py` (imports)
