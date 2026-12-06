@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `7ef396807303c283248d280439cd49a9bce295a0`
+Source SHA: `4c2ebf6c20ade9de6f6ec0a7d9a8858d79bab305`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -20,6 +20,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/chatbot-semantic-pilot.yml](modules/380bad9f160b7b76.md) — CI workflow.
 - [.github/workflows/clip-dual-model.yml](modules/a8626a023fa89917.md) — CI workflow.
 - [.github/workflows/clip-independent-dogfacenet.yml](modules/094ceea350f87cd4.md) — CI workflow.
+- [.github/workflows/clip-independent-mpdd.yml](modules/25a5fb0d45410004.md) — CI workflow.
 - [.github/workflows/clip-index.yml](modules/084b4a4d9b6cbc17.md) — CI workflow.
 - [.github/workflows/clip-native-pilot.yml](modules/1d5cd5cd2d646cd2.md) — CI workflow.
 - [.github/workflows/deployment-gate.yml](modules/29ceae47be278d73.md) — CI workflow.
@@ -191,6 +192,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/capture_n3_ux.py](modules/331946d48b8e80a6.md) — Regression or research test code.
 - [tests/clip_dual_model_e2e.py](modules/420f61f0beb5f90e.md) — Regression or research test code.
 - [tests/clip_independent_dogfacenet.py](modules/da6fe0b9b1d88f43.md) — Regression or research test code.
+- [tests/clip_mpdd_research.py](modules/deaa5d677a8593b6.md) — Regression or research test code.
 - [tests/clip_native_pilot.py](modules/7c1d73c1743143ed.md) — Regression or research test code.
 - [tests/clip_text_browse_e2e.py](modules/2c955f54afb74867.md) — Regression or research test code.
 - [tests/compare_n3_ux.py](modules/d980953606d91aa0.md) — Regression or research test code.

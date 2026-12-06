@@ -1,6 +1,6 @@
 # tests/test_adoption_petmatch.py
 
-Source SHA: `7ef396807303c283248d280439cd49a9bce295a0`
+Source SHA: `4c2ebf6c20ade9de6f6ec0a7d9a8858d79bab305`
 
 ## Purpose
 Regression or research test code.
