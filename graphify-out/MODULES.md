@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `2f2772cfffb5101ed65e53ae43b709c2d7a6227f`
+Source SHA: `9cfe80b45180f4bbd809118a6bc3c22efb46c256`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 

@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `2f2772cfffb5101ed65e53ae43b709c2d7a6227f`
+Source SHA: `9cfe80b45180f4bbd809118a6bc3c22efb46c256`
 
-Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 97 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,11 +10,12 @@ Static extraction only; verify all edges against source.
 - care_dialogue_cases.py — `backend/care_dialogue_cases.py:L1`
 - chat_telemetry.py — `backend/chat_telemetry.py:L1`
 - llm_service.py — `backend/llm_service.py:L1`
-- gemini_call() — `backend/llm_service.py:L144`
+- gemini_call() — `backend/llm_service.py:L158`
+- GeminiTransportDisabled — `backend/llm_service.py:L154`
 - Shared Gemini transport, local quota ledger and summary cache. — `backend/llm_service.py:L1`
 - research_gemini_budget.py — `tests/research_gemini_budget.py:L1`
 - test_research_gemini_budget.py — `tests/test_research_gemini_budget.py:L1`
-- GeminiBudgetTests — `tests/test_research_gemini_budget.py:L12`
+- GeminiBudgetTests — `tests/test_research_gemini_budget.py:L20`
 - Role-scoped shelter queries and optional Gemini synthesis. — `backend/shelter_chat.py:L1`
 - GEMINI_API_KEY — `.github/workflows/adoption-research.yml:L118`
 - GEMINI_API_KEY — `.github/workflows/amendment-contract-acceptance.yml:L25`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - matching_labels() — `backend/care_dialogue.py:L37`
 - model_choice() — `backend/care_dialogue.py:L83`
 - next_text() — `backend/care_dialogue.py:L92`
-- Local-first care intent routing. The model may classify, never select a task or… — `backend/care_dialogue.py:L1`
 
 ## Edges
 - care_dialogue.py → asserted_execution() (contains; EXTRACTED)
@@ -50,8 +50,9 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → model_choice() (contains; EXTRACTED)
 - care_dialogue.py → next_text() (contains; EXTRACTED)
 - Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
-- Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
-- llm_service.py → gemini_call() (contains; EXTRACTED)
+- llm_service.py → gemini_call() (indirect_call; INFERRED)
+- llm_service.py → GeminiTransportDisabled (contains; EXTRACTED)
+- gemini_call() → GeminiTransportDisabled (calls; EXTRACTED)
 - Shared Gemini transport, local quota ledger and summary cache. → llm_service.py (rationale_for; EXTRACTED)
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
 - test_research_gemini_budget.py → GeminiBudgetTests (contains; EXTRACTED)
@@ -79,7 +80,6 @@ Static extraction only; verify all edges against source.
 - next_text() → display_label() (calls; EXTRACTED)
 - next_text() → next_task() (calls; EXTRACTED)
 - next_text() → result_title() (calls; EXTRACTED)
+- Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
 - Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
 - care_summary.py → llm_service.py (imports; EXTRACTED)
-- chat_agent.py → care_dialogue.py (imports; EXTRACTED)
-- chat_agent.py → chat_telemetry.py (imports; EXTRACTED)
