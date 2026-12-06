@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `6d78b4d21dfcbc71617b8586fdda71798f83947a`
+Source SHA: `7c882cdd401d560d7ca8d07fdad2c34cc469b169`
 
-Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -54,6 +54,7 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → enabled() (imports; EXTRACTED)
 - adoption_routes.py → is_path() (imports; EXTRACTED)
 - adoption_routes.py → browse() (contains; EXTRACTED)
+- adoption_routes.py → BrowseFilters (contains; EXTRACTED)
 - adoption_routes.py → BrowseInput (contains; EXTRACTED)
 - adoption_routes.py → load_service() (contains; EXTRACTED)
 - adoption_routes.py → load_showcase_predictor() (contains; EXTRACTED)
@@ -82,7 +83,6 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → assets_dir() (imports; EXTRACTED)
 - adoption_routes.py → prompt() (imports; EXTRACTED)
 - adoption_routes.py → needs_translation() (imports; EXTRACTED)
-- adoption_routes.py → validate_chinese_query() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L179 (2 matches)

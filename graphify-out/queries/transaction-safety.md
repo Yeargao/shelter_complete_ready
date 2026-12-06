@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `6d78b4d21dfcbc71617b8586fdda71798f83947a`
+Source SHA: `7c882cdd401d560d7ca8d07fdad2c34cc469b169`
 
-Matched 188 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 189 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -34,15 +34,16 @@ Static extraction only; verify all edges against source.
 - XGBoost-only, disposable 80-dog academic showcase. No re-identification… — `backend/adoption_only_runtime.py:L1`
 - load_showcase_predictor() — `backend/adoption_routes.py:L29`
 - Disposable native AdoptionSpeed scores for the isolated Linux showcase. — `backend/adoption_score_cache.py:L1`
+- refresh_showcase_scores() — `backend/adoption_score_cache.py:L87`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
 - Opt-in CLIP intake review on the isolated showcase. No identity verdict,… — `backend/clip_intake.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
 - Opt-in, Linux cgroup-aware execution of the two showcase models. The web… — `backend/low_memory_runtime.py:L1`
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
-- .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
 
 ## Edges
+- refresh_showcase_scores() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)
 - Read-only adoption-speed adapter for a separately authorized showcase copy. No… → adoption_showcase.py (rationale_for; EXTRACTED)
 - bifor_showcase_index.py → is_showcase_path() (contains; EXTRACTED)
@@ -57,7 +58,6 @@ Static extraction only; verify all edges against source.
 - Offline creation of an independent, synthetic-care BIFOR showcase. No training,… → bifor_showcase_seed.py (rationale_for; EXTRACTED)
 - SyntheticShowcaseAdoptionService → ShowcaseAdoptionService (uses; INFERRED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
-- SharedMigrationTests → .test_fresh_and_repeated_migration_preserve_data() (method; EXTRACTED)
 - weekly_schema.py → chat_drafts.py (imports; EXTRACTED)
 - weekly_schema.py → report_reversal.py (imports; EXTRACTED)
 - test_adoption_showcase.py → adoption_showcase.py (imports_from; EXTRACTED)
@@ -81,5 +81,5 @@ Static extraction only; verify all edges against source.
 - service() → ShowcaseAdoptionService (calls; EXTRACTED)
 - service() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
 - service() → validate_showcase() (calls; EXTRACTED)
+- adoption_score_cache.py → refresh_showcase_scores() (contains; EXTRACTED)
 - adoption_score_cache.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
-- build() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
