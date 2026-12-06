@@ -122,7 +122,16 @@ def run_worker(kind,request,crops=()):
     # Route-level ASGI admission owns the whole request; this lock also protects
     # non-HTTP callers in the same process. Never run two native runtimes together.
     if not WORKER_LOCK.acquire(blocking=False):raise MemoryUnavailable('Model worker busy')
+    # Flock the deployed module inode. All Linux workers see the same inode,
+    # including workers whose private temporary directories differ.
+    lock_file = None
     try:
+        import fcntl
+        lock_file = open(__file__, "rb")
+        try:
+            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise MemoryUnavailable("Model worker busy") from exc
         admit(kind)
         with tempfile.TemporaryDirectory(prefix='shelter-model-') as td:
             work=Path(td)
@@ -138,7 +147,7 @@ def run_worker(kind,request,crops=()):
             started=time.monotonic()
             proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
                                   stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.DEVNULL,env=env,cwd=ROOT)
+                                  stderr=subprocess.DEVNULL,env=env,cwd=ROOT,pass_fds=(lock_file.fileno(),))
             peak=0
             try:
                 while proc.poll() is None:
@@ -165,6 +174,8 @@ def run_worker(kind,request,crops=()):
                 if proc.poll() is None:proc.kill()
                 proc.wait()
     finally:
+        if lock_file is not None:
+            lock_file.close()
         WORKER_LOCK.release()
 
 class SegmentedBifor:

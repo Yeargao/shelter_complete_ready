@@ -11,6 +11,9 @@ on:
       - 'tests/clip_dual_model_e2e.py'
       - 'tests/clip_text_browse_e2e.py'
       - 'backend/adoption_routes.py'
+      - 'backend/adoption_score_cache.py'
+      - 'backend/adoption_assets/adoption_scores_v1.sqlite3'
+      - 'tests/test_adoption_score_cache.py'
       - 'backend/requirements-low-memory.txt'
       - '.github/workflows/clip-dual-model.yml'
   workflow_dispatch:
@@ -43,6 +46,7 @@ jobs:
           git rev-parse HEAD
           python -m pip install -r backend/requirements.txt -r backend/requirements-adoption-speed.txt -r backend/requirements-low-memory.txt 'playwright>=1.50,<2'
           python -m playwright install --with-deps chromium
+          python tests/test_adoption_score_cache.py
           npm --prefix frontend ci
           npm --prefix frontend run build
       - name: Prepare exact pinned native model and offline gallery

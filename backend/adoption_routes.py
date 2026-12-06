@@ -45,6 +45,9 @@ def service(request):
             from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SyntheticShowcaseAdoptionService, validate_showcase
             with connect() as db:validate_showcase(db)
             predictor=EvictingAdoptionPredictor(ARCHIVE,MODEL_SHA) if low_memory_enabled() else load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
+            if low_memory_enabled():
+                from adoption_score_cache import CachedAdoptionPredictor
+                predictor=CachedAdoptionPredictor(predictor,db_path)
             return SyntheticShowcaseAdoptionService(predictor),connect
         if Path(db_path).name.startswith("bifor-demo-showcase-"):
             if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'

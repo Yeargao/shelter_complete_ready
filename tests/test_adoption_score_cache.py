@@ -1,0 +1,66 @@
+import os
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import closing
+from pathlib import Path
+from unittest.mock import Mock
+
+BACKEND = Path(__file__).resolve().parents[1] / "backend"
+sys.path.insert(0, str(BACKEND))
+
+from adoption_only_runtime import provision
+from adoption_priority_policy import QUESTIONS
+from adoption_score_cache import CachedAdoptionPredictor
+from adoption_showcase import ARCHIVE, MODEL_SHA
+from adoption_speed import AdoptionSpeedPredictor
+from bifor_showcase_seed import SyntheticShowcaseAdoptionService
+
+
+class Scores(unittest.TestCase):
+    def test_seed_parity_invalidation_and_restart(self):
+        native = AdoptionSpeedPredictor(ARCHIVE, MODEL_SHA)
+        native.digest = MODEL_SHA
+        with tempfile.TemporaryDirectory() as directory:
+            path = provision(Path(directory) / "adoption-only-demo-test.sqlite3")
+            answers = dict.fromkeys(QUESTIONS, 2)
+            def read(predictor):
+                with closing(sqlite3.connect(path)) as db:
+                    db.row_factory = sqlite3.Row
+                    return SyntheticShowcaseAdoptionService(predictor).recommendations(db, answers)
+            expected = read(native)
+            native.predict = Mock(wraps=native.predict)
+            cache = CachedAdoptionPredictor(native, path)
+            self.assertEqual(read(cache), expected)
+            native.predict.assert_not_called()
+            with sqlite3.connect(path) as db:
+                db.execute("UPDATE animals SET name='updated' WHERE id=1")
+            self.assertEqual(read(cache), read(CachedAdoptionPredictor(native, path)))
+            native.predict.assert_not_called()
+            with sqlite3.connect(path) as db:
+                db.execute("UPDATE animals SET age_months=299 WHERE id=1")
+            changed = read(cache)
+            native.predict.assert_called_once()
+            self.assertEqual([p["Age"] for p in native.predict.call_args.args[0]], [299])
+            self.assertEqual(read(CachedAdoptionPredictor(native, path)), changed)
+            native.predict.assert_called_once()
+            self.assertEqual(changed, read(native))
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux low-memory runtime")
+    def test_worker_lock_spans_processes(self):
+        import fcntl
+        import low_memory_runtime as rt
+        with open(rt.__file__, "rb") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            check = """from low_memory_runtime import run_worker, MemoryUnavailable
+try: run_worker('adoption', {})
+except MemoryUnavailable as exc: assert str(exc) == 'Model worker busy', str(exc)
+else: raise AssertionError('worker admitted')"""
+            subprocess.run([sys.executable, "-c", check], check=True,
+                           env={**os.environ, "PYTHONPATH": str(BACKEND)}, timeout=10)
+
+
+if __name__ == "__main__":
+    unittest.main()
