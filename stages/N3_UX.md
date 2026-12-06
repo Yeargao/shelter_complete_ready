@@ -211,3 +211,6 @@ Native dialog closing restores the prior focus synchronously, while its close ev
 The existing search error state offers explicit clause review, preserves the original text, locks recognized clauses, and requires a separate confirmation action before submitting a validated rewrite. Cancel and input edits discard the review; the normal search layout and snapshot thresholds are unchanged. Candidate-only seven-width browser regression and actual review screenshots are pending. External model remains disabled.
 
 Actual isolated authenticated CLIP/XGBoost HTTP and 390px browser review parity added to the existing native suite; no extra workflow or external model. Pending exact candidate CI.
+
+## 2026-12-06 — paired login transient connection font coverage
+Run 47650529196 adoption-visual failed only 1280 login on missing baseline .114.woff2. The actual failed trace CSS confirms its unicode-range includes 嘗 from the initial 尚未確認後端連線；仍可嘗試登入。 status. Both source checkouts contain the same three pre-interaction messages. Candidate preloads all three strings with the actual computed status font on both passes, in addition to visible text. No CSS/DOM replacement, no snapshot update, no tolerance relaxation; missing assets still fail closed. Exact candidate CI required.

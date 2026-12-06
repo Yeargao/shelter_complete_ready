@@ -113,6 +113,16 @@ export async function settleLoginFonts(page: Page) {
       const input = el as HTMLInputElement;
       add(input,input.value || input.placeholder || '');
     });
+    // Login before user interaction can briefly render either connection message
+    // before the ready message. Capture their real glyph ranges on BOTH passes:
+    // otherwise a fast baseline may never request the "嘗" subset that a slower
+    // candidate requests during the initial React commit. Use the actual status
+    // element's computed font; never mutate visible DOM or the font stylesheet.
+    const status = form.querySelector('[role="status"]');
+    if (!status) throw Error('Missing login connection status');
+    add(status, '尚未確認後端連線；仍可嘗試登入。');
+    add(status, '正在預先連線至後端，您可以先輸入密碼。');
+    add(status, '後端已連線。');
     if (!groups.size) throw Error('Expected Noto Sans TC login typography');
     await Promise.all([...groups].map(async ([font,text]) => {
       const faces = await document.fonts.load(font,text);
