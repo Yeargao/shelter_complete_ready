@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `49477d2878d6b0ecc54e48062b88d1979bc04ada`
+Source SHA: `44831f003f0fa62520888c5205e9b697d1bbb608`
 
 Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -81,8 +81,8 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → assets_dir() (imports; EXTRACTED)
 - adoption_routes.py → prompt() (imports; EXTRACTED)
 - adoption_routes.py → needs_translation() (imports; EXTRACTED)
+- adoption_routes.py → validate_chinese_query() (imports; EXTRACTED)
 - adoption_routes.py → low_memory_runtime.py (imports_from; EXTRACTED)
-- adoption_routes.py → enabled() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L179 (2 matches)
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L72, L234 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L28, L87 (2 matches)
+- frontend/src/pages/AdoptionPage.tsx — L28, L92 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2, L4 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L32, L39 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)
