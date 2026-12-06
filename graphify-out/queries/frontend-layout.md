@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `84bd58b44c166f9e1e5e9991baea285aa823778b`
+Source SHA: `ae8ed7d4eac7bb1beefeb80a4a41ff52c5df5d14`
 
-Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 115 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -33,14 +33,14 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L106`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L133`
 - Browse() — `frontend/src/pages/AdoptionPage.tsx:L61`
+- clearReview() — `frontend/src/pages/AdoptionPage.tsx:L69`
 - FILTERS — `frontend/src/pages/AdoptionPage.tsx:L57`
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
 - reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
 - AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
-- examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -71,9 +71,9 @@ Static extraction only; verify all edges against source.
 - AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
 - AdoptionPage() → Browse() (calls; EXTRACTED)
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
+- Browse() → clearReview() (contains; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
-- AgentEvaluation.tsx → examples (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)

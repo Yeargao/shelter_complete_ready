@@ -1,6 +1,6 @@
 # tests/test_recovery_v6.py
 
-Source SHA: `84bd58b44c166f9e1e5e9991baea285aa823778b`
+Source SHA: `ae8ed7d4eac7bb1beefeb80a4a41ff52c5df5d14`
 
 ## Purpose
 Regression or research test code.
@@ -23,12 +23,12 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - .test_dependent_second_report_not_independent_for_cancellation() — `tests/test_recovery_v6.py:L47`
 
 ## Cross-module dependency leads
-- out: `backend/adoption_routes.py` (indirect_call)
 - out: `backend/care_recovery.py` (imports)
 - out: `backend/clinical_record_correction.py` (imports)
 - out: `backend/clinical_void.py` (imports)
 - out: `backend/recovery_projection.py` (imports)
 - out: `backend/report_history.py` (imports)
+- out: `tests/test_adoption_semantic_safety.py` (indirect_call)
 - out: `tests/test_recovery_v4.py` (calls)
 - out: `tests/test_recovery_v4.py` (imports)
 
@@ -42,5 +42,6 @@ Showing 6 of 6 candidate locations. Verify runtime resolution.
 - out: `tests/test_recovery_v4.py` — import at `tests/test_recovery_v6.py:L3`
 
 ## Test leads (verify actual coverage)
+- `tests/test_adoption_semantic_safety.py`
 - `tests/test_recovery_v4.py`
 - `tests/test_recovery_v6.py`

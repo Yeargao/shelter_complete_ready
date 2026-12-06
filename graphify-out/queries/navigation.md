@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `84bd58b44c166f9e1e5e9991baea285aa823778b`
+Source SHA: `ae8ed7d4eac7bb1beefeb80a4a41ff52c5df5d14`
 
-Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -54,9 +54,14 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → enabled() (imports; EXTRACTED)
 - adoption_routes.py → is_path() (imports; EXTRACTED)
 - adoption_routes.py → parse_required_criteria() (imports; EXTRACTED)
+- adoption_routes.py → preview_required_criteria() (imports; EXTRACTED)
+- adoption_routes.py → validate_required_rewrite() (imports; EXTRACTED)
 - adoption_routes.py → browse() (contains; EXTRACTED)
 - adoption_routes.py → BrowseFilters (contains; EXTRACTED)
 - adoption_routes.py → BrowseInput (contains; EXTRACTED)
+- adoption_routes.py → criteria_preview() (contains; EXTRACTED)
+- adoption_routes.py → _criteria_proposer() (contains; EXTRACTED)
+- adoption_routes.py → CriteriaPreviewInput (contains; EXTRACTED)
 - adoption_routes.py → load_service() (contains; EXTRACTED)
 - adoption_routes.py → load_showcase_predictor() (contains; EXTRACTED)
 - adoption_routes.py → load_speed_service() (contains; EXTRACTED)
@@ -78,14 +83,9 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → source_photos() (imports; EXTRACTED)
 - adoption_routes.py → decode_data_url() (imports; EXTRACTED)
 - adoption_routes.py → preview_photo() (imports; EXTRACTED)
-- adoption_routes.py → raw_for() (imports; EXTRACTED)
-- adoption_routes.py → sha() (imports; EXTRACTED)
-- adoption_routes.py → embedding() (imports; EXTRACTED)
-- adoption_routes.py → assets_dir() (imports; EXTRACTED)
-- adoption_routes.py → prompt() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L81, L179 (2 matches)
+- frontend/src/services/api.ts — L81, L182 (2 matches)
 - frontend/src/App.tsx — L9, L14, L16, L17 (5 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L30, L31, L95, L109 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L72, L241 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L28, L96 (2 matches)
+- frontend/src/pages/AdoptionPage.tsx — L28, L123 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L2, L4 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L32, L39 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

@@ -1,14 +1,15 @@
 # interaction-events
 
-Source SHA: `84bd58b44c166f9e1e5e9991baea285aa823778b`
+Source SHA: `ae8ed7d4eac7bb1beefeb80a4a41ff52c5df5d14`
 
-Matched 79 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1376`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
+- A user-submitted replacement for EVERY original clause; never drop a known… — `backend/adoption_priority_policy.py:L151`
 - ConfirmInput — `backend/bifor_http.py:L51`
 - confirm_check() — `backend/bifor_http.py:L150`
 - confirm() — `backend/bifor_intake.py:L91`
@@ -28,24 +29,23 @@ Static extraction only; verify all edges against source.
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L170`
 - confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L202`
 - submitMove() — `frontend/src/pages/ResourcePage.tsx:L141`
-- BiforConfirmation — `frontend/src/services/api.ts:L103`
-- BiforConfirmInput — `frontend/src/services/api.ts:L102`
+- BiforConfirmation — `frontend/src/services/api.ts:L105`
+- BiforConfirmInput — `frontend/src/services/api.ts:L104`
 - HTTPRedirectHandler — `:`
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
 - .confirmation() — `tests/bifor_native_browser.py:L73`
 - confirm() — `tests/clip_dual_model_e2e.py:L67`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
+- .test_preview_proposal_remains_unconfirmed() — `tests/test_adoption_semantic_safety.py:L105`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .confirm() — `tests/test_bifor_http.py:L89`
 - .confirm() — `tests/test_bifor_intake.py:L24`
-- .submit() — `tests/test_care_recovery.py:L39`
-- .test_confirmation_with_medical_record_protected() — `tests/test_care_recovery.py:L135`
 
 ## Edges
 - confirm_check() → confirm() (calls; EXTRACTED)
 - TouchDragHandle.tsx → TouchDragHandle() (contains; EXTRACTED)
-- .test_confirmation_with_medical_record_protected() → .submit() (calls; EXTRACTED)
+- A user-submitted replacement for EVERY original clause; never drop a known… → validate_required_rewrite() (rationale_for; EXTRACTED)
 - bifor_http.py → ConfirmInput (contains; EXTRACTED)
 - bifor_http.py → confirm() (imports; EXTRACTED)
 - bifor_http.py → append_confirmed_photos() (imports; EXTRACTED)
@@ -97,7 +97,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L69, L71, L72, L219 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (13 matches)
+- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (18 matches)
 - frontend/src/pages/AnimalCreate.tsx — L4 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L31, L35 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L17 (1 matches)

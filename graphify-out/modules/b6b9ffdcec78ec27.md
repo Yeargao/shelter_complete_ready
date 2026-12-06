@@ -1,6 +1,6 @@
 # tests/test_recovery_v4.py
 
-Source SHA: `84bd58b44c166f9e1e5e9991baea285aa823778b`
+Source SHA: `ae8ed7d4eac7bb1beefeb80a4a41ff52c5df5d14`
 
 ## Purpose
 Regression or research test code.
@@ -54,13 +54,13 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - in: `tests/test_recovery_v6.py` (imports)
 - in: `tests/test_recovery_v9.py` (calls)
 - in: `tests/test_recovery_v9.py` (imports)
-- out: `backend/adoption_routes.py` (indirect_call)
 - out: `backend/care_recovery.py` (imports)
 - out: `backend/cascade_compensation.py` (imports)
 - out: `backend/clinical_record_correction.py` (imports)
 - out: `backend/recovery_projection.py` (imports)
 - out: `backend/report_history.py` (imports)
 - out: `backend/task_journal.py` (imports)
+- out: `tests/test_adoption_semantic_safety.py` (indirect_call)
 - out: `tests/test_care_recovery.py` (calls)
 - out: `tests/test_care_recovery.py` (imports)
 - out: `tests/test_recovery_v3.py` (calls)
@@ -82,6 +82,7 @@ Showing 12 of 12 candidate locations. Verify runtime resolution.
 - out: `tests/test_recovery_v3.py` — import at `tests/test_recovery_v4.py:L17`
 
 ## Test leads (verify actual coverage)
+- `tests/test_adoption_semantic_safety.py`
 - `tests/test_care_recovery.py`
 - `tests/test_recovery_acceptance_tools.py`
 - `tests/test_recovery_v3.py`
