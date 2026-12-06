@@ -49,7 +49,18 @@ def verify(root):
 def needs_translation(query):
     return bool(re.search(r"[\u3400-\u9fff\U00020000-\U0002fa1f]",query))
 
+MAX_CHINESE_QUERY_CHARS=25
+
+def validate_chinese_query(query):
+    # Count Unicode code points after normalization, including punctuation and
+    # Latin letters in mixed-language input; spaces do not consume the budget.
+    q=unicodedata.normalize("NFKC",query)
+    if needs_translation(q) and sum(not c.isspace() for c in q)>MAX_CHINESE_QUERY_CHARS:
+        raise ValueError("中文或中英混合描述最多25字（不含空白）")
+    return q
+
 def translate(root,query):
+    query=validate_chinese_query(query)
     import ctranslate2
     import sentencepiece as spm
     directory=verify(root)
@@ -66,4 +77,8 @@ def translate(root,query):
     if not out or out[-1]!="</s>":raise ValueError("Translation truncated")
     text=unicodedata.normalize("NFKC",tgt.decode(out[:-1])).strip()
     if not text or needs_translation(text) or not re.search(r"[A-Za-z]",text) or "<unk>" in text:raise ValueError("Translation did not produce usable English")
-    return text
+    # No CLIP native model is loaded here; only the verified tokenizer.
+    # The full translation must have terminated successfully before filtering.
+    del model
+    from clip_text import fit_translated_prompt
+    return fit_translated_prompt(root,text)

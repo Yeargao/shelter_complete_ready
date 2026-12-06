@@ -126,13 +126,14 @@ def browse(body:BrowseInput,request:Request):
         raise HTTPException(503,"CLIP 領養搜尋未啟用")
     from adoption_priority_policy import QUESTIONS
     from clip_text import prompt,TEXT_VERSION
-    from clip_translate import needs_translation,VERSION as TRANSLATION_VERSION
+    from clip_translate import needs_translation,validate_chinese_query,VERSION as TRANSLATION_VERSION
     from clip_release import assets_dir
     from clip_onnx import SPEC
     from clip_index import rank,source_photos,PhotoRef,IndexIncomplete,normalize
     from clip_intake import decode_data_url,sha,preview_photo,raw_for
     from low_memory_runtime import run_worker
-    original=body.query.strip()
+    try:original=validate_chinese_query(body.query.strip())
+    except ValueError as exc:raise HTTPException(422,str(exc)) from exc
     translated=bool(original and needs_translation(original))
     if original and not translated:
         try:q=prompt(original)

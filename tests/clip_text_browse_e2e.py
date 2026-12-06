@@ -66,7 +66,34 @@ print("CI fixture native text dimension:",len(vector),flush=True)
         print("CI fixture diagnostic unavailable:",type(exc).__name__,flush=True)
 
 
+def token_budget_test():
+    """Exercise the real pinned tokenizer, not character-count approximations."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"backend"))
+    from clip_translate import validate_chinese_query
+    from clip_text import fit_translated_prompt,verified_tokenizer,token_ids,TextTokenBudgetError
+    root=DB.parent/"prepared"
+    assert validate_chinese_query("狗"*25)=="狗"*25
+    assert validate_chinese_query("狗"+"a"*24)=="狗"+"a"*24
+    for q in ("狗"*26,"狗"+"a"*25):
+        try:validate_chinese_query(q)
+        except ValueError:pass
+        else:raise AssertionError("Chinese budget bypass")
+    tok=verified_tokenizer(root)
+    fixture="I'm looking for a dog with "+("black white "*45)+"and long hair without spots"
+    assert len(token_ids(tok,fixture))>77
+    q=fit_translated_prompt(root,fixture)
+    assert len(token_ids(tok,q))<=77
+    assert all(w in q.lower() for w in ("dog","black","white","long hair","without spots")),q
+    distinct="dog "+" ".join(str(i) for i in range(100))+" without spots"
+    try:fit_translated_prompt(root,distinct)
+    except TextTokenBudgetError:pass
+    else:raise AssertionError("Distinct over-budget text must not be truncated")
+    print("Actual CLIP tokenizer: Chinese 25/26 boundary, redundant phrase removal, negation preserved, no lossy fallback",flush=True)
+
 def api_test():
+    token_budget_test()
     before=business_snapshot()
     with httpx.Client(base_url=API,timeout=240) as c:
         h=login(c);staff=login(c,"02")
@@ -75,6 +102,8 @@ def api_test():
         assert c.post(B,json={"query":"a dog"}).status_code==401
         post(c,h,B,{"query":"!!!"},422)
         post(c,h,B,{"query":"x"*181},422)
+        post(c,h,B,{"query":"狗"*26},422)
+        post(c,h,B,{"query":"狗"+"a"*25},422)
         post(c,h,B,{"query":"dog","unexpected":True},422)
         initial=rows(c,h)
         assert len(initial["recommendations"])==80
@@ -102,7 +131,8 @@ def api_test():
         try:
             post(c,h,B,{"query":"一隻黑色的狗"},503)
             assert scores(rows(c,h,"a dog"))==scores(dog)
-        finally:model.rename(hidden)
+        finally:hidden.rename(model)
+        assert model.is_file() and not hidden.exists()
         ds,cs=scores(dog),scores(car)
         assert set(ds)==set(cs)=={r["animal_id"] for r in initial["recommendations"]}
         mean_d=sum(ds.values())/len(ds);mean_c=sum(cs.values())/len(cs)
@@ -151,6 +181,9 @@ def browser_test(initial):
                 page.get_by_role("button",name="清除篩選").click()
                 expect(page.locator("#main-content article")).to_have_count(80)
                 if width==390:
+                    page.get_by_label("描述想找的動物").fill("狗"*26)
+                    expect(page.get_by_role("button",name="搜尋",exact=True)).to_be_disabled()
+                    expect(page.locator("#adoption-query-limit")).to_contain_text("26/25")
                     page.get_by_label("描述想找的動物").fill("黑白長毛狗")
                     with page.expect_response(lambda r:r.url.endswith(B) and r.request.method=="POST",timeout=180000) as result:
                         page.get_by_role("button",name="搜尋",exact=True).click()

@@ -42,19 +42,61 @@ def verify_assets(root):
         raise ValueError("CLIP tokenizer mismatch")
     return model,tokenizer
 
+MAX_TEXT_TOKENS=77
+
+def verified_tokenizer(root):
+    from tokenizers import Tokenizer
+    _,path=verify_assets(root)
+    tok=Tokenizer.from_file(str(path))
+    tok.no_padding();tok.no_truncation()
+    return tok
+
+def token_ids(tok,query):
+    ids=tok.encode(query,add_special_tokens=True).ids
+    if len(ids)<2 or ids[0]!=49406 or ids[-1]!=49407:
+        raise TextTokenizerMismatch("CLIP tokenizer mismatch")
+    return ids
+
+def compact_translation(query):
+    """Remove only request framing and adjacent repeated phrases.
+    Preserve order, negation, conjunctions, quantities and distinct attributes.
+    Never use a general stop-word list or arbitrary tail truncation.
+    """
+    q=re.sub(r"^(?:i(?:'m| am) looking for|i (?:would like|want) to (?:find|adopt)|i (?:would like|want)|please (?:find|show me))\s+","",query,flags=re.I)
+    words=q.split()
+    # Collapse exact adjacent repeats, longest first. Do not remove a phrase
+    # with negation/contrast/quantity or punctuation that may alter its meaning.
+    protected={"no","not","never","without","except","neither","nor","but","or","and","only","more","less","than"}
+    for width in range(min(12,len(words)//2),0,-1):
+        i=0
+        while i+2*width<=len(words):
+            span=words[i:i+width]
+            if (span==words[i+width:i+2*width]
+                    and all(re.fullmatch(r"[A-Za-z-]+",w) and w.lower() not in protected for w in span)):
+                del words[i+width:i+2*width]
+            else:i+=1
+    return " ".join(words)
+
+def fit_translated_prompt(root,query):
+    q=prompt(query)
+    tok=verified_tokenizer(root)
+    # Keep already valid descriptions intact except for safe framing removal.
+    # Avoid removing meaningful repeated words when the original fits.
+    framed=re.sub(r"^(?:i(?:'m| am) looking for|i (?:would like|want) to (?:find|adopt)|i (?:would like|want)|please (?:find|show me))\s+","",q,flags=re.I)
+    q=prompt(framed)
+    if len(token_ids(tok,q))>MAX_TEXT_TOKENS:
+        q=prompt(compact_translation(q))
+    if len(token_ids(tok,q))>MAX_TEXT_TOKENS:
+        raise TextTokenBudgetError("Translation cannot fit CLIP without losing distinct text")
+    return q
+
 def text_vector(root,query):
     import numpy as np
     import onnxruntime as ort
-    from tokenizers import Tokenizer
-    model,tokenizer=verify_assets(root)
-    tok=Tokenizer.from_file(str(tokenizer))
-    tok.no_padding();tok.no_truncation()
-    enc=tok.encode(query,add_special_tokens=True)
-    ids=enc.ids
-    if not 2<=len(ids)<=77:
+    model=Path(root)/"text.onnx"
+    ids=token_ids(verified_tokenizer(root),query)
+    if len(ids)>MAX_TEXT_TOKENS:
         raise TextTokenBudgetError("CLIP token limit")
-    if ids[0]!=49406 or ids[-1]!=49407:
-        raise TextTokenizerMismatch("CLIP tokenizer mismatch")
     opts=ort.SessionOptions()
     opts.intra_op_num_threads=opts.inter_op_num_threads=1
     opts.enable_cpu_mem_arena=False;opts.enable_mem_pattern=False

@@ -62,14 +62,19 @@ function Browse(){
  const [input,setInput]=useState(''),[submitted,setSubmitted]=useState('');
  const [filters,setFilters]=useState<Record<string,boolean>>({});
  const query=useQuery({queryKey:['adoption-browse',submitted],queryFn:()=>api.adoptionBrowse(submitted),retry:false,refetchOnWindowFocus:false,staleTime:0,gcTime:0});
+ const normalized=input.normalize('NFKC');
+ const isChinese=/[\u3400-\u9fff\u{20000}-\u{2fa1f}]/u.test(normalized);
+ const chineseLength=Array.from(normalized.replace(/\s/gu,'')).length;
+ const tooLong=isChinese&&chineseLength>25;
  const results=(query.data?.recommendations??[]).filter(a=>FILTERS.every(([field,,value])=>!filters[field]||a[field]===value));
  return <div className="space-y-4">
-  <form className="panel space-y-3" onSubmit={e=>{e.preventDefault();if(query.isFetching)return;const q=input.trim();if(q===submitted)void query.refetch();else setSubmitted(q)}}>
+  <form className="panel space-y-3" onSubmit={e=>{e.preventDefault();if(query.isFetching||tooLong)return;const q=input.trim();if(q===submitted)void query.refetch();else setSubmitted(q)}}>
    <h2>搜尋領養動物</h2>
-   <label>描述想找的動物<input value={input} maxLength={180} onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
+   <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
+   <p id="adoption-query-limit" className="muted" role={tooLong?"alert":undefined}>中文或中英混合描述最多25字（不含空白）{isChinese?`，目前 ${chineseLength}/25 字`:""}{tooLong?"，請縮短描述。":""}</p>
    <p className="muted">CLIP 依照片外觀搜尋；中文描述會先在本機模型翻譯為英文，再交給 CLIP；英文直接搜尋。翻譯與外觀相似度可能有誤，健康、個性、照護與資格不由照片推斷。</p>
    <p className="muted">翻譯模型：Helsinki-NLP / OPUS-MT（CC BY 4.0，Second Dawn INT8 轉換）。</p>
-   <div className="flex flex-wrap gap-2"><button type="submit" disabled={query.isFetching}>搜尋</button><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button></div>
+   <div className="flex flex-wrap gap-2"><button type="submit" disabled={query.isFetching||tooLong}>搜尋</button><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button></div>
    <fieldset className="space-y-2 min-w-0"><legend className="font-medium">照護條件篩選（預設不限）</legend>
     <div className="flex flex-wrap gap-3">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>setFilters(f=>({...f,[field]:e.target.checked}))}/>{label}</label>)}</div>
     <button type="button" className="secondary" onClick={()=>setFilters({})}>清除篩選</button>
