@@ -199,3 +199,7 @@ Added real isolated browser acceptance case for the new page at 320/360/390/768/
 
 ### Structured care search visual candidate (2026-12-06)
 The existing adoption page has a separate optional natural-language care field, keeping visual text separate. Paired browser tests retain exact login screenshot comparison, verify all seven widths, confirm the new field reaches the API, and test visible 422 errors and empty matched results. No snapshot tolerance changes. Inspect the new `structured-criteria` PNGs after exact CI; implementation is not visual acceptance until viewed.
+
+
+## 2026-12-06 — queued chatbot close focus guard (candidate)
+Native dialog closing restores the prior focus synchronously, while its close event is queued. The close callback preserves a newer focused control and only restores the launcher if focus is absent, on the document, or still inside the closed dialog. A reopened dialog ignores a stale close event. The existing keyboard and Escape acceptance is unchanged; the additional actual-app browser test covers focus transfer before queued close on desktop and mobile, Enter selection and no report writes. No layout, model, permission, or screenshot threshold changes. Local isolated Chromium mechanism reproduced before/after; full application CI pending.

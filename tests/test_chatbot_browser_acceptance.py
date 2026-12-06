@@ -502,6 +502,29 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 expect(all_tasks).to_have_attribute('aria-pressed','false')
                 self.assertEqual(self.reports(),0)
 
+    def test_n3_chat_queued_close_preserves_new_keyboard_focus(self):
+        for mobile in (False, True):
+            with self.subTest(mobile=mobile):
+                page = self.page('02', mobile=mobile)
+                # Native close queues the close event. Move focus in the same
+                # browser task, before that event, to reproduce the race.
+                page.evaluate("""() => new Promise((resolve, reject) => {
+                    const dialog = document.querySelector('#shelter-chat-dialog');
+                    const filter = [...document.querySelectorAll('[aria-label="篩選照護任務"] button')]
+                        .find(button => button.textContent.trim() === '已完成');
+                    if (!dialog?.open || !filter) { reject(new Error('Missing open dialog or care filter')); return; }
+                    dialog.addEventListener('close', () => resolve(), {once: true});
+                    dialog.close();
+                    filter.focus();
+                })""")
+                filters = page.get_by_role('group', name='篩選照護任務')
+                done = filters.get_by_role('button', name='已完成', exact=True)
+                expect(done).to_be_focused()
+                page.keyboard.press('Enter')
+                expect(done).to_have_attribute('aria-pressed', 'true')
+                expect(filters.get_by_role('button', name='全部', exact=True)).to_have_attribute('aria-pressed', 'false')
+                self.assertEqual(self.reports(), 0)
+
     def test_n3_animal_form_localized_and_camera_cancel(self):
         page=self.page('01',mobile=True)
         page.goto(ORIGIN+'/animals/new')

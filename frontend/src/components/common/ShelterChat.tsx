@@ -219,7 +219,14 @@ export default function ShelterChat({manager}:{manager:boolean}) {
   <button ref={launcher} type="button" className="chat-launcher" aria-haspopup="dialog" aria-expanded={open} aria-controls="shelter-chat-dialog" onClick={()=>{dialog.current?.showModal();setOpen(true);bottom();}}>
    <MessageCircle aria-hidden="true" size={20}/> 收容所助理
   </button>
-  <dialog ref={dialog} id="shelter-chat-dialog" aria-labelledby="shelter-chat-title" className="chat-dialog" onClose={()=>{restoreClearFocus.current=false;setOpen(false);setAskClear(false);launcher.current?.focus();}} onCancel={e=>{if(clearing){e.preventDefault();}else if(askClear){e.preventDefault();dismissClear();}}}>
+  <dialog ref={dialog} id="shelter-chat-dialog" aria-labelledby="shelter-chat-title" className="chat-dialog" onClose={()=>{
+   // Native dialog.close restores the previously focused element synchronously,
+   // but the close event is queued. Do not steal focus from a newer interaction.
+   if(dialog.current?.open)return;
+   restoreClearFocus.current=false;setOpen(false);setAskClear(false);
+   const focused=document.activeElement;
+   if(!focused||focused===document.body||focused===document.documentElement||dialog.current?.contains(focused))launcher.current?.focus({preventScroll:true});
+  }} onCancel={e=>{if(clearing){e.preventDefault();}else if(askClear){e.preventDefault();dismissClear();}}}>
    <div className="chat-panel">
     <header><div className="chat-heading"><MessageCircle size={21} aria-hidden="true"/><h2 id="shelter-chat-title">收容所助理</h2></div>
      <button type="button" className="secondary" disabled={clearing} onClick={()=>dialog.current?.close()} aria-label="關閉聊天"><X size={20}/></button>
