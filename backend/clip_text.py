@@ -22,13 +22,19 @@ class TextProjectionError(ValueError):
 class TextEmbeddingError(ValueError):
     pass
 
-def prompt(query):
+MAX_PROMPT_CHARS=512
+MAX_TRANSLATION_CHARS=4096
+
+def _english_description(query,max_chars):
     q=" ".join(unicodedata.normalize("NFKC",query).split())
-    if not q or len(q)>512 or not re.search(r"[A-Za-z]",q):
+    if not q or len(q)>max_chars or not re.search(r"[A-Za-z]",q):
         raise ValueError("請輸入有效英文外觀描述")
     from clip_translate import needs_translation
     if needs_translation(q):raise ValueError("中文需完成翻譯")
     return q
+
+def prompt(query):
+    return _english_description(query,MAX_PROMPT_CHARS)
 
 def verify_assets(root):
     root=Path(root)
@@ -78,17 +84,17 @@ def compact_translation(query):
     return " ".join(words)
 
 def fit_translated_prompt(root,query):
-    q=prompt(query)
+    # Intermediate translator output has its own finite budget. Applying the
+    # final prompt length before compaction would reject recoverable repetition.
+    q=_english_description(query,MAX_TRANSLATION_CHARS)
     tok=verified_tokenizer(root)
-    # Keep already valid descriptions intact except for safe framing removal.
-    # Avoid removing meaningful repeated words when the original fits.
     framed=re.sub(r"^(?:i(?:'m| am) looking for|i (?:would like|want) to (?:find|adopt)|i (?:would like|want)|please (?:find|show me))\s+","",q,flags=re.I)
-    q=prompt(framed)
-    if len(token_ids(tok,q))>MAX_TEXT_TOKENS:
-        q=prompt(compact_translation(q))
-    if len(token_ids(tok,q))>MAX_TEXT_TOKENS:
+    q=_english_description(framed,MAX_TRANSLATION_CHARS)
+    if len(q)>MAX_PROMPT_CHARS or len(token_ids(tok,q))>MAX_TEXT_TOKENS:
+        q=_english_description(compact_translation(q),MAX_TRANSLATION_CHARS)
+    if len(q)>MAX_PROMPT_CHARS or len(token_ids(tok,q))>MAX_TEXT_TOKENS:
         raise TextTokenBudgetError("Translation cannot fit CLIP without losing distinct text")
-    return q
+    return prompt(q)
 
 def text_vector(root,query):
     import numpy as np

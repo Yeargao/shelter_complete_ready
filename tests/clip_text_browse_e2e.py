@@ -72,7 +72,7 @@ def token_budget_test():
     from pathlib import Path
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"backend"))
     from clip_translate import validate_chinese_query
-    from clip_text import fit_translated_prompt,verified_tokenizer,token_ids,TextTokenBudgetError
+    from clip_text import fit_translated_prompt,verified_tokenizer,token_ids,TextTokenBudgetError,MAX_PROMPT_CHARS,MAX_TRANSLATION_CHARS,prompt
     root=DB.parent/"prepared"
     assert validate_chinese_query("狗"*25)=="狗"*25
     assert validate_chinese_query("狗"+"a"*24)=="狗"+"a"*24
@@ -82,14 +82,20 @@ def token_budget_test():
         else:raise AssertionError("Chinese budget bypass")
     tok=verified_tokenizer(root)
     fixture="I'm looking for a dog with "+("black white "*45)+"and long hair without spots"
-    assert len(token_ids(tok,fixture))>77
+    assert len(fixture)>MAX_PROMPT_CHARS and len(token_ids(tok,fixture))>77
+    try:prompt(fixture)
+    except ValueError:pass
+    else:raise AssertionError("Final English prompt budget bypass")
     q=fit_translated_prompt(root,fixture)
-    assert len(token_ids(tok,q))<=77
+    assert len(q)<=MAX_PROMPT_CHARS and len(token_ids(tok,q))<=77
     assert all(w in q.lower() for w in ("dog","black","white","long hair","without spots")),q
     distinct="dog "+" ".join(str(i) for i in range(100))+" without spots"
     try:fit_translated_prompt(root,distinct)
     except TextTokenBudgetError:pass
     else:raise AssertionError("Distinct over-budget text must not be truncated")
+    try:fit_translated_prompt(root,"dog "*MAX_TRANSLATION_CHARS)
+    except ValueError:pass
+    else:raise AssertionError("Intermediate translation budget bypass")
     print("Actual CLIP tokenizer: Chinese 25/26 boundary, redundant phrase removal, negation preserved, no lossy fallback",flush=True)
 
 def api_test():
