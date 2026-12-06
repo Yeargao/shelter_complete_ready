@@ -6,6 +6,11 @@
 - N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
 
+### Isolated continuation — three safety fixes (local evidence; CI pending)
+- 2026-12-06 — isolated continuation based on remote HEAD `2be23e879c1f90612ec78d3335ae91e2a1521f30` (Graphify-only child of source `409de74a6550b46f0a4bf8afaa5e77ce1fe8f5db`; 16/16 PR workflows successful for that source, not for the new patch). Three local fixes are prepared: same-byte webfont capture/replay and explicit font settling; deterministic-first adoption criteria proposal safety gate; opt-in offline reversible photo quarantine using the shared SQLite writer lock, fresh scan, inode/size/mtime and SHA-256 CAS, durable receipt and conflict-safe restore. Local evidence: 15/15 original+new M2 tests, 20/20 photo inventory+quarantine tests, real trace font resources (7/7 captured/replayed identically, zero replay downloads), and 7/7 exact RGB static CI DOM replay at 320/360/390/768/1024/1280/1440 in two independently launched local Chromium processes. Code patch applied and compared against a clean exact-file partial snapshot; not a full repository build or live application test. No remote mutation, production access, paid model call, purge, CI trigger, merge, or deployment.
+- Next: in an authorized complete checkout, verify HEAD and source blobs; apply code and document patches, run all exact-source PR CI, inspect actual paired screenshots and Graphify freshness. M2 proposal is not mounted; provider privacy/budget/one-attempt transport, authenticated confirmation and runtime E2E still open. Photo quarantine requires explicit offline/exclusive namespace approval; real DB BLOB/external references can block it, WAL readers are not excluded by the writer lock, no online scheduler or permanent purge is enabled. All previous scope gates remain unchanged.
+
+
 
 ### 2026-12-06 continuation evidence
 - Source 46ee7820c2d3120fc20651a30f12725d28bc848a: 15/16 CI, browser run 47641626824 job 146057086623 45 tests OK including new focus regression and previously failing keyboard controls. Graphify-only child 66121554abc6d27d6daafd05a3bd2ce6ca58a908 has 294 index-only changes; 16 action_required, not exact-head pass.

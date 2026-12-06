@@ -2,6 +2,7 @@ import {expect, test, type Page} from '@playwright/test';
 import {execFileSync} from 'node:child_process';
 import {mkdir, writeFile} from 'node:fs/promises';
 import path from 'node:path';
+import {installVisualFonts, fontEvidence, settleLoginFonts} from './visualFontFixture';
 
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
   cwd: process.env.SHELTER_VISUAL_FRONTEND, encoding: 'utf8',
@@ -9,6 +10,12 @@ const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
 const dir = path.join('.evidence', sha);
 const widths = [320, 360, 390, 768, 1024, 1280, 1440];
 const description = 'longhaired'.repeat(14);
+
+test.beforeEach(async ({page}, info) => {
+  const pairedCandidate = Boolean(process.env.GITHUB_RUN_ID && !process.env.SHELTER_VISUAL_FRONTEND);
+  await installVisualFonts(page, pairedCandidate && info.title === 'login');
+});
+test.afterEach(async ({page}) => { fontEvidence(page); });
 
 async function capture(page: Page, width: number, state: string) {
   await page.evaluate(() => document.fonts.ready);
@@ -18,7 +25,7 @@ async function capture(page: Page, width: number, state: string) {
   await writeFile(path.join(dir, png + '.json'), JSON.stringify({
     sha, run: process.env.GITHUB_RUN_ID || null, path: new URL(page.url()).pathname,
     width, height: 900, state, browser: page.context().browser()?.version(), data: 'mock',
-    png, report: '../report/index.html', results: '../results',
+    png, fonts: fontEvidence(page), report: '../report/index.html', results: '../results',
   }, null, 2));
 }
 
@@ -32,7 +39,7 @@ for (const width of widths) {
       await page.goto('/');
       await expect(page.getByRole('status')).toHaveText('後端已連線。');
       await page.mouse.move(0, 0);
-      await page.evaluate(() => document.fonts.ready);
+      await settleLoginFonts(page);
       await capture(page, width, 'login');
       await expect(page.locator('form'))
         .toHaveScreenshot('login-' + width + '.png', {animations: 'disabled'});

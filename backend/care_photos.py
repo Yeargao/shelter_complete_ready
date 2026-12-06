@@ -6,6 +6,7 @@ from io import BytesIO
 import os
 import logging
 import json
+import hashlib
 import re
 import time
 import sqlite3
@@ -282,3 +283,260 @@ def inventory_local_photos(db, root, *, grace_seconds=86400, max_entries=10000,
             "incomplete_reasons": sorted(incomplete), "entries": entries,
             "missing_direct_keys": sorted(direct - observed.keys()) if not incomplete else [],
             "scanned_cells": min(cells, max_cells), "scanned_entries": min(seen_entries, max_entries)}
+
+
+# Manual, opt-in, reversible recovery. No API, scheduler, or permanent purge.
+# The existing report and amendment routes take BEGIN IMMEDIATE on the same
+# database before any photo save and hold it until commit/rollback. Recovery
+# shares that cross-process writer gate; no second lock with inverted ordering.
+_RECOVERY_DIR = '.photo-quarantine'
+_RECOVERY_VERSION = 'local-photo-quarantine-v1'
+
+
+def _identity(info):
+    return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
+
+
+def _directory_identity(info):
+    return [info.st_dev, info.st_ino]
+
+
+def _private_directory(info):
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+            or stat.S_IMODE(info.st_mode) & 0o077):
+        raise ValueError('recovery requires an owner-only local directory')
+
+
+def _stat_at(fd, name):
+    try:
+        return os.stat(name, dir_fd=fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+
+
+def _regular_identity(info, *, links=(1,)):
+    if (info is None or not stat.S_ISREG(info.st_mode) or not info.st_ino
+            or info.st_uid != os.geteuid() or info.st_nlink not in links):
+        raise ValueError('photo identity or link count is unsafe')
+    return _identity(info)
+
+
+@contextmanager
+def _recovery_transaction(db_path, root):
+    """Exclusive local namespace explicitly approved by its operator.
+
+    No write to the business DB: BEGIN IMMEDIATE only serializes maintenance
+    against cooperative SQLite writers. The service must be offline/quiesced:
+    WAL readers or earlier DB snapshots are not excluded by this writer gate.
+    Shared roots, direct file writers, multiple DBs and untrusted same-UID
+    processes are excluded; the offline acknowledgment is not proof of quiescence.
+    """
+    if (os.getenv('SHELTER_PHOTO_RECOVERY_ENABLED') != '1'
+            or os.getenv('SHELTER_PHOTO_RECOVERY_OFFLINE_ACK') != '1'
+            or os.getenv('SHELTER_PHOTO_BUCKET') or os.getenv('VERCEL') == '1'
+            or os.getenv('SHELTER_REQUIRE_OBJECT_STORAGE') == '1'
+            or not hasattr(os, 'O_NOFOLLOW') or not hasattr(os, 'O_DIRECTORY')):
+        raise ValueError('local photo recovery is not explicitly enabled')
+    db_path, root = Path(db_path).absolute(), Path(root).absolute()
+    # Never infer ownership from a filename or from an inventory match.
+    for name, expected in (('SHELTER_PHOTO_RECOVERY_DB', db_path),
+                           ('SHELTER_DB_PATH', db_path), ('SHELTER_UPLOAD_DIR', root)):
+        configured = os.getenv(name)
+        if not configured or Path(configured).absolute() != expected:
+            raise ValueError('recovery namespace does not match configured database and storage')
+    if db_path != db_path.resolve(strict=True) or root != root.resolve(strict=True):
+        raise ValueError('recovery paths must not traverse symbolic links')
+    database_info = db_path.stat()
+    if (not stat.S_ISREG(database_info.st_mode) or database_info.st_uid != os.geteuid()
+            or database_info.st_nlink != 1 or stat.S_IMODE(database_info.st_mode) & 0o022):
+        raise ValueError('unsafe database identity')
+    database_identity = _directory_identity(database_info)
+    root_fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        _private_directory(os.fstat(root_fd))
+        root_identity = _directory_identity(os.fstat(root_fd))
+        db = sqlite3.connect(db_path.as_uri() + '?mode=rw', uri=True, timeout=0.2,
+                             isolation_level=None)
+        try:
+            # A busy writer is a blocker, not permission to use a stale snapshot.
+            db.execute('BEGIN IMMEDIATE')
+            db.execute('PRAGMA query_only=ON')
+            if (_directory_identity(db_path.stat()) != database_identity
+                    or _directory_identity(root.stat()) != root_identity):
+                raise ValueError('recovery namespace identity changed')
+            yield db, root_fd, database_identity, root_identity
+        finally:
+            db.rollback()
+            db.close()
+    finally:
+        os.close(root_fd)
+
+
+def _bounded_photo_digest(fd, name, expected, *, links=(1,)):
+    """Verify exact bytes and identity; cap I/O, never follow a symbolic link."""
+    file_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+    with os.fdopen(file_fd, 'rb') as handle:
+        if _regular_identity(os.fstat(handle.fileno()), links=links) != expected:
+            raise ValueError('photo identity changed')
+        maximum = 16 * 1024 * 1024
+        if not 0 < expected[2] <= maximum:
+            raise ValueError('photo exceeds recovery digest bound')
+        digest = hashlib.sha256()
+        count = 0
+        while True:
+            chunk = handle.read(65536)
+            if not chunk:
+                break
+            count += len(chunk)
+            if count > maximum:
+                raise ValueError('photo exceeds recovery digest bound')
+            digest.update(chunk)
+        if count != expected[2] or _regular_identity(os.fstat(handle.fileno()), links=links) != expected:
+            raise ValueError('photo changed while hashing')
+        return digest.hexdigest()
+
+
+def _quarantine_plan(db, root, root_fd, db_identity, root_identity, key):
+    if type(key) is not str or not _LOCAL_PHOTO_KEY.fullmatch(key):
+        raise ValueError('invalid photo recovery key')
+    scan = inventory_local_photos(db, root)
+    entry = next((e for e in scan['entries'] if e['key'] == key), None)
+    if (scan['incomplete_reasons'] or scan['missing_direct_keys']
+            or not entry or entry['status'] != 'not_observed_in_scan'):
+        raise ValueError('complete unreferenced, aged photo evidence required')
+    identity = _regular_identity(_stat_at(root_fd, key))
+    if time.time_ns() - identity[3] < 86400 * 1_000_000_000:
+        raise ValueError('photo has changed or is too recent')
+    return {'version': _RECOVERY_VERSION, 'key': key, 'database_identity': db_identity,
+            'root_identity': root_identity, 'photo_identity': identity,
+            'photo_sha256': _bounded_photo_digest(root_fd, key, identity)}
+
+
+def plan_local_photo_quarantine(db_path, root, key):
+    """Return a fresh candidate receipt; it does not authorize a move or delete."""
+    with _recovery_transaction(db_path, root) as (db, fd, did, rid):
+        return _quarantine_plan(db, root, fd, did, rid, key)
+
+
+@contextmanager
+def _journal_directory(root_fd, key, *, create=False):
+    if create:
+        try:
+            os.mkdir(_RECOVERY_DIR, mode=0o700, dir_fd=root_fd)
+            os.fsync(root_fd)
+        except FileExistsError:
+            pass
+    parent = os.open(_RECOVERY_DIR, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=root_fd)
+    try:
+        _private_directory(os.fstat(parent))
+        if create:
+            # Exclusive receipt directory; do not overwrite interrupted work.
+            os.mkdir(key, mode=0o700, dir_fd=parent)
+            os.fsync(parent)
+        directory = os.open(key, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=parent)
+        try:
+            _private_directory(os.fstat(directory))
+            yield directory
+        finally:
+            os.close(directory)
+    finally:
+        os.close(parent)
+
+
+def _write_receipt(directory, plan):
+    with os.fdopen(os.open('receipt.json', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW,
+                           0o600, dir_fd=directory), 'wb') as handle:
+        handle.write(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode('utf-8'))
+        handle.flush()
+        os.fsync(handle.fileno())
+    # Persist the intent before moving the file. A crash leaves enough to restore.
+    os.fsync(directory)
+
+
+def _read_receipt(directory):
+    fd = os.open('receipt.json', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    with os.fdopen(fd, 'rb') as handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_nlink != 1 or info.st_size > 4096:
+            raise ValueError('invalid quarantine receipt')
+        data = handle.read(4097)
+        if len(data) > 4096:
+            raise ValueError('invalid quarantine receipt')
+        return json.loads(data)
+
+
+def quarantine_local_photo(db_path, root, plan, *, approved_exclusive_namespace=False):
+    """Move one independently approved receipt into reversible local quarantine.
+
+    The operator must attest exclusive namespace ownership and no external
+    references; a text scan alone cannot establish these facts. Re-scan after
+    acquiring the DB writer lock, check identity, journal+fsync, then rename.
+    Never purge bytes, automatically schedule this, or overwrite prior work.
+    """
+    if approved_exclusive_namespace is not True or type(plan) is not dict:
+        raise ValueError('explicit exclusive namespace approval required')
+    key = plan.get('key')
+    with _recovery_transaction(db_path, root) as (db, fd, did, rid):
+        current = _quarantine_plan(db, root, fd, did, rid, key)
+        if current != plan:
+            raise ValueError('quarantine plan is stale; review a fresh plan')
+        with _journal_directory(fd, key, create=True) as directory:
+            _write_receipt(directory, current)
+            if (_bounded_photo_digest(fd, key, current['photo_identity']) != current['photo_sha256']
+                    or _stat_at(directory, 'payload.jpg') is not None):
+                raise ValueError('photo changed before quarantine')
+            # Same filesystem; destination is a new private, exclusively created
+            # directory. Cooperative writers are blocked until fsync completes.
+            os.rename(key, 'payload.jpg', src_dir_fd=fd, dst_dir_fd=directory)
+            if _bounded_photo_digest(directory, 'payload.jpg', current['photo_identity']) != current['photo_sha256']:
+                raise ValueError('quarantine payload differs; manual recovery required')
+            os.fsync(directory)
+            os.fsync(fd)
+        return {'status': 'quarantined', 'key': key, 'delete_authorized': False}
+
+
+def restore_local_photo(db_path, root, key, *, approved_exclusive_namespace=False):
+    """Restore a journaled photo, without overwrite, even after interrupted rename.
+
+    A crash between link and unlink can leave both names pointing to the same
+    inode. Retrying is safe; only the redundant verified quarantine link is
+    removed after fsync of the restored live name. The receipt is retained.
+    """
+    if (approved_exclusive_namespace is not True or type(key) is not str
+            or not _LOCAL_PHOTO_KEY.fullmatch(key)):
+        raise ValueError('explicit approved recovery key required')
+    with _recovery_transaction(db_path, root) as (_, fd, did, rid):
+        with _journal_directory(fd, key) as directory:
+            receipt = _read_receipt(directory)
+            if (type(receipt) is not dict or set(receipt) != {'version', 'key', 'database_identity', 'root_identity', 'photo_identity', 'photo_sha256'}
+                    or receipt['version'] != _RECOVERY_VERSION or receipt['key'] != key
+                    or receipt['database_identity'] != did or receipt['root_identity'] != rid
+                    or type(receipt['photo_identity']) is not list or len(receipt['photo_identity']) != 4
+                    or any(type(v) is not int for v in receipt['photo_identity'])
+                    or type(receipt['photo_sha256']) is not str
+                    or not re.fullmatch(r'[0-9a-f]{64}', receipt['photo_sha256'])):
+                raise ValueError('quarantine receipt identity mismatch')
+            expected = receipt['photo_identity']
+            live, payload = _stat_at(fd, key), _stat_at(directory, 'payload.jpg')
+            if payload is None:
+                if _bounded_photo_digest(fd, key, expected) != receipt['photo_sha256']:
+                    raise ValueError('original payload cannot be located')
+                return {'status': 'already_restored', 'key': key}
+            if _bounded_photo_digest(directory, 'payload.jpg', expected, links=(1, 2)) != receipt['photo_sha256']:
+                raise ValueError('quarantine payload identity mismatch')
+            if live is None:
+                if payload.st_nlink != 1:
+                    raise ValueError('unexpected quarantine hardlink')
+                # link fails if another name already exists; never overwrite.
+                os.link('payload.jpg', key, src_dir_fd=directory, dst_dir_fd=fd,
+                        follow_symlinks=False)
+            # Validate both names before releasing the duplicate link.
+            live, payload = _stat_at(fd, key), _stat_at(directory, 'payload.jpg')
+            if (_regular_identity(live, links=(2,)) != expected
+                    or _regular_identity(payload, links=(2,)) != expected
+                    or _bounded_photo_digest(fd, key, expected, links=(2,)) != receipt['photo_sha256']):
+                raise ValueError('restore conflict; keep all bytes')
+            os.fsync(fd)
+            os.unlink('payload.jpg', dir_fd=directory)
+            os.fsync(directory)
+            return {'status': 'restored', 'key': key}
