@@ -1,14 +1,14 @@
 {
-  "source_sha": "44831f003f0fa62520888c5205e9b697d1bbb608",
-  "source_fingerprint": "2d3bd6286edc88d7342db273b738469a471224884a40d8884e6ed2b4272670be",
-  "derived_pages_sha256": "5ce749d611c8bbd54f6b2013ebfe988e153d4612f0f6383213cff7d9cd3900f1",
+  "source_sha": "477c14105c0426409fbd4cb2ba87e6bd641f173d",
+  "source_fingerprint": "b8c2983a1d7165be45f751bbd20c46a904e35eca543de26c6b2fdcd65144aae7",
+  "derived_pages_sha256": "cc8f30eff66a247565a148ab1e9aa748aa65bdbda9420b758040df7eb6b1890c",
   "manifest_version": 1,
   "graphify_upstream_sha": "5d962d2da8a9d8f50d632aaa8686d63dcf2450ff",
   "graphify_version": "0.9.123",
   "scope": "committed allowlisted source only; offline tree-sitter; no LLM",
   "source_files": 264,
-  "nodes": 4733,
-  "edges": 11641,
-  "graph_sha256": "366bd21f5f314551aa9a83c3f1f2c515e411112f6b693a7f9bc4359eda714ac8",
+  "nodes": 4734,
+  "edges": 11644,
+  "graph_sha256": "5b366c27ed351ca1e33cc288eb3f3714ba915231c4ca0ae7be3a46d3e3751442",
   "html_available": true
 }
