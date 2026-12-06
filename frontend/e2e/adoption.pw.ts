@@ -33,6 +33,34 @@ for (const width of widths) {
       await expect(page.locator('form'))
         .toHaveScreenshot('login-' + width + '.png', {animations: 'disabled'});
     });
+    test('intake duplicate review', async ({page}) => {
+      await page.clock.setFixedTime(new Date('2026-12-06T03:00:00Z'));
+      await page.addInitScript(() => sessionStorage.setItem('shelter_session',
+        JSON.stringify({role: 'manager', user_id: 1})));
+      const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3Z0AAAAASUVORK5CYII=';
+      await page.route('**/api/**', route => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith('/clip/status')) return route.fulfill({json: {enabled: true, required: true}});
+        if (url.pathname.endsWith('/check-preview')) return route.fulfill({json: {
+          mode: process.env.SHELTER_VISUAL_FRONTEND ? 'clip_embedding' : 'sha256', check_id: 'fixture', confirmation_required: true, gallery_photos: 1, gallery_animals: 1,
+          warning: '請人工確認疑似重複候選', candidates: [{animal_id: 1, name: '測試犬', is_active: true, score: process.env.SHELTER_VISUAL_FRONTEND ? 1 : null,
+            exact_sha256_match: true, photo_preview: 'data:image/png;base64,' + png}],
+        }});
+        if (url.pathname.endsWith('/exited')) return route.fulfill({json: []});
+        return route.fulfill({status: 503, json: {detail: 'fixture'}});
+      });
+      await page.goto('/animals/new');
+      await expect(page.getByLabel('名稱（必填）')).toBeVisible();
+      await capture(page, width, 'intake');
+      await page.locator('input[type=file]').last().setInputFiles({
+        name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
+      });
+      const dialog = page.getByRole('dialog', {name: '疑似重複建檔提醒'});
+      await expect(dialog.getByText('SHA-256 原圖相同', {exact: false})).toBeVisible();
+      await dialog.locator('img').evaluate(img => img.decode());
+      await capture(page, width, 'duplicate');
+      await expect(dialog.getByRole('button', {name: '確認此選擇'})).toBeDisabled();
+    });
     test('adoption results and care filter', async ({page}) => {
       await page.addInitScript(() => sessionStorage.setItem('shelter_session',
         JSON.stringify({role: 'manager', user_id: 1})));

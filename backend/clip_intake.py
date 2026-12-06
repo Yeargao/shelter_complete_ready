@@ -90,7 +90,7 @@ def initialize(db):
         decision TEXT, reason TEXT, confirmed_at REAL
     )""")
     cols={r[1] for r in db.execute("PRAGMA table_info(clip_intake_checks)")}
-    for name,kind in (("decision","TEXT"),("reason","TEXT"),("confirmed_at","REAL")):
+    for name,kind in (("decision","TEXT"),("reason","TEXT"),("confirmed_at","REAL"),("check_mode","TEXT NOT NULL DEFAULT 'clip_embedding'")):
         if name not in cols:db.execute(f"ALTER TABLE clip_intake_checks ADD COLUMN {name} {kind}")
 
 
@@ -159,6 +159,28 @@ def snapshot(db,refresh=False):
         data=db.execute("SELECT vector FROM clip_photo_embeddings WHERE source=? AND source_key=?",(photo.source,photo.key)).fetchone()
         digest.update(hashlib.sha256(data[0]).digest())
     return refs,digest.hexdigest()
+
+
+def hash_gallery(db, digest):
+    """Fingerprint live photo identities without fetching or loading any model."""
+    animals = {row[0]: tuple(row) for row in db.execute(
+        "SELECT id,name,is_active,intake_date,exit_date FROM animals ORDER BY id")}
+    revision = hashlib.sha256(canonical(list(animals.values())).encode())
+    matches = {}
+    owners = set()
+    count = 0
+    for photo, _ in inventory(db):
+        revision.update(canonical([photo.source, photo.key, photo.animal_id, photo.sha256]).encode())
+        count += 1
+        owners.add(photo.animal_id)
+        if photo.sha256 == digest:
+            matches.setdefault(photo.animal_id, photo)
+    candidates = []
+    for aid, photo in sorted(matches.items()):
+        candidates.append({"animal_id": aid, "name": animals[aid][1], "is_active": bool(animals[aid][2]),
+                           "score": None, "source": photo.source, "source_key": photo.key,
+                           "photo_sha256": digest, "exact_sha256_match": True})
+    return revision.hexdigest(), count, len(owners), candidates
 
 
 def raw_for(db,source,key):
@@ -271,23 +293,34 @@ def mount(legacy):
         try:raw=decode_data_url(body.photo_url)
         except (ValueError,OSError,Error) as exc:raise HTTPException(422,"請上傳有效的本機 JPEG、PNG 或 WebP 圖片；未完成 CLIP 檢查") from exc
         try:
+            digest = sha(raw)
+            with legacy.connect() as db:
+                db.execute("BEGIN")
+                revision, photo_count, animal_count, matches = hash_gallery(db, digest)
+            mode = "sha256" if matches else "clip_embedding"
+            vector = None if matches else embed([raw])[0]
             with legacy.lock,legacy.connect() as db:
                 db.execute("BEGIN IMMEDIATE")
-                refs,revision=snapshot(db,refresh=True)
-                # Always a new actual native query, even if SHA already exists.
-                vector=embed([raw])[0]
-                ranked=rank(db,refs,SPEC,vector,sha(raw))
+                if matches:
+                    current, _, _, ranked = hash_gallery(db, digest)
+                    if current != revision:
+                        raise IndexIncomplete("Gallery changed during check")
+                else:
+                    refs, revision = snapshot(db,refresh=True)
+                    ranked = rank(db,refs,SPEC,vector,digest)
+                    photo_count, animal_count = len(refs), len(ranked)
                 candidates=[dict(row,photo_preview=preview_photo(raw_for(db,row["source"],row["source_key"]))) for row in ranked[:TOP]]
                 cid=uuid4().hex
                 db.execute("""INSERT INTO clip_intake_checks(check_id,actor,session_sha,expires,photo_sha,gallery_sha,
-                    model_version,preprocess_version,vector_json,candidates_json) VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                    (cid,1,sha(request.headers.get("Authorization","").encode()),time.time()+TTL,sha(raw),revision,
-                     SPEC.model_version,SPEC.preprocess_version,canonical(vector),canonical([x["animal_id"] for x in candidates])))
-            return {"mode":"clip_embedding","check_id":cid,"model_version":SPEC.model_version,
-                "preprocess_version":SPEC.preprocess_version,"gallery_photos":len(refs),
-                "gallery_animals":len(ranked),"candidates":candidates,
+                    model_version,preprocess_version,vector_json,candidates_json,check_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    (cid,1,sha(request.headers.get("Authorization","").encode()),time.time()+TTL,digest,revision,
+                     SPEC.model_version,SPEC.preprocess_version,canonical(vector),canonical([x["animal_id"] for x in candidates]),mode))
+            return {"mode":mode,"check_id":cid,"model_version":SPEC.model_version,
+                "preprocess_version":SPEC.preprocess_version,"gallery_photos":photo_count,
+                "gallery_animals":animal_count,"candidates":candidates,
                 "confirmation_required":True,"threshold_validated":False,"changed":False,
-                "warning":"請人工確認疑似重複候選；相似度不是同一個體的機率。"}
+                "warning":"找到完全相同的圖片，請人工確認是否為同一隻動物。" if matches else
+                          "請人工確認疑似重複候選；相似度不是同一個體的機率。"}
         except (IndexIncomplete,MemoryUnavailable,ValueError,OSError,sqlite3.Error,HTTPException,Error) as exc:
             raise unavailable(exc) from exc
 
@@ -311,14 +344,23 @@ def mount(legacy):
                 else:
                     if row["expires"]<time.time() or row["photo_sha"]!=sha(raw) or row["model_version"]!=SPEC.model_version or row["preprocess_version"]!=SPEC.preprocess_version:
                         raise HTTPException(409,"照片、模型或檢查已變更，請重新檢查")
-                    from clip_onnx import WEIGHT_SHA256,digest_file
-                    if digest_file(weights())!=WEIGHT_SHA256:raise MemoryUnavailable("CLIP weights changed after review")
-                    _,revision=snapshot(db)
+                    vector = json.loads(row["vector_json"])
+                    if row["check_mode"] == "sha256":
+                        revision, _, _, matches = hash_gallery(db, row["photo_sha"])
+                        if matches and body.decision == "new":
+                            match = matches[0]
+                            ref = PhotoRef(match["source"], match["source_key"], match["animal_id"], row["photo_sha"])
+                            vector = cached(db, ref, SPEC)
+                    else:
+                        from clip_onnx import WEIGHT_SHA256,digest_file
+                        if digest_file(weights())!=WEIGHT_SHA256:raise MemoryUnavailable("CLIP weights changed after review")
+                        _,revision=snapshot(db)
                     if revision!=row["gallery_sha"]:raise HTTPException(409,"動物或索引已變更，請重新檢查")
                     if body.decision=="new":
                         if body.existing_id is not None:raise HTTPException(422,"新建不得同時指定既有編號")
                         aid=legacy.insert_animal_in_transaction(db,body.animal)
-                        store(db,PhotoRef("animal",str(aid),aid,sha(raw)),raw,SPEC,json.loads(row["vector_json"]))
+                        if vector is not None:
+                            store(db,PhotoRef("animal",str(aid),aid,sha(raw)),raw,SPEC,vector)
                         changed=True
                     else:
                         aid=body.existing_id

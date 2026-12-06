@@ -43,7 +43,7 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId, 
     const url=values.photo_url;setChecking(true);
     void api.clipCheck(url).then(result=>{
       if(!valid)return;
-      if(result.mode!=='clip_embedding'||!result.confirmation_required)throw Error('未完成真實 CLIP 模型檢查');
+      if((result.mode!=='clip_embedding'&&result.mode!=='sha256')||!result.confirmation_required)throw Error('未完成重複建檔檢查');
       setCheck({url,result});
     }).catch(e=>{if(valid)setClipError(e instanceof Error?e.message:String(e));}).finally(()=>{if(valid)setChecking(false);});
     return()=>{valid=false;};
@@ -91,7 +91,7 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId, 
       <label>入所日期（必填）<input required type="date" max={taipeiToday()} value={values.intake_date} onChange={(event) => update("intake_date", event.target.value)} /></label>
       <div className="md:col-span-2 space-y-2">
        {!clipMode&&<label>照片 URL（選填）<input value={dataPhoto?'':values.photo_url||''} disabled={busy||analyzing} onChange={event=>{update('photo_url',event.target.value||null);setAnalysis(undefined);setPhotoError('');}} /></label>}
-       {clipMode&&<p className="muted">上傳照片後自動執行 CLIP 檢查；原圖保留位元組。相似度不是個體身分機率。</p>}
+       {clipMode&&<p className="muted">上傳照片後自動檢查相同圖片及疑似重複動物；原圖保留位元組。相似度不是個體身分機率。</p>}
        <CameraCapture preserveOriginal={clipMode} disabled={busy||analyzing||checking} onPhoto={photo=>{update('photo_url',photo);setAnalysis(undefined);setPhotoError('');}}/>
        {(clipMode?hasLocalPhoto:!!dataPhoto)&&<><img className="rounded-lg max-w-xs w-full" src={values.photo_url||''} alt="動物照片預覽"/>
         <div className="flex flex-wrap gap-2">
@@ -108,22 +108,22 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId, 
       </div>
       {photoCacheId&&!clipMode&&<PhotoComparison cacheId={photoCacheId} currentPhoto={values.photo_url} animalId={animalId} embedded/>}
       {clipMode&&values.photo_url&&<section aria-label="CLIP 重複建檔檢查" className="md:col-span-2 space-y-2">
-        {checking&&<p role="status">正在執行 CLIP 模型檢查…</p>}
+        {checking&&<p role="status">正在檢查照片…</p>}
         {clipError&&<><p role="alert">{clipError}</p><button type="button" className="secondary" onClick={()=>setRetry(x=>x+1)}>重新檢查</button></>}
-        {currentCheck&&<><p role="status">CLIP 已比對 {currentCheck.result.gallery_photos} 張照片、{currentCheck.result.gallery_animals} 隻動物。{approved?'已人工確認選擇':'尚未人工確認'}</p>
+        {currentCheck&&<><p role="status">{currentCheck.result.mode==='sha256'?'SHA-256':'CLIP'} 已比對 {currentCheck.result.gallery_photos} 張照片、{currentCheck.result.gallery_animals} 隻動物。{approved?'已人工確認選擇':'尚未人工確認'}</p>
           <button type="button" className="secondary" onClick={()=>dialog.current?.showModal()}>檢視疑似重複候選</button>
           <button type="button" className="secondary" onClick={()=>setRetry(x=>x+1)}>重新檢查</button></>}
-        <dialog ref={dialog} aria-label="疑似重複建檔提醒" onCancel={()=>setApproved(false)}
+        <dialog className="intake-review" ref={dialog} aria-label="疑似重複建檔提醒" onCancel={()=>setApproved(false)}
           style={{width:'min(92vw,720px)',maxHeight:'85dvh',overflowY:'auto',borderRadius:12,padding:16,margin:'auto'}}>
           {currentCheck&&<div className="space-y-3">
             <h2>疑似重複建檔提醒</h2><p>{currentCheck.result.warning}</p>
-            <p className="muted">顯示前 {currentCheck.result.candidates.length} 名；全索引已比對，尚無正式個體判定門檻。</p>
+            <p className="muted">顯示 {currentCheck.result.candidates.length} 筆候選。</p>
             {currentCheck.result.candidates.map(c=><div key={c.animal_id} className="rounded-lg border p-2 flex flex-wrap gap-2 items-start">
               <img src={c.photo_preview} alt={c.name} style={{width:72,height:72,objectFit:'contain'}}/>
               <div className="space-y-1" style={{minWidth:0,flex:'1 1 120px'}}>
                 <strong>#{c.animal_id} {c.name}</strong>
-                <p>{c.is_active?'在所':'已離所'} · 相似度 {c.score.toFixed(4)}</p>
-                {c.exact_sha256_match&&<p>SHA-256 原圖相同（CLIP 已獨立推論）</p>}
+                <p>{c.is_active?'在所':'已離所'}{c.score!==null&&' · 相似度 '+c.score.toFixed(4)}</p>
+                {c.exact_sha256_match&&<p>SHA-256 原圖相同</p>}
                 <label><input type="radio" name="clip-choice" checked={candidate===c.animal_id&&decision!=='new'} onChange={()=>{setCandidate(c.animal_id);setDecision(c.is_active?'existing':'readmit');setApproved(false);}}/> {c.is_active?'沿用此編號':'以此編號重新入所'}</label>
               </div>
             </div>)}

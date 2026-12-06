@@ -15,6 +15,7 @@ on:
       - 'backend/adoption_assets/adoption_scores_v1.sqlite3'
       - 'tests/test_adoption_score_cache.py'
       - 'tests/test_clip_query_cache.py'
+      - 'tests/test_clip_exact_upload.py'
       - 'backend/requirements-low-memory.txt'
       - '.github/workflows/clip-dual-model.yml'
   workflow_dispatch:
@@ -49,6 +50,7 @@ jobs:
           python -m playwright install --with-deps chromium
           python tests/test_adoption_score_cache.py
           python tests/test_clip_query_cache.py
+          python tests/test_clip_exact_upload.py
           npm --prefix frontend ci
           npm --prefix frontend run build
       - name: Prepare exact pinned native model and offline gallery

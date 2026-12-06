@@ -52,7 +52,11 @@ def post(c,headers,path,body,status=200):
 
 def check(c,h,url):
     d=post(c,h,P+"/check-preview",{"photo_url":url})
-    assert d["mode"]=="clip_embedding" and d["confirmation_required"] and not d["threshold_validated"]
+    assert d["confirmation_required"] and not d["threshold_validated"]
+    if d["mode"] == "sha256":
+        assert d["candidates"] and all(x["exact_sha256_match"] and x["score"] is None for x in d["candidates"])
+        return d
+    assert d["mode"] == "clip_embedding"
     assert all(-1<=x["score"]<=1 for x in d["candidates"])
     assert d["candidates"]==sorted(d["candidates"],key=lambda x:(-x["score"],x["animal_id"]))
     return d
@@ -71,7 +75,7 @@ def business_snapshot():
 
 def exact_result(d,aid):
     match=next(x for x in d["candidates"] if x["animal_id"]==aid)
-    assert match["score"]>=.999 and match["score"]>=d["candidates"][0]["score"]-1e-6
+    assert d["mode"]=="sha256" and match["score"] is None
     assert match["exact_sha256_match"] and match["photo_preview"].startswith("data:image/jpeg;base64,")
     return match
 
@@ -142,22 +146,22 @@ def api_tests():
                (tid,nid,"確認疫苗紀錄","admin:records",TODAY,TODAY,TODAY,sid))
         path="/api/schedule/tasks/"+tid
         photo=base64.b64encode(generated(13)).decode()
-        review=check(c,h,url)
+        review=check(c,h,data(generated(12),"png"))
         model=DB.parent/"prepared/clip.onnx"
         saved=model.with_suffix(".ci-hidden")
         old=business_snapshot()
         files_before=set((DB.parent/"uploads").glob("*"))
         model.rename(saved)
         try:
-            post(c,h,P+"/check-preview",{"photo_url":url},503)
-            confirm(c,h,review,animal(url),"existing",aid,503)
+            post(c,h,P+"/check-preview",{"photo_url":data(generated(11),"png")},503)
+            confirm(c,h,review,animal(data(generated(12),"png")),"new",status=503)
             post(c,staff,path+"/report",{"result":"no","note":"CI task photo","photos":[photo]},503)
             assert not sql("SELECT task_id FROM task_photos WHERE task_id=?",(tid,))
             assert not sql("SELECT task_id FROM weekly_reports WHERE task_id=?",(tid,))
             assert set((DB.parent/"uploads").glob("*"))==files_before
             assert business_snapshot()==old
             model.write_bytes(b"corrupt CI fixture")
-            post(c,h,P+"/check-preview",{"photo_url":url},503)
+            post(c,h,P+"/check-preview",{"photo_url":data(generated(11),"png")},503)
             assert business_snapshot()==old
         finally:
             if model.exists():model.unlink()
@@ -190,7 +194,7 @@ def browser_tests(aid):
         try:
             for width in WIDTHS:
                 page=tester.login(width);page.goto(ORIGIN+"/animals/new")
-                expect(page.get_by_text("上傳照片後自動執行 CLIP 檢查",exact=False)).to_be_visible(timeout=60000)
+                expect(page.get_by_text("上傳照片後自動檢查相同圖片及疑似重複動物",exact=False)).to_be_visible(timeout=60000)
                 page.get_by_label("名稱（必填）").fill("CLIP browser fixture")
                 with page.expect_response(lambda r:r.url.endswith(P+"/check-preview") and r.request.method=="POST",timeout=180000) as response:
                     page.locator('input[type=file]').last.set_input_files({"name":"original.jpg","mimeType":"image/jpeg","buffer":raw})
@@ -199,7 +203,7 @@ def browser_tests(aid):
                 dialog=page.get_by_role("dialog",name="疑似重複建檔提醒");expect(dialog).to_be_visible(timeout=60000)
                 assert dialog.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
                 tester.fit(page)
-                expect(dialog.get_by_text("SHA-256 原圖相同（CLIP 已獨立推論）")).to_be_visible()
+                expect(dialog.get_by_text("SHA-256 原圖相同")).to_be_visible()
                 dialog.get_by_role("radio",name="沿用此編號").first.check()
                 dialog.get_by_label("人工確認理由").fill("Same original photo in isolated CI")
                 dialog.get_by_role("button",name="確認此選擇").click()
@@ -223,11 +227,19 @@ def constrained():
     with httpx.Client(base_url=API,timeout=240) as c:
         h=login(c)
         start=time.monotonic();exact_result(check(c,h,url),aid)
-        print("0.1 CPU CLIP seconds",time.monotonic()-start,flush=True)
-        print("0.1 CPU XGBoost seconds",adoption(c,h),flush=True)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            x=pool.submit(check,c,h,url);y=pool.submit(adoption,c,h)
-            exact_result(x.result(),aid);print("0.1 CPU concurrent XGBoost seconds",y.result(),flush=True)
+        print("0.1 CPU exact photo check seconds",time.monotonic()-start,flush=True)
+        print("0.1 CPU cached XGBoost ranking seconds",adoption(c,h),flush=True)
+        # Exercise both *actual* uncached workers, then restore the isolated fixture.
+        age = sql("SELECT age_months FROM animals WHERE id=?", (aid,))[0][0]
+        mutate("UPDATE animals SET age_months=299 WHERE id=?", (aid,))
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                vision = pool.submit(check,c,h,data(generated(29),"png"))
+                scores = pool.submit(adoption,c,h)
+                assert vision.result()["mode"] == "clip_embedding"
+                print("0.1 CPU concurrent incremental XGBoost seconds", scores.result(),flush=True)
+        finally:
+            mutate("UPDATE animals SET age_months=? WHERE id=?", (age,aid))
         assert business_snapshot()==original
     print("Alternating/concurrent actual models; business records unchanged",flush=True)
 

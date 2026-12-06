@@ -92,3 +92,6 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 .adoption-filter-options label {display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .adoption-filter-options input[type=checkbox] {flex:none;width:20px;height:20px;margin:0;padding:0}
 .adoption-query-description {overflow-wrap:anywhere}
+
+.intake-review label:has(input[type=radio]) {display:flex;align-items:center;gap:8px;min-height:44px}
+.intake-review input[type=radio] {flex:none;width:20px;height:20px;margin:0;padding:0}
