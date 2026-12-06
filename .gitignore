@@ -60,3 +60,15 @@ backend/*.before_*.sqlite3
 
 frontend/.evidence/
 frontend/e2e/reference/
+
+# Disposable local test evidence, paired checkouts and derived runtime sidecars
+/frontend/playwright-report/
+/frontend/test-results/
+/.visual-base/
+/.comparison/
+/.drag-comparison/
+*.adoption-scores.sqlite3
+*.adoption-scores.sqlite3-*
+*.adoption-scores.sqlite3.lock
+*.clip-text.sqlite3
+*.clip-text.sqlite3-*

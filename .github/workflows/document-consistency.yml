@@ -37,6 +37,14 @@ jobs:
           python-version: '3.12'
       - name: Lifecycle contract tests
         run: python -m unittest discover -s tests -p 'test_document_*.py' -v
+      - name: Prevent new tracked disposable files and refresh lifecycle report
+        env:
+          HYGIENE_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          status=0
+          python scripts/document_sync.py --tracked-ignored-base "$HYGIENE_BASE" > "$RUNNER_TEMP/tracked-ignored.json" || status=$?
+          python scripts/document_sync.py --lifecycle-scan --lifecycle-maintenance > "$RUNNER_TEMP/lifecycle-maintenance.json" || status=$?
+          exit "$status"
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -74,4 +82,6 @@ jobs:
             ${{ runner.temp }}/document-registry.json
             ${{ runner.temp }}/document-impact.md
             ${{ runner.temp }}/document-final-registry.json
+            ${{ runner.temp }}/tracked-ignored.json
+            ${{ runner.temp }}/lifecycle-maintenance.json
           if-no-files-found: error

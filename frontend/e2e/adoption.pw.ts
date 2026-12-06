@@ -26,9 +26,13 @@ for (const width of widths) {
   test.describe(String(width), () => {
     test.use({viewport: {width, height: 900}});
     test('login', async ({page}) => {
+      // Same clock and pointer for baseline and candidate; retain exact screenshot checks.
+      await page.clock.setFixedTime(new Date('2026-12-06T03:00:00Z'));
       await page.route('**/healthz', r => r.fulfill({json: {status: 'ok'}}));
       await page.goto('/');
       await expect(page.getByRole('status')).toHaveText('後端已連線。');
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
       await capture(page, width, 'login');
       await expect(page.locator('form'))
         .toHaveScreenshot('login-' + width + '.png', {animations: 'disabled'});

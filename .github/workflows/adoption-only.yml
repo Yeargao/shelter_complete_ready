@@ -60,13 +60,34 @@ jobs:
           python tests/adoption_only_browser.py
           docker update --cpus=0.1 adoption-only
           python - <<'PY'
-          import httpx,time
+          import httpx,time,os,sqlite3
+          from contextlib import closing
           with httpx.Client(base_url='http://127.0.0.1:8001',timeout=180) as c:
               token=c.post('/api/auth/login',json={'password':'01'}).json()['token']
               start=time.monotonic()
               r=c.post('/api/adoption/recommendations',headers={'Authorization':'Bearer '+token},json={'questionnaire_version':'adoption-priority-v1','answers':dict.fromkeys(('accept_not_dewormed','accept_unvaccinated','accept_unsterilized','accept_injured'),2)})
               assert r.status_code==200 and len(r.json()['recommendations'])==80,r.text[:500]
-              print('0.1 CPU XGBoost 80 profiles HTTP 200 seconds:',time.monotonic()-start)
+              print('0.1 CPU cached XGBoost 80 profiles HTTP 200 seconds:',time.monotonic()-start)
+              baseline=r.json()
+              db_path=os.environ['SHELTER_DB_PATH']
+              payload={'questionnaire_version':'adoption-priority-v1','answers':dict.fromkeys(('accept_not_dewormed','accept_unvaccinated','accept_unsterilized','accept_injured'),2)}
+              headers={'Authorization':'Bearer '+token}
+              # Exercise an actual native worker on one unseen profile in this disposable DB.
+              # Preserve the eviction/OOM checks and verify restoration to the same ranking.
+              with closing(sqlite3.connect(db_path)) as db:
+                  old=db.execute('SELECT age_months FROM animals WHERE id=1').fetchone()[0]
+                  assert old!=299
+                  with db: db.execute('UPDATE animals SET age_months=299 WHERE id=1')
+                  try:
+                      start=time.monotonic()
+                      fresh=c.post('/api/adoption/recommendations',headers=headers,json=payload)
+                      assert fresh.status_code==200 and len(fresh.json()['recommendations'])==80,fresh.text[:500]
+                      assert next(x for x in fresh.json()['recommendations'] if x['animal_id']==1)['age_months']==299
+                      print('0.1 CPU native cache-miss HTTP 200 seconds:',time.monotonic()-start)
+                  finally:
+                      with db: db.execute('UPDATE animals SET age_months=? WHERE id=1',(old,))
+              restored=c.post('/api/adoption/recommendations',headers=headers,json=payload)
+              assert restored.status_code==200 and restored.json()==baseline,restored.text[:500]
           PY
           docker exec adoption-only cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events | tee "$RUNNER_TEMP/adoption-only-evidence/cgroup.txt"
           docker exec adoption-only sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'

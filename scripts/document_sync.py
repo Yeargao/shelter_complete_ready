@@ -28,6 +28,19 @@ def git(*args):
     return graphify.git(*args)
 
 
+def tracked_ignored_report(base, git_call=git):
+    """Compare indexed ignored paths against a pinned baseline; never mutate files.
+
+    Use repository .gitignore files only; user/global excludes are not policy.
+    Existing tracked ignored history is reported separately, never deleted.
+    """
+    baseline = set(git_call("ls-tree", "-r", "--name-only", "-z", base).split(b"\0")) - {b""}
+    ignored = set(git_call("ls-files", "-ci", "--exclude-per-directory=.gitignore", "-z").split(b"\0")) - {b""}
+    return {"newly_tracked_ignored": sorted(os.fsdecode(p) for p in ignored - baseline),
+            "existing_tracked_ignored": sorted(os.fsdecode(p) for p in ignored & baseline),
+            "auto_delete": False}
+
+
 def tree(revision):
     result = {}
     for line in git("ls-tree", "-r", "-z", revision).split(b"\0"):
@@ -1656,6 +1669,7 @@ def main():
     parser.add_argument("--summary", type=Path)
     parser.add_argument("--check", action="store_true", help="legacy receipt-enforcing document audit")
     parser.add_argument("--operational-check", action="store_true", help="automatic integrity audit; pending human review remains advisory")
+    parser.add_argument("--tracked-ignored-base", help="read-only gate against newly tracked .gitignore paths relative to an existing commit")
     parser.add_argument("--lifecycle-scan", action="store_true", help="read-only Markdown worktree duplicate candidates; no acceptance or deletion")
     parser.add_argument("--lifecycle-maintenance", action="store_true", help="compact read-only lifecycle advisory summary")
     parser.add_argument("--lifecycle-changed", action="store_true", help="limit candidate comparisons to Git change/declared impact leads; still reads all Markdown")
@@ -1669,6 +1683,21 @@ def main():
     parser.add_argument("--expected-branch")
     parser.add_argument("--expected-pr")
     args = parser.parse_args()
+    if args.tracked_ignored_base is not None:
+        if any((args.base, args.index, args.output, args.summary, args.allow_prior_index,
+                args.check, args.operational_check, args.final, args.impact_only,
+                args.proposed_path, args.lifecycle_scan, args.lifecycle_maintenance,
+                args.lifecycle_changed, args.lifecycle_cache_dir, args.lifecycle_link_repair,
+                args.lifecycle_offline_review, args.lifecycle_review_plan, args.expected_branch,
+                args.expected_pr, args.revision != "HEAD")):
+            parser.error("tracked ignored gate is a separate indexed-path check")
+        try:
+            report = tracked_ignored_report(args.tracked_ignored_base)
+            print(json.dumps(report, ensure_ascii=True, sort_keys=True, indent=2))
+            return int(bool(report["newly_tracked_ignored"]))
+        except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+            print(json.dumps({"reason_code": "CHECK_EXECUTION_ERROR", "reason": str(exc)}))
+            return 2
     if (sum((args.final, args.check, args.operational_check, args.impact_only, args.lifecycle_scan)) > 1
             or args.proposed_path and not args.impact_only
             or (args.lifecycle_maintenance or args.lifecycle_changed or args.lifecycle_review_plan or args.lifecycle_cache_dir or args.lifecycle_offline_review or args.lifecycle_link_repair) and not args.lifecycle_scan):

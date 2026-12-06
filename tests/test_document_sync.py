@@ -1,4 +1,5 @@
 import sys
+import subprocess
 import hashlib
 import tempfile
 import unittest
@@ -802,6 +803,45 @@ class DocumentSyncTest(unittest.TestCase):
         text = "- Active branch: old\n- Active branch: current\n"
         _, errors = sync.active_state(text, "current")
         self.assertIn("duplicate active checkpoint field: Active branch", errors)
+
+
+class TrackedIgnoredGuardTest(unittest.TestCase):
+    def test_real_index_force_add_and_historical_retention(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                return subprocess.check_output(["git", "-C", directory, *args],
+                                               stderr=subprocess.STDOUT)
+
+            git("init", "-q")
+            git("config", "user.name", "fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            (root / ".gitignore").write_text("*.cache\n!keep.cache\nfrontend/.evidence/\n")
+            (root / "old.cache").write_text("history")
+            (root / "keep.cache").write_text("required")
+            git("add", "-f", ".gitignore", "old.cache", "keep.cache")
+            git("commit", "-qm", "baseline")
+            base = git("rev-parse", "HEAD").decode().strip()
+            self.assertEqual(sync.tracked_ignored_report(base, git),
+                             {"newly_tracked_ignored": [], "existing_tracked_ignored": ["old.cache"],
+                              "auto_delete": False})
+            artifact = root / "frontend/.evidence/shot.png"
+            artifact.parent.mkdir(parents=True)
+            artifact.write_bytes(b"fixture")
+            (root / "new\ncache.cache").write_text("new")
+            git("add", "-f", "frontend/.evidence/shot.png", "new\ncache.cache")
+            report = sync.tracked_ignored_report(base, git)
+            self.assertEqual(report["newly_tracked_ignored"],
+                             ["frontend/.evidence/shot.png", "new\ncache.cache"])
+            self.assertEqual(report["existing_tracked_ignored"], ["old.cache"])
+            self.assertFalse(report["auto_delete"])
+            self.assertTrue(artifact.exists())
+            self.assertEqual((root / "old.cache").read_text(), "history")
+            git("reset", "-q", "HEAD", "--", "frontend/.evidence/shot.png", "new\ncache.cache")
+            self.assertEqual(sync.tracked_ignored_report(base, git)["newly_tracked_ignored"], [])
+            with self.assertRaises(subprocess.CalledProcessError):
+                sync.tracked_ignored_report("no-such-commit", git)
 
 
 if __name__ == "__main__":
