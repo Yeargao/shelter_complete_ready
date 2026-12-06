@@ -169,3 +169,39 @@ jobs:
           name: schedule-drag-paired-metrics
           path: ${{ runner.temp }}/drag
           if-no-files-found: error
+
+  adoption-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: adoption-visual-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before || 'ba8135670c1505625d1167a5447de086d638ccfc' }}
+          path: .visual-base
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture comparison in one Chromium environment
+        working-directory: frontend
+        run: |
+          npm ci
+          npm --prefix ../.visual-base/frontend ci
+          npx playwright install --with-deps chromium
+          SHELTER_VISUAL_FRONTEND="$GITHUB_WORKSPACE/.visual-base/frontend" npx playwright test --update-snapshots=missing
+          npx playwright test --update-snapshots=none
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-evidence
+          path: frontend/.evidence/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

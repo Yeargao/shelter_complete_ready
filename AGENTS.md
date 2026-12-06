@@ -67,3 +67,7 @@ User-authorized retired-exclusive asset removal supersedes prior archival-only r
 ## 文件單一權威維護
 
 沿用 README 導覽、現有領域規格與 `stages/DOCUMENT_SYNC.json`。新需求先更新既有權威位置並保留穩定 ID，禁止新舊兩套權威。不要用日期或相似文字推斷可刪除；先確認 Git 固定 SHA、引用、獨有資訊、授權與保護規則。保留凍結研究、台帳、原始失敗與通過證據；GENERATED 只由既有工具生成。文件治理不能變更原始驗收門檻。
+
+## Frontend visual acceptance
+
+Capture the base commit before a layout change. The N3 workflow's adoption-visual job renders base and candidate with the same browser, fonts and synthetic API fixture at 320, 360, 390, 768, 1024, 1280 and 1440 px. Keep the existing live API acceptance separate. On the candidate, compare protected screenshots without updating references. Download with `gh run download RUN_ID -n playwright-evidence -D /tmp/shelter-evidence`; open the PNGs for the affected states and widths, inspect the actual layout, and record the SHA and findings in CHECKPOINT.md. Each PNG has a JSON sidecar with its route and environment.

@@ -57,3 +57,6 @@ backend/*.before_*.sqlite3
 
 # Generated, verified CLIP build assets (never commit model or derived seed)
 /backend/clip_assets/
+
+frontend/.evidence/
+frontend/e2e/reference/
