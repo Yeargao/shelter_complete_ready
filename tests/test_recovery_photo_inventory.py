@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-from care_photos import inventory_local_photos
+from care_photos import inventory_local_photos, LocalPhotoInventoryMonitor
 
 
 class InventoryTests(unittest.TestCase):
@@ -114,6 +114,58 @@ class InventoryTests(unittest.TestCase):
         self.db.execute('BEGIN')
         with self.assertRaises(ValueError):
             inventory_local_photos(self.db, alias)
+
+
+class AutomaticInventoryTests(unittest.TestCase):
+    setUp = InventoryTests.setUp
+    file = InventoryTests.file
+    def test_automatic_daily_summary_is_read_only_and_has_no_keys(self):
+        key = self.file('a')
+        os.utime(self.root/key, (1, 1))
+        self.db.commit()
+        original = self.path.read_bytes()
+        photos = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        clock = [100.0]
+        monitor = LocalPhotoInventoryMonitor(clock=lambda: clock[0])
+        with patch.dict(os.environ, {"SHELTER_PHOTO_INVENTORY_ENABLED":"1",
+                "SHELTER_DB_PATH":str(self.path), "SHELTER_UPLOAD_DIR":str(self.root)}):
+            result = monitor.maybe_scan(self.path)
+            self.assertEqual(result["counts"], {"not_observed_in_scan":1})
+            self.assertFalse(result["delete_authorized"])
+            self.assertNotIn(key, json.dumps(result))
+            self.assertIsNone(monitor.maybe_scan(self.path))
+            clock[0] += 86399
+            self.assertIsNone(monitor.maybe_scan(self.path))
+            clock[0] += 1
+            self.assertEqual(monitor.maybe_scan(self.path)["counts"], result["counts"])
+        self.assertEqual(self.path.read_bytes(), original)
+        self.assertEqual({p.name: p.read_bytes() for p in self.root.iterdir()}, photos)
+
+    def test_automatic_scope_disabled_remote_and_missing_root(self):
+        self.db.commit()
+        monitor = LocalPhotoInventoryMonitor()
+        missing = self.root/"not-created"
+        with patch.dict(os.environ, {"SHELTER_PHOTO_INVENTORY_ENABLED":"0",
+                "SHELTER_DB_PATH":str(self.path), "SHELTER_UPLOAD_DIR":str(missing)}):
+            self.assertIsNone(monitor.maybe_scan(self.path))
+            with patch.dict(os.environ, {"SHELTER_PHOTO_INVENTORY_ENABLED":"1","SHELTER_PHOTO_BUCKET":"remote"}):
+                self.assertIsNone(monitor.maybe_scan(self.path))
+            with patch.dict(os.environ, {"SHELTER_PHOTO_INVENTORY_ENABLED":"1"}):
+                self.assertEqual(monitor.maybe_scan(self.path)["status"],"unavailable")
+                self.assertIsNone(monitor.maybe_scan(self.path))
+        self.assertFalse(missing.exists())
+
+    def test_automatic_inventory_incomplete_scan_preserves_unknown(self):
+        key = self.file('b')
+        self.db.execute("INSERT INTO history VALUES (?)",(sqlite3.Binary(b"unknown"),))
+        self.db.commit()
+        with patch.dict(os.environ, {"SHELTER_PHOTO_INVENTORY_ENABLED":"1",
+                "SHELTER_DB_PATH":str(self.path), "SHELTER_UPLOAD_DIR":str(self.root)}):
+            result = LocalPhotoInventoryMonitor().maybe_scan(self.path)
+            self.assertEqual(result["status"],"incomplete")
+            self.assertEqual(result["counts"],{"unknown":1})
+            self.assertFalse(result["delete_authorized"])
+        self.assertTrue((self.root/key).exists())
 
 
 if __name__ == '__main__':

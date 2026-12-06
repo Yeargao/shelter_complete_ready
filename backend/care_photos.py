@@ -11,7 +11,8 @@ import re
 import time
 import sqlite3
 import stat
-from contextlib import contextmanager
+import threading
+from contextlib import contextmanager, closing
 from pathlib import Path
 from uuid import uuid4
 
@@ -285,7 +286,73 @@ def inventory_local_photos(db, root, *, grace_seconds=86400, max_entries=10000,
             "scanned_cells": min(cells, max_cells), "scanned_entries": min(seen_entries, max_entries)}
 
 
-# Manual, opt-in, reversible recovery. No API, scheduler, or permanent purge.
+class LocalPhotoInventoryMonitor:
+    """Opt-in, demand-triggered daily diagnostic, never a recovery executor.
+
+    One attempt per 24h per process, including failed attempts. No timer,
+    background worker, model, report file, image read, move or delete.
+    The caller uses the existing serialized API admission in low-memory mode.
+    Report only counts/bytes; no keys, paths or business records in logs.
+    """
+
+    def __init__(self, clock=time.monotonic):
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._last_attempt = None
+
+    def maybe_scan(self, db_path):
+        if os.getenv("SHELTER_PHOTO_INVENTORY_ENABLED") != "1":
+            return None
+        if (os.getenv("SHELTER_PHOTO_BUCKET") or os.getenv("VERCEL") == "1"
+                or os.getenv("SHELTER_REQUIRE_OBJECT_STORAGE") == "1"):
+            return None
+        configured_db, configured_root = os.getenv("SHELTER_DB_PATH"), os.getenv("SHELTER_UPLOAD_DIR")
+        # Require an explicit local DB/root pair; never guess a namespace.
+        if not configured_db or not configured_root or not self._lock.acquire(blocking=False):
+            return None
+        try:
+            now = self._clock()
+            if self._last_attempt is not None and now - self._last_attempt < 86400:
+                return None
+            self._last_attempt = now
+            try:
+                path = Path(db_path).absolute()
+                root = Path(configured_root).absolute()
+                if (not path.is_file() or path != path.resolve(strict=True)
+                        or path != Path(configured_db).absolute()
+                        or not root.is_dir() or root != root.resolve(strict=True)):
+                    raise ValueError("unverified local inventory namespace")
+                with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0.25)) as db:
+                    deadline = time.monotonic() + 1.0
+                    db.set_progress_handler(lambda: int(time.monotonic() >= deadline), 1000)
+                    db.execute("PRAGMA query_only=ON")
+                    db.execute("BEGIN")
+                    result = inventory_local_photos(db, root, max_entries=2000,
+                        max_cells=100000, max_total_text_bytes=8388608)
+                counts, sizes = {}, {}
+                for item in result["entries"]:
+                    state = item["status"]
+                    counts[state] = counts.get(state, 0) + 1
+                    sizes[state] = sizes.get(state, 0) + (item["size_bytes"] or 0)
+                summary = {"mode": "read_only", "delete_authorized": False,
+                    "status": "incomplete" if result["incomplete_reasons"] else "observed",
+                    "counts": counts, "bytes": sizes,
+                    "incomplete_reasons": result["incomplete_reasons"],
+                    "missing_direct_count": len(result["missing_direct_keys"]),
+                    "scanned_entries": result["scanned_entries"], "scanned_cells": result["scanned_cells"]}
+            except (OSError, ValueError, sqlite3.Error, RuntimeError):
+                summary = {"mode": "read_only", "delete_authorized": False,
+                    "status": "unavailable", "reason": "local_inventory_unavailable"}
+            logging.getLogger(__name__).info("Local photo inventory: %s", json.dumps(summary, sort_keys=True))
+            return summary
+        finally:
+            self._lock.release()
+
+
+local_inventory_monitor = LocalPhotoInventoryMonitor()
+
+
+# Historical manual, opt-in, reversible recovery. No API, scheduler, or permanent purge.
 # The existing report and amendment routes take BEGIN IMMEDIATE on the same
 # database before any photo save and hold it until commit/rollback. Recovery
 # shares that cross-process writer gate; no second lock with inverted ordering.

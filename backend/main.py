@@ -98,11 +98,25 @@ async def auth_guard(request:Request,call_next):
  if path.startswith(('/api/smart/rules','/api/smart/workflows','/api/smart/inbox')) or path in ('/api/smart/monitor','/api/smart/handover'):
   return JSONResponse(status_code=410,content={'detail':'此功能已移除'})
  response=await call_next(request)
+ if (uid==1 and request.method=='GET' and path=='/api/schedule/overview'
+     and response.status_code==200 and os.getenv('SHELTER_PHOTO_INVENTORY_ENABLED')=='1'):
+  # Piggyback on the existing manager overview and serialized low-memory
+  # admission; no background worker or extra model/provider request.
+  await run_in_threadpool(refresh_photo_inventory_safely)
  if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments','-preview')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
   if adoption_only_enabled() and low_memory_enabled():
    await run_in_threadpool(refresh_adoption_scores_safely)
  return response
+
+def refresh_photo_inventory_safely():
+ # Inventory is advisory; failures cannot change the original API response.
+ try:
+  from care_photos import local_inventory_monitor
+  local_inventory_monitor.maybe_scan(DB)
+ except Exception as exc:
+  logging.getLogger(__name__).warning('Local photo inventory deferred: %s',type(exc).__name__)
+
 
 def refresh_consistency_safely():
  # Never report a successful operational write as failed because of a secondary audit.
