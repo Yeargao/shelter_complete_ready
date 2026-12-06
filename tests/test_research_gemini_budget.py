@@ -121,6 +121,11 @@ class GeminiBudgetTests(unittest.TestCase):
         google.genai = genai
         genai.errors = errors
         genai.Client = Mock(side_effect=AssertionError('SDK must not open a client'))
+        # budget-contract uses only the standard library; no HTTP dependency.
+        httpx = ModuleType('httpx')
+        httpx.HTTPStatusError = type('FixtureHTTPStatusError', (Exception,), {})
+        httpx.RequestError = type('FixtureRequestError', (Exception,), {})
+        httpx.Client = Mock(side_effect=AssertionError('HTTP client must not open'))
         telemetry = ModuleType('chat_telemetry')
         telemetry.observation = Mock()
         env = {'LLM_ENABLED': '1', 'LLM_DATA_APPROVED': '1',
@@ -137,7 +142,8 @@ class GeminiBudgetTests(unittest.TestCase):
         validator = Mock(side_effect=lambda value: value['value'])
         with patch.dict(os.environ, env, clear=True), \
                 patch.dict(sys.modules, {'google': google, 'google.genai': genai,
-                                         'google.genai.errors': errors, 'chat_telemetry': telemetry}), \
+                                         'google.genai.errors': errors, 'httpx': httpx,
+                                         'chat_telemetry': telemetry}), \
                 patch.object(llm, 'gemini_call', provider), \
                 patch.object(llm, 'http_client', side_effect=AssertionError('network forbidden')) as network:
             self.assertEqual(llm.generate(connect, 'summary', 'fixture', {}, {}, validator), (7, None))
@@ -147,6 +153,7 @@ class GeminiBudgetTests(unittest.TestCase):
             self.assertEqual(validator.call_count, 2)
             network.assert_not_called()
             genai.Client.assert_not_called()
+            httpx.Client.assert_not_called()
         with connect() as db:
             rows = db.execute('SELECT kind,status,actual_input_tokens,actual_output_tokens,actual_total_tokens,error_category FROM llm_attempts ORDER BY id').fetchall()
         self.assertEqual([tuple(row) for row in rows], [

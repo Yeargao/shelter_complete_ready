@@ -506,6 +506,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for mobile in (False, True):
             with self.subTest(mobile=mobile):
                 page = self.page('02', mobile=mobile)
+                # Login can open the modal before the care view renders.
+                # Require its exact DOM prerequisites before reproducing the race.
+                expect(page.locator('#shelter-chat-dialog[open]')).to_have_count(1)
+                filter_button = page.locator('[aria-label="篩選照護任務"] button').filter(
+                    has_text=re.compile(r'^\s*已完成\s*$'))
+                expect(filter_button).to_have_count(1, timeout=30000)
                 # Native close queues the close event. Move focus in the same
                 # browser task, before that event, to reproduce the race.
                 page.evaluate("""() => new Promise((resolve, reject) => {
