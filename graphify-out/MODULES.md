@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `07265a7c3f9e6c4ffaeca0b45e9aee2be7909c1d`
+Source SHA: `86b465e712fb9740c4dd7ee27adf735c934eb41f`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -128,7 +128,6 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/components/common/CarePhotoHistory.tsx](modules/e06809fb17bd8cfa.md) — Reusable UI components.
 - [frontend/src/components/common/DailyTimeline.css](modules/8c61df61de44e032.md) — Reusable UI components.
 - [frontend/src/components/common/DailyTimeline.tsx](modules/65914a8d47ffe34d.md) — Reusable UI components.
-- [frontend/src/components/common/Labels.tsx](modules/66c5debd9e037dc3.md) — Reusable UI components.
 - [frontend/src/components/common/LeaveEditor.tsx](modules/2d8a258bff61dbd2.md) — Reusable UI components.
 - [frontend/src/components/common/LlmUsage.tsx](modules/d5e17794396a4e3b.md) — Reusable UI components.
 - [frontend/src/components/common/NotificationCenter.tsx](modules/120850b601e4b94c.md) — Reusable UI components.

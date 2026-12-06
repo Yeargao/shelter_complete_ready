@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `07265a7c3f9e6c4ffaeca0b45e9aee2be7909c1d`
+Source SHA: `86b465e712fb9740c4dd7ee27adf735c934eb41f`
 
-Matched 279 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 274 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -93,7 +93,6 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L28, L41 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
-- frontend/src/components/common/Labels.tsx — L1, L2, L3, L4 (4 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L5, L11 (2 matches)
 - frontend/src/components/common/LlmUsage.tsx — L16 (1 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L8 (1 matches)
@@ -103,3 +102,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
 - frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)
+- frontend/src/components/common/TouchDragHandle.tsx — L8 (1 matches)
