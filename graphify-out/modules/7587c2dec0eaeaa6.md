@@ -1,6 +1,6 @@
 # backend/clip_translate.py
 
-Source SHA: `4c2ebf6c20ade9de6f6ec0a7d9a8858d79bab305`
+Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -11,11 +11,12 @@ Verify permissions, database effects, compatibility and existing tests.
 ## Entry points and symbols
 - clip_translate.py — `backend/clip_translate.py:L1`
 - Pinned offline zh->en OPUS-MT translation, isolated from the web process.… — `backend/clip_translate.py:L1`
-- prepare() — `backend/clip_translate.py:L21`
-- verify() — `backend/clip_translate.py:L40`
-- needs_translation() — `backend/clip_translate.py:L49`
-- validate_chinese_query() — `backend/clip_translate.py:L54`
-- translate() — `backend/clip_translate.py:L62`
+- prepare() — `backend/clip_translate.py:L24`
+- verify() — `backend/clip_translate.py:L43`
+- needs_translation() — `backend/clip_translate.py:L52`
+- validate_chinese_query() — `backend/clip_translate.py:L57`
+- translation_source() — `backend/clip_translate.py:L67`
+- translate() — `backend/clip_translate.py:L74`
 
 ## Cross-module dependency leads
 - in: `backend/adoption_routes.py` (calls)
@@ -41,8 +42,8 @@ Showing 8 of 8 candidate locations. Verify runtime resolution.
 - in: `backend/clip_text.py` — import at `backend/clip_text.py:L32`
 - in: `backend/low_memory_worker.py` — import at `backend/low_memory_worker.py:L101`
 - in: `tests/clip_text_browse_e2e.py` — import at `tests/clip_text_browse_e2e.py:L74`
-- out: `backend/clip_onnx.py` — import at `backend/clip_translate.py:L12`
-- out: `backend/clip_text.py` — import at `backend/clip_translate.py:L83`
+- out: `backend/clip_onnx.py` — import at `backend/clip_translate.py:L15`
+- out: `backend/clip_text.py` — import at `backend/clip_translate.py:L95`
 
 ## Test leads (verify actual coverage)
 - `tests/clip_text_browse_e2e.py`
