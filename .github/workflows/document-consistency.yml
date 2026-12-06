@@ -45,6 +45,18 @@ jobs:
           python scripts/document_sync.py --tracked-ignored-base "$HYGIENE_BASE" > "$RUNNER_TEMP/tracked-ignored.json" || status=$?
           python scripts/document_sync.py --lifecycle-scan --lifecycle-maintenance > "$RUNNER_TEMP/lifecycle-maintenance.json" || status=$?
           exit "$status"
+      - name: Inventory remote branch ancestry (advisory only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          main="$(git rev-parse refs/remotes/origin/main)"
+          {
+            printf 'main_sha=%s\n' "$main"
+            printf '\nMERGED_ANCESTRY_ONLY (not deletion approval)\n'
+            git for-each-ref --merged "$main" --format='%(refname) %(objectname)' refs/remotes/origin
+            printf '\nUNMERGED_OR_DIVERGED (retain)\n'
+            git for-each-ref --no-merged "$main" --format='%(refname) %(objectname)' refs/remotes/origin
+          } > "$RUNNER_TEMP/branch-inventory.txt"
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -84,4 +96,5 @@ jobs:
             ${{ runner.temp }}/document-final-registry.json
             ${{ runner.temp }}/tracked-ignored.json
             ${{ runner.temp }}/lifecycle-maintenance.json
+            ${{ runner.temp }}/branch-inventory.txt
           if-no-files-found: error

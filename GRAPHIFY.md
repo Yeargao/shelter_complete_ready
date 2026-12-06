@@ -116,3 +116,6 @@ P17 dispatch publisher also downloads its own build audit, requires the same mai
 
 ## 2026-12-04 — operational governance simplification
 The ordinary document audit for graph build/publication uses `--operational-check`, preserving raw pending human-review diagnostics and enforcing structural and evidence integrity. Existing graph source/hash/remote-head checks, bounded P17 dispatch, normal fast-forward publication, and strict research diagnostic are unchanged. No independent Owner packet generation is required for ordinary development. See [DOCUMENT_SYNC.md](stages/DOCUMENT_SYNC.md).
+
+## PR28 generated-index lifecycle
+The existing publisher now permits the exact `codex/shelter-inference` development branch on source pushes or manual dispatch. Before a generated-only fast-forward it rechecks the actual remote tip, PR28 checkpoint, current main base and operational document audit. Main and pull requests remain read-only; no other Codex branch is writable. A failed audit or changed source/base prevents publication. The fresh graph artifact from e87a82a passed but the committed index was not refreshed because the previous publisher excluded this branch. Publication on the new candidate is not yet verified.

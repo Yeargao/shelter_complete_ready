@@ -2,7 +2,7 @@
 
 - Exact prior candidate 6766170e102777fba4cdc7c274c44a7e0eed958b had 4 failed workflows (document consistency, Graphify, XGBoost-only eviction evidence, exact login screenshot). Candidate corrections are not acceptance; rerun full exact-head CI, retrieve actual images and verify no unintended visual regression, preserve original failures. Remaining proactive feature refresh, live search and duplicate-upload smoke, model resource and provider validation remain open; no full operational/research suitability claim.
 - Repository cleanup: protect main, open PRs, unique branch commits and all historical data/receipts. Branch deletion and automatic-delete setting are unavailable through current connector; local GitHub DNS/gh unavailable. Confirm external deployment and exact reference dependencies before deletion; report existing tracked-ignored history, never remove automatically. New generated artifacts gate and lifecycle scan require CI acceptance.
-- No merge or deployment until exact-head required gates and actual provider evidence. No paid Gemini calls.
+- e87a82a passed all 16 PR workflows and actual screenshot inspection. Committed Graphify was stale because the prior publisher skipped the Codex branch. Next candidate extends the exact branch publisher and advisory ancestry reporting; exact latest CI and publication remain pending. PR22 and PR25 closed, no ref deleted. Original M1/M2/M4 remaining tasks and live provider functional smoke still open. No merge or deployment until exact-head required gates and actual provider evidence. No paid Gemini calls.
 
 ---
 # Active blockers — PR #27 CLIP + XGBoost

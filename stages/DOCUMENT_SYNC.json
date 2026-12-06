@@ -144,7 +144,17 @@
         "tests/adoption_only_browser.py",
         ".github/workflows/adoption-only.yml",
         ".github/workflows/adoption-only-seed.yml",
-        ".github/workflows/adoption-only-live.yml"
+        ".github/workflows/adoption-only-live.yml",
+        "backend/adoption_score_cache.py",
+        "backend/clip_index.py",
+        "backend/clip_intake.py",
+        "backend/clip_query_cache.py",
+        "backend/clip_text.py",
+        "backend/clip_translate.py",
+        "tests/test_adoption_score_cache.py",
+        "tests/test_clip_exact_upload.py",
+        "tests/test_clip_index.py",
+        "tests/test_clip_query_cache.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -298,7 +308,10 @@
         "frontend/src/components/common/NotificationCenter.tsx",
         "frontend/src/components/common/taskPresentation.ts",
         "tests/schedule_drag_metrics.py",
-        "frontend/src/components/common/modalIsolation.ts"
+        "frontend/src/components/common/modalIsolation.ts",
+        "frontend/e2e/adoption.pw.ts",
+        "frontend/playwright.config.ts",
+        "tests/clip_text_browse_e2e.py"
       ],
       "authorities": [
         "frontend/src/pages/ResourcePage.tsx",
@@ -329,7 +342,13 @@
         "vercel.json",
         "frontend/vercel.json",
         ".github/workflows/adoption-only.yml",
-        ".github/workflows/adoption-only-live.yml"
+        ".github/workflows/adoption-only-live.yml",
+        "backend/clip_release.py",
+        "backend/clip_onnx.py",
+        "backend/low_memory_runtime.py",
+        ".github/workflows/clip-dual-model.yml",
+        "tests/clip_dual_model_e2e.py",
+        "tests/benchmark_adoption_scores.py"
       ],
       "authorities": [
         "scripts/deployment_gate.py",

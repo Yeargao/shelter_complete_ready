@@ -1,7 +1,7 @@
 name: Graphify code index
 on:
   push:
-    branches: [main, 'improve/**']
+    branches: [main, 'improve/**', 'codex/shelter-inference']
     paths-ignore:
       - '*.md'
       - 'stages/**/*.md'
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/heads/improve/') || github.ref == 'refs/heads/codex/shelter-inference' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -46,7 +46,7 @@ jobs:
           test -s "$RUNNER_TEMP/graphify-out/INDEX.md"
           test -s "$RUNNER_TEMP/graphify-out/MODULES.md"
       - name: Audit documentation against this freshly built graph
-        if: (startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request'
+        if: (startsWith(github.ref, 'refs/heads/improve/') || github.ref == 'refs/heads/codex/shelter-inference' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request'
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
@@ -84,7 +84,7 @@ jobs:
           fi
           python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
       - uses: actions/upload-artifact@v4
-        if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
+        if: always() && ((startsWith(github.ref, 'refs/heads/improve/') || github.ref == 'refs/heads/codex/shelter-inference' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')) || github.event_name == 'pull_request')
         with:
           name: document-fresh-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/document-fresh/
@@ -97,7 +97,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: build
-    if: github.repository == 'Yeargao/shelter_complete_ready' && (startsWith(github.ref, 'refs/heads/improve/') || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling'))
+    if: github.repository == 'Yeargao/shelter_complete_ready' && (startsWith(github.ref, 'refs/heads/improve/') || github.ref == 'refs/heads/codex/shelter-inference' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -120,7 +120,7 @@ jobs:
           set -euo pipefail
           branch="$GITHUB_REF_NAME"
           case "$branch" in
-            improve/*) ;;
+            improve/*|codex/shelter-inference) ;;
             p17/gui-local-rescheduling)
               test "$GITHUB_EVENT_NAME" = workflow_dispatch ;;
 
@@ -152,6 +152,16 @@ jobs:
             jq -e --arg base "$base" --arg head "$GITHUB_SHA" '.base == $base and .revision == $head and (.operational_errors | type == "array" and length == 0) and .graphify.status == "fresh" and .governance.graph_verified == true' "$RUNNER_TEMP/p17-build-audit/registry.json"
             test -s "$RUNNER_TEMP/p17-build-audit/retrieval-comparison.json"
             python scripts/document_sync.py --base "$base" --revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17 --output "$RUNNER_TEMP/p17-publish-audit.json" --operational-check
+            test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"
+          fi
+          # Codex branch publication must recheck the actual tip and current base.
+          if [ "$branch" = codex/shelter-inference ]; then
+            if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+              git fetch --unshallow --no-tags origin "refs/heads/$branch" refs/heads/main
+            fi
+            git fetch --no-tags origin refs/heads/main
+            base="$(git rev-parse FETCH_HEAD)"
+            python scripts/document_sync.py --base "$base" --revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 28 --output "$RUNNER_TEMP/codex-publish-audit.json" --operational-check
             test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"
           fi
           # Keep an already verified committed index for the exact source fingerprint.
