@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -36,6 +36,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/adoption_priority_policy.py](modules/d495277dfe446023.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_score_cache.py](modules/bb97691da19a5177.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_service.py](modules/7b3807aab692d3b9.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_showcase.py](modules/a52403cf3cacaa0b.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_speed.py](modules/54610cab4af6d16b.md) — Backend source; inspect actual entry points before editing.
@@ -75,6 +76,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/clip_index.py](modules/a3e1af573659190c.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_intake.py](modules/b5316f967c992c61.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_onnx.py](modules/74a48423d51129eb.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_query_cache.py](modules/8e451f1323dcd289.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_release.py](modules/cba3d99daca38811.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_text.py](modules/437b792b1d2f795f.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_translate.py](modules/7587c2dec0eaeaa6.md) — Backend source; inspect actual entry points before editing.
@@ -182,6 +184,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/adoption_only_browser.py](modules/f07a024495351461.md) — Regression or research test code.
 - [tests/adoption_speed_browser.py](modules/5cd77e0ff9f67cf4.md) — Regression or research test code.
 - [tests/analyze_chatbot_experiment.py](modules/9a1a5e12b5aed3b3.md) — Regression or research test code.
+- [tests/benchmark_adoption_scores.py](modules/94a8e64539c0434f.md) — Regression or research test code.
 - [tests/benchmark_graphify_governance.py](modules/13465f5e7fd268b1.md) — Regression or research test code.
 - [tests/benchmark_reversal_preview.py](modules/fc882238b242af52.md) — Regression or research test code.
 - [tests/bifor_browser.py](modules/bf1cca3645c7ab9f.md) — Regression or research test code.
@@ -219,6 +222,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
+- [tests/test_adoption_score_cache.py](modules/23e77d2002b8b064.md) — Regression or research test code.
 - [tests/test_adoption_showcase.py](modules/854346a136fc578d.md) — Regression or research test code.
 - [tests/test_adoption_speed_integration.py](modules/7567e560fb53fd85.md) — Regression or research test code.
 - [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
@@ -243,7 +247,9 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_chatbot_browser_acceptance.py](modules/03f4549875d3e794.md) — Regression or research test code.
 - [tests/test_chatbot_experiment_metrics.py](modules/24a65f848ec7b315.md) — Regression or research test code.
 - [tests/test_chatbot_visual_regression.py](modules/f05205a19dedd234.md) — Regression or research test code.
+- [tests/test_clip_exact_upload.py](modules/e898c80b86880641.md) — Regression or research test code.
 - [tests/test_clip_index.py](modules/bd761582a7e4e5f0.md) — Regression or research test code.
+- [tests/test_clip_query_cache.py](modules/ebc0bdc2a2fb17da.md) — Regression or research test code.
 - [tests/test_cold_start.py](modules/197665bbbd48d180.md) — Regression or research test code.
 - [tests/test_consistency_diagnostic.py](modules/dabeb4e7cbc33707.md) — Regression or research test code.
 - [tests/test_demo_archive.py](modules/f556bacccd595a8f.md) — Regression or research test code.

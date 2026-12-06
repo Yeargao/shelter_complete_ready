@@ -1,26 +1,27 @@
 # frontend-backend-api
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
-Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 108 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - decision_endpoint() — `backend/chat_telemetry.py:L39`
 - All photo sources, all animal statuses; no limit or external fetch. — `backend/clip_intake.py:L110`
+- Fingerprint live photo identities without fetching or loading any model. — `backend/clip_intake.py:L165`
 - HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
 - Fetch 162 distinct Austin Animal Center intakes from 2026-10-23 onward. Run… — `backend/tools/import_austin_162.py:L1`
-- react-router-dom@^6.28.0 — `frontend/package.json:L15`
+- react-router-dom@^6.28.0 — `frontend/package.json:L16`
 - fetch-depth — `.github/workflows/adoption-only-seed.yml:L16`
 - fetch-depth — `.github/workflows/chat-agent-regression.yml:L38`
 - fetch-depth — `.github/workflows/deployment-gate.yml:L29`
 - fetch-depth — `.github/workflows/document-consistency.yml:L33`
 - fetch-depth — `.github/workflows/graphify-index.yml:L31`
-- react-router-dom — `frontend/package.json:L15`
+- react-router-dom — `frontend/package.json:L16`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
-- .test_literal_endpoint() — `tests/test_document_sync.py:L763`
+- .test_literal_endpoint() — `tests/test_document_sync.py:L764`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L515`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - batch_reassign() — `backend/main.py:L1166`
 - BatchRequest — `backend/main.py:L1161`
 - build_tasks() — `backend/main.py:L777`
-- change_task() — `backend/main.py:L622`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -60,7 +60,6 @@ Static extraction only; verify all edges against source.
 - main.py → batch_reassign() (contains; EXTRACTED)
 - main.py → BatchRequest (contains; EXTRACTED)
 - main.py → build_tasks() (contains; EXTRACTED)
-- main.py → change_task() (contains; EXTRACTED)
 - animals() → adoption_source_ids() (calls; EXTRACTED)
 - animals() → animal_display_row() (calls; EXTRACTED)
 - batch_reassign() → BatchRequest (references; EXTRACTED)
@@ -70,6 +69,7 @@ Static extraction only; verify all edges against source.
 - decision_endpoint() → decorate() (indirect_call; INFERRED)
 - Receipt for the actual returned transaction result, after handler exit. → decision_endpoint() (rationale_for; EXTRACTED)
 - All photo sources, all animal statuses; no limit or external fetch. → inventory() (rationale_for; EXTRACTED)
+- Fingerprint live photo identities without fetching or loading any model. → hash_gallery() (rationale_for; EXTRACTED)
 - main.py → adoption_only_runtime.py (imports_from; EXTRACTED)
 - main.py → enabled() (imports; EXTRACTED)
 - main.py → is_path() (imports; EXTRACTED)
@@ -86,11 +86,11 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L8, L112, L138, L174 (4 matches)
-- backend/adoption_routes.py — L87, L93, L119 (3 matches)
+- backend/adoption_routes.py — L91, L97, L123 (3 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
-- backend/clip_intake.py — L252, L259, L268, L294 (4 matches)
+- backend/clip_intake.py — L274, L281, L290, L327 (4 matches)
 - backend/main.py — L71, L284, L289, L295 (47 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)

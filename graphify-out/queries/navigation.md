@@ -1,24 +1,24 @@
 # navigation
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
 Matched 101 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
-- react-router-dom@^6.28.0 — `frontend/package.json:L15`
-- react-router-dom — `frontend/package.json:L15`
+- react-router-dom@^6.28.0 — `frontend/package.json:L16`
+- react-router-dom — `frontend/package.json:L16`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
 - .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
 - adoption_routes.py — `backend/adoption_routes.py:L1`
-- unavailable() — `backend/adoption_routes.py:L17`
+- unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
 - login() — `frontend/src/App.tsx:L73`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
-- unavailable() — `backend/clip_intake.py:L234`
+- unavailable() — `backend/clip_intake.py:L256`
 - MemoryUnavailable — `backend/low_memory_runtime.py:L33`
 - login() — `backend/main.py:L72`
 - LoginInput — `backend/main.py:L54`
@@ -63,6 +63,7 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → recommendations() (contains; EXTRACTED)
 - adoption_routes.py → service() (contains; EXTRACTED)
 - adoption_routes.py → visual_enabled() (contains; EXTRACTED)
+- adoption_routes.py → CachedAdoptionPredictor (imports; EXTRACTED)
 - adoption_routes.py → load_reviews() (imports; EXTRACTED)
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → AdoptionSpeedModel (imports; EXTRACTED)
@@ -70,7 +71,6 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → validate_showcase() (imports; EXTRACTED)
 - adoption_routes.py → IndexIncomplete (imports; EXTRACTED)
-- adoption_routes.py → normalize() (imports; EXTRACTED)
 - adoption_routes.py → PhotoRef (imports; EXTRACTED)
 - adoption_routes.py → rank() (imports; EXTRACTED)
 - adoption_routes.py → source_photos() (imports; EXTRACTED)
@@ -78,11 +78,11 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → preview_photo() (imports; EXTRACTED)
 - adoption_routes.py → raw_for() (imports; EXTRACTED)
 - adoption_routes.py → sha() (imports; EXTRACTED)
+- adoption_routes.py → embedding() (imports; EXTRACTED)
 - adoption_routes.py → assets_dir() (imports; EXTRACTED)
 - adoption_routes.py → prompt() (imports; EXTRACTED)
 - adoption_routes.py → needs_translation() (imports; EXTRACTED)
 - adoption_routes.py → validate_chinese_query() (imports; EXTRACTED)
-- adoption_routes.py → low_memory_runtime.py (imports_from; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L81, L179 (2 matches)

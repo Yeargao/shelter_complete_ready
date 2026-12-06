@@ -1,6 +1,6 @@
 # backend/clip_translate.py
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -36,7 +36,7 @@ Verify permissions, database effects, compatibility and existing tests.
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 8 of 8 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L129`
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L133`
 - in: `backend/clip_release.py` — import at `backend/clip_release.py:L30`
 - in: `backend/clip_release.py` — import at `backend/clip_release.py:L74`
 - in: `backend/clip_text.py` — import at `backend/clip_text.py:L32`

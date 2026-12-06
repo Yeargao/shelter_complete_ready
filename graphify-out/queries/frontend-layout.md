@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
 Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -88,14 +88,14 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
-- frontend/src/index.css — L3, L5, L29, L30 (10 matches)
+- frontend/src/index.css — L3, L5, L29, L30 (13 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (28 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L56, L92, L94, L96 (22 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L56, L92, L94, L96 (23 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)

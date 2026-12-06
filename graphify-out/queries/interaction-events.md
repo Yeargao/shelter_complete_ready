@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
 Matched 79 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -20,7 +20,7 @@ Static extraction only; verify all edges against source.
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
 - Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
-- confirm() — `backend/clip_intake.py:L295`
+- confirm() — `backend/clip_intake.py:L328`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
@@ -34,7 +34,7 @@ Static extraction only; verify all edges against source.
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
 - .confirmation() — `tests/bifor_native_browser.py:L73`
-- confirm() — `tests/clip_dual_model_e2e.py:L63`
+- confirm() — `tests/clip_dual_model_e2e.py:L67`
 - .confirm_draft() — `tests/run_hybrid_scenarios.py:L129`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .confirm() — `tests/test_bifor_http.py:L89`

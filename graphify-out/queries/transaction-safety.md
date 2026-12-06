@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `4f4552d7cbf548ba89c5169064ecc9be88ae1bc5`
+Source SHA: `e80f2810122d76503475b39a8cbb6c18e592de33`
 
-Matched 187 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 188 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -32,7 +32,8 @@ Static extraction only; verify all edges against source.
 - test_bifor_showcase_seed.py — `tests/test_bifor_showcase_seed.py:L1`
 - ShowcaseSeedTests — `tests/test_bifor_showcase_seed.py:L13`
 - XGBoost-only, disposable 80-dog academic showcase. No re-identification… — `backend/adoption_only_runtime.py:L1`
-- load_showcase_predictor() — `backend/adoption_routes.py:L28`
+- load_showcase_predictor() — `backend/adoption_routes.py:L29`
+- Disposable native AdoptionSpeed scores for the isolated Linux showcase. — `backend/adoption_score_cache.py:L1`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
 - Opt-in CLIP intake review on the isolated showcase. No identity verdict,… — `backend/clip_intake.py:L1`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - Opt-in, Linux cgroup-aware execution of the two showcase models. The web… — `backend/low_memory_runtime.py:L1`
 - SharedMigrationTests — `backend/test_chat_agent.py:L46`
 - .test_fresh_and_repeated_migration_preserve_data() — `backend/test_chat_agent.py:L59`
-- .test_legacy_agent_migration_is_atomic_and_retryable() — `backend/test_chat_agent.py:L90`
 
 ## Edges
 - adoption_showcase.py → ShowcaseAdoptionService (contains; EXTRACTED)
@@ -58,7 +58,6 @@ Static extraction only; verify all edges against source.
 - SyntheticShowcaseAdoptionService → ShowcaseAdoptionService (uses; INFERRED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
 - SharedMigrationTests → .test_fresh_and_repeated_migration_preserve_data() (method; EXTRACTED)
-- SharedMigrationTests → .test_legacy_agent_migration_is_atomic_and_retryable() (method; EXTRACTED)
 - weekly_schema.py → chat_drafts.py (imports; EXTRACTED)
 - weekly_schema.py → report_reversal.py (imports; EXTRACTED)
 - test_adoption_showcase.py → adoption_showcase.py (imports_from; EXTRACTED)
@@ -82,4 +81,5 @@ Static extraction only; verify all edges against source.
 - service() → ShowcaseAdoptionService (calls; EXTRACTED)
 - service() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
 - service() → validate_showcase() (calls; EXTRACTED)
-- adoption_showcase.py → adoption_priority_policy.py (imports_from; EXTRACTED)
+- adoption_score_cache.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
+- build() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
