@@ -2,6 +2,7 @@
 import hashlib
 import logging
 import os
+import sqlite3
 from functools import lru_cache
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
@@ -132,7 +133,8 @@ def browse(body:BrowseInput,request:Request):
     from clip_translate import needs_translation,validate_chinese_query,VERSION as TRANSLATION_VERSION
     from clip_release import assets_dir
     from clip_onnx import SPEC
-    from clip_index import rank,source_photos,PhotoRef,IndexIncomplete,normalize
+    from clip_query_cache import embedding
+    from clip_index import rank,source_photos,PhotoRef,IndexIncomplete
     from clip_intake import decode_data_url,sha,preview_photo,raw_for
     from low_memory_runtime import run_worker
     try:original=validate_chinese_query(body.query.strip())
@@ -161,9 +163,8 @@ def browse(body:BrowseInput,request:Request):
                     raw=decode_data_url(url);photo=PhotoRef("animal",str(aid),aid,sha(raw))
                     refs.append(photo);primary[aid]=photo
             if q:
-                v=run_worker("clip_text",{"assets":str(assets_dir()),"query":q})
-                if len(v)!=1:raise IndexIncomplete("Incomplete text inference")
-                ranked=rank(db,refs,SPEC,normalize(v[0],SPEC),None)
+                vector=embedding(request.app.state.adoption_db_path,assets_dir(),q,run_worker)
+                ranked=rank(db,refs,SPEC,vector,None)
                 scores={r["animal_id"]:r for r in ranked}
                 if set(scores)!=set(candidates):raise IndexIncomplete("Missing eligible animal visual index")
                 for aid,row in candidates.items():
@@ -176,6 +177,6 @@ def browse(body:BrowseInput,request:Request):
                 row["photo_preview"]=preview_photo(raw_for(db,photo.source,photo.key)) if photo else None
         result.update(changed=False,query=q,translation_model_version=TRANSLATION_VERSION if translated else None,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
         return result
-    except (MemoryUnavailable,IndexIncomplete,ValueError,OSError,RuntimeError) as exc:
+    except (MemoryUnavailable,IndexIncomplete,ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
         logger.warning("Adoption browse unavailable: %s",type(exc).__name__)
         raise HTTPException(503,"搜尋模型或索引未完成，請稍後重試；未使用替代搜尋",headers={"Retry-After":"5"}) from exc
