@@ -149,6 +149,9 @@ for (const width of widths) {
         expect(confirmedCalls).toBe(0);
         await page.getByRole('button',{name:'檢查並修正照護條件'}).click();
         await page.getByLabel('確認條件 1').fill('已接種疫苗');
+        await page.getByRole('button',{name:'確認條件並搜尋'}).scrollIntoViewIfNeeded();
+        const reviewGroup=page.getByRole('group',{name:'逐一確認照護條件'});
+        expect(await reviewGroup.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
         await capture(page,width,'criteria-review');
         await page.getByRole('button',{name:'確認條件並搜尋'}).click();
         await expect(page.getByRole('article')).toContainText('測試犬');
