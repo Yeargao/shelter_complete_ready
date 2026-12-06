@@ -1,5 +1,7 @@
 """Independent external face-crop evaluation, not operational release acceptance.
 
+Default v2: fixed metric learning on a new identity-disjoint partition.
+Use --original-v1 to reproduce the preserved v1 protocol.
 Predeclared v1: no training, fixed model/preprocess, hash-ordered 120 identities
 with >=3 distinct JPEGs; first 40 calibration, next 80 held-out; 1 gallery + 2
 queries per identity. No tuning on held-out. The archive's MD5 is the publisher
@@ -33,7 +35,7 @@ N_TEST=80
 def order(key):
     return hashlib.sha256((SALT+"\0"+key).encode()).hexdigest()
 
-def choose(z,prior):
+def choose(z,prior,skip=0,count=N_CAL+N_TEST):
     groups=defaultdict(list)
     counts=Counter()
     entries={}
@@ -55,8 +57,8 @@ def choose(z,prior):
     for identity,names in groups.items():
         names=[n for n in names if counts[entries[n][1]]==1 and entries[n][1] not in prior]
         if len(names)>=3:valid[identity]=sorted(names,key=order)[:3]
-    ids=sorted(valid,key=order)[:N_CAL+N_TEST]
-    if len(ids)!=N_CAL+N_TEST:raise ValueError("Insufficient eligible distinct identities")
+    ids=sorted(valid,key=order)[skip:skip+count]
+    if len(ids)!=count:raise ValueError("Insufficient eligible distinct identities")
     return [(identity,[(entries[n][0],entries[n][1]) for n in valid[identity]]) for identity in ids],len(valid)
 
 def metrics(scores,threshold):
@@ -90,11 +92,64 @@ def calibrate(scores):
     if errors[best]>=1:return float(np.nextafter(s[0],np.inf))
     return float(s[ends[best]])
 
+# Exclude all 120 previously observed v1 identities. Fixed parameters;
+# never choose a method or tune weights on either held-out split.
+N_TRAIN=240
+V2="shelter-clip-dogfacenet-diagonal-metric-v2"
+
+def fit_metric(train):
+    """Regularized Fisher-style diagonal feature weighting using training labels."""
+    x=np.asarray(train,dtype=np.float64)
+    if x.shape!=(N_TRAIN,3,SPEC.dimension) or not np.isfinite(x).all():
+        raise ValueError("Invalid training tensor")
+    centroids=x.mean(axis=1)
+    within=np.mean((x-centroids[:,None,:])**2,axis=(0,1))
+    between=np.var(centroids,axis=0)
+    floor=max(float(np.mean(within))*0.5,1e-12)
+    ratio=(between+floor)/(within+floor)
+    ratio=ratio/np.mean(ratio)
+    weights=np.sqrt(np.clip(0.5+0.5*ratio,0.25,4.0))
+    if not np.isfinite(weights).all() or np.any(weights<=0):
+        raise ValueError("Invalid metric weights")
+    return weights
+
+def score_matrix(x,weights=None):
+    x=np.asarray(x,dtype=np.float64)
+    if weights is not None:
+        x=x*weights
+    norm=np.linalg.norm(x,axis=-1,keepdims=True)
+    if np.any(norm<=0) or not np.isfinite(norm).all():
+        raise ValueError("Invalid metric embedding")
+    x=x/norm
+    return np.clip(x[:,1:,:].reshape(-1,SPEC.dimension) @ x[:,0,:].T,-1,1)
+
+def evaluate_metric(e):
+    train=e[:N_TRAIN]
+    cal=e[N_TRAIN:N_TRAIN+N_CAL]
+    test=e[N_TRAIN+N_CAL:]
+    assert len(test)==N_TEST
+    weights=fit_metric(train)
+    results={}
+    for name,w in (("native_cosine",None),("supervised_diagonal",weights)):
+        cs=score_matrix(cal,w);ts=score_matrix(test,w)
+        threshold=calibrate(cs)
+        results[name]=dict(threshold=threshold,calibration=metrics(cs,threshold),
+                           heldout=metrics(ts,threshold))
+    baseline=results["native_cosine"]["heldout"]
+    candidate=results["supervised_diagonal"]["heldout"]
+    return dict(method="fixed regularized diagonal Fisher-style metric",
+                training_identities=N_TRAIN,excluded_v1_identities=N_CAL+N_TEST,
+                weights=weights.tolist(),results=results,
+                heldout_delta={k:candidate[k]-baseline[k] for k in
+                               ("rank1","rank5","mAP","precision","recall","fpr","fnr")},
+                operational_release=False)
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights",type=Path,required=True)
     parser.add_argument("--archive",type=Path,required=True)
     parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--original-v1",action="store_true",help="Reproduce preserved v1; not a new holdout")
     args=parser.parse_args()
     if not 0<args.archive.stat().st_size<100*1024*1024:raise ValueError("Unexpected archive size")
     md5=hashlib.md5(usedforsecurity=False)
@@ -110,19 +165,42 @@ def main():
     start=time.perf_counter()
     model=ClipOnnx(args.weights)
     with zipfile.ZipFile(args.archive) as z:
-        selected,eligible=choose(z,prior)
+        skip=0 if args.original_v1 else N_CAL+N_TEST
+        n_train=0 if args.original_v1 else N_TRAIN
+        selected,eligible=choose(z,prior,skip,n_train+N_CAL+N_TEST)
         embeddings=[]
         for index,(identity,items) in enumerate(selected):
             vectors=[]
             for role,(entry,digest) in zip(("gallery","query1","query2"),items):
                 vectors.append(model.embed([z.read(entry)])[0])
                 manifest.append(dict(identity=identity,path=entry.filename,sha256=digest,
-                                     split="calibration" if index<N_CAL else "heldout",role=role))
+                                     split="train" if index<n_train else ("calibration" if index<n_train+N_CAL else "heldout"),role=role))
             embeddings.append(vectors)
-    assert len({m["sha256"] for m in manifest})==3*(N_CAL+N_TEST)
+    assert len({m["sha256"] for m in manifest})==3*(n_train+N_CAL+N_TEST)
     assert len({m["identity"] for m in manifest if m["split"]=="calibration"} &
                {m["identity"] for m in manifest if m["split"]=="heldout"})==0
     e=np.asarray(embeddings,dtype=np.float64)
+    if not args.original_v1:
+        split_ids={split:{m["identity"] for m in manifest if m["split"]==split}
+                   for split in ("train","calibration","heldout")}
+        assert [len(split_ids[k]) for k in ("train","calibration","heldout")]==[N_TRAIN,N_CAL,N_TEST]
+        assert len(set.union(*split_ids.values()))==N_TRAIN+N_CAL+N_TEST
+        result=dict(protocol=V2,dataset=DATASET,license="CC BY 4.0",
+                    source="https://zenodo.org/records/12578449",
+                    archive_sha256=digest_file(args.archive),publisher_md5=ARCHIVE_MD5,
+                    model_version=SPEC.model_version,preprocess=SPEC.preprocess_version,
+                    eligible_identities=eligible,manifest=manifest,
+                    native_inference_calls=model.inference_calls,
+                    native_seconds=time.perf_counter()-start,
+                    limitations=["Fresh identity-disjoint partition within the same external archive; not a new independent dataset.",
+                                 "Aligned faces only, unknown pretrained overlap and cross-dataset identities.",
+                                 "No production weight or threshold change; no whole-body or long-term suitability claim."],
+                    metric_learning=evaluate_metric(e))
+        args.output.write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n")
+        summary={k:v for k,v in result.items() if k not in ("manifest","metric_learning")}
+        summary["metric_learning"]={k:v for k,v in result["metric_learning"].items() if k!="weights"}
+        print(json.dumps(summary,indent=2))
+        return
     def matrix(x):
         return np.clip(x[:,1:,:].reshape(-1,SPEC.dimension) @ x[:,0,:].T,-1,1)
     cal=matrix(e[:N_CAL]);test=matrix(e[N_CAL:])
