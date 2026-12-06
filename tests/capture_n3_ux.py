@@ -1,4 +1,4 @@
-"""Independent, diagnostic UI baseline at six viewport widths, two roles."""
+"""Independent, diagnostic UI baseline at seven viewport widths, two roles."""
 import argparse
 import json
 import os
@@ -60,7 +60,33 @@ def capture(out, historical_model_page):
                             raise RuntimeError('N3_AXE_PATH is required for WCAG diagnostics')
                         if not page.evaluate('Boolean(window.axe)'):
                             page.add_script_tag(path=axe_path)
-                        audit=page.evaluate("""async () => {const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target??null)})),passes:a.passes.map(v=>v.id)};}""")
+                        audit=page.evaluate("""async () => {
+                          const a=await axe.run({runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});
+                          // Preserve incomplete observations. Collect bounded style and semantic
+                          // evidence, not text, field values, HTML, images or user records.
+                          const detail=target=>{
+                            if(!Array.isArray(target)||target.length!==1||typeof target[0]!=='string')return {matches:null};
+                            let matches;try{matches=document.querySelectorAll(target[0]);}catch{return {matches:null};}
+                            if(matches.length!==1)return {matches:matches.length};
+                            const el=matches[0],r=el.getBoundingClientRect(),s=getComputedStyle(el);
+                            const bg=[];for(let p=el;p&&bg.length<10;p=p.parentElement){
+                              const q=getComputedStyle(p);
+                              bg.push({tag:p.tagName,color:q.backgroundColor,image:q.backgroundImage==='none'?'none':q.backgroundImage.startsWith('linear-gradient(')?q.backgroundImage:'other',opacity:q.opacity});
+                            }
+                            const pseudo=getComputedStyle(el,'::after');
+                            const control=el.getAttribute('aria-controls');
+                            const controlled=control?Array.from(document.querySelectorAll('[id]')).filter(n=>n.id===control):[];
+                            return {matches:1,tag:el.tagName,role:el.getAttribute('role'),ariaHidden:!!el.closest('[aria-hidden="true"]'),
+                              hasLabel:el.hasAttribute('aria-label'),expanded:el.getAttribute('aria-expanded'),haspopup:el.getAttribute('aria-haspopup'),
+                              controlledCount:controlled.length,controlledTag:controlled[0]?.tagName??null,controlledOpen:controlled[0]?.hasAttribute('open')??null,
+                              directText:Array.from(el.childNodes).some(n=>n.nodeType===Node.TEXT_NODE&&!!n.textContent.trim()),
+                              color:s.color,fontSize:s.fontSize,fontWeight:s.fontWeight,visibility:s.visibility,
+                              rect:{x:r.x,y:r.y,width:r.width,height:r.height},backgrounds:bg,
+                              after:pseudo.content==='none'?null:{color:pseudo.color,fontSize:pseudo.fontSize,fontWeight:pseudo.fontWeight}};
+                          };
+                          return {version:a.testEngine.version,violations:a.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),
+                            incomplete:a.incomplete.map(v=>({id:v.id,nodes:v.nodes.length,targets:v.nodes.map(n=>n.target??null),details:v.nodes.map(n=>detail(n.target))})),passes:a.passes.map(v=>v.id)};
+                        }""")
                         metrics = page.evaluate("""() => {
                           const main = document.querySelector('main.content')||document.querySelector('main');
                           const controls = [...document.querySelectorAll('button,a[href],input,select,textarea,summary')].filter(e => {
@@ -75,6 +101,38 @@ def capture(out, historical_model_page):
                             geometry:[...document.querySelectorAll('main.content,.sidebar,.topbar,main h1,.chat-dialog[open]')].map(e=>{const r=e.getBoundingClientRect();return {tag:e.tagName,className:e.className,x:r.x,y:r.y,width:r.width,height:r.height};})};
                         }""")
                         metrics.update(page=name, width=width, navigation_ms=elapsed, axe=audit, page_errors=list(page_errors))
+                        if not historical_model_page and name!='login':
+                            # The historical baseline is not modified. Validate the actual current
+                            # DOM on every captured signed-in state, including open/closed dialogs.
+                            shell=page.evaluate("""() => {
+                              const b=document.querySelector('.chat-launcher'), m=document.querySelector('.main-column');
+                              const d=document.getElementById('shelter-chat-dialog');
+                              const t=document.getElementById('shelter-chat-title');
+                              if(!b||!m||!d||!t)return null;
+                              const r=b.getBoundingClientRect(),s=m.getBoundingClientRect();
+                              const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+                              return {open:d.open,modal:d.matches(':modal'),expanded:b.getAttribute('aria-expanded'),
+                                controls:b.getAttribute('aria-controls'),haspopup:b.getAttribute('aria-haspopup'),
+                                uniqueDialog:document.querySelectorAll('#shelter-chat-dialog').length===1,
+                                labelled:d.getAttribute('aria-labelledby')===t.id&&d.contains(t),
+                                position:getComputedStyle(b).position,mainBottom:s.bottom,launcherTop:r.top,
+                                launcherBottom:r.bottom,launcherLeft:r.left,launcherRight:r.right,
+                                launcherHeight:r.height,launcherWidth:r.width,hit:b.contains(hit),viewportHeight:innerHeight};
+                            }""")
+                            assert shell is not None, (name,width,'missing assistant or scroll viewport')
+                            opened=name.endswith('-chat')
+                            assert shell['uniqueDialog'] and shell['labelled'] and shell['controls']=='shelter-chat-dialog' and shell['haspopup']=='dialog', (name,width,shell)
+                            assert shell['open']==opened and shell['modal']==opened and shell['expanded']==str(opened).lower(), (name,width,shell)
+                            if width<=680 and not opened:
+                                assert shell['position']!='fixed' and shell['mainBottom']<=shell['launcherTop']+0.5, (name,width,'assistant overlaps scroll viewport',shell)
+                                assert shell['hit'] and shell['launcherHeight']>=44 and shell['launcherWidth']>=44, (name,width,shell)
+                                assert shell['launcherLeft']>=0 and shell['launcherRight']<=width+0.5 and shell['launcherBottom']<=shell['viewportHeight']+0.5, (name,width,shell)
+                            if name=='manager-health':
+                                filters=page.get_by_role('group',name='健康任務狀態')
+                                expect(filters).to_be_visible()
+                                expect(filters.get_by_role('button')).to_have_count(4)
+                                expect(filters.locator('button[aria-pressed="true"]')).to_have_count(1)
+                            metrics['assistant_shell']=shell
                         records.append(metrics)
                         page.screenshot(path=str(out/f'{name}-{width}.png'),animations='disabled',caret='hide',timeout=60000)
                     if label=='manager-dashboard':

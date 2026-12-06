@@ -14,9 +14,9 @@
  .app-shell .sidebar .sidebar-footer,.app-shell.app-shell--nav-collapsed .sidebar .sidebar-footer{grid-column:2;grid-row:1;border:0;margin:0;padding:0;display:flex;align-items:center}
  .app-shell .sidebar .sidebar-footer button{min-width:48px;min-height:44px;font-size:0;padding:6px 9px!important}
  .app-shell .sidebar .sidebar-footer button::before{content:'登出';font-size:12px}
- .app-shell .main-column{flex:1 1 0;min-height:0;height:auto;width:100%;overflow:auto}
+ .app-shell .main-column{flex:1 1 0;min-height:0;height:auto;width:100%;overflow:auto;scroll-padding-block:12px}
  .app-shell .topbar{height:auto;min-height:40px;padding:8px 12px;font-size:11px}
- .app-shell .content{padding:14px 12px calc(88px + env(safe-area-inset-bottom));width:100%;max-width:none}
+ .app-shell .content{padding:14px 12px 16px;width:100%;max-width:none}
  .app-shell h1{font-size:22px}.app-shell .panel{padding:14px;min-width:0}.app-shell .hero{padding:20px}
  .app-shell .metric strong{font-size:26px}.app-shell .metric{padding:13px}
  .app-shell button,.app-shell .action-link{min-height:44px}
@@ -35,7 +35,9 @@
  .app-shell .mobile-task-list .staff-care-card .staff-report-actions{width:100%;justify-content:flex-start;display:flex;flex-wrap:wrap}
  .app-shell .mobile-task-list .staff-care-card .staff-report-actions>button{flex:1 1 auto;min-height:44px;font-size:14px;padding:8px!important}
  .app-shell .mobile-task-list .staff-care-card .staff-care-info{font-size:14px}
- .app-shell .chat-launcher{right:12px;bottom:calc(12px + env(safe-area-inset-bottom))}
+ /* The launcher occupies its own flex row, outside the scrollable main column.
+    Keep the native dialog in the top layer and the desktop floating launcher unchanged. */
+ .app-shell .chat-launcher{position:relative;right:auto;bottom:auto;align-self:stretch;justify-content:center;flex:0 0 auto;margin:6px 12px calc(6px + env(safe-area-inset-bottom));box-shadow:none;z-index:auto}
  .app-shell .chat-dialog{inset:0;width:100%;height:100dvh;border:0;border-radius:0}
  .app-shell .chat-panel{height:100dvh;max-height:none;padding-bottom:env(safe-area-inset-bottom)}
  .app-shell .chat-panel input{font-size:16px}

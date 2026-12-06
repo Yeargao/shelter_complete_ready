@@ -104,6 +104,10 @@ def compare(root):
     print(json.dumps({k:v for k,v in report.items() if k!='rows'}))
     if any(r['after_overflow'] and not r['before_overflow'] for r in rows):
         raise SystemExit('N3 introduced new document/main overflow')
+    # Preserve the observed V5 zero-violation/overflow/target/error baseline.
+    # Incomplete observations remain in the inventory for separate manual review.
+    if report['after_axe']['rule_counts'] or report['after_overflow'] or report['after_small_targets_diagnostic'] or report['after_axe']['page_errors']:
+        raise SystemExit('Candidate regressed from V5 zero automated diagnostic baseline')
     # Accessibility issues remain explicit; new critical/serious rule occurrences are forbidden.
     def severe(r):
         return {v['id'] for v in r['axe']['violations'] if v['impact'] in ('critical','serious')}

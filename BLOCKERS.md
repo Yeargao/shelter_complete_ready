@@ -1,5 +1,9 @@
 # Active blockers — PR #28 inference, visual acceptance and repository lifecycle
 
+- V6 current: V5 all 16/16 CI, native browser 45/45, weekly 133/133, budget 9/9; generated head verified. Owner authorizes scoped UI/UX and operational main release after necessary CI at USD 0. Local 7/7 synthetic Chromium dock regression passes; full app exact new CI and manual runtime contrast review pending. 674 V5 observations located and classified (590 contrast, 77 launcher, 7 health group); not 674 violations. Correct health group and mobile overlay, retain semantics and collect per-node style evidence; do not claim blanket WCAG compliance. Independent physical assistive-tech/user study, historical provider billing, live LLM flag, quality and strict research gates remain unverified. Full checkout DNS blocked. No real provider calls, paid service, formal data mutation or repeated deploy.
+
+Historical V5 pre-acceptance snapshot (superseded by current result):
+
 - 2026-12-06 V5 current: V4 exact source 9cfe80b final 13/16; research budget 1/9 failure, weekly 2/133 failures, browser desktop missing dialog/filter prerequisite 1/45 error; N3 all jobs passed, Graphify cffebb48 fresh and generated-only. V5 local Python -S budget 9/9 after reproducing V4 failure; synthetic Chromium at 390/1280 passes prerequisite/focus race, not full app evidence. Full checkout DNS blocked; weekly SDK/actual browser CI pending. Owner reports LLM_ENABLED=0, live runtime value not independently verified; historical provider billing unreconciled. Keep $0 hard budget and no provider transport, no main merge/deploy, no production mutations or threshold reductions. Manual axe incomplete review, mobile overlay interaction, storage latency and other frozen research gates remain open.
 
 Historical V4 pre-push snapshot (superseded by current result):

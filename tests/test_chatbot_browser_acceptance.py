@@ -502,6 +502,49 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 expect(all_tasks).to_have_attribute('aria-pressed','false')
                 self.assertEqual(self.reports(),0)
 
+    def test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus(self):
+        for password in ('01', '02'):
+            page=self.page(password,mobile=True)
+            page.keyboard.press('Escape')
+            launcher=page.get_by_role('button',name='收容所助理')
+            expect(launcher).to_be_focused()
+            for width in (320,360,390):
+                with self.subTest(password=password,width=width):
+                    page.set_viewport_size({'width':width,'height':844})
+                    page.goto(ORIGIN+'/animals')
+                    expect(launcher).to_be_visible()
+                    expect(launcher).to_have_attribute('aria-expanded','false')
+                    expect(launcher).to_have_attribute('aria-controls','shelter-chat-dialog')
+                    last=page.locator('.ux-animal-cards .ux-animal-card > a').last
+                    expect(last).to_be_visible(timeout=60000)
+                    last.scroll_into_view_if_needed()
+                    last.focus()
+                    expect(last).to_be_focused()
+                    layout=page.evaluate("""() => {
+                        const b=document.querySelector('.chat-launcher'),m=document.querySelector('.main-column');
+                        const r=b.getBoundingClientRect(),s=m.getBoundingClientRect();
+                        return {mainBottom:s.bottom,launcherTop:r.top,height:r.height,
+                            position:getComputedStyle(b).position,
+                            hit:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+                    }""")
+                    self.assertLessEqual(layout['mainBottom'],layout['launcherTop']+0.5,layout)
+                    self.assertGreaterEqual(layout['height'],44)
+                    self.assertNotEqual(layout['position'],'fixed')
+                    self.assertTrue(layout['hit'],layout)
+                    self.assertTrue(last.evaluate("""e=>{const r=e.getBoundingClientRect();
+                        return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}"""))
+                    href=last.get_attribute('href')
+                    self.assertTrue(href.startswith('/animals/'))
+                    last.click()
+                    expect(page).to_have_url(ORIGIN+href)
+                    launcher.click()
+                    expect(page.get_by_role('dialog',name='收容所助理')).to_be_visible()
+                    expect(page.locator('.chat-launcher')).to_have_attribute('aria-expanded','true')
+                    page.keyboard.press('Escape')
+                    expect(launcher).to_have_attribute('aria-expanded','false')
+                    expect(launcher).to_be_focused()
+            self.assertEqual(self.reports(),0)
+
     def test_n3_chat_queued_close_preserves_new_keyboard_focus(self):
         for mobile in (False, True):
             with self.subTest(mobile=mobile):
