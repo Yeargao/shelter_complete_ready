@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `7c882cdd401d560d7ca8d07fdad2c34cc469b169`
+Source SHA: `07265a7c3f9e6c4ffaeca0b45e9aee2be7909c1d`
 
 Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -33,7 +33,7 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L102`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L106`
 - Browse() — `frontend/src/pages/AdoptionPage.tsx:L61`
 - FILTERS — `frontend/src/pages/AdoptionPage.tsx:L57`
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
