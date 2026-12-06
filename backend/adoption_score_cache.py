@@ -44,6 +44,7 @@ class CachedAdoptionPredictor:
         self.manifest = predictor.manifest
         self.encoder = predictor.encoder
         self.path = Path(str(db_path) + ".adoption-scores.sqlite3")
+        self.observed_keys = set()
 
     def read_scores(self, db, keys):
         found = {}
@@ -57,6 +58,7 @@ class CachedAdoptionPredictor:
 
     def predict(self, profiles):
         keys = [feature_key(profile) for profile in profiles]
+        self.observed_keys.update(keys)
         unique = dict(zip(keys, profiles))
         if not unique:
             return []
@@ -83,6 +85,27 @@ class CachedAdoptionPredictor:
                             found.update(zip(pending, values))
         return [found[key] for key in keys]
 
+    def prune_after_full_refresh(self):
+        """Delete only obsolete derived rows after a successful full live refresh.
+
+        Never touch the business DB or packaged seed. Reuse the existing
+        process lock and transaction. SQLite reuses freed pages; no VACUUM.
+        An absent sidecar must not cause new cache/lock files to be created.
+        """
+        if not self.path.exists():
+            return 0
+        if self.path.is_symlink() or not self.path.is_file():
+            raise ValueError("Invalid score sidecar")
+        with exclusive_job(str(self.path) + ".lock"):
+            with closing(sqlite3.connect(self.path.resolve().as_uri() + "?mode=rw", uri=True, timeout=5)) as db, db:
+                db.execute("CREATE TEMP TABLE live_feature_keys (feature_key TEXT PRIMARY KEY) WITHOUT ROWID")
+                db.executemany("INSERT INTO live_feature_keys VALUES (?)",
+                               [(key,) for key in sorted(self.observed_keys)])
+                return db.execute(
+                    "DELETE FROM adoption_scores WHERE model_sha != ? OR feature_key NOT IN "
+                    "(SELECT feature_key FROM live_feature_keys)",
+                    (self.predictor.digest,)).rowcount
+
 
 def refresh_showcase_scores(db_path, connect, predictor=None):
     """Warm derived scores for verified live profiles; never write business rows.
@@ -107,6 +130,8 @@ def refresh_showcase_scores(db_path, connect, predictor=None):
     cache = CachedAdoptionPredictor(predictor, db_path)
     with connect() as db:
         SyntheticShowcaseAdoptionService(cache).recommendations(db, dict.fromkeys(QUESTIONS, 2))
+    # Only a completed full verified snapshot may authorize derived-row GC.
+    cache.prune_after_full_refresh()
     return True
 
 

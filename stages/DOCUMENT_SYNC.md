@@ -254,3 +254,5 @@ The existing Document consistency artifact also inventories remote branch ancest
 
 ### PR15 selective cleanup candidate
 The exact `Labels.tsx` PR-base blob is reviewed for removal because the current source scan finds no module import/consumer and the private frontend has no published module contract. Preserve the pinned prior Git blob and normal deletion receipt. The identically named AnimalDetail local function is separate. Keep `assignmentPresentation.ts`: historical `test_v5_ui.cjs` still executes it, so a lack of runtime consumers alone cannot authorize removal. The advisory git-grep artifact is not a general dynamic or external dependency proof. New exact CI and generated graph are required.
+
+The existing branch-inventory artifact additionally lists tracked branch-name reference paths, excluding generated Graphify. Distinguish live workflows from historical records. No static match is not proof that an external provider no longer refers to the branch. Do not automatically delete refs; the candidate scan is read-only and creates no repository files.

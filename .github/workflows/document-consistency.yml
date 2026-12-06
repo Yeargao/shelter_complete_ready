@@ -56,6 +56,15 @@ jobs:
             git for-each-ref --merged "$main" --format='%(refname) %(objectname)' refs/remotes/origin
             printf '\nUNMERGED_OR_DIVERGED (retain)\n'
             git for-each-ref --no-merged "$main" --format='%(refname) %(objectname)' refs/remotes/origin
+            printf '\nTRACKED_BRANCH_NAME_REFERENCES (paths only; review current versus historical)\n'
+            while IFS= read -r ref; do
+              branch="${ref#refs/remotes/origin/}"
+              case "$branch" in main|HEAD) continue;; esac
+              printf '\n[%s]\n' "$branch"
+              rc=0
+              git grep -I -l -F -e "$branch" -- . ':!graphify-out/**' || rc=$?
+              if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+            done < <(git for-each-ref --merged "$main" --format='%(refname)' refs/remotes/origin)
           } > "$RUNNER_TEMP/branch-inventory.txt"
       - name: Review PR15 candidate references (read-only)
         shell: bash

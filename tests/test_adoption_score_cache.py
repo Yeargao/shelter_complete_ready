@@ -13,7 +13,7 @@ sys.path.insert(0, str(BACKEND))
 
 from adoption_only_runtime import provision
 from adoption_priority_policy import QUESTIONS
-from adoption_score_cache import CachedAdoptionPredictor, refresh_showcase_scores
+from adoption_score_cache import CachedAdoptionPredictor, refresh_showcase_scores, feature_key
 from adoption_showcase import ARCHIVE, MODEL_SHA
 from adoption_speed import AdoptionSpeedPredictor
 from bifor_showcase_seed import SyntheticShowcaseAdoptionService
@@ -64,7 +64,11 @@ class Scores(unittest.TestCase):
                     "ADOPTION_SHOWCASE_ISOLATED_ACK":"1","SHELTER_DB_PATH":str(path)}):
                 self.assertTrue(refresh_showcase_scores(path, connect, native))
                 native.predict.assert_not_called()
+                sidecar = CachedAdoptionPredictor(native, path).path
+                self.assertFalse(sidecar.exists())
+                self.assertFalse(Path(str(sidecar) + ".lock").exists())
                 with connect() as db:
+                    original_age = db.execute("SELECT age_months FROM animals WHERE id=1").fetchone()[0]
                     db.execute("UPDATE animals SET name='warm fixture' WHERE id=1")
                 self.assertTrue(refresh_showcase_scores(path, connect, native))
                 native.predict.assert_not_called()
@@ -77,9 +81,32 @@ class Scores(unittest.TestCase):
                     self.assertTrue(SyntheticShowcaseAdoptionService(
                         CachedAdoptionPredictor(native,path)).recommendations(db,dict.fromkeys(QUESTIONS,2))["recommendations"])
                 native.predict.assert_called_once()
+                live_key = feature_key(native.predict.call_args.args[0][0])
+                def cache_rows():
+                    with closing(sqlite3.connect(sidecar)) as db:
+                        return db.execute("SELECT model_sha,feature_key FROM adoption_scores ORDER BY 1,2").fetchall()
+                with closing(sqlite3.connect(sidecar)) as db, db:
+                    db.execute("INSERT INTO adoption_scores VALUES (?,?,?)", ("0"*64, live_key, 1.0))
+                    db.execute("INSERT INTO adoption_scores VALUES (?,?,?)", (MODEL_SHA, "f"*64, 1.0))
+                self.assertTrue(refresh_showcase_scores(path, connect, native))
+                self.assertEqual(cache_rows(), [(MODEL_SHA, live_key)])
+                native.predict.assert_called_once()
+                # Failed refresh must not prune the previously valid snapshot.
+                with connect() as db:
+                    db.execute("UPDATE animals SET age_months=298 WHERE id=1")
+                native.predict.side_effect = RuntimeError("fixture failure")
+                with self.assertRaises(RuntimeError):
+                    refresh_showcase_scores(path, connect, native)
+                self.assertEqual(cache_rows(), [(MODEL_SHA, live_key)])
+                native.predict.side_effect = None
+                with connect() as db:
+                    db.execute("UPDATE animals SET age_months=? WHERE id=1", (original_age,))
+                self.assertTrue(refresh_showcase_scores(path, connect, native))
+                self.assertEqual(cache_rows(), [])
+                self.assertEqual(native.predict.call_count, 2)
                 with patch.dict(os.environ, ADOPTION_SHOWCASE_ISOLATED_ACK="0"):
                     self.assertFalse(refresh_showcase_scores(path, connect, native))
-                native.predict.assert_called_once()
+                self.assertEqual(native.predict.call_count, 2)
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux low-memory runtime")
     def test_worker_lock_spans_processes(self):

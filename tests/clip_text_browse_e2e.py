@@ -164,6 +164,14 @@ def api_test():
         parsed=post(c,h,B,{"query":"","criteria_text":"我想找一隻已絕育且已接種疫苗的狗"})
         expected=[r["animal_id"] for r in initial["recommendations"] if r["species"]=="dog" and r["sterilized"]=="yes" and r["vaccinated"]=="yes"]
         assert parsed["required_filters"]=={"species":"dog","sterilized":"yes","vaccinated":"yes"}
+        assert parsed["search_schema_version"]=="adoption-search-v1" and parsed["llm_fallback_count"]==0
+        assert parsed["search_mode"]=="xgboost" and parsed["query"]==""
+        assert parsed["translation_model_version"] is None and parsed["text_model_version"] is None
+        mixed=post(c,h,B,{"query":"a dog","criteria_text":"已絕育"})
+        assert mixed["search_mode"]=="clip_text" and mixed["llm_fallback_count"]==0
+        assert [r["animal_id"] for r in mixed["recommendations"]]==[
+            r["animal_id"] for r in dog["recommendations"] if r["sterilized"]=="yes"]
+        assert all(r["visual_score"]==ds[r["animal_id"]] for r in mixed["recommendations"])
         assert [r["animal_id"] for r in parsed["recommendations"]]==expected
         for invalid in ("已絕育或健康","已絕育且未絕育","已絕育且活潑","不要未絕育的狗"):
             post(c,h,B,{"query":"","criteria_text":invalid},422)

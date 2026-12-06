@@ -176,6 +176,8 @@ def browse(body:BrowseInput,request:Request):
             candidates={row["animal_id"]:row for row in result["recommendations"]}
             result["matched_count"]=len(candidates)
             result["required_filters"]=required
+            result["search_schema_version"]="adoption-search-v1"
+            result["llm_fallback_count"]=0
             refs=[];primary={}
             for photo,raw in source_photos(db):
                 if photo.animal_id in candidates:
