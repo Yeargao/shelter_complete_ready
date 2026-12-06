@@ -59,33 +59,37 @@ const FILTERS=[
  ['sterilized','已絕育','yes'],['health','健康（不需傷病照護）','healthy']
 ] as const;
 function Browse(){
- const [input,setInput]=useState(''),[submitted,setSubmitted]=useState('');
+ const [input,setInput]=useState(''),[criteria,setCriteria]=useState('');
+ const [submitted,setSubmitted]=useState({visual:'',criteria:''});
  const [filters,setFilters]=useState<Record<string,boolean>>({});
- const query=useQuery({queryKey:['adoption-browse',submitted],queryFn:()=>api.adoptionBrowse(submitted),retry:false,refetchOnWindowFocus:false,staleTime:0,gcTime:0});
+ const query=useQuery({queryKey:['adoption-browse',submitted],queryFn:()=>api.adoptionBrowse(submitted.visual,undefined,submitted.criteria),retry:false,refetchOnWindowFocus:false,staleTime:0,gcTime:0});
  const normalized=input.normalize('NFKC');
  const isChinese=/[\u3400-\u9fff\u{20000}-\u{2fa1f}]/u.test(normalized);
  const chineseLength=Array.from(normalized.replace(/\s/gu,'')).length;
  const tooLong=isChinese&&chineseLength>25;
  const results=(query.data?.recommendations??[]).filter(a=>FILTERS.every(([field,,value])=>!filters[field]||a[field]===value));
  return <div className="space-y-4">
-  <form className="panel space-y-3" onSubmit={e=>{e.preventDefault();if(query.isFetching||tooLong)return;const q=input.trim();if(q===submitted)void query.refetch();else setSubmitted(q)}}>
+  <form className="panel space-y-3" onSubmit={e=>{e.preventDefault();if(query.isFetching||tooLong)return;const q={visual:input.trim(),criteria:criteria.trim()};if(q.visual===submitted.visual&&q.criteria===submitted.criteria)void query.refetch();else setSubmitted(q)}}>
    <h2>搜尋領養動物</h2>
    <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
    <p id="adoption-query-limit" className="muted" role={tooLong?"alert":undefined}>中文或中英混合描述最多25字（不含空白）{isChinese?`，目前 ${chineseLength}/25 字`:""}{tooLong?"，請縮短描述。":""}</p>
    <p className="muted">CLIP 依照片外觀搜尋；中文描述會先在本機模型翻譯為英文，再交給 CLIP；英文直接搜尋。翻譯與外觀相似度可能有誤，健康、個性、照護與資格不由照片推斷。</p>
    <p className="muted">翻譯模型：Helsinki-NLP / OPUS-MT（CC BY 4.0，Second Dawn INT8 轉換）。</p>
-   <div className="flex flex-wrap gap-2"><button type="submit" disabled={query.isFetching||tooLong}>搜尋</button><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button></div>
+   <label>必要照護條件（可留空）<input value={criteria} maxLength={180} onChange={e=>setCriteria(e.target.value)} placeholder="例如：已絕育且已接種疫苗的狗" aria-describedby="adoption-criteria-help"/></label>
+   <p id="adoption-criteria-help" className="muted">支援犬貓、已／未絕育、已／未接種疫苗、已／未驅蟲、健康及需傷病照護；用「且」連接。外觀請填上方欄位。不確定的條件不會自動忽略。</p>
+   <div className="flex flex-wrap gap-2"><button type="submit" disabled={query.isFetching||tooLong}>搜尋</button><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>{setInput('');setCriteria('');setSubmitted({visual:'',criteria:''})}}>清除搜尋</button></div>
    <fieldset className="space-y-2 min-w-0"><legend className="font-medium">照護條件篩選（預設不限）</legend>
     <div className="adoption-filter-options">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>setFilters(f=>({...f,[field]:e.target.checked}))}/>{label}</label>)}</div>
     <button type="button" className="secondary" onClick={()=>setFilters({})}>清除篩選</button>
    </fieldset>
   </form>
-  {query.isFetching&&<p role="status">正在計算領養排序{ submitted?'及 CLIP 圖文相似度':''}…</p>}
+  {query.isFetching&&<p role="status">正在計算領養排序{ submitted.visual?'及 CLIP 圖文相似度':''}…</p>}
   {query.isError&&<div className="panel"><p role="alert">{query.error instanceof Error?query.error.message:'搜尋失敗'}</p><button type="button" onClick={()=>void query.refetch()}>重試</button></div>}
   {query.data&&!query.isError&&<div className="space-y-3">
    <h2>領養優先推薦（研究展示）</h2>
-   <p role="status">符合篩選：{results.length} 隻 · {submitted?'CLIP 圖文相似度排序':'XGBoost 領養難度排序'}</p>
-   {submitted&&<p className="muted adoption-query-description">模型使用的英文描述：{query.data.query}；相似度不是領養成功率。</p>}
+   <p role="status">符合篩選：{results.length} 隻 · {submitted.visual?'CLIP 圖文相似度排序':'XGBoost 領養難度排序'}</p>
+   {submitted.criteria&&<p className="muted adoption-query-description">必要條件：{submitted.criteria}</p>}
+   {submitted.visual&&<p className="muted adoption-query-description">模型使用的英文描述：{query.data.query}；相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的研究展示動物。</p>}
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}

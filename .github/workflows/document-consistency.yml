@@ -57,6 +57,14 @@ jobs:
             printf '\nUNMERGED_OR_DIVERGED (retain)\n'
             git for-each-ref --no-merged "$main" --format='%(refname) %(objectname)' refs/remotes/origin
           } > "$RUNNER_TEMP/branch-inventory.txt"
+      - name: Review PR15 candidate references (read-only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          rc=0
+          git grep -n -I -E 'assignmentPresentation|visibleAssignments|healthLabel|priorityLabel|priorityClass|healthClass|(^|[/"'\''])Labels([."'\'']|$)|import\.meta\.glob|require\.context' -- frontend backend tests scripts .github ':!frontend/src/components/common/Labels.tsx' ':!frontend/src/components/common/assignmentPresentation.ts' ':!.github/workflows/document-consistency.yml' > "$RUNNER_TEMP/pr15-reference-leads.txt" || rc=$?
+          if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+          printf '\ngrep_exit=%s (1 means no static matches; dynamic/external use still requires review)\n' "$rc" >> "$RUNNER_TEMP/pr15-reference-leads.txt"
       - name: Audit and reproducibility
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -97,4 +105,5 @@ jobs:
             ${{ runner.temp }}/tracked-ignored.json
             ${{ runner.temp }}/lifecycle-maintenance.json
             ${{ runner.temp }}/branch-inventory.txt
+            ${{ runner.temp }}/pr15-reference-leads.txt
           if-no-files-found: error

@@ -129,6 +129,7 @@ class BrowseInput(BaseModel):
     model_config=ConfigDict(extra="forbid")
     query:str=Field(default="",max_length=180)
     required_filters:BrowseFilters=Field(default_factory=BrowseFilters)
+    criteria_text:str=Field(default="",max_length=180)
 
 @router.post("/browse")
 def browse(body:BrowseInput,request:Request):
@@ -138,7 +139,7 @@ def browse(body:BrowseInput,request:Request):
     instance,connect=service(request)
     if not visual_enabled(request,instance.public_questionnaire()):
         raise HTTPException(503,"CLIP 領養搜尋未啟用")
-    from adoption_priority_policy import QUESTIONS, CARE_RULES
+    from adoption_priority_policy import QUESTIONS, CARE_RULES, parse_required_criteria
     from clip_text import prompt,TEXT_VERSION
     from clip_translate import needs_translation,validate_chinese_query,VERSION as TRANSLATION_VERSION
     from clip_release import assets_dir
@@ -147,7 +148,10 @@ def browse(body:BrowseInput,request:Request):
     from clip_index import rank,source_photos,PhotoRef,IndexIncomplete
     from clip_intake import decode_data_url,sha,preview_photo,raw_for
     from low_memory_runtime import run_worker
-    try:original=validate_chinese_query(body.query.strip())
+    try:
+        required=BrowseFilters.model_validate(parse_required_criteria(
+            body.criteria_text,body.required_filters.model_dump(exclude_none=True))).model_dump(exclude_none=True)
+        original=validate_chinese_query(body.query.strip())
     except ValueError as exc:raise HTTPException(422,str(exc)) from exc
     translated=bool(original and needs_translation(original))
     if original and not translated:
@@ -162,7 +166,6 @@ def browse(body:BrowseInput,request:Request):
         with connect() as db:
             # Existing service verifies active status, eligibility, clinical facts and
             # model features; permissive care settings are subsequently filterable.
-            required=body.required_filters.model_dump(exclude_none=True)
             answers=dict.fromkeys(QUESTIONS,2)
             for field,acceptable,_,question in CARE_RULES:
                 if required.get(field)==acceptable:

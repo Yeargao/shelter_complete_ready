@@ -4,6 +4,8 @@ Callers must obtain current care facts, staff-approved adoption eligibility and
 a verified model prediction on the server. Never trust client-provided facts.
 """
 import math
+import re
+import unicodedata
 
 VERSION = "adoption-priority-v1"
 QUESTIONS = {
@@ -18,6 +20,56 @@ CARE_RULES = (
     ("sterilized", "yes", "no", "accept_unsterilized"),
     ("health", "healthy", "injured", "accept_injured"),
 )
+
+
+
+# Controlled-language criteria: every nonempty clause must be recognized in
+# full. Do not guess partial matches, drop negation, or interpret OR as AND.
+_CRITERIA_ALIASES = {
+    "狗": ("species", "dog"), "犬": ("species", "dog"),
+    "貓": ("species", "cat"), "dog": ("species", "dog"), "cat": ("species", "cat"),
+    "已絕育": ("sterilized", "yes"), "未絕育": ("sterilized", "no"),
+    "neutered": ("sterilized", "yes"), "not neutered": ("sterilized", "no"),
+    "已接種疫苗": ("vaccinated", "yes"), "未接種疫苗": ("vaccinated", "no"),
+    "vaccinated": ("vaccinated", "yes"), "unvaccinated": ("vaccinated", "no"),
+    "已驅蟲": ("dewormed", "yes"), "未驅蟲": ("dewormed", "no"),
+    "dewormed": ("dewormed", "yes"), "not dewormed": ("dewormed", "no"),
+    "健康": ("health", "healthy"), "需傷病照護": ("health", "injured"),
+    "healthy": ("health", "healthy"), "requires injury care": ("health", "injured"),
+}
+
+
+def parse_required_criteria(text, explicit=None):
+    """Return all supported mandatory filters, or fail closed on any ambiguity.
+
+    A separate visual description belongs to CLIP, not this care-fact parser.
+    "不限" is not permission to relax an explicit structured restriction.
+    """
+    if not isinstance(text, str) or len(text) > 180:
+        raise ValueError("照護條件文字過長或無效")
+    q = " ".join(unicodedata.normalize("NFKC", text).lower().split())
+    filters = dict(explicit or {})
+    if not q or q == "不限":
+        return filters
+    q = re.sub(r"^(?:我想找|我要找|請找)\s*(?:一隻)?\s*", "", q, count=1)
+    if not q:
+        raise ValueError("請輸入明確照護條件")
+    clauses = re.split(r"\s*(?:[,;、]|且|以及|\band\b)\s*", q)
+    pairs = []
+    for clause in clauses:
+        if clause in _CRITERIA_ALIASES:
+            pairs.append(_CRITERIA_ALIASES[clause])
+            continue
+        matched = re.fullmatch(r"(.+)的(狗|犬|貓)", clause)
+        if matched and matched[1] in _CRITERIA_ALIASES and _CRITERIA_ALIASES[matched[1]][0] != "species":
+            pairs.extend((_CRITERIA_ALIASES[matched[1]], _CRITERIA_ALIASES[matched[2]]))
+            continue
+        raise ValueError("照護條件無法完整解析；請以「且」連接明確條件，或使用篩選欄位")
+    for field, value in pairs:
+        if field in filters and filters[field] != value:
+            raise ValueError("照護條件互相矛盾，請修正後再搜尋")
+        filters[field] = value
+    return filters
 
 
 def validate_answers(answers):

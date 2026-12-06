@@ -75,8 +75,10 @@ for (const width of widths) {
         if (url.pathname === '/api/adoption/questionnaire')
           return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: true}});
         if (url.pathname === '/api/adoption/browse') {
-          const {query} = route.request().postDataJSON();
-          return route.fulfill({json: {changed: false, query, recommendations: [query ? {...dog, visual_score: 0.25} : dog]}});
+          const {query,criteria_text} = route.request().postDataJSON();
+          if (criteria_text && criteria_text !== '已絕育且已接種疫苗的狗')
+            return route.fulfill({status: 422, json: {detail: '照護條件無法完整解析'}});
+          return route.fulfill({json: {changed: false, query, recommendations: criteria_text ? [] : [query ? {...dog, visual_score: 0.25} : dog]}});
         }
         return route.fulfill({status: 503, json: {detail: 'fixture'}});
       });
@@ -99,6 +101,21 @@ for (const width of widths) {
       await page.getByLabel('已絕育', {exact: true}).check();
       await expect(page.getByRole('article')).toHaveCount(0);
       await expect(page.getByText('目前沒有符合條件的研究展示動物。')).toBeVisible();
+      if (!process.env.SHELTER_VISUAL_FRONTEND) {
+        await page.getByRole('button', {name:'清除篩選'}).click();
+        await page.getByLabel('必要照護條件（可留空）').fill('已絕育且已接種疫苗的狗');
+        const [response] = await Promise.all([
+          page.waitForResponse(r=>r.url().endsWith('/api/adoption/browse')),
+          page.getByRole('button',{name:'搜尋',exact:true}).click(),
+        ]);
+        expect(response.request().postDataJSON().criteria_text).toBe('已絕育且已接種疫苗的狗');
+        await expect(page.getByRole('article')).toHaveCount(0);
+        await expect(page.getByText('必要條件：已絕育且已接種疫苗的狗')).toBeVisible();
+        await capture(page,width,'structured-criteria');
+        await page.getByLabel('必要照護條件（可留空）').fill('已絕育或健康');
+        await page.getByRole('button',{name:'搜尋',exact:true}).click();
+        await expect(page.getByRole('alert')).toContainText('照護條件無法完整解析');
+      }
     });
   });
 }

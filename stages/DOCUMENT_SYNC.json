@@ -156,7 +156,8 @@
         "tests/test_clip_index.py",
         "tests/test_clip_query_cache.py",
         "backend/adoption_priority_policy.py",
-        "tests/clip_text_browse_e2e.py"
+        "tests/clip_text_browse_e2e.py",
+        "tests/test_adoption_priority_policy.py"
       ],
       "authorities": [
         "backend/care_workflow.py",

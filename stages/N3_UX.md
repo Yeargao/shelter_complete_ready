@@ -196,3 +196,6 @@ User requested removal of the Chatbot regression section from the AI page and re
 Only manager navigation and an isolated adoption page are added; no shared CSS/layout changes. Page explains simulated data, reports model unavailable and does not solicit answers or rank dogs before verified questionnaire/mapping. Existing role routes unchanged. Seven-width and browser acceptance not yet executed for candidate.
 
 Added real isolated browser acceptance case for the new page at 320/360/390/768/1024/1280/1440 CSS px, manager/staff/unauthenticated API boundaries and unchanged animal fields. Not yet executed; no WCAG certification.
+
+### Structured care search visual candidate (2026-12-06)
+The existing adoption page has a separate optional natural-language care field, keeping visual text separate. Paired browser tests retain exact login screenshot comparison, verify all seven widths, confirm the new field reaches the API, and test visible 422 errors and empty matched results. No snapshot tolerance changes. Inspect the new `structured-criteria` PNGs after exact CI; implementation is not visual acceptance until viewed.

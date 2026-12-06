@@ -161,6 +161,13 @@ def api_test():
             filtered=post(c,h,B,{"query":"","required_filters":required})
             assert filtered["required_filters"]==required and filtered["matched_count"]==len(visible)
             assert [r["animal_id"] for r in filtered["recommendations"]]==visible
+        parsed=post(c,h,B,{"query":"","criteria_text":"我想找一隻已絕育且已接種疫苗的狗"})
+        expected=[r["animal_id"] for r in initial["recommendations"] if r["species"]=="dog" and r["sterilized"]=="yes" and r["vaccinated"]=="yes"]
+        assert parsed["required_filters"]=={"species":"dog","sterilized":"yes","vaccinated":"yes"}
+        assert [r["animal_id"] for r in parsed["recommendations"]]==expected
+        for invalid in ("已絕育或健康","已絕育且未絕育","已絕育且活潑","不要未絕育的狗"):
+            post(c,h,B,{"query":"","criteria_text":invalid},422)
+        post(c,h,B,{"query":"","criteria_text":"未絕育","required_filters":{"sterilized":"yes"}},422)
         negative=post(c,h,B,{"query":"","required_filters":{"sterilized":"no"}})
         assert all(r["sterilized"]=="no" for r in negative["recommendations"])
         assert negative["matched_count"]==sum(r["sterilized"]=="no" for r in initial["recommendations"])
