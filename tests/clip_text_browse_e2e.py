@@ -114,6 +114,9 @@ def api_test():
         post(c,h,B,{"query":"狗"*26},422)
         post(c,h,B,{"query":"狗"+"a"*25},422)
         post(c,h,B,{"query":"dog","unexpected":True},422)
+        post(c,h,B,{"query":"","required_filters":{"sterilized":"unknown"}},422)
+        post(c,h,B,{"query":"","required_filters":{"arbitrary_sql":"1=1"}},422)
+        post(c,staff,B,{"query":"","required_filters":{"sterilized":"yes"}},403)
         initial=rows(c,h)
         assert len(initial["recommendations"])==80
         dog=rows(c,h,"a dog");car=rows(c,h,"a car")
@@ -154,6 +157,15 @@ def api_test():
             expected=post(c,h,"/api/adoption/recommendations",{"questionnaire_version":"adoption-priority-v1","answers":dict(zip(QUESTIONS,choice))})
             visible=[r["animal_id"] for r in initial["recommendations"] if all(v==2 or r[field]==target for v,(field,_,target) in zip(choice,FILTERS))]
             assert visible==[r["animal_id"] for r in expected["recommendations"]],choice
+            required={field:target for v,(field,_,target) in zip(choice,FILTERS) if v==1}
+            filtered=post(c,h,B,{"query":"","required_filters":required})
+            assert filtered["required_filters"]==required and filtered["matched_count"]==len(visible)
+            assert [r["animal_id"] for r in filtered["recommendations"]]==visible
+        negative=post(c,h,B,{"query":"","required_filters":{"sterilized":"no"}})
+        assert all(r["sterilized"]=="no" for r in negative["recommendations"])
+        assert negative["matched_count"]==sum(r["sterilized"]=="no" for r in initial["recommendations"])
+        empty=post(c,h,B,{"query":"a dog","required_filters":{"species":"cat"}})
+        assert empty["matched_count"]==0 and empty["recommendations"]==[]
         # Missing or stale indexed source vector fails search, not default ranking.
         source,key,blob=sql("SELECT source,source_key,vector FROM clip_photo_embeddings WHERE source='showcase' ORDER BY source_key LIMIT 1")[0]
         import sqlite3

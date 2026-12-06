@@ -13,7 +13,9 @@ export default defineConfig({
     timezoneId: 'Asia/Taipei',
     reducedMotion: 'reduce',
     trace: 'retain-on-failure',
-    launchOptions: {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE},
+    // Same software text rasterization for both paired checkouts; no pixel tolerance change.
+    launchOptions: {executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+      args: ['--disable-lcd-text','--disable-font-subpixel-positioning','--font-render-hinting=none']},
   },
   webServer: {
     command: './node_modules/.bin/vite --port 4174 --strictPort',

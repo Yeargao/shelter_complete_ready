@@ -4,16 +4,16 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND))
 
 from adoption_only_runtime import provision
 from adoption_priority_policy import QUESTIONS
-from adoption_score_cache import CachedAdoptionPredictor
+from adoption_score_cache import CachedAdoptionPredictor, refresh_showcase_scores
 from adoption_showcase import ARCHIVE, MODEL_SHA
 from adoption_speed import AdoptionSpeedPredictor
 from bifor_showcase_seed import SyntheticShowcaseAdoptionService
@@ -47,6 +47,39 @@ class Scores(unittest.TestCase):
             self.assertEqual(read(CachedAdoptionPredictor(native, path)), changed)
             native.predict.assert_called_once()
             self.assertEqual(changed, read(native))
+
+    def test_post_write_warm_and_isolation(self):
+        native = AdoptionSpeedPredictor(ARCHIVE, MODEL_SHA)
+        native.digest = MODEL_SHA
+        with tempfile.TemporaryDirectory() as directory:
+            path = provision(Path(directory) / "adoption-only-demo-warm.sqlite3")
+            @contextmanager
+            def connect():
+                with closing(sqlite3.connect(path)) as db, db:
+                    db.row_factory = sqlite3.Row
+                    yield db
+            native.predict = Mock(wraps=native.predict)
+            with patch.dict(os.environ, {"ADOPTION_ONLY_MODE":"1","SHELTER_LOW_MEMORY_MODE":"1",
+                    "ADOPTION_EXPERIMENTAL_ENABLED":"1","ADOPTION_SHOWCASE_ENABLED":"1",
+                    "ADOPTION_SHOWCASE_ISOLATED_ACK":"1","SHELTER_DB_PATH":str(path)}):
+                self.assertTrue(refresh_showcase_scores(path, connect, native))
+                native.predict.assert_not_called()
+                with connect() as db:
+                    db.execute("UPDATE animals SET name='warm fixture' WHERE id=1")
+                self.assertTrue(refresh_showcase_scores(path, connect, native))
+                native.predict.assert_not_called()
+                with connect() as db:
+                    db.execute("UPDATE animals SET age_months=299 WHERE id=1")
+                self.assertTrue(refresh_showcase_scores(path, connect, native))
+                native.predict.assert_called_once()
+                self.assertEqual([p["Age"] for p in native.predict.call_args.args[0]], [299])
+                with connect() as db:
+                    self.assertTrue(SyntheticShowcaseAdoptionService(
+                        CachedAdoptionPredictor(native,path)).recommendations(db,dict.fromkeys(QUESTIONS,2))["recommendations"])
+                native.predict.assert_called_once()
+                with patch.dict(os.environ, ADOPTION_SHOWCASE_ISOLATED_ACK="0"):
+                    self.assertFalse(refresh_showcase_scores(path, connect, native))
+                native.predict.assert_called_once()
 
     @unittest.skipUnless(sys.platform.startswith("linux"), "Linux low-memory runtime")
     def test_worker_lock_spans_processes(self):

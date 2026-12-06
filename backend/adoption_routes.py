@@ -7,7 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
-from typing import Annotated
+from typing import Annotated, Literal
 router=APIRouter(prefix="/api/adoption",tags=["adoption"])
 from low_memory_runtime import enabled as low_memory_enabled, EvictingAdoptionPredictor, MemoryUnavailable
 logger=logging.getLogger(__name__)
@@ -116,9 +116,19 @@ def visual_enabled(request,config):
                 and is_path(request.app.state.adoption_db_path)
                 and config.get("data_scope")=="bifor_synthetic_showcase")
 
+class BrowseFilters(BaseModel):
+    """Explicit mandatory current-care facts, not inferred from pictures."""
+    model_config=ConfigDict(extra="forbid")
+    dewormed:Literal["yes","no"]|None=None
+    vaccinated:Literal["yes","no"]|None=None
+    sterilized:Literal["yes","no"]|None=None
+    health:Literal["healthy","injured"]|None=None
+    species:Literal["dog","cat"]|None=None
+
 class BrowseInput(BaseModel):
     model_config=ConfigDict(extra="forbid")
     query:str=Field(default="",max_length=180)
+    required_filters:BrowseFilters=Field(default_factory=BrowseFilters)
 
 @router.post("/browse")
 def browse(body:BrowseInput,request:Request):
@@ -128,7 +138,7 @@ def browse(body:BrowseInput,request:Request):
     instance,connect=service(request)
     if not visual_enabled(request,instance.public_questionnaire()):
         raise HTTPException(503,"CLIP 領養搜尋未啟用")
-    from adoption_priority_policy import QUESTIONS
+    from adoption_priority_policy import QUESTIONS, CARE_RULES
     from clip_text import prompt,TEXT_VERSION
     from clip_translate import needs_translation,validate_chinese_query,VERSION as TRANSLATION_VERSION
     from clip_release import assets_dir
@@ -152,8 +162,17 @@ def browse(body:BrowseInput,request:Request):
         with connect() as db:
             # Existing service verifies active status, eligibility, clinical facts and
             # model features; permissive care settings are subsequently filterable.
-            result=instance.recommendations(db,dict.fromkeys(QUESTIONS,2))
+            required=body.required_filters.model_dump(exclude_none=True)
+            answers=dict.fromkeys(QUESTIONS,2)
+            for field,acceptable,_,question in CARE_RULES:
+                if required.get(field)==acceptable:
+                    answers[question]=1
+            result=instance.recommendations(db,answers)
+            result["recommendations"]=[row for row in result["recommendations"]
+                if all(row.get(field)==value for field,value in required.items())]
             candidates={row["animal_id"]:row for row in result["recommendations"]}
+            result["matched_count"]=len(candidates)
+            result["required_filters"]=required
             refs=[];primary={}
             for photo,raw in source_photos(db):
                 if photo.animal_id in candidates:
@@ -162,7 +181,7 @@ def browse(body:BrowseInput,request:Request):
                 if aid in candidates:
                     raw=decode_data_url(url);photo=PhotoRef("animal",str(aid),aid,sha(raw))
                     refs.append(photo);primary[aid]=photo
-            if q:
+            if q and candidates:
                 vector=embedding(request.app.state.adoption_db_path,assets_dir(),q,run_worker)
                 ranked=rank(db,refs,SPEC,vector,None)
                 scores={r["animal_id"]:r for r in ranked}

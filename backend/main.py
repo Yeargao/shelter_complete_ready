@@ -100,6 +100,8 @@ async def auth_guard(request:Request,call_next):
  response=await call_next(request)
  if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments','-preview')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
+  if adoption_only_enabled() and low_memory_enabled():
+   await run_in_threadpool(refresh_adoption_scores_safely)
  return response
 
 def refresh_consistency_safely():
@@ -112,6 +114,16 @@ def refresh_consistency_safely():
    refresh(db)
  except Exception:
   logging.getLogger(__name__).exception('Incremental consistency refresh failed')
+
+
+def refresh_adoption_scores_safely():
+ # The business transaction has committed. A derived cache failure must not
+ # report that write as failed or cause the client to repeat it.
+ try:
+  from adoption_score_cache import refresh_showcase_scores
+  refresh_showcase_scores(DB,connect)
+ except Exception as exc:
+  logging.getLogger(__name__).warning('Adoption score refresh deferred: %s',type(exc).__name__)
 
 @contextmanager
 def connect():

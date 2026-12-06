@@ -84,6 +84,32 @@ class CachedAdoptionPredictor:
         return [found[key] for key in keys]
 
 
+def refresh_showcase_scores(db_path, connect, predictor=None):
+    """Warm derived scores for verified live profiles; never write business rows.
+
+    Called after committed writes inside the existing serialized HTTP budget.
+    The same validated feature digest and lock serve reads and refreshes.
+    """
+    from adoption_only_runtime import enabled, is_path
+    from adoption_showcase import ARCHIVE, MODEL_SHA
+    from adoption_priority_policy import QUESTIONS
+    from bifor_showcase_seed import SyntheticShowcaseAdoptionService
+    from low_memory_runtime import enabled as low_memory_enabled, EvictingAdoptionPredictor
+    if not (enabled() and is_path(db_path) and low_memory_enabled()
+            and os.getenv("ADOPTION_EXPERIMENTAL_ENABLED") == "1"
+            and os.getenv("ADOPTION_SHOWCASE_ENABLED") == "1"
+            and os.getenv("ADOPTION_SHOWCASE_ISOLATED_ACK") == "1"
+            and os.getenv("SHELTER_DB_PATH")
+            and Path(os.environ["SHELTER_DB_PATH"]).resolve() == Path(db_path).resolve()):
+        return False
+    if predictor is None:
+        predictor = EvictingAdoptionPredictor(ARCHIVE, MODEL_SHA)
+    cache = CachedAdoptionPredictor(predictor, db_path)
+    with connect() as db:
+        SyntheticShowcaseAdoptionService(cache).recommendations(db, dict.fromkeys(QUESTIONS, 2))
+    return True
+
+
 def build(destination):
     """Build before publishing a model version; never modify the source-only seed."""
     from adoption_only_runtime import SEED as animal_seed, validate_db
