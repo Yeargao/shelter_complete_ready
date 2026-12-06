@@ -5,6 +5,9 @@ from binascii import Error
 from io import BytesIO
 import os
 import logging
+import json
+import re
+import time
 import sqlite3
 import stat
 from contextlib import contextmanager
@@ -125,3 +128,157 @@ def read(key):
         return (store / key).read_bytes()
     except FileNotFoundError as exc:
         raise HTTPException(404, '找不到照片內容') from exc
+
+
+_LOCAL_PHOTO_KEY = re.compile(r"[0-9a-f]{32}\.jpg")
+_PHOTO_REFERENCE = re.compile(r"[0-9a-f]{32}\.jpg", re.IGNORECASE)
+_DIRECT_PHOTO_TABLES = {"task_photos", "weekly_amendment_photos"}
+
+
+def inventory_local_photos(db, root, *, grace_seconds=86400, max_entries=10000,
+                           max_cells=200000, max_text_chars=65536,
+                           max_total_text_bytes=33554432, now=None):
+    """Bounded read-only diagnostic for an explicitly approved local namespace.
+
+    Caller supplies a dedicated SQLite read snapshot with query_only enabled.
+    The DB must belong to the root, not another tenant. No file content is
+    opened, no directories are traversed, and no file/DB mutation is attempted.
+    Text matches are conservative retention signals, not proof of ownership.
+    An unobserved key is NEVER deletion authorization: external references,
+    encoded references, concurrent writers and namespace ownership still need
+    independent verification. This API intentionally has no delete mode.
+    """
+    if (os.getenv("SHELTER_PHOTO_BUCKET") or os.getenv("VERCEL") == "1"
+            or os.getenv("SHELTER_REQUIRE_OBJECT_STORAGE") == "1"):
+        raise ValueError("local inventory unavailable with remote storage")
+    for value, minimum, maximum in ((grace_seconds, 1, 31536000),
+                                    (max_entries, 1, 100000),
+                                    (max_cells, 1, 1000000),
+                                    (max_text_chars, 1, 262144),
+                                    (max_total_text_bytes, 1, 134217728)):
+        if type(value) is not int or not minimum <= value <= maximum:
+            raise ValueError("invalid inventory bound")
+    if not db.in_transaction or db.execute("PRAGMA query_only").fetchone()[0] != 1:
+        raise ValueError("dedicated read-only DB transaction required")
+    root = Path(root).absolute()
+    if root != root.resolve(strict=True) or not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY"):
+        raise ValueError("real local directory and no-follow support required")
+    observed = {}
+    incomplete = set()
+    seen_entries = 0
+    fd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        with os.scandir(fd) as entries:
+            for entry in entries:
+                seen_entries += 1
+                if seen_entries > max_entries:
+                    incomplete.add("entry_limit")
+                    break
+                if not _LOCAL_PHOTO_KEY.fullmatch(entry.name):
+                    continue
+                try:
+                    info = entry.stat(follow_symlinks=False)
+                    if stat.S_ISREG(info.st_mode) and info.st_nlink == 1:
+                        observed[entry.name] = (info.st_size, info.st_mtime, info.st_dev, info.st_ino)
+                    else:
+                        observed[entry.name] = None
+                except OSError:
+                    observed[entry.name] = None
+                    incomplete.add("entry_stat_error")
+    finally:
+        os.close(fd)
+
+    def quote(identifier):
+        return '"' + identifier.replace('"', '""') + '"'
+
+    direct, retained = set(), set()
+    cells = 0
+    scanned_bytes = 0
+    # Scan stored text, including history and nested JSON, without returning
+    # business data. Unsupported formats or truncated scans protect all unknowns.
+    def visit(value):
+        pending = [value]
+        while pending:
+            item = pending.pop()
+            if isinstance(item, str):
+                retained.update(key for m in _PHOTO_REFERENCE.finditer(item)
+                                if (key := m.group().lower()) in observed)
+                if item.lstrip().startswith(("{", "[", '\"')):
+                    try:
+                        decoded = json.loads(item)
+                    except (ValueError, RecursionError):
+                        incomplete.add("unparsed_json_like_text")
+                    else:
+                        if decoded != item:
+                            pending.append(decoded)
+            elif isinstance(item, dict):
+                pending.extend(item.keys())
+                pending.extend(item.values())
+            elif isinstance(item, list):
+                pending.extend(item)
+
+    try:
+        tables = list(db.execute("PRAGMA main.table_list"))
+        ordinary = {row[1] for row in tables if row[2] == "table" and not row[1].startswith("sqlite_")}
+        if not _DIRECT_PHOTO_TABLES <= ordinary:
+            incomplete.add("missing_photo_table")
+        if any(row[2] in ("virtual", "shadow") for row in tables):
+            incomplete.add("unsupported_table")
+        for table in sorted(ordinary):
+            columns = [row[1] for row in db.execute(f"PRAGMA main.table_xinfo({quote(table)})") if row[6] == 0]
+            if table in _DIRECT_PHOTO_TABLES and "storage_key" not in columns:
+                incomplete.add("missing_storage_key")
+            if not columns:
+                continue
+            for column in columns:
+                field = quote(column)
+                # Bound individual values before transferring them to Python.
+                sql = (f"SELECT typeof({field}), CASE WHEN typeof({field})='text' "
+                       f"AND length(CAST({field} AS BLOB))<=? THEN {field} END FROM main.{quote(table)}")
+                for kind, value in db.execute(sql, (max_text_chars,)):
+                    cells += 1
+                    if cells > max_cells:
+                        incomplete.add("cell_limit")
+                        break
+                    if kind == "blob" or (kind == "text" and value is None):
+                        incomplete.add("unscanned_value")
+                    elif kind == "text":
+                        scanned_bytes += len(value.encode("utf-8"))
+                        if scanned_bytes > max_total_text_bytes:
+                            incomplete.add("text_byte_limit")
+                            break
+                        visit(value)
+                        if table in _DIRECT_PHOTO_TABLES and column == "storage_key":
+                            if _LOCAL_PHOTO_KEY.fullmatch(value):
+                                if value in direct or len(direct) < max_entries:
+                                    direct.add(value)
+                                else:
+                                    incomplete.add("direct_reference_limit")
+                            else:
+                                incomplete.add("unknown_storage_key")
+                if incomplete.intersection({"cell_limit", "text_byte_limit", "direct_reference_limit"}):
+                    break
+            if incomplete.intersection({"cell_limit", "text_byte_limit", "direct_reference_limit"}):
+                break
+    except (sqlite3.Error, UnicodeError, RecursionError):
+        incomplete.add("database_scan_error")
+    timestamp = time.time() if now is None else now
+    entries = []
+    for key, info in sorted(observed.items()):
+        if info is None:
+            status = "unsupported_entry"
+        elif key in direct:
+            status = "direct_reference"
+        elif key in retained:
+            status = "retained_reference"
+        elif incomplete:
+            status = "unknown"
+        elif timestamp - info[1] < grace_seconds:
+            status = "recent"
+        else:
+            status = "not_observed_in_scan"
+        entries.append({"key": key, "status": status, "size_bytes": info[0] if info else None})
+    return {"mode": "read_only", "delete_authorized": False,
+            "incomplete_reasons": sorted(incomplete), "entries": entries,
+            "missing_direct_keys": sorted(direct - observed.keys()) if not incomplete else [],
+            "scanned_cells": min(cells, max_cells), "scanned_entries": min(seen_entries, max_entries)}
