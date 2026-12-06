@@ -611,14 +611,29 @@ class OwnerBootstrapShadowTest(unittest.TestCase):
         workflow = (ROOT / ".github/workflows/graphify-index.yml").read_text()
         predicate = "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/p17/gui-local-rescheduling')"
         self.assertEqual(workflow.count(predicate), 5)
-        self.assertIn("branches: [main, 'improve/**']", workflow)
+        self.assertIn("branches: [main, 'improve/**', 'codex/shelter-inference']", workflow)
         self.assertNotIn("'p17/**'", workflow)
+        self.assertNotIn("'codex/**'", workflow)
         publish = workflow.split("\n  publish:\n", 1)[1]
         self.assertIn("needs: build", publish)
         self.assertIn('test "$GITHUB_EVENT_NAME" = workflow_dispatch', publish)
         self.assertIn('verify || rc=$?', publish)
         self.assertIn('--revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 17', publish)
         self.assertIn('--output "$RUNNER_TEMP/p17-publish-audit.json" --operational-check', publish)
+        self.assertIn('test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"', publish)
+        self.assertIn('git push origin "HEAD:refs/heads/$branch"', publish)
+        self.assertNotIn("--force", publish)
+
+    def test_graphify_codex_exact_branch_publication_gate(self):
+        workflow = (ROOT / ".github/workflows/graphify-index.yml").read_text()
+        publish = workflow.split("\n  publish:\n", 1)[1]
+        self.assertIn("github.ref == 'refs/heads/codex/shelter-inference'", publish)
+        self.assertNotIn("startsWith(github.ref, 'refs/heads/codex/')", publish)
+        self.assertNotIn("github.ref == 'refs/heads/main'", publish)
+        self.assertIn('improve/*|codex/shelter-inference) ;;', publish)
+        self.assertIn('if [ "$branch" = codex/shelter-inference ]; then', publish)
+        self.assertIn('--revision "$remote_sha" --index "$RUNNER_TEMP/index" --expected-branch "$branch" --expected-pr 28', publish)
+        self.assertIn('--output "$RUNNER_TEMP/codex-publish-audit.json" --operational-check', publish)
         self.assertIn('test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$base"', publish)
         self.assertIn('git push origin "HEAD:refs/heads/$branch"', publish)
         self.assertNotIn("--force", publish)
