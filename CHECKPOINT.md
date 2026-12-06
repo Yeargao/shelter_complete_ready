@@ -1,5 +1,7 @@
 # Active checkpoint — CLIP + XGBoost candidate (2026-12-06)
 
+- 2026-12-06 10:14 Asia/Taipei: owner requests Chinese search integration acceptance. Rechecked generated HEAD 36eb12075a04fd280419bb35aa74f993814f384c, all 18 PR workflows action_required; source d75c68c3f5e977ef41b1eaccc5f044b220531218 vs HEAD Compare 285 generated-only paths, Graphify source equivalent. Read AGENTS, GRAPHIFY, frontend-backend-api topic, actual clip_translate, clip_text, clip_index normalize, adoption_routes browse, worker/runtime, release, E2E and workflow. Actual failed run 47555801204 job 145785615959 artifact 15948385672 backend.log confirms translate worker succeeded (187.2 MiB sampled working set, 1109 ms), subsequent adoption worker succeeded, clip_text worker ValueError then HTTP 503. Prior hypothesis of translator failure superseded. Add fixed non-sensitive error categories for token budget/boundaries/projection/embedding, plus native diagnostic using only the failing fixed CI query and pinned prepared assets when HTTP assertion fails. Preserve original E2E assertions, no truncation, no fallback, no paid API, no production change. Exact cause within text worker and successful retest pending; local container lacks native runtimes and external DNS. Retrieval aggregate tokens/time unavailable.
+
 - Active branch: improve/clip-xgboost-v12
 - Active PR: 27
 - Active phase: N3

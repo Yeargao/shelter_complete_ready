@@ -8,6 +8,20 @@ from clip_index import normalize
 
 TEXT_SHA256="73baab855d406190da9faa498cfedf65f15cf309f4cc7385b7b032e6d08e5c3a"
 TEXT_VERSION="clip-text-int8:"+TEXT_SHA256
+
+# Fixed categories are safe to log through the existing isolated worker.
+class TextTokenBudgetError(ValueError):
+    pass
+
+class TextTokenizerMismatch(ValueError):
+    pass
+
+class TextProjectionError(ValueError):
+    pass
+
+class TextEmbeddingError(ValueError):
+    pass
+
 def prompt(query):
     q=" ".join(unicodedata.normalize("NFKC",query).split())
     if not q or len(q)>512 or not re.search(r"[A-Za-z]",q):
@@ -37,8 +51,10 @@ def text_vector(root,query):
     tok.no_padding();tok.no_truncation()
     enc=tok.encode(query,add_special_tokens=True)
     ids=enc.ids
-    if not 2<=len(ids)<=77 or ids[0]!=49406 or ids[-1]!=49407:
-        raise ValueError("CLIP token limit or tokenizer mismatch")
+    if not 2<=len(ids)<=77:
+        raise TextTokenBudgetError("CLIP token limit")
+    if ids[0]!=49406 or ids[-1]!=49407:
+        raise TextTokenizerMismatch("CLIP tokenizer mismatch")
     opts=ort.SessionOptions()
     opts.intra_op_num_threads=opts.inter_op_num_threads=1
     opts.enable_cpu_mem_arena=False;opts.enable_mem_pattern=False
@@ -50,12 +66,15 @@ def text_vector(root,query):
     # Pad only if the exported graph requires a fixed length.
     size=inputs["input_ids"].shape[-1]
     if isinstance(size,int):
-        if size<len(ids):raise ValueError("CLIP text too long")
+        if size<len(ids):raise TextTokenBudgetError("CLIP text too long")
         padded=ids+[49407]*(size-len(ids))
     else:padded=ids
     feed={"input_ids":np.asarray([padded],dtype=np.int64)}
     if "attention_mask" in inputs:feed["attention_mask"]=np.asarray([[1]*len(ids)+[0]*(len(padded)-len(ids))],dtype=np.int64)
     if "position_ids" in inputs:feed["position_ids"]=np.arange(len(padded),dtype=np.int64).reshape(1,-1)
     result=session.run(["text_embeds"],feed)[0]
-    if result.shape!=(1,SPEC.dimension):raise ValueError("Text projection mismatch")
-    return normalize(result[0],SPEC)
+    if result.shape!=(1,SPEC.dimension):raise TextProjectionError("Text projection mismatch")
+    try:
+        return normalize(result[0],SPEC)
+    except ValueError as exc:
+        raise TextEmbeddingError("Invalid text embedding") from exc

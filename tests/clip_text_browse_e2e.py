@@ -32,6 +32,40 @@ def rows(c,h,q=""):
 
 def scores(result):return {r["animal_id"]:r["visual_score"] for r in result["recommendations"]}
 
+def diagnose_chinese_fixture(query):
+    """On failure, inspect only the fixed CI fixture with real pinned assets.
+    This host-side diagnostic is not a constrained container acceptance pass.
+    Never log arbitrary application queries or change the original assertion.
+    """
+    import subprocess
+    import sys
+    from pathlib import Path
+    backend=Path(__file__).resolve().parents[1]/"backend"
+    script="""
+import sys
+sys.path.insert(0,sys.argv[1])
+from clip_translate import translate
+from clip_text import prompt,verify_assets,text_vector
+from tokenizers import Tokenizer
+root,query=sys.argv[2:]
+translated=translate(root,query)
+print("CI fixture native translation:",repr(translated),flush=True)
+q=prompt(translated)
+_,path=verify_assets(root)
+tok=Tokenizer.from_file(str(path))
+tok.no_padding();tok.no_truncation()
+ids=tok.encode(q,add_special_tokens=True).ids
+print("CI fixture CLIP token count:",len(ids),"boundary IDs:",ids[:1],ids[-1:],flush=True)
+vector=text_vector(root,q)
+print("CI fixture native text dimension:",len(vector),flush=True)
+"""
+    try:
+        result=subprocess.run([sys.executable,"-c",script,str(backend),str(DB.parent/"prepared"),query],timeout=90,check=False)
+        print("CI fixture diagnostic exit code:",result.returncode,flush=True)
+    except (OSError,subprocess.TimeoutExpired) as exc:
+        print("CI fixture diagnostic unavailable:",type(exc).__name__,flush=True)
+
+
 def api_test():
     before=business_snapshot()
     with httpx.Client(base_url=API,timeout=240) as c:
@@ -45,7 +79,12 @@ def api_test():
         initial=rows(c,h)
         assert len(initial["recommendations"])==80
         dog=rows(c,h,"a dog");car=rows(c,h,"a car")
-        zh=rows(c,h,"我想找一隻有黑白相間的長毛和垂下來的耳朵的狗")
+        fixture="我想找一隻有黑白相間的長毛和垂下來的耳朵的狗"
+        try:
+            zh=rows(c,h,fixture)
+        except AssertionError:
+            diagnose_chinese_fixture(fixture)
+            raise
         import re
         assert zh["translation_model_version"].startswith("opus-mt-zh-en-ct2-int8:")
         assert re.search(r"[A-Za-z]",zh["query"]) and not re.search(r"[\u3400-\u9fff]",zh["query"])
