@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `409de74a6550b46f0a4bf8afaa5e77ce1fe8f5db`
+Source SHA: `84bd58b44c166f9e1e5e9991baea285aa823778b`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -222,6 +222,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
 - [tests/test_adoption_return_risk_audit.py](modules/46fbd140e0db80e2.md) — Regression or research test code.
 - [tests/test_adoption_score_cache.py](modules/23e77d2002b8b064.md) — Regression or research test code.
+- [tests/test_adoption_semantic_safety.py](modules/04dcf30a9ef21c92.md) — Regression or research test code.
 - [tests/test_adoption_showcase.py](modules/854346a136fc578d.md) — Regression or research test code.
 - [tests/test_adoption_speed_integration.py](modules/7567e560fb53fd85.md) — Regression or research test code.
 - [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
@@ -265,6 +266,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_missing_due_date.py](modules/0d033def1de01a21.md) — Regression or research test code.
 - [tests/test_recovery_acceptance_tools.py](modules/d52bdc778981e051.md) — Regression or research test code.
 - [tests/test_recovery_photo_inventory.py](modules/fdaef8580e0cf65d.md) — Regression or research test code.
+- [tests/test_recovery_photo_quarantine.py](modules/1a2c28d846267175.md) — Regression or research test code.
 - [tests/test_recovery_properties.py](modules/3091eea4b5954332.md) — Regression or research test code.
 - [tests/test_recovery_routes.py](modules/5653228b33e7a1fa.md) — Regression or research test code.
 - [tests/test_recovery_v3.py](modules/ec2583ce853fd199.md) — Regression or research test code.
