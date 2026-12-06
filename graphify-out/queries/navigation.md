@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `9bf7738ca92bd3566330f17be90afc81dd0391b5`
+Source SHA: `46ee7820c2d3120fc20651a30f12725d28bc848a`
 
 Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -93,7 +93,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L25 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L69, L72, L234 (3 matches)
+- frontend/src/components/common/ShelterChat.tsx — L69, L72, L241 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L14, L16 (3 matches)
 - frontend/src/pages/AdoptionPage.tsx — L28, L96 (2 matches)
