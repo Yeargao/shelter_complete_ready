@@ -1,6 +1,6 @@
 # frontend/src/components/common/ScheduleCalendar.tsx
 
-Source SHA: `9cfe80b45180f4bbd809118a6bc3c22efb46c256`
+Source SHA: `50cdcca08da06a90e32102f2fcd4dd1595e9f9aa`
 
 ## Purpose
 Reusable UI components.
