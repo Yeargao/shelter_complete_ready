@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `c16697507ec8ef74a0410396f2eca14e3a3653e3`
+Source SHA: `2f2772cfffb5101ed65e53ae43b709c2d7a6227f`
 
-Matched 109 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 110 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -24,23 +24,23 @@ Static extraction only; verify all edges against source.
 - .test_literal_endpoint() — `tests/test_document_sync.py:L764`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
-- add_staff() — `backend/main.py:L527`
-- adoption_source_ids() — `backend/main.py:L253`
-- allocate() — `backend/main.py:L900`
-- analyze_animal_photo() — `backend/main.py:L1191`
-- animal() — `backend/main.py:L407`
-- animal_deworming() — `backend/main.py:L604`
-- animal_display_row() — `backend/main.py:L263`
-- animal_stays() — `backend/main.py:L315`
-- animal_vaccinations() — `backend/main.py:L598`
-- AnimalExitInput — `backend/main.py:L231`
-- AnimalInput — `backend/main.py:L218`
-- AnimalReadmitInput — `backend/main.py:L236`
-- animals() — `backend/main.py:L302`
+- add_staff() — `backend/main.py:L541`
+- adoption_source_ids() — `backend/main.py:L267`
+- allocate() — `backend/main.py:L914`
+- analyze_animal_photo() — `backend/main.py:L1205`
+- animal() — `backend/main.py:L421`
+- animal_deworming() — `backend/main.py:L618`
+- animal_display_row() — `backend/main.py:L277`
+- animal_stays() — `backend/main.py:L329`
+- animal_vaccinations() — `backend/main.py:L612`
+- AnimalExitInput — `backend/main.py:L245`
+- AnimalInput — `backend/main.py:L232`
+- AnimalReadmitInput — `backend/main.py:L250`
+- animals() — `backend/main.py:L316`
 - auth_guard() — `backend/main.py:L80`
-- batch_reassign() — `backend/main.py:L1178`
-- BatchRequest — `backend/main.py:L1173`
-- build_tasks() — `backend/main.py:L789`
+- batch_reassign() — `backend/main.py:L1192`
+- BatchRequest — `backend/main.py:L1187`
+- build_tasks() — `backend/main.py:L803`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -91,7 +91,7 @@ Static extraction only; verify all edges against source.
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
 - backend/clip_intake.py — L274, L281, L290, L327 (4 matches)
-- backend/main.py — L71, L296, L301, L307 (47 matches)
+- backend/main.py — L71, L310, L315, L321 (47 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)

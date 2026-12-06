@@ -1,6 +1,6 @@
 # tests/test_recovery_photo_inventory.py
 
-Source SHA: `c16697507ec8ef74a0410396f2eca14e3a3653e3`
+Source SHA: `2f2772cfffb5101ed65e53ae43b709c2d7a6227f`
 
 ## Purpose
 Regression or research test code.
@@ -13,7 +13,11 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 - Isolated fixtures only; inventory is never a deletion capability. — `tests/test_recovery_photo_inventory.py:L1`
 - .test_read_snapshot_required_remote_rejected() — `tests/test_recovery_photo_inventory.py:L100`
 - .test_root_symlink_rejected() — `tests/test_recovery_photo_inventory.py:L110`
+- AutomaticInventoryTests — `tests/test_recovery_photo_inventory.py:L119`
+- .test_automatic_daily_summary_is_read_only_and_has_no_keys() — `tests/test_recovery_photo_inventory.py:L122`
+- .test_automatic_scope_disabled_remote_and_missing_root() — `tests/test_recovery_photo_inventory.py:L144`
 - InventoryTests — `tests/test_recovery_photo_inventory.py:L15`
+- .test_automatic_inventory_incomplete_scan_preserves_unknown() — `tests/test_recovery_photo_inventory.py:L158`
 - .setUp() — `tests/test_recovery_photo_inventory.py:L16`
 - .file() — `tests/test_recovery_photo_inventory.py:L31`
 - .scan() — `tests/test_recovery_photo_inventory.py:L38`
@@ -27,6 +31,7 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 ## Cross-module dependency leads
 - out: `backend/care_photos.py` (calls)
 - out: `backend/care_photos.py` (imports_from)
+- out: `backend/care_photos.py` (uses)
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 1 of 1 candidate locations. Verify runtime resolution.
