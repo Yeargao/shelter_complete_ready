@@ -4,7 +4,36 @@
     "reconciled": false,
     "attempts": null,
     "estimated_nanodollars": null,
-    "sources": ["TEST_EVIDENCE.md#?-workflow-gemini-??"]
+    "sources": [
+      "TEST_EVIDENCE.md#?-workflow-gemini-??"
+    ],
+    "observed_usage": [
+      {
+        "provider": "Google AI Studio",
+        "project": "shelterAI",
+        "tier_displayed": "Free tier",
+        "observed_at": "2026-12-06T21:24:00+08:00",
+        "window_days": 28,
+        "key_scope_displayed": "All API Keys",
+        "owner_reported_first_use": "2026-11-26",
+        "requests": 80,
+        "input_tokens": 23376,
+        "output_tokens": 1384,
+        "total_tokens": 24760,
+        "models_displayed": [
+          "Gemini 3.1 Flash Lite",
+          "Gemini 3.5 Flash Lite"
+        ],
+        "billing_verified": false,
+        "all_projects_verified": false,
+        "source": "CHECKPOINT.md current continuation; owner screenshots and handoff"
+      }
+    ]
   },
-  "allocations": []
+  "allocations": [],
+  "policy": {
+    "max_additional_paid_nanodollars": 0,
+    "real_transport_enabled": false,
+    "max_total_attempts": 3000
+  }
 }

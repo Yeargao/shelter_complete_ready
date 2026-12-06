@@ -21,14 +21,25 @@ export const fontResource = /^https:\/\/(?:fonts\.googleapis\.com|fonts\.gstatic
 type Asset = {url: string; agent: string; contentType: string; sha256: string; body: string};
 type Download = {status: number; contentType: string; body: Buffer};
 function verify(entry: Asset, url: string, agent: string): Buffer {
-  const mime = new URL(url).hostname === 'fonts.googleapis.com' ? /^text\/css(?:;|$)/i : /^font\/woff2(?:;|$)/i;
+  const stylesheet = new URL(url).hostname === 'fonts.googleapis.com';
+  // Google returned actual WOFF2 bytes with text/html on 2026-12-06.
+  // Only the known font host may use this exception, and only with a WOFF2 header.
+  const mime = stylesheet ? /^text\/css(?:;|$)/i : /^(?:font\/woff2|text\/html)(?:;|$)/i;
   if (!entry || entry.url !== url || entry.agent !== agent || typeof entry.body !== 'string' ||
-      entry.body.length > Math.ceil(maxBytes / 3) * 4 || !mime.test(entry.contentType)) {
-    throw Error('Invalid visual font fixture metadata');
+      typeof entry.contentType !== 'string' || entry.body.length > Math.ceil(maxBytes / 3) * 4 || !mime.test(entry.contentType)) {
+    const observed = typeof entry?.contentType === 'string'
+      ? entry.contentType.slice(0,100).replace(/[^a-zA-Z0-9\/;= ._+-]/g,'?') : '(missing)';
+    throw Error('Invalid visual font fixture metadata; content-type=' + observed);
   }
   const body = Buffer.from(entry.body, 'base64');
   if (!body.length || body.length > maxBytes || body.toString('base64') !== entry.body || hash(body) !== entry.sha256) {
     throw Error('Invalid visual font fixture digest');
+  }
+  if (!stylesheet && (body.length <= 48 || body.toString('ascii',0,4) !== 'wOF2' ||
+      body.readUInt32BE(8) !== body.length || !body.readUInt16BE(12) || body.readUInt16BE(14) !== 0 ||
+      body.readUInt32BE(16) < 12 + 16 * body.readUInt16BE(12) ||
+      !body.readUInt32BE(20) || body.readUInt32BE(20) > body.length - 48)) {
+    throw Error('Invalid WOFF2 font fixture header');
   }
   return body;
 }
@@ -78,7 +89,11 @@ export async function installVisualFonts(page: Page, replayOnly = false) {
       }
       const entry = await pending;
       session.assets.set(key,entry.sha256);
-      await route.fulfill({status:200,headers:{'content-type':entry.contentType,'access-control-allow-origin':'*'},body:verify(entry,url,agent)});
+      // Preserve upstream MIME in the cached metadata; replay the identical bytes
+      // using the correct MIME for the validated WOFF2 response.
+      const body = verify(entry,url,agent);
+      const contentType = new URL(url).hostname === 'fonts.gstatic.com' ? 'font/woff2' : entry.contentType;
+      await route.fulfill({status:200,headers:{'content-type':contentType,'access-control-allow-origin':'*'},body});
     } catch (e) {
       session.failures.push(`${url}: ${String(e)}`);
       await route.abort('failed');

@@ -49,6 +49,10 @@ def authorized(ledger, revision, repetitions):
     if not os.getenv('CHATBOT_TEST_GEMINI_API_KEY'):
         raise BudgetDenied('missing_key')
     committed_ledger(ledger, revision)
+    # Real research runs are disabled independently of historical allocations.
+    # Keep the existing fixture/Mock experiments and historic receipts intact.
+    if json.loads(Path(ledger).read_bytes()).get('policy', {}).get('real_transport_enabled') is not True:
+        raise BudgetDenied('real Gemini research disabled by owner zero-paid policy')
     allocation = load_allocation(ledger, os.environ['GITHUB_RUN_ID'], os.environ['GITHUB_RUN_ATTEMPT'])
     sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if (allocation.get('code_sha') != sha or allocation['model'] != MODEL

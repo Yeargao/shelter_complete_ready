@@ -90,6 +90,11 @@ def settings_error():
         return 'invalid_model'
     if any(limit(name) == 0 for name in LOCAL_BUDGET_DEFAULTS):
         return 'local_budget_disabled'
+    # The production callable is closed before SDK import, reservation or telemetry.
+    # Existing tests explicitly replace it with an in-process fixture; environment
+    # variables alone cannot replace the callable or authorize the real transport.
+    if gemini_call is _REAL_GEMINI_CALL and not REAL_GEMINI_TRANSPORT_APPROVED:
+        return 'zero_paid_transport_disabled'
     return None
 
 
@@ -141,7 +146,18 @@ def http_client():
     return httpx.Client(timeout=20, follow_redirects=False)
 
 
+# Owner requires zero additional charges. No environment variable can override
+# this transport gate. Reopening requires separately reviewed free-only proof.
+REAL_GEMINI_TRANSPORT_APPROVED = False
+
+
+class GeminiTransportDisabled(ValueError):
+    pass
+
+
 def gemini_call(instruction, content, schema, maximum, model=None):
+    if not REAL_GEMINI_TRANSPORT_APPROVED:
+        raise GeminiTransportDisabled('real Gemini transport disabled by zero-paid policy')
     from google import genai
     from google.genai import types
     with http_client() as transport, genai.Client(
@@ -176,6 +192,9 @@ def gemini_call(instruction, content, schema, maximum, model=None):
             ),
         )
         return result.model_dump(mode='json', by_alias=True, exclude_none=True)
+
+
+_REAL_GEMINI_CALL = gemini_call
 
 
 def generate(connect, kind, instruction, data, schema, validate, images=()):
@@ -269,6 +288,8 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
             error, cooldown = 'upstream_error', 15
     except httpx.RequestError:
         error, cooldown = 'network_error', 15
+    except GeminiTransportDisabled:
+        error, cooldown, rejected = 'zero_paid_transport_disabled', 3600, True
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         error, cooldown = 'invalid_response', 15
     elapsed=round((time.perf_counter()-started)*1000)

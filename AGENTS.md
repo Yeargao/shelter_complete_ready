@@ -30,7 +30,7 @@ gh run list --branch (git branch --show-current) --limit 20 --json databaseId,he
 
 繼承已驗收的 N1，接續目前 Goal 的 N2、N3 與最終驗收。自主分析問題、選擇最貼合原始規格且安全、最小範圍的實作，記錄決策。一般技術選擇、程式修改及階段切換直接執行。測試失敗時讀取日誌、修正及重測，持續完成其他可執行工作。
 
-以最新使用者明確授權為準；本次隔離續作禁止遠端寫入、推送、觸發 CI、合併及部署，舊 PR 授權不適用。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步更新 CHECKPOINT.md 的現行區塊，歷史事件依需求定位於 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 所有 Workflow 累計上限維持 3,000 次與估算 USD 5，失敗最多額外重試 2 次，每次均計入。保留目前 Goal。
+以最新使用者明確授權為準；本次使用者於 2026-12-06 22:34（Asia/Taipei）僅授權 V4 單一正常推送至 codex/shelter-inference 及必要免費 GitHub Actions；額度不足即停止，不合併 main 或正式部署。其他遠端寫入仍須最新明確授權，舊 PR 授權不適用。外部資源或權限受阻時立即填入 BLOCKERS.md 並接續獨立工作，同步更新 CHECKPOINT.md 的現行區塊，歷史事件依需求定位於 PROGRESS.md。遵守系統要求的安全授權及現有分支、Draft、正式資料與部署限制。Gemini 全專案累計上限維持 3,000 次（非免費額度或呼叫授權），新增實際付費上限 USD 0；舊估算 USD 5 僅屬歷史規格及 Mock 測試，不是支出授權。真實 transport 保持停用，未取得可獨立驗證的免費使用與帳單證據不得呼叫、重試或替換模型／金鑰／專案；亦不得啟用付費服務。GitHub Actions 維持帳戶 USD 0 硬性預算及超額阻擋；只允許標準免費 runner，不新增付費方案、預算、runner、無界重跑或重複 Artifact。保留研究及驗收證據，不為降低成本擅自刪除歷史。未確認外部服務免費使用或操作授權時停止相關操作，繼續本機或唯讀工作。保留目前 Goal。
 
 ## Graphify-first Retrieval（每次任務必須執行）
 

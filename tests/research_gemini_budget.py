@@ -20,11 +20,20 @@ def unsigned(value):
 
 
 def verify_append_only(previous, current):
+    if 'policy' in previous and previous['policy'] != current.get('policy'):
+        raise BudgetDenied('zero-paid policy cannot be removed or changed')
+    if 'policy' in current and current['policy'] != {
+            'real_transport_enabled': False, 'max_additional_paid_nanodollars': 0,
+            'max_total_attempts': MAX_ATTEMPTS}:
+        raise BudgetDenied('invalid zero-paid policy')
     old_rows = previous['allocations']
     rows = current['allocations']
     if rows[:len(old_rows)] != old_rows:
         raise BudgetDenied('historical allocations cannot be changed or removed')
     old_history = previous['history']
+    old_observations = old_history.get('observed_usage', [])
+    if current['history'].get('observed_usage', [])[:len(old_observations)] != old_observations:
+        raise BudgetDenied('historical usage observations cannot be changed or removed')
     if old_history['reconciled']:
         history = current['history']
         if (not history['reconciled']
@@ -36,6 +45,11 @@ def verify_append_only(previous, current):
 
 def load_allocation(path, run_id, attempt):
     ledger = json.loads(Path(path).read_bytes())
+    # The historical allocation schema supports positive-cost mock fixtures only.
+    # No real allocation is authorized under the current policy, even if a file
+    # is edited to claim transport_enabled=true or a zero-cost allowance.
+    if 'policy' in ledger:
+        raise BudgetDenied('real Gemini transport not authorized under zero-paid policy')
     history = ledger['history']
     if ledger['schema'] != 1 or history['reconciled'] is not True or not history['sources']:
         raise BudgetDenied('historical Gemini usage is not reconciled')
