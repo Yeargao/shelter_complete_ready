@@ -1,8 +1,8 @@
 # design-system
 
-Source SHA: `dc3aa1d64e93f7ffe82a96ada2e768cd1ddc1fb4`
+Source SHA: `7ef396807303c283248d280439cd49a9bce295a0`
 
-Matched 7 nodes; showing 7 nodes and up to 40 adjacent edges.
+Matched 8 nodes; showing 8 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -11,6 +11,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L37`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
+- Regularized Fisher-style diagonal feature weighting using training labels. — `tests/clip_independent_dogfacenet.py:L101`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 - .test_t02_safety_style_or_new_consumer_invalidates_proof() — `tests/test_document_governance.py:L121`
 
