@@ -375,6 +375,10 @@
       "old_blob": "ed5e1ee40338343572df92627159e9119d2d2820",
       "replacement": "stages/RETIRED_MODEL_HISTORY.md",
       "reason": "One historical test solely exercises the removed reset CLI on a disposable copy. Preserve pinned replay, replace live safety coverage with no-write 401/403/410 assertions. Fixed historical source 3fb1519770a7bb65a49e4bdc3d02111bc28dc4ea; exact-head regression and reference check pending."
+    },
+    "frontend/src/components/common/Labels.tsx": {
+      "old_blob": "8ada0cb28c19f79ab970f906fd67aac895e570b6",
+      "reason": "Owner's 2026-12-06 cleanup scope, selective integration of PR15. Exact source 07265a7 and Document consistency run 47639747171/job 146051166148 artifact 15982529874: git grep across frontend/backend/tests/scripts/.github finds no Labels module consumer or dynamic glob; AnimalDetail defines its own independent healthLabel, not an import. Private frontend package and Graphify module page show no exported external package contract/static edge. The original four functions are preserved at main ba8135670c1505625d1167a5447de086d638ccfc. The separately test-referenced assignmentPresentation.ts remains intact. This is a reviewed candidate deletion; exact build, CI, links and generated-index regression must still pass."
     }
   }
 }
