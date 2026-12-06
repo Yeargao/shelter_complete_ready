@@ -112,6 +112,57 @@ class QuarantineSafety(unittest.TestCase):
         self.assertEqual(json.loads((self.receipt_dir/'receipt.json').read_text()),plan)
         self.assertFalse(self.live.exists());self.assertEqual(self.restore()['status'],'restored')
 
+    def test_process_exit_after_rename_and_restore_link(self):
+        # Real independent process termination, not a simulated exception/unwind.
+        # This is not a physical power-loss or production-filesystem durability proof.
+        code = """
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+import care_photos as cp
+db, root, key, phase, raw = sys.argv[2:]
+name = 'rename' if phase == 'quarantine' else 'link'
+actual = getattr(os, name)
+def interrupt(*args, **kwargs):
+    actual(*args, **kwargs)
+    os._exit(71)
+setattr(cp.os, name, interrupt)
+if phase == 'quarantine':
+    cp.quarantine_local_photo(db, root, json.loads(raw), approved_exclusive_namespace=True)
+else:
+    cp.restore_local_photo(db, root, key, approved_exclusive_namespace=True)
+"""
+        plan=self.plan()
+        base=[sys.executable,'-c',code,str(Path(__file__).resolve().parents[1]/'backend'),
+              str(self.db),str(self.root),self.key]
+        child=subprocess.run(base+['quarantine',json.dumps(plan)],timeout=10,capture_output=True)
+        self.assertEqual(child.returncode,71,child.stderr.decode(errors='replace'))
+        self.assertEqual(json.loads((self.receipt_dir/'receipt.json').read_text()),plan)
+        self.assertFalse(self.live.exists())
+        self.assertEqual(self.payload.read_bytes(),b'original fixture bytes')
+        child=subprocess.run(base+['restore','{}'],timeout=10,capture_output=True)
+        self.assertEqual(child.returncode,71,child.stderr.decode(errors='replace'))
+        self.assertEqual(self.live.stat().st_ino,self.payload.stat().st_ino)
+        self.assertEqual(self.restore()['status'],'restored')
+        self.assertEqual(self.restore()['status'],'already_restored')
+        self.assertEqual(self.live.read_bytes(),b'original fixture bytes')
+        self.assertFalse(self.payload.exists())
+
+    def test_wal_reader_does_not_prove_quiescence(self):
+        # A writer reservation can coexist with an older reader; do not move any photo.
+        with sqlite3.connect(self.db) as setup:
+            self.assertEqual(setup.execute('PRAGMA journal_mode=WAL').fetchone()[0],'wal')
+        reader=sqlite3.connect(self.db,isolation_level=None)
+        try:
+            reader.execute('BEGIN')
+            reader.execute('SELECT * FROM task_photos').fetchall()
+            self.assertTrue(reader.in_transaction)
+            self.assertEqual(self.plan()['key'],self.key)
+            self.assertTrue(reader.in_transaction)
+            self.assertTrue(self.live.exists())
+            self.assertFalse(self.receipt_dir.exists())
+        finally:
+            reader.rollback();reader.close()
+
     def test_disabled_scope_permissions_and_approval(self):
         with patch.dict(os.environ,{'SHELTER_PHOTO_RECOVERY_ENABLED':'0'}),self.assertRaises(ValueError):self.plan()
         with patch.dict(os.environ,{'SHELTER_DB_PATH':str(self.db)+'-other'}),self.assertRaises(ValueError):self.plan()

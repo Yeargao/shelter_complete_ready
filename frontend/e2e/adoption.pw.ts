@@ -77,12 +77,24 @@ for (const width of widths) {
         JSON.stringify({role: 'manager', user_id: 1})));
       const dog = {animal_id: 1, name: '測試犬', species: 'dog', breed: '米克斯', age_months: 12,
         dewormed: 'yes', vaccinated: 'yes', sterilized: 'no', health: 'healthy', predicted_adoption_speed: 2};
+      let previewCalls=0,confirmedCalls=0;
       await page.route('**/api/**', route => {
         const url = new URL(route.request().url());
+        if (url.pathname === '/api/adoption/criteria-preview') {
+          previewCalls++;
+          expect(route.request().postDataJSON()).toEqual({criteria_text:'打過針且狗',allow_external_proposal:false});
+          return route.fulfill({json:{status:'needs_manual',clauses:[{text:'打過針',canonical:null,locked:false},{text:'狗',canonical:'狗',locked:true}],required_filters:null,llm_fallback_count:0,changed:false}});
+        }
         if (url.pathname === '/api/adoption/questionnaire')
           return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: true}});
         if (url.pathname === '/api/adoption/browse') {
-          const {query,criteria_text} = route.request().postDataJSON();
+          const {query,criteria_text,criteria_rewrite} = route.request().postDataJSON();
+          if (criteria_rewrite) {
+            expect(criteria_text).toBe('打過針且狗');
+            expect(criteria_rewrite).toEqual(['已接種疫苗','狗']);
+            confirmedCalls++;
+            return route.fulfill({json:{changed:false,query,recommendations:[dog]}});
+          }
           if (criteria_text && criteria_text !== '已絕育且已接種疫苗的狗')
             return route.fulfill({status: 422, json: {detail: '照護條件無法完整解析'}});
           return route.fulfill({json: {changed: false, query, recommendations: criteria_text ? [] : [query ? {...dog, visual_score: 0.25} : dog]}});
@@ -122,6 +134,27 @@ for (const width of widths) {
         await page.getByLabel('必要照護條件（可留空）').fill('已絕育或健康');
         await page.getByRole('button',{name:'搜尋',exact:true}).click();
         await expect(page.getByRole('alert')).toContainText('照護條件無法完整解析');
+        await page.getByLabel('必要照護條件（可留空）').fill('打過針且狗');
+        await page.getByRole('button',{name:'搜尋',exact:true}).click();
+        await expect(page.getByRole('alert')).toContainText('照護條件無法完整解析');
+        expect(previewCalls).toBe(0);
+        await page.getByRole('button',{name:'檢查並修正照護條件'}).click();
+        await expect(page.getByRole('group',{name:'逐一確認照護條件'})).toBeVisible();
+        await expect(page.getByLabel('確認條件 2')).toHaveAttribute('readonly','');
+        await expect(page.getByRole('button',{name:'確認條件並搜尋'})).toBeDisabled();
+        await page.getByLabel('確認條件 1').fill('已接種疫苗');
+        expect(confirmedCalls).toBe(0);
+        await page.getByRole('button',{name:'取消修正'}).click();
+        await expect(page.getByRole('group',{name:'逐一確認照護條件'})).toHaveCount(0);
+        expect(confirmedCalls).toBe(0);
+        await page.getByRole('button',{name:'檢查並修正照護條件'}).click();
+        await page.getByLabel('確認條件 1').fill('已接種疫苗');
+        await capture(page,width,'criteria-review');
+        await page.getByRole('button',{name:'確認條件並搜尋'}).click();
+        await expect(page.getByRole('article')).toContainText('測試犬');
+        await expect(page.getByText('必要條件：已接種疫苗且狗')).toBeVisible();
+        expect(confirmedCalls).toBe(1);
+        expect(previewCalls).toBe(2);
       }
     });
   });

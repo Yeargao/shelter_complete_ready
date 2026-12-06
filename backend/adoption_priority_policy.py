@@ -102,7 +102,7 @@ def parse_required_criteria(text, explicit=None):
 
 # The optional language model proposes a controlled phrase, not facts, SQL or
 # executable filters. The caller MUST obtain explicit user confirmation through
-# the existing structured fields before using any candidate. Not mounted.
+# the explicit clause-review submission before using any candidate. External provider disabled.
 PROPOSAL_SCHEMA = {
     "type": "object", "additionalProperties": False, "required": ["clauses"],
     "properties": {"clauses": {"type": "array", "maxItems": 16, "items": {
@@ -116,6 +116,55 @@ _UNSAFE_UNKNOWN = re.compile(
     r"\b(?:or|not|never|without|unless|except|maybe|prefer|ignore|system|prompt|instruction|either|if)\b)", re.I)
 
 
+def _inspect_criteria(text, explicit=None):
+    clauses = _criteria_clauses(text)
+    filters = _validated_explicit(explicit)
+    known = [_known_clause(c) for c in clauses]
+    for values in known:
+        if values is not None:
+            _merge_filters(filters, values)
+    if any(_UNSAFE_UNKNOWN.search(c) for c, values in zip(clauses, known) if values is None):
+        raise ValueError("照護條件有歧義，請使用明確篩選欄位")
+    return clauses, known, filters
+
+
+def preview_required_criteria(text, explicit=None, *, propose=None):
+    """Read-only clause review. Unknown clauses stay unresolved without a provider."""
+    clauses, known, filters = _inspect_criteria(text, explicit)
+    rows = [{"text": c, "canonical": c if k is not None else None, "locked": k is not None}
+            for c, k in zip(clauses, known)]
+    if all(k is not None for k in known):
+        return {"status": "resolved", "clauses": rows, "required_filters": filters,
+                "llm_fallback_count": 0}
+    if propose is None:
+        return {"status": "needs_manual", "clauses": rows, "required_filters": None,
+                "llm_fallback_count": 0}
+    proposal = propose_required_criteria(text, explicit, propose=propose)
+    for row, canonical in zip(rows, proposal["canonical_clauses"]):
+        if not row["locked"]:
+            row["canonical"] = canonical
+    return {"status": "needs_confirmation", "clauses": rows, "required_filters": None,
+            "llm_fallback_count": proposal["llm_fallback_count"]}
+
+
+def validate_required_rewrite(text, rewrite, explicit=None):
+    """A user-submitted replacement for EVERY original clause; never drop a known restriction."""
+    clauses, known, filters = _inspect_criteria(text, explicit)
+    if (not clauses or type(rewrite) is not list or len(rewrite) != len(clauses)
+            or any(type(c) is not str or len(c) > 180 for c in rewrite)):
+        raise ValueError("請逐一確認全部原始照護條件")
+    for canonical, expected in zip(rewrite, known):
+        # Each replacement is one controlled clause, not a new compound expression.
+        normalized = _criteria_clauses(canonical)
+        if len(normalized) != 1:
+            raise ValueError("請逐一確認全部原始照護條件")
+        proposed = _known_clause(normalized[0])
+        if not proposed or (expected is not None and proposed != expected):
+            raise ValueError("照護條件未保留原始限制或仍無法完整解析")
+        _merge_filters(filters, proposed)
+    return filters
+
+
 def propose_required_criteria(text, explicit=None, *, propose=None):
     """Pure, mockable M2 safety gate; at most one proposal call, no execution.
 
@@ -127,17 +176,9 @@ def propose_required_criteria(text, explicit=None, *, propose=None):
     A real transport must separately enforce permission, privacy, quota and
     exactly one attempt; it is intentionally not enabled by this function.
     """
-    clauses = _criteria_clauses(text)
-    filters = _validated_explicit(explicit)
-    known = [_known_clause(c) for c in clauses]
-    # Detect known contradictions even if an unknown clause appears first.
-    for values in known:
-        if values is not None:
-            _merge_filters(filters, values)
+    clauses, known, filters = _inspect_criteria(text, explicit)
     if all(values is not None for values in known):
         return {"status": "resolved", "required_filters": filters, "llm_fallback_count": 0}
-    if any(_UNSAFE_UNKNOWN.search(c) for c, values in zip(clauses, known) if values is None):
-        raise ValueError("照護條件有歧義，請使用明確篩選欄位")
     if propose is None:
         raise ValueError("照護條件無法完整解析；請使用明確篩選欄位")
     # Pass user text only; no animal records, photos, credentials or DB tools.
@@ -157,7 +198,9 @@ def propose_required_criteria(text, explicit=None, *, propose=None):
             raise ValueError("照護條件提案未保留原始限制")
         _merge_filters(candidate, proposed)
     return {"status": "needs_confirmation", "required_filters": None,
-            "candidate_filters": candidate, "clauses": list(clauses), "llm_fallback_count": 1}
+            "candidate_filters": candidate, "clauses": list(clauses),
+            "canonical_clauses": [entry["canonical"] for entry in payload["clauses"]],
+            "llm_fallback_count": 1}
 
 
 def validate_answers(answers):

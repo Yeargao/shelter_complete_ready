@@ -194,3 +194,8 @@ User-supplied P17_Chatbot_Resource_Impact_Addendum.md (SHA256 cdee756096e4f5bce8
 
 ## 2026-12-06：M2 照護條件提案安全層（隔離候選）
 既有確定性搜尋保留，新增型別／值域／控制字元／完整子句驗證，矛盾及已知歧義零模型呼叫。未知改寫最多一次 adapter 提案、逐子句核對原文及已知條件，永遠只回傳未確認候選，不能直接執行。JSON 合法不代表語意忠實；真實 Gemini、權限／用量台帳及人工確認介面尚未接線。15/15 新舊本機測試通過，不是全 N2 驗收。
+
+## 2026-12-06：M2 手動逐子句確認（候選）
+必要照護條件預覽沿用 manager-only 隔離展示 API 與既有 parser；已知子句鎖定、未知子句必須逐一人工改寫，browse 重新驗證全部原始子句與既有結構化限制，不能自動放寬。取消或修改輸入不執行搜尋；外部模型只有未確認提案測試介面，真實 transport 暫停（歷史未對帳且無預留）。新 HTTP、純規則及瀏覽器測試待 CI；不代表全 N2 完成。
+
+Actual isolated authenticated CLIP/XGBoost HTTP and 390px browser review parity added to the existing native suite; no extra workflow or external model. Pending exact candidate CI.

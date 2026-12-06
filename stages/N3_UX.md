@@ -206,3 +206,8 @@ Native dialog closing restores the prior focus synchronously, while its close ev
 
 ## 2026-12-06 — paired font reproducibility (isolated candidate)
 `frontend/e2e/visualFontFixture.ts` captures the actual Google Fonts CSS/WOFF2 responses once per run/attempt/URL/browser user agent and verifies hashes on replay. The paired candidate login may not download a missing baseline font. Cache stays outside uploaded artifacts; PNG manifests include hashes only. Login waits for visible text/placeholder computed font faces before capture. No CSS substitution, snapshot mask or tolerance change. Local trace-resource adapter and reconstructed static DOM replay passed at seven widths; two independent local Chromium launches had exact RGB equality. Full existing-app paired CI and inspection remain required.
+
+## 2026-12-06 — adoption clause review (candidate)
+The existing search error state offers explicit clause review, preserves the original text, locks recognized clauses, and requires a separate confirmation action before submitting a validated rewrite. Cancel and input edits discard the review; the normal search layout and snapshot thresholds are unchanged. Candidate-only seven-width browser regression and actual review screenshots are pending. External model remains disabled.
+
+Actual isolated authenticated CLIP/XGBoost HTTP and 390px browser review parity added to the existing native suite; no extra workflow or external model. Pending exact candidate CI.

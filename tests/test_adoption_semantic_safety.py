@@ -2,10 +2,11 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
-from adoption_priority_policy import parse_required_criteria, propose_required_criteria
+from adoption_priority_policy import (parse_required_criteria, propose_required_criteria,
+    preview_required_criteria, validate_required_rewrite)
 
 
 def response(*pairs):
@@ -79,6 +80,75 @@ class SemanticSafety(unittest.TestCase):
 
     def test_no_adapter_fails_closed(self):
         with self.assertRaises(ValueError): propose_required_criteria('打過針')
+
+
+class ClauseReviewSafety(unittest.TestCase):
+    def test_manual_review_keeps_unknown_and_known_clauses(self):
+        review=preview_required_criteria('打過針且狗',{'sterilized':'yes'})
+        self.assertEqual(review,{'status':'needs_manual','clauses':[
+            {'text':'打過針','canonical':None,'locked':False},
+            {'text':'狗','canonical':'狗','locked':True}],
+            'required_filters':None,'llm_fallback_count':0})
+        self.assertEqual(validate_required_rewrite('打過針且狗',['已接種疫苗','犬'],{'sterilized':'yes'}),
+                         {'vaccinated':'yes','species':'dog','sterilized':'yes'})
+
+    def test_rewrite_cannot_drop_change_or_add_conflicting_clauses(self):
+        for rewrite in ([],['已接種疫苗'],['已接種疫苗','貓'],['不限','狗'],
+                        ['已接種疫苗且健康','狗'],['已接種疫苗','狗','健康'],
+                        ['已接種疫苗','狗\u202e'],[True,'狗']):
+            with self.subTest(rewrite=rewrite),self.assertRaises(ValueError):
+                validate_required_rewrite('打過針且狗',rewrite)
+        for text in ('已絕育或健康','已絕育且未絕育','不限'):
+            with self.subTest(text=text),self.assertRaises(ValueError):
+                validate_required_rewrite(text,['健康'])
+
+    def test_preview_proposal_remains_unconfirmed(self):
+        adapter=Mock(return_value=response(('打過針','已接種疫苗'),('狗','犬')))
+        review=preview_required_criteria('打過針且狗',propose=adapter)
+        self.assertEqual(review['status'],'needs_confirmation')
+        self.assertIsNone(review['required_filters'])
+        self.assertEqual(review['clauses'][0]['canonical'],'已接種疫苗')
+        self.assertEqual(review['clauses'][1],{'text':'狗','canonical':'狗','locked':True})
+        adapter.assert_called_once()
+        self.assertEqual(preview_required_criteria('健康',propose=adapter)['llm_fallback_count'],0)
+        adapter.assert_called_once()
+
+    def test_http_preview_and_rewrite_contract(self):
+        from fastapi import FastAPI, HTTPException, Request
+        from fastapi.testclient import TestClient
+        import adoption_routes as routes
+        app=FastAPI()
+        @app.middleware('http')
+        async def fixture_auth(request:Request,call_next):
+            request.state.user_id=1 if request.headers.get('x-test-role')=='manager' else 2
+            return await call_next(request)
+        app.include_router(routes.router)
+        instance=Mock();instance.public_questionnaire.return_value={}
+        def service(request):
+            if request.state.user_id!=1:
+                raise HTTPException(403,'fixture denied')
+            return instance,Mock()
+        adapter=Mock(return_value=response(('打過針','已接種疫苗'),('狗','犬')))
+        with TestClient(app) as client,patch.object(routes,'service',side_effect=service),patch.object(routes,'visual_enabled',return_value=True),patch.object(routes,'_criteria_proposer',return_value=adapter) as factory:
+            url='/api/adoption/criteria-preview';headers={'x-test-role':'manager'}
+            self.assertEqual(client.post(url,json={'criteria_text':'打過針且狗'}).status_code,403)
+            self.assertEqual(client.post(url,headers=headers,json={'criteria_text':'狗','allow_external_proposal':'true'}).status_code,422)
+            manual=client.post(url,headers=headers,json={'criteria_text':'打過針且狗'})
+            self.assertEqual(manual.status_code,200)
+            self.assertEqual(manual.json()['status'],'needs_manual')
+            self.assertFalse(manual.json()['changed'])
+            for text in ('狗','已絕育或健康','已絕育且未絕育'):
+                client.post(url,headers=headers,json={'criteria_text':text,'allow_external_proposal':True})
+            factory.assert_not_called()
+            proposed=client.post(url,headers=headers,json={'criteria_text':'打過針且狗','allow_external_proposal':True})
+            self.assertEqual(proposed.status_code,200)
+            self.assertIsNone(proposed.json()['required_filters'])
+            self.assertEqual(proposed.json()['status'],'needs_confirmation')
+            adapter.assert_called_once()
+            factory.return_value=None
+            self.assertEqual(client.post(url,headers=headers,json={'criteria_text':'打過針','allow_external_proposal':True}).status_code,503)
+            instance.recommendations.assert_not_called()
+        self.assertIsNone(routes._criteria_proposer(None))
 
 
 if __name__=='__main__': unittest.main()

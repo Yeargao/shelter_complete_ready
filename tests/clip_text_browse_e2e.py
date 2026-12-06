@@ -176,6 +176,24 @@ def api_test():
         for invalid in ("已絕育或健康","已絕育且未絕育","已絕育且活潑","不要未絕育的狗"):
             post(c,h,B,{"query":"","criteria_text":invalid},422)
         post(c,h,B,{"query":"","criteria_text":"未絕育","required_filters":{"sterilized":"yes"}},422)
+        # Actual authenticated HTTP review and confirmed rewrite, with real catalog parity.
+        review_url="/api/adoption/criteria-preview"
+        assert c.post(review_url,json={"criteria_text":"打過針且狗"}).status_code==401
+        post(c,staff,review_url,{"criteria_text":"打過針且狗"},403)
+        assert c.get("/api/adoption/questionnaire",headers=h).json()["criteria_proposal_available"] is False
+        manual=post(c,h,review_url,{"criteria_text":"打過針且狗","required_filters":{"sterilized":"yes"}})
+        assert manual=={"status":"needs_manual","clauses":[
+            {"text":"打過針","canonical":None,"locked":False},{"text":"狗","canonical":"狗","locked":True}],
+            "required_filters":None,"llm_fallback_count":0,"changed":False}
+        post(c,h,review_url,{"criteria_text":"打過針且狗","allow_external_proposal":True},503)
+        post(c,h,review_url,{"criteria_text":"已絕育或健康"},422)
+        post(c,h,B,{"query":"","criteria_text":"打過針且狗"},422)
+        for rewrite in (["已接種疫苗"],["已接種疫苗","貓"],["不限","狗"],["已接種疫苗且健康","狗"]):
+            post(c,h,B,{"query":"","criteria_text":"打過針且狗","criteria_rewrite":rewrite},422)
+        reviewed=post(c,h,B,{"query":"","criteria_text":"打過針且狗","criteria_rewrite":["已接種疫苗","狗"],"required_filters":{"sterilized":"yes"}})
+        assert reviewed["required_filters"]==parsed["required_filters"] and reviewed["llm_fallback_count"]==0
+        assert [r["animal_id"] for r in reviewed["recommendations"]]==expected
+        assert business_snapshot()==before
         negative=post(c,h,B,{"query":"","required_filters":{"sterilized":"no"}})
         assert all(r["sterilized"]=="no" for r in negative["recommendations"])
         assert negative["matched_count"]==sum(r["sterilized"]=="no" for r in initial["recommendations"])
@@ -233,6 +251,25 @@ def browser_test(initial):
                     with page.expect_response(lambda r:r.url.endswith(B) and r.request.method=="POST",timeout=180000):
                         page.get_by_role("button",name="清除搜尋").click()
                     expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in initial["recommendations"]))
+                    page.get_by_role("button",name="清除篩選").click()
+                    page.get_by_label("必要照護條件（可留空）").fill("打過針且狗")
+                    with page.expect_response(lambda r:r.url.endswith(B),timeout=180000) as invalid:
+                        page.get_by_role("button",name="搜尋",exact=True).click()
+                    assert invalid.value.status==422
+                    expect(page.get_by_role("button",name="檢查並修正照護條件")).to_be_visible()
+                    with page.expect_response(lambda r:r.url.endswith("/api/adoption/criteria-preview")) as preview:
+                        page.get_by_role("button",name="檢查並修正照護條件").click()
+                    assert preview.value.status==200 and preview.value.json()["llm_fallback_count"]==0
+                    expect(page.get_by_label("確認條件 2")).to_have_value("狗")
+                    expect(page.get_by_role("button",name="確認條件並搜尋")).to_be_disabled()
+                    page.get_by_label("確認條件 1").fill("已接種疫苗")
+                    with page.expect_response(lambda r:r.url.endswith(B),timeout=180000) as confirmed:
+                        page.get_by_role("button",name="確認條件並搜尋").click()
+                    assert confirmed.value.status==200
+                    reviewed=confirmed.value.json()
+                    assert reviewed["required_filters"]=={"vaccinated":"yes","species":"dog"}
+                    expect(page.locator("#main-content article")).to_have_count(sum(r["vaccinated"]=="yes" and r["species"]=="dog" for r in initial["recommendations"]))
+                    expect(page.get_by_text("必要條件：已接種疫苗且狗")).to_be_visible()
                 tester.fit(page)
                 page.context.close()
                 print("Adoption search/filter viewport",width,flush=True)

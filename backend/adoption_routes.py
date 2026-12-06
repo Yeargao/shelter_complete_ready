@@ -6,7 +6,7 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, StrictInt
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictBool, StrictStr
 from typing import Annotated, Literal
 router=APIRouter(prefix="/api/adoption",tags=["adoption"])
 from low_memory_runtime import enabled as low_memory_enabled, EvictingAdoptionPredictor, MemoryUnavailable
@@ -93,6 +93,8 @@ def questionnaire(request:Request):
     instance,_=service(request)
     result=instance.public_questionnaire()
     result['visual_browse']=visual_enabled(request,result)
+    # Real external proposals are disabled pending reconciled shared budget and privacy approval.
+    result['criteria_proposal_available']=False
     return result
 @router.post("/recommendations")
 def recommendations(body:RecommendationInput,request:Request):
@@ -130,6 +132,40 @@ class BrowseInput(BaseModel):
     query:str=Field(default="",max_length=180)
     required_filters:BrowseFilters=Field(default_factory=BrowseFilters)
     criteria_text:str=Field(default="",max_length=180)
+    criteria_rewrite:list[Annotated[StrictStr,Field(min_length=1,max_length=180)]]|None=Field(default=None,max_length=16)
+
+class CriteriaPreviewInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    criteria_text:str=Field(max_length=180)
+    required_filters:BrowseFilters=Field(default_factory=BrowseFilters)
+    allow_external_proposal:StrictBool=False
+
+def _criteria_proposer(request):
+    """Deliberately disabled. Tests inject a bounded adapter, never a real paid request.
+    Activation requires a separately authorized, privacy-reviewed one-attempt transport
+    and atomically reserved reconciled cross-run budget; the local daily quota is insufficient.
+    """
+    return None
+
+@router.post("/criteria-preview")
+def criteria_preview(body:CriteriaPreviewInput,request:Request):
+    instance,_=service(request)
+    if not visual_enabled(request,instance.public_questionnaire()):
+        raise HTTPException(503,"CLIP 領養搜尋未啟用")
+    from adoption_priority_policy import preview_required_criteria
+    explicit=body.required_filters.model_dump(exclude_none=True)
+    try:
+        review=preview_required_criteria(body.criteria_text,explicit)
+        if review["status"]=="needs_manual" and body.allow_external_proposal:
+            adapter=_criteria_proposer(request)
+            if adapter is None:
+                raise HTTPException(503,"語意提案尚未啟用；請取消外部提案並手動修正")
+            review=preview_required_criteria(body.criteria_text,explicit,propose=adapter)
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    except (TimeoutError,OSError,RuntimeError) as exc:
+        raise HTTPException(503,"語意提案未完成；請手動修正，不會自動重試") from exc
+    return {**review,"changed":False}
 
 @router.post("/browse")
 def browse(body:BrowseInput,request:Request):
@@ -139,7 +175,7 @@ def browse(body:BrowseInput,request:Request):
     instance,connect=service(request)
     if not visual_enabled(request,instance.public_questionnaire()):
         raise HTTPException(503,"CLIP 領養搜尋未啟用")
-    from adoption_priority_policy import QUESTIONS, CARE_RULES, parse_required_criteria
+    from adoption_priority_policy import QUESTIONS, CARE_RULES, parse_required_criteria, validate_required_rewrite
     from clip_text import prompt,TEXT_VERSION
     from clip_translate import needs_translation,validate_chinese_query,VERSION as TRANSLATION_VERSION
     from clip_release import assets_dir
@@ -149,8 +185,10 @@ def browse(body:BrowseInput,request:Request):
     from clip_intake import decode_data_url,sha,preview_photo,raw_for
     from low_memory_runtime import run_worker
     try:
-        required=BrowseFilters.model_validate(parse_required_criteria(
-            body.criteria_text,body.required_filters.model_dump(exclude_none=True))).model_dump(exclude_none=True)
+        explicit=body.required_filters.model_dump(exclude_none=True)
+        verified=(parse_required_criteria(body.criteria_text,explicit) if body.criteria_rewrite is None
+                  else validate_required_rewrite(body.criteria_text,body.criteria_rewrite,explicit))
+        required=BrowseFilters.model_validate(verified).model_dump(exclude_none=True)
         original=validate_chinese_query(body.query.strip())
     except ValueError as exc:raise HTTPException(422,str(exc)) from exc
     translated=bool(original and needs_translation(original))
