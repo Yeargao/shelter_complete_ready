@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `46ee7820c2d3120fc20651a30f12725d28bc848a`
+Source SHA: `409de74a6550b46f0a4bf8afaa5e77ce1fe8f5db`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -264,6 +264,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_local_schedule_policy.py](modules/8e8678f52cfc8180.md) — Regression or research test code.
 - [tests/test_missing_due_date.py](modules/0d033def1de01a21.md) — Regression or research test code.
 - [tests/test_recovery_acceptance_tools.py](modules/d52bdc778981e051.md) — Regression or research test code.
+- [tests/test_recovery_photo_inventory.py](modules/fdaef8580e0cf65d.md) — Regression or research test code.
 - [tests/test_recovery_properties.py](modules/3091eea4b5954332.md) — Regression or research test code.
 - [tests/test_recovery_routes.py](modules/5653228b33e7a1fa.md) — Regression or research test code.
 - [tests/test_recovery_v3.py](modules/ec2583ce853fd199.md) — Regression or research test code.

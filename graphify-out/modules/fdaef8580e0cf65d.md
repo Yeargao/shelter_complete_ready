@@ -1,0 +1,36 @@
+# tests/test_recovery_photo_inventory.py
+
+Source SHA: `409de74a6550b46f0a4bf8afaa5e77ce1fe8f5db`
+
+## Purpose
+Regression or research test code.
+
+## Modification constraints
+Do not alter frozen fixtures or acceptance thresholds to pass a failure.
+
+## Entry points and symbols
+- test_recovery_photo_inventory.py — `tests/test_recovery_photo_inventory.py:L1`
+- Isolated fixtures only; inventory is never a deletion capability. — `tests/test_recovery_photo_inventory.py:L1`
+- .test_read_snapshot_required_remote_rejected() — `tests/test_recovery_photo_inventory.py:L100`
+- .test_root_symlink_rejected() — `tests/test_recovery_photo_inventory.py:L110`
+- InventoryTests — `tests/test_recovery_photo_inventory.py:L15`
+- .setUp() — `tests/test_recovery_photo_inventory.py:L16`
+- .file() — `tests/test_recovery_photo_inventory.py:L31`
+- .scan() — `tests/test_recovery_photo_inventory.py:L38`
+- .test_live_history_recent_and_unobserved() — `tests/test_recovery_photo_inventory.py:L48`
+- .test_missing_schema_protects_unknown() — `tests/test_recovery_photo_inventory.py:L60`
+- .test_symlink_and_hardlink_never_followed() — `tests/test_recovery_photo_inventory.py:L68`
+- .test_bounds_and_unscanned_value_protect_unknown() — `tests/test_recovery_photo_inventory.py:L78`
+- .test_entry_limit_and_cell_limit() — `tests/test_recovery_photo_inventory.py:L85`
+- .test_aggregate_text_byte_limit() — `tests/test_recovery_photo_inventory.py:L93`
+
+## Cross-module dependency leads
+- out: `backend/care_photos.py` (calls)
+- out: `backend/care_photos.py` (imports_from)
+
+## Supplemental Python import locations (source leads, not graph edges)
+Showing 1 of 1 candidate locations. Verify runtime resolution.
+- out: `backend/care_photos.py` — import at `tests/test_recovery_photo_inventory.py:L12`
+
+## Test leads (verify actual coverage)
+- `tests/test_recovery_photo_inventory.py`
