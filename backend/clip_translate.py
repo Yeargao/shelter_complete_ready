@@ -58,7 +58,10 @@ def translate(root,query):
     tokens=src.encode(query,out_type=str)
     if not tokens or len(tokens)>192:raise ValueError("Translation input exceeds token limit")
     model=ctranslate2.Translator(str(directory),device="cpu",compute_type="int8",inter_threads=1,intra_threads=1)
-    result=model.translate_batch([tokens],beam_size=1,max_input_length=193,max_decoding_length=128,return_end_token=True)
+    # Marian source sequences terminate with EOS; SentencePiece alone does not add it.
+    # Use bounded beam search and prevent repeated trigrams rather than truncating
+    # the translated description to fit CLIP. The downstream token gate remains.
+    result=model.translate_batch([tokens+["</s>"]],beam_size=4,max_input_length=193,max_decoding_length=128,no_repeat_ngram_size=3,return_end_token=True)
     out=result[0].hypotheses[0]
     if not out or out[-1]!="</s>":raise ValueError("Translation truncated")
     text=unicodedata.normalize("NFKC",tgt.decode(out[:-1])).strip()
