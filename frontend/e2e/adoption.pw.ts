@@ -56,6 +56,14 @@ for (const width of widths) {
       await expect(page.getByRole('article')).toContainText('0.250');
       await page.getByText('模型使用的英文描述', {exact: false}).scrollIntoViewIfNeeded();
       await capture(page, width, 'search');
+      if (!process.env.SHELTER_VISUAL_FRONTEND) {
+        const line = page.getByText('模型使用的英文描述', {exact: false});
+        expect(await line.evaluate(p => p.scrollWidth <= p.clientWidth)).toBe(true);
+        const checkbox = page.getByLabel('已絕育', {exact: true});
+        await checkbox.focus();
+        await expect(checkbox).toBeFocused();
+        expect((await checkbox.boundingBox())?.width).toBe(20);
+      }
       await page.getByLabel('已絕育', {exact: true}).check();
       await expect(page.getByRole('article')).toHaveCount(0);
       await expect(page.getByText('目前沒有符合條件的研究展示動物。')).toBeVisible();

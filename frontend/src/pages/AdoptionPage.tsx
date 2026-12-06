@@ -76,7 +76,7 @@ function Browse(){
    <p className="muted">翻譯模型：Helsinki-NLP / OPUS-MT（CC BY 4.0，Second Dawn INT8 轉換）。</p>
    <div className="flex flex-wrap gap-2"><button type="submit" disabled={query.isFetching||tooLong}>搜尋</button><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button></div>
    <fieldset className="space-y-2 min-w-0"><legend className="font-medium">照護條件篩選（預設不限）</legend>
-    <div className="flex flex-wrap gap-3">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>setFilters(f=>({...f,[field]:e.target.checked}))}/>{label}</label>)}</div>
+    <div className="adoption-filter-options">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>setFilters(f=>({...f,[field]:e.target.checked}))}/>{label}</label>)}</div>
     <button type="button" className="secondary" onClick={()=>setFilters({})}>清除篩選</button>
    </fieldset>
   </form>
@@ -85,7 +85,7 @@ function Browse(){
   {query.data&&!query.isError&&<div className="space-y-3">
    <h2>領養優先推薦（研究展示）</h2>
    <p role="status">符合篩選：{results.length} 隻 · {submitted?'CLIP 圖文相似度排序':'XGBoost 領養難度排序'}</p>
-   {submitted&&<p className="muted">模型使用的英文描述：{query.data.query}；相似度不是領養成功率。</p>}
+   {submitted&&<p className="muted adoption-query-description">模型使用的英文描述：{query.data.query}；相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的研究展示動物。</p>}
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}

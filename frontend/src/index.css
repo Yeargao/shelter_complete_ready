@@ -87,3 +87,8 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 /* N3: audit-derived text contrast and minimum standalone health link target. */
 .sidebar-footer .opacity-60{opacity:1}
 .app-shell .health-task>a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
+
+.adoption-filter-options {display:flex;flex-wrap:wrap;gap:4px 16px}
+.adoption-filter-options label {display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.adoption-filter-options input[type=checkbox] {flex:none;width:20px;height:20px;margin:0;padding:0}
+.adoption-query-description {overflow-wrap:anywhere}
