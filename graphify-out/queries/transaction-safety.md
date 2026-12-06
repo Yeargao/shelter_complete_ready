@@ -1,6 +1,6 @@
 # transaction-safety
 
-Source SHA: `86b465e712fb9740c4dd7ee27adf735c934eb41f`
+Source SHA: `9bf7738ca92bd3566330f17be90afc81dd0391b5`
 
 Matched 189 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -34,7 +34,7 @@ Static extraction only; verify all edges against source.
 - XGBoost-only, disposable 80-dog academic showcase. No re-identification… — `backend/adoption_only_runtime.py:L1`
 - load_showcase_predictor() — `backend/adoption_routes.py:L29`
 - Disposable native AdoptionSpeed scores for the isolated Linux showcase. — `backend/adoption_score_cache.py:L1`
-- refresh_showcase_scores() — `backend/adoption_score_cache.py:L87`
+- refresh_showcase_scores() — `backend/adoption_score_cache.py:L110`
 - Optional AI tools; no dependency on the shelter's forecasting models. — `backend/ai_tools.py:L1`
 - Deterministic source identity selection for the isolated 80-dog showcase. Read… — `backend/bifor_dataset.py:L1`
 - Opt-in CLIP intake review on the isolated showcase. No identity verdict,… — `backend/clip_intake.py:L1`
