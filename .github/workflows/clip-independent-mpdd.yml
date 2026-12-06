@@ -1,0 +1,42 @@
+name: CLIP independent MPDD research
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/clip_mpdd_research.py'
+      - '.github/workflows/clip-independent-mpdd.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-body-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install existing native dependencies
+        run: python -m pip install onnxruntime==1.23.2 'numpy>=1.26,<3' 'Pillow>=10,<14'
+      - name: Acquire and evaluate MPDD (research only)
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD
+          curl --fail --location --proto '=https' --connect-timeout 15 --max-time 180 --max-filesize 104857600 -o "$RUNNER_TEMP/clip.onnx" 'https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/6ef1ebc8b0766a7a8d11b146462c99cdf74dd22d/onnx/vision_model_quantized.onnx'
+          curl --fail --location --proto '=https' --connect-timeout 15 --max-time 180 --max-filesize 104857600 -o "$RUNNER_TEMP/mpdd.zip" 'https://prod-dcd-datasets-cache-zipfiles.s3.eu-west-1.amazonaws.com/v5j6m8dzhv-1.zip'
+          python tests/clip_mpdd_research.py --weights "$RUNNER_TEMP/clip.onnx" --archive "$RUNNER_TEMP/mpdd.zip" --output "$RUNNER_TEMP/mpdd-evidence.json"
+          git diff --exit-code -- backend/adoption_assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clip-independent-mpdd
+          path: ${{ runner.temp }}/mpdd-evidence.json
+          if-no-files-found: error
+          retention-days: 7
