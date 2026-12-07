@@ -872,7 +872,8 @@ def mount(legacy):
         for table in ('animals', 'staff', 'staff_daily_shifts', 'staff_daily_leave', 'profiles', 'weekly_tasks',
                       'weekly_reports', 'weekly_issues', 'weekly_events', 'task_overrides', 'generated_tasks', 'vaccination_records',
                       'deworming_events', 'assignment_snapshot'):
-            digest.update(json.dumps(rows(db, f'SELECT * FROM {table} ORDER BY rowid'), sort_keys=True, default=str).encode())
+            from resource_revision import update_rows_digest
+            update_rows_digest(digest,db.execute(f'SELECT * FROM {table} ORDER BY rowid'))
         digest.update(today().isoformat().encode())
         return digest.hexdigest()
 

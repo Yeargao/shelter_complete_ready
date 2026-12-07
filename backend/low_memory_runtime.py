@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+from resource_priority import PriorityGate, QueueFull, request_priority
 
 MIB=1024*1024
 LOG=logging.getLogger('uvicorn.error')
@@ -216,13 +217,17 @@ class EvictingAdoptionPredictor:
         return values
 
 class BudgetMiddleware:
-    """Bounded FIFO admission before FastAPI parses JSON / loads models.
+    """Bounded priority admission before FastAPI parses JSON / loads models.
     All API requests serialize in this opt-in demo mode, including care/solver
     requests, so a solver cannot start while a native model worker is resident.
     """
     def __init__(self,app,verify_token):
         self.app=app;self.verify_token=verify_token
-        self.lock=asyncio.Lock();self.waiters=0
+        self.lock=PriorityGate()
+
+    @property
+    def waiters(self):
+        return self.lock.waiters
 
     async def reject(self,scope,receive,send,status,detail):
         body=json.dumps({'detail':detail},ensure_ascii=False).encode('utf-8')
@@ -241,13 +246,13 @@ class BudgetMiddleware:
             uid=self.verify_token(token)
             if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/'))):
                 return await self.app(scope,receive,send) # existing RBAC rejects before model work
-        if self.waiters>=MAX_QUEUE:
-            return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
-        self.waiters+=1
+        priority=request_priority(path,scope.get('method'),headers)
         try:
-            try:await asyncio.wait_for(self.lock.acquire(),QUEUE_SECONDS)
-            except TimeoutError:return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
-        finally:self.waiters-=1
+            await self.lock.acquire(priority,max_waiters=MAX_QUEUE,timeout=QUEUE_SECONDS)
+        except QueueFull:
+            return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
+        except TimeoutError:
+            return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
         try:
             method=scope.get('method')
             clip_photo_write=(os.getenv('SHELTER_CLIP_ENABLED')=='1' and (

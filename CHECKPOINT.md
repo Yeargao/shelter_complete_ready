@@ -1,3 +1,20 @@
+# Active checkpoint — resource admission, Phase 7 integration
+- Active branch: feature/resource-admission-v1
+- Active PR: pending (not opened)
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 2682d6a53037b0a3021f3a65f77486453702d256 (PR #33 merged).
+- Owner authorization 2026-12-08 02:29 Asia/Taipei: complete remaining development, branch/commit/push/PR and necessary free CI; merge main and verify Render/Vercel only after all required acceptance. USD 0, LLM_ENABLED=0; no extra purchases, production DB mutation or reduced thresholds. Owner explicitly directs ChatGPT to continue without Codex.
+- Phase 7 offline handoff contains 16 original-file changes, 26 installed files, 132 isolated tests; not full app/native/browser acceptance. Local Git clone DNS unavailable. Connector reads/writes verified; use exact base blob checks. Branch feature/** chosen to avoid unneeded existing push-triggered CI and auto-deployment. Vercel config main-only; Render production main-only, staging auto-deploy off.
+- First integrated slice BE-02/BE-07: existing serial low-memory HTTP middleware now uses bounded PriorityGate, existing native worker gate unchanged. BE-03/BE-05: exact legacy CAS hash streamed row-by-row in weekly_schedule. Four new source/test blobs match tested local Phase 7 bytes. Local rerun 8 priority and 5 revision tests passed. These are not full-app CI results. No user-facing policy, solver or DB transaction change in this slice. Full remaining candidate not yet integrated; do not run original apply_phase7.py on this modified branch. Reuse original audited base and consume already-integrated anchors; reconcile branch before subsequent changes.
+- Graphify old source 8630c8cd930257cc8f85e373cf4006151492bfc0; full fresh regeneration and all actual acceptance still pending. Preserve frozen research gates. No deployment, budget/env changes, real LLM transport or other-agent dispatch.
+- Next: synchronize remaining Phase 7 source and tests, validate actual native solver/HTTP/browser on isolated fixtures, measure 512 MiB constrained runtime and browser memory, update Graphify/docs, verify artifact allowance and necessary free CI, then consider release only on full passing evidence. No PR until candidate complete and cost gates verified.
+
+---
+
 # Active checkpoint — approved image layout and login scheduling
 - Active branch: improve/shelter-approved-layout-v2
 - Active PR: 33

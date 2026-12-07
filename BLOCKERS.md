@@ -1,3 +1,11 @@
+# Active blockers — resource admission Phase 7 integration
+
+- Full local checkout and native dependency installation unavailable (GitHub DNS); GitHub connector can read/write specific text blobs. First branch slice covers priority admission and streaming revision only. Remaining Phase 7 integration not complete.
+- Required actual-app CI, CP-SAT worker parity/lifecycle and measured headroom, frontend 7-width acceptance, safe foreground latency, cross-process coalescing, Graphify and documentation checks remain open. Existing 132 isolated tests do not establish these criteria.
+- Public standard GitHub runners are free. Current artifact/cache usage cannot be verified with available billing endpoint; avoid triggering existing artifact-producing workflows until free allowance is confirmed. No force push, production data/environment writes, deployment or real LLM calls. Release is authorized only after required gates and free allowance evidence.
+
+---
+
 # Active blockers — approved image layout and login scheduling
 
 - Exact prior source 033e5e4e: one browser failure due to old double-click behavior; N3 historical selector failure blocked candidate capture; CLIP native inference passed but browser backend disconnected; document checkpoint fields invalid. Targeted fixes committed together; exact CI and generated index pending. Concurrent login-solver/model memory interaction is a hypothesis, not proven OOM; production constrained overlap remains unverified.
