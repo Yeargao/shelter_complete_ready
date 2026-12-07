@@ -64,6 +64,23 @@ class WeeklyTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(main.app))
         self.manager, self.staff, self.other = (self.login(x) for x in ('01','02','03'))
 
+    def test_resource_initial_dispatch_actual_http(self):
+        with patch.dict('os.environ',{'SHELTER_INITIAL_DISPATCH_DURABLE':'1'}):
+            self.add('健康狀態待確認',priority=0)
+            preview='/api/schedule/initial-preview'
+            other=self.login('01')
+            self.request('POST',preview,headers=self.staff,expected=403)
+            self.request('POST',preview,headers={},expected=401)
+            first=self.request('POST',preview).json()
+            self.assertEqual(first['initial_status'],'ready',first)
+            plan=first['plan']['plan_id']
+            self.assertEqual(self.request('POST',preview,headers=other).json(),first)
+            self.request('POST','/api/schedule/apply/'+plan,expected=409)
+            self.request('POST','/api/schedule/initial-apply/'+plan,headers=self.staff,expected=403)
+            self.assertTrue(self.request('POST','/api/schedule/initial-apply/'+plan).json()['changed'])
+            self.assertFalse(self.request('POST','/api/schedule/initial-apply/'+plan,headers=other).json()['changed'])
+            self.assertEqual(self.request('POST',preview).json()['initial_status'],'completed')
+
     def test_resource_animal_page_real_http(self):
         image=BytesIO()
         Image.new('RGB',(400,300),'red').save(image,format='PNG')

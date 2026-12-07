@@ -244,7 +244,7 @@ class BudgetMiddleware:
         if path!='/api/auth/login':
             token=headers.get(b'authorization',b'').decode('latin1').removeprefix('Bearer ').strip()
             uid=self.verify_token(token)
-            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/'))):
+            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/','/api/schedule/initial-'))):
                 return await self.app(scope,receive,send) # existing RBAC rejects before model work
         priority=request_priority(path,scope.get('method'),headers)
         try:

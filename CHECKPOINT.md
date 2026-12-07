@@ -25,6 +25,8 @@
 
 - Slice 4: synchronize adoption page/snapshot (4 exact tested blobs), API and bounded low-memory browse gate; preserve legacy unpaged client contract and original manager scope. Remove duplicate resource controls and expose same personal day calendar on mobile, retain quick-report list. All old anchors checked; translation cache already integrated. New source CI pending. Native CLIP and seven-width browser tests not yet verified; existing E2E selectors will need migration to traverse pages rather than assume 80 visible cards. No release.
 
+- Slice 4 source 9b42c9552bda4c2f595c4ab6aa1c9fb8b908d4b7, run 47896661601 both jobs completed success; build and direct snapshot tests pass, native CLIP/browser still pending. Slice 5 adds manager login preview/apply on existing transaction authority, session registry plus optional durable sidecar, RBAC before admission, manual endpoint rejects auto plan. New actual HTTP fixture and durable unit/process tests in supplemental CI. No activation of durable flag outside isolated tests, no main mutation. Native solve remains existing in-process until subsequent worker integration.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling

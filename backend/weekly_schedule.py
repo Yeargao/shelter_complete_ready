@@ -122,6 +122,8 @@ def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
 
 def mount(legacy):
     router = APIRouter(prefix='/api/schedule')
+    from resource_initial_dispatch import DispatchRegistry,DispatchConflict,DispatchCapacity
+    initial_dispatch=DispatchRegistry()
     TAIPEI = ZoneInfo('Asia/Taipei')
     INACTIVE = {'done', 'cancelled'}
     # Retired only from the weekly resource scheduling workflow; keep legacy clinical history.
@@ -1645,6 +1647,39 @@ def mount(legacy):
         return result([],'UNKNOWN',reason)
 
 
+    def initial_revision():
+        with legacy.lock,legacy.connect() as db:
+            db.execute('BEGIN')
+            return revision(db)
+
+    @router.post('/initial-preview')
+    def initial_preview(request:Request):
+        if request.state.user_id!=1:raise HTTPException(403,'僅管理者可自動排程')
+        day=today()
+        owner=hashlib.sha256(request.headers.get('Authorization','').encode()).hexdigest()
+        try:
+            result=initial_dispatch.for_database(legacy.DB,durable=os.getenv('SHELTER_INITIAL_DISPATCH_DURABLE')=='1').preview(owner,day.isoformat(),initial_revision,
+                       lambda:build_preview(day,True,'coverage_first','global',automatic_login=True))
+            return {**result,'changed':False}
+        except DispatchConflict as exc:raise HTTPException(409,'初始排程已嘗試或資料已更新，請手動重新排程') from exc
+        except DispatchCapacity as exc:raise HTTPException(503,'初始排程暫存已滿，請手動重新排程') from exc
+
+    @router.post('/initial-apply/{plan_id}')
+    def initial_apply(plan_id:str,request:Request):
+        if request.state.user_id!=1:raise HTTPException(403,'僅管理者可自動排程')
+        owner=hashlib.sha256(request.headers.get('Authorization','').encode()).hexdigest()
+        def commit(pid):
+            request.state.resource_initial_dispatch=True
+            receipt=apply(pid,request)
+            request.state.resource_initial_receipt=receipt.get('decision_trace')
+            return request.state.resource_initial_revision
+        try:
+            result=initial_dispatch.for_database(legacy.DB,durable=os.getenv('SHELTER_INITIAL_DISPATCH_DURABLE')=='1').apply(owner,plan_id,initial_revision,commit)
+            receipt=getattr(request.state,'resource_initial_receipt',None)
+            return {**result,**({'decision_trace':receipt} if receipt else {})}
+        except DispatchConflict as exc:raise HTTPException(409,'初始排程資料已變更，請手動重新排程') from exc
+        except DispatchCapacity as exc:raise HTTPException(503,'初始排程暫存無法使用，請手動重新排程') from exc
+
     @router.post('/preview')
     def preview(week: date, rolling: bool = False,
                 priority_policy: Literal['coverage_first','urgent_first'] = 'coverage_first',
@@ -1652,7 +1687,7 @@ def mount(legacy):
         return build_preview(week,rolling,priority_policy,strategy,solver_budget_seconds)
 
     def build_preview(week,rolling=False,priority_policy='coverage_first',strategy='global',
-                      solver_budget_seconds=None,*,chat_origin=None,required_events=(),required_shift_day=None):
+                      solver_budget_seconds=None,*,chat_origin=None,required_events=(),required_shift_day=None,automatic_login=False):
         if strategy == 'local' and not local_schedule_enabled():
             raise HTTPException(409,'局部重新排程暫停使用，請重新預覽全域排程')
         # Internal, explicit event assertions are not arbitrary filters or new writers.
@@ -1792,6 +1827,7 @@ def mount(legacy):
         plan_id = uuid4().hex
         proposal={'changes':changes,'status':status,'days':days,'priority_policy':priority_policy,
                   'strategy':strategy,'rescheduling':diagnostics}
+        if automatic_login:proposal['automatic_login']=True
         if required_event_baseline is not None:
             proposal['required_event_baseline']=required_event_baseline
         if local_event_baseline is not None:
@@ -1808,6 +1844,8 @@ def mount(legacy):
                 check_event_baseline(db,days[0],required_event_baseline)
             if local_event_baseline is not None:
                 check_event_baseline(db,days[0],local_event_baseline,local_baseline_digest)
+            if automatic_login and revision(db)!=version:
+                raise HTTPException(409,'初始排程資料已變更，請手動重新排程')
             if strategy=='local' and revision(db) not in ({version,read_revision} if chat_origin is not None else {version}):
                 raise HTTPException(409,'班表事件或排程資料已變更，請重新預覽')
             if exact_shift_counts is not None and revision(db) not in (version,read_revision):
@@ -1908,6 +1946,8 @@ def mount(legacy):
                 raise HTTPException(409, '此預覽沒有可套用的可行解')
             if proposal.get('strategy') == 'local' and not local_schedule_enabled():
                 raise HTTPException(409,'局部重新排程暫停使用，請重新預覽全域排程')
+            if proposal.get('automatic_login') is True and not getattr(request.state,'resource_initial_dispatch',False):
+                raise HTTPException(409,'初始排程只能由原有登入排程入口套用')
             origin=proposal.get('chat_origin')
             allowed={plan['revision']}
             if origin is not None:
@@ -1981,13 +2021,15 @@ def mount(legacy):
                         raise HTTPException(409,blockers[0]['reason'])
             event, _ = event_state(db, plan['week'])
             # Record only the actual final task state, in the same apply transaction.
-            applied_body={k:v for k,v in proposal.items() if k!='chat_origin'}
+            applied_body={k:v for k,v in proposal.items() if k not in ('chat_origin','automatic_login')}
             if proposal.get('days'):
                 applied_body['backlog_snapshot']=backlog_snapshot(tasks_for(db,proposal['days']),placement)
             db.execute('INSERT OR REPLACE INTO weekly_applied VALUES (?,?,?,?,?)',
                        (plan['week'], event, proposal['status'], json.dumps(applied_body),
                         datetime.now(TAIPEI).isoformat()))
             db.execute('DELETE FROM weekly_plans WHERE plan_id=?', (plan_id,))
+            if getattr(request.state,'resource_initial_dispatch',False):
+                request.state.resource_initial_revision=revision(db)
         return {'ok': True}
 
 

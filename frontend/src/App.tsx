@@ -5,7 +5,6 @@ import AdoptionPage from './pages/AdoptionPage';
 import NotificationCenter from './components/common/NotificationCenter';
 import './mobile.css';
 import {api} from './services/api';
-import {taipeiToday} from './components/common/scheduleDates';
 import ShelterChat from './components/common/ShelterChat';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
@@ -55,12 +54,12 @@ export default function App(){
   const stillCurrent=()=>dispatchGeneration.current===generation&&sessionStorage.getItem('shelter_token')===token;
   void (async()=>{
    try{
-    const plan=await api.previewWeek(taipeiToday(),{strategy:'global',priorityPolicy:'coverage_first'});
+    const outcome=await api.initialPreview();
     if(!stillCurrent())return;
-    if(!['OPTIMAL','FEASIBLE','NO_CHANGE'].includes(plan.solver_status))throw Error('尚未取得可行排程');
-    if(plan.changes.length){
-     if(!plan.plan_id||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status))throw Error('沒有可套用方案');
-     await api.applyWeek(plan.plan_id);
+    if(outcome.initial_status==='ready'){
+     const plan=outcome.plan;
+     if(!plan.plan_id||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||plan.change_count<1)throw Error('沒有可套用方案');
+     await api.initialApply(plan.plan_id);
     }
     if(stillCurrent()){
      sessionStorage.setItem(marker,'done');setInitialSchedule('done');
