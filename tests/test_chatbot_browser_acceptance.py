@@ -1256,7 +1256,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 self.assertLessEqual(rect['scroll'],rect['client']+1,rect)
         page.set_viewport_size(original)
 
-    def test_employee_leave_management_persists_and_preserves_assignments(self):
+    def test_employee_leave_management_keeps_dialog_and_releases_affected_assignment(self):
         manager = self.page('01', mobile=True)
         manager.goto(ORIGIN + '/employees')
         expect(manager.get_by_role('heading', name='員工設定', exact=True)).to_be_visible()
@@ -1284,21 +1284,33 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                    if r.method == 'POST' and ('/api/schedule/preview' in r.url
                    or '/api/schedule/apply/' in r.url) else None)
 
-        def save(expected_leave):
+        def save(expected_leave, *, affected=False):
+            dialog.evaluate("(element)=>element.dataset.initialLeaveDialog='true'")
+            if affected:
+                dialog.get_by_role('button', name='儲存請假', exact=True).click()
+                pool = dialog.get_by_role('button', name='放回待指派任務池', exact=True)
+                expect(pool).to_be_enabled()
+                expect(dialog).to_have_attribute('data-initial-leave-dialog','true')
+                self.assert_centered_editor(manager,dialog)
+                manager.keyboard.press('Escape')
+                expect(dialog).to_be_visible()
+                self.assertEqual(self.query_db(assignments_sql,self.task_id),before)
+            else:
+                pool = dialog.get_by_role('button', name='儲存請假', exact=True)
             with manager.expect_response(lambda r: r.url.endswith(endpoint)
                                          and r.request.method == 'PUT', timeout=30000) as response:
-                dialog.get_by_role('button', name='儲存請假', exact=True).click()
+                pool.click()
             self.assertEqual(response.value.status, 200, response.value.text())
             self.assertTrue(response.value.json()['changed'])
             sent = response.value.request.post_data_json
-            self.assertIsNotNone(re.fullmatch(r'[a-f0-9]{64}', sent['expected_revision']))
+            self.assertIsNotNone(re.fullmatch(r'[a-f0-9]{64}', sent['expected_preview']))
             self.assertEqual(sent['full_day'], expected_leave['full_day'])
             self.assertEqual(sent['intervals'], expected_leave['intervals'])
             expect(dialog).to_have_count(0, timeout=30000)
             stored = self.query_db('SELECT payload FROM staff_daily_leave WHERE staff_id=? AND day=?',
                                    self.staff, self.day)
             self.assertEqual(json.loads(stored[0][0]), expected_leave)
-            self.assertEqual(self.query_db(assignments_sql, self.task_id), before)
+            self.assertEqual(self.query_db(assignments_sql, self.task_id), [(None,None,None,'pending')])
             self.assertEqual(self.query_db('SELECT plan_id FROM weekly_plans ORDER BY plan_id'), plans_before)
             self.assertEqual(self.query_db('SELECT * FROM staff WHERE id=?', self.staff), defaults_before)
             self.assertEqual(self.query_db('SELECT * FROM staff_daily_shifts WHERE staff_id=?', self.staff), shifts_before)
@@ -1311,7 +1323,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             dialog.get_by_role('button', name='＋ 新增請假時段', exact=True).click()
             dialog.get_by_label(f'第 {i} 段開始', exact=True).fill(start)
             dialog.get_by_label(f'第 {i} 段結束', exact=True).fill(end)
-        save({'full_day': False, 'intervals': [['09:00','09:15'],['10:00','10:15']]})
+        save({'full_day': False, 'intervals': [['09:00','09:15'],['10:00','10:15']]}, affected=True)
         manager.reload()
         leave_tab.click()
         expect(row).to_contain_text('09:00–09:15', timeout=30000)

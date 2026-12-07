@@ -2678,6 +2678,95 @@ os._exit(73)
             self.assertEqual(assignments(),old_assignments)
         print('P17_IMPACT_SKILL_DEV future_scope=1 readonly=1 scoped_full_equal=1 stale=1 start_denied=1 duplicate_events=0 solver_calls=0')
 
+    def test_v8_leave_disposition_atomic_deadline_alternation_and_retry(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("""UPDATE staff SET skills='["admin:records"]', shift_end='17:00',
+                break_start='12:00',break_end='13:00',available_hours=8,weekly_hours=40 WHERE id=2""")
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start,state,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,?,'pending',0)""",
+                [('v8-a',MONDAY,MONDAY,MONDAY,36),
+                 ('v8-b',MONDAY,MONDAY,MONDAY,37),
+                 ('v8-c',MONDAY,TUESDAY,MONDAY,40),
+                 ('v8-unaffected',TUESDAY,TUESDAY,TUESDAY,36)])
+        url='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':True,'intervals':[]}
+        def version():
+            return self.request('POST',url+'/impact-preview',body).json()['preview_version']
+        def state():
+            with self.main.connect() as db:
+                return {r[0]:tuple(r[1:]) for r in db.execute("""SELECT task_id,staff_id,day,start
+                        FROM weekly_tasks WHERE task_id LIKE 'v8-%'""")}
+        before=state()
+        stale=version()
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET due='2026-11-22' WHERE task_id='v8-b'")
+        self.request('PUT',url,{**body,'expected_preview':stale,'disposition':'auto'},expected=409)
+        current=version()
+        self.request('PUT',url,{**body,'expected_preview':current,'disposition':'auto'},self.staff,expected=403)
+        self.request('PUT',url,{**body,'expected_preview':current,'disposition':'auto'},expected=409)
+        self.assertEqual(before,state())
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM staff_leave_history').fetchone()[0],0)
+            db.execute('UPDATE weekly_tasks SET due=? WHERE task_id=?',(MONDAY,'v8-b'))
+        request={**body,'expected_preview':version(),'disposition':'auto'}
+        self.assertTrue(self.request('PUT',url,request).json()['changed'])
+        after=state()
+        self.assertEqual(after['v8-a'],(2,MONDAY,36))
+        self.assertEqual(after['v8-b'],(2,MONDAY,54))
+        self.assertEqual(after['v8-c'][1],TUESDAY)
+        self.assertEqual(after['v8-unaffected'],before['v8-unaffected'])
+        self.assertFalse(self.request('PUT',url,request).json()['changed'])
+        self.assertEqual(after,state())
+
+    def test_v8_leave_cross_week_concurrent_same_request(self):
+        from concurrent.futures import ThreadPoolExecutor
+        friday, next_monday = '2026-11-27','2026-11-30'
+        class Friday(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return cls(2026,11,27,14,tzinfo=tz)
+        import weekly_schedule
+        self.week()
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start) VALUES
+                ('week-bridge',1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,36)""",
+                (friday,next_monday,friday))
+            db.executemany("""INSERT INTO staff_daily_shifts VALUES
+                (1,?,0,'09:00','11:00','09:30','10:00',0,1.25)""",
+                [('2026-11-28',),('2026-11-29',)])
+        url='/api/schedule/leave/1/'+friday
+        body={'full_day':True,'intervals':[]}
+        with patch.object(weekly_schedule,'datetime',Friday):
+            version=self.request('POST',url+'/impact-preview',body).json()['preview_version']
+            request={**body,'expected_preview':version,'disposition':'auto'}
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcome=list(pool.map(lambda _:self.request('PUT',url,request).json()['changed'],range(2)))
+        self.assertCountEqual(outcome,[True,False])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute("""SELECT staff_id,day,start FROM weekly_tasks
+                                                WHERE task_id='week-bridge'""").fetchone()),(1,next_monday,36))
+            self.assertEqual(db.execute('SELECT count(*) FROM staff_leave_history').fetchone()[0],1)
+
+    def test_v8_leave_pool_preserves_task_and_unaffected_assignment(self):
+        self.week()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,day,staff_id,start,note)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,'保留照護資訊')""",
+                [('v8-pool',MONDAY,MONDAY,36),('v8-keep',MONDAY,MONDAY,37)])
+        url='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':False,'intervals':[['09:00','09:15']]}
+        preview=self.request('POST',url+'/impact-preview',body).json()
+        self.request('PUT',url,{**body,'expected_preview':preview['preview_version'],'disposition':'pool'})
+        with self.main.connect() as db:
+            actual=[tuple(r) for r in db.execute("""SELECT task_id,staff_id,day,start,note FROM weekly_tasks
+                WHERE task_id IN ('v8-pool','v8-keep') ORDER BY task_id""")]
+        self.assertEqual(actual,[('v8-keep',1,MONDAY,37,'保留照護資訊'),
+                                 ('v8-pool',None,None,None,'保留照護資訊')])
+
     def test_preview_multiperiod_leave_transaction_and_conflict(self):
         self.week()
         with self.main.connect() as db:

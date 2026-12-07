@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
+import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type LeaveDispositionTask, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
 import TouchDragHandle,{type TouchSlot} from '../components/common/TouchDragHandle';
 import LeaveEditor,{EmployeeEditorDialog} from '../components/common/LeaveEditor';
@@ -36,7 +36,7 @@ const skills = [
 
 const impactRules:Record<string,string>={'SCHEDULE.MISSING_STAFF':'找不到現行員工','SCHEDULE.SKILL':'技能不符','SCHEDULE.ATTENDANCE':'未出勤','SCHEDULE.SHIFT':'指派時間超出班表或缺少時段','SCHEDULE.BREAK':'與休息時間重疊','SCHEDULE.LEAVE':'與請假時段重疊','SCHEDULE.ELIGIBILITY':'任務資格不符','SCHEDULE.EARLIEST':'早於最早可安排日期','SCHEDULE.OVERLAP':'與既有任務重疊','SCHEDULE.DAILY_CAPACITY':'當日總工時超額（相關工作，非逐項必須移除）'};
 const hours=(quarters:number|null|undefined)=>quarters===null||quarters===undefined?'未提供':(quarters/4).toFixed(2)+'h';
-type SettingInput={kind:'staff';value:Staff}|{kind:'shift';value:WeeklyShift}|{kind:'leave';value:WeeklyShift;leave:StaffLeave};
+type SettingInput={kind:'staff';value:Staff}|{kind:'shift';value:WeeklyShift};
 type SettingPreview={input:SettingInput;preview:ResourceImpactPreview};
 function canAutoSaveStaff(result:SettingPreview){
  const p=result.preview;
@@ -149,7 +149,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const [staffFilter,setStaffFilter]=useState('');
  const [leaveStaff,setLeaveStaff]=useState<number>();
  const [leaveEditor,setLeaveEditor]=useState<WeeklyShift>();
- const [leaveRevision,setLeaveRevision]=useState<string>();
+ const [leaveImpact,setLeaveImpact]=useState<{leave:StaffLeave;affected:LeaveDispositionTask[]}>();
  const [priorityPolicy,setPriorityPolicy]=useState<SchedulePriorityPolicy>('coverage_first');
  const previewInFlight=useRef(false);
  const applyInFlight=useRef(false);
@@ -277,26 +277,42 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  },onSuccess:async(data)=>{if(data){await qc.invalidateQueries({queryKey:['care-facts']});await refresh();}}});
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const event=useMutation({mutationFn:({id,date}:{id:string;date?:string})=>api.taskEvent(id,date?{event:'delay',earliest:date}:{event:'start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
- const previewSetting=useMutation({mutationFn:async(input:SettingInput)=>({input,preview:await (input.kind==='staff'?api.previewStaffImpact(input.value):input.kind==='leave'?api.previewLeaveImpact(input.value.id,input.value.day,input.leave):api.previewShiftImpact(input.value))}),
+ const previewSetting=useMutation({mutationFn:async(input:SettingInput)=>({input,preview:await (input.kind==='staff'?api.previewStaffImpact(input.value):api.previewShiftImpact(input.value))}),
   onSuccess:result=>{if(canAutoSaveStaff(result)){autoSavingStaff.current=true;saveSetting.mutate(result);}else setSettingPreview(result);},onError:()=>setSettingsFeedback('影響分析未成功；設定尚未儲存。'),onSettled:()=>{if(!autoSavingStaff.current)settingsLock.current=false;}});
- const saveSetting=useMutation({mutationFn:async(request:SettingPreview|{input:Extract<SettingInput,{kind:'leave'}>;revision:string})=>{
+ const saveSetting=useMutation({mutationFn:async(request:SettingPreview)=>{
   const {input}=request;
-  if('revision' in request){const {input:leaveInput,revision}=request;const result=await api.saveLeaveFromRevision(leaveInput.value.id,leaveInput.value.day,leaveInput.leave,revision);return {staffId:leaveInput.value.id,day:leaveInput.value.day,message:result.changed?'請假設定已儲存。':'請假設定沒有變更。'};}
   const {preview}=request;
-  if(input.kind==='leave'){const result=await api.saveLeave(input.value.id,input.value.day,input.leave,preview.preview_version);return {staffId:input.value.id,day:input.value.day,message:result.changed?'請假設定已儲存。':'請假設定沒有變更。'};}
   if(input.kind==='shift'){await api.saveShift(input.value,preview.preview_version);return {staffId:input.value.id,day:input.value.day,message:'員工班表設定已儲存。'};}
   const staff=input.value.id?await api.updateStaff(input.value.id,input.value,preview.preview_version):await api.addStaff(input.value,preview.preview_version);
   return {staffId:staff.id,message:input.value.id?'員工設定已儲存。':'員工已新增。'};
  },onSuccess:async result=>{if(autoSavingStaff.current){setSavedSetting(undefined);setSettingsFeedback(result.message);}else{setSavedSetting(result);setSettingsFeedback(result.message+' 任務尚未自動重排。');}setSettingPreview(undefined);setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);await refresh().catch(()=>{});},
- onError:(error,request)=>{setSettingPreview(undefined);if('revision' in request){setSettingsFeedback(error instanceof ApiError?error.message:'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');if(!(error instanceof ApiError)||error.status===409){setLeaveEditor(undefined);setLeaveRevision(undefined);void refresh().catch(()=>{});}return;}setSettingsFeedback(error instanceof ApiError&&error.status>=400&&error.status<500?'設定尚未儲存，請核對原因並重新預覽。':'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');},
+ onError:error=>{setSettingPreview(undefined);setSettingsFeedback(error instanceof ApiError&&error.status>=400&&error.status<500?'設定尚未儲存，請核對原因並重新預覽。':'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');},
  onSettled:()=>{autoSavingStaff.current=false;settingsLock.current=false;}});
  const settingsBusy=previewSetting.isPending||saveSetting.isPending;
- const saveLeaveDirect=(leave:StaffLeave)=>{if(!leaveEditor||!leaveRevision||settingsLock.current||settingsBusy)return;settingsLock.current=true;setSettingsFeedback('');saveSetting.reset();saveSetting.mutate({input:{kind:'leave',value:leaveEditor,leave},revision:leaveRevision});};
+ const leaveChange=useMutation({
+  mutationFn:async({leave,disposition}:{leave:StaffLeave;disposition?:'pool'|'auto'})=>{
+   if(!leaveEditor)throw Error('請重新開啟請假設定');
+   const {id,day}=leaveEditor;
+   const preview=await api.previewLeaveImpact(id,day,leave);
+   const affected=preview.disposition_tasks??preview.impact.affected_tasks.filter(task=>task.rule_ids.includes('SCHEDULE.LEAVE'));
+   if(!disposition&&affected.length)return {leave,affected};
+   if(disposition&&leaveImpact&&JSON.stringify(affected)!==JSON.stringify(leaveImpact.affected)){
+    return {leave,affected};
+   }
+   await api.saveLeave(id,day,leave,preview.preview_version,disposition);
+  },
+  onSuccess:async result=>{
+   if(result){setLeaveImpact(result);return;}
+   setLeaveImpact(undefined);setLeaveEditor(undefined);setSettingsFeedback('請假設定已儲存。');
+   await refresh();
+  },
+ });
+ const saveLeaveDirect=(leave:StaffLeave)=>{if(!leaveChange.isPending)leaveChange.mutate({leave});};
  const requestSetting=(input:SettingInput)=>{if(settingsLock.current||settingsBusy)return;settingsLock.current=true;setSettingPreview(undefined);setSettingsFeedback('');saveSetting.reset();previewSetting.mutate(input);};
  const confirmSetting=()=>{if(!settingPreview||settingPreview.preview.write_blocker||settingsLock.current||settingsBusy)return;settingsLock.current=true;saveSetting.mutate(settingPreview);};
  const editStaffSettings=(value:Staff)=>{setLeaveEditor(undefined);setStaffSettings(value);setShift(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
  const editShiftSettings=(value:WeeklyShift)=>{setLeaveEditor(undefined);setShift(value);setStaffSettings(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
- const cancelSettings=()=>{setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);setSettingPreview(undefined);setSettingsFeedback('本次設定預覽已取消；未變更正式設定。');};
+ const cancelSettings=()=>{setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);setLeaveImpact(undefined);setSettingPreview(undefined);setSettingsFeedback('本次設定預覽已取消；未變更正式設定。');};
  const tasks=useMemo(()=>projectPlacement(week.data?.tasks??[],pendingPlacement),[week.data?.tasks,pendingPlacement]);
  const workers=week.data?.workers??[], days=week.data?.days??[];
  const sid=worker??workers[0]?.id;
@@ -429,10 +445,10 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
     {previewSetting.error&&<ErrorView error={previewSetting.error}/>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
    </form></EmployeeEditorDialog>}
 </section>}
-  {settingsTab==='leave'&&<section className="panel space-y-3"><h2>請假管理</h2><p className="muted">依員工及日期設定全日或多個部分時段；不自動移動任務。</p>
+  {settingsTab==='leave'&&<section className="panel space-y-3"><h2>請假管理</h2><p className="muted">依員工及日期設定全日或多個部分時段。</p>
    <label>篩選員工<select value={leaveStaff??''} disabled={settingsBusy} onChange={e=>setLeaveStaff(e.target.value?Number(e.target.value):undefined)}><option value="">全體員工</option>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-   {!week.isFetching&&!ranges.some(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff))&&<p className="muted">沒有符合日期及篩選條件的員工。</p>}<div className="employee-list">{ranges.filter(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff)).map(s=><article className="employee-item" key={s.id}><div><strong>{s.name}</strong><p>{s.leave?.full_day?'全日請假':s.leave?.intervals.length?s.leave.intervals.map(([a,b])=>a+'–'+b).join('、'):s.attending?'尚無請假':'未出勤（原班表設定）'}</p><p className="muted">有效容量 {s.daily_capacity_hours??'—'}h · 受影響任務 {currentImpact.data?.affected_tasks.filter(t=>t.staff_id===s.id&&t.day===day&&t.rule_ids.includes('SCHEDULE.LEAVE')).length??'—'} 件</p></div><button type="button" className="secondary" disabled={settingsBusy||day<taipeiToday()||!week.data?.leave_revision} onClick={()=>{if(leaveEditor&&!window.confirm('取消未儲存的請假設定？'))return;cancelSettings();setLeaveRevision(week.data?.leave_revision??undefined);setLeaveEditor(s);}}>設定請假</button></article>)}</div>
-   {leaveEditor&&<LeaveEditor key={leaveEditor.id+':'+leaveEditor.day} shift={leaveEditor} busy={settingsBusy||!!settingPreview} onSave={saveLeaveDirect} error={saveSetting.error?.message} onCancel={cancelSettings}/>}
+   {!week.isFetching&&!ranges.some(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff))&&<p className="muted">沒有符合日期及篩選條件的員工。</p>}<div className="employee-list">{ranges.filter(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff)).map(s=><article className="employee-item" key={s.id}><div><strong>{s.name}</strong><p>{s.leave?.full_day?'全日請假':s.leave?.intervals.length?s.leave.intervals.map(([a,b])=>a+'–'+b).join('、'):s.attending?'尚無請假':'未出勤（原班表設定）'}</p><p className="muted">有效容量 {s.daily_capacity_hours??'—'}h · 受影響任務 {currentImpact.data?.affected_tasks.filter(t=>t.staff_id===s.id&&t.day===day&&t.rule_ids.includes('SCHEDULE.LEAVE')).length??'—'} 件</p></div><button type="button" className="secondary" disabled={settingsBusy||day<taipeiToday()||!week.data?.leave_revision} onClick={()=>{if(leaveEditor&&!window.confirm('取消未儲存的請假設定？'))return;cancelSettings();setLeaveEditor(s);}}>設定請假</button></article>)}</div>
+   {leaveEditor&&<LeaveEditor key={leaveEditor.id+':'+leaveEditor.day} shift={leaveEditor} busy={settingsBusy||leaveChange.isPending} onSave={saveLeaveDirect} error={leaveChange.error?.message} affected={leaveImpact?.affected} onDispose={disposition=>{if(leaveImpact&&!leaveChange.isPending)leaveChange.mutate({leave:leaveImpact.leave,disposition});}} onCancel={()=>{leaveChange.reset();cancelSettings();}}/>}
   </section>}
   {settingsTab==='reschedule'&&<section className="panel space-y-3"><h2>重新排程</h2>{scheduleControls}{preview.isPending&&<p role="status">計算排程中…</p>}{preview.error&&<ErrorView error={preview.error}/>} {apply.error&&<ErrorView error={apply.error}/>} {planPanel}</section>}
   {settingsTab!=='reschedule'&&Boolean(settingsFeedback||previewSetting.isPending||previewSetting.error||saveSetting.isPending||saveSetting.error||settingPreview||savedSetting)&&<section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
@@ -443,7 +459,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
     {settingPreview.input.kind==='staff'&&<p>新增技能：{settingPreview.preview.skills_added.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}；移除技能：{settingPreview.preview.skills_removed.map(key=>skills.find(([k])=>k===key)?.[1]??key).join('、')||'無'}</p>}
     {settingPreview.preview.write_blocker&&<p role="alert">設定尚未儲存：{settingPreview.preview.write_blocker}</p>}
     <ImpactSummary impact={settingPreview.preview.impact} before={settingPreview.preview.before_daily} />
-    <button type="button" disabled={settingsBusy||!!settingPreview.preview.write_blocker} onClick={confirmSetting}>{settingPreview.input.kind==='shift'?'儲存班表':settingPreview.input.kind==='leave'?'儲存請假':'儲存員工設定'}</button>{' '}
+    <button type="button" disabled={settingsBusy||!!settingPreview.preview.write_blocker} onClick={confirmSetting}>{settingPreview.input.kind==='shift'?'儲存班表':'儲存員工設定'}</button>{' '}
     <button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消本次設定預覽</button>
    </section>}
    {savedSetting&&<section className="weekly-plan space-y-2" aria-label="已儲存設定影響">

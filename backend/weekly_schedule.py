@@ -1300,12 +1300,94 @@ def mount(legacy):
             shift,value,version,current_revision=leave_proposal(db,staff_id,day,body)
             days=[day.isoformat()]
             before=resource_impact(db,days,staff_id=staff_id,include_candidates=False)
+            proposed={**shift,'leave':value}
             after=resource_impact(db,days,staff_id=staff_id,proposed_shift={'leave':value})
+            affected=leave_affected(db,staff_id,days[0],shift,proposed)
+            disposition_tasks=[{
+                'task_id':task['task_id'],'animal_name':task['animal_name'],'label':task['label'],
+                'start_time':clock(task['start']),
+                'end_time':clock(task['start']+task['quarters']) if task['start'] is not None else None,
+            } for task in affected]
             return {'operation':'change_leave','staff_id':staff_id,'day':days[0],
-                    'before_daily':before['daily'],'impact':after,'skills_added':[],'skills_removed':[],
+                    'before_daily':before['daily'],'impact':after,'disposition_tasks':disposition_tasks,'skills_added':[],'skills_removed':[],
                     'write_blocker':None,'preview_version':version,'confirmation_required':True,
                     'before_capacity_quarters':daily_limit(shift),
                     'after_capacity_quarters':daily_limit({**shift,'leave':value})}
+
+    def leave_affected(db, staff_id, day, original, proposed):
+        assigned=[task for task in tasks_for(db,[day])
+                  if task['staff_id']==staff_id and task['day']==day and task['state']!='cancelled']
+        eligible_states=('pending','in_progress')
+        affected=[task for task in assigned
+                  if task['state'] in eligible_states and task['start'] is not None
+                  and staff_leave.overlaps(proposed,task['start'],task['start']+task['quarters'],slot)]
+        affected_ids={task['task_id'] for task in affected}
+        remaining=[task for task in assigned if task['task_id'] not in affected_ids]
+        before_limit,after_limit=daily_limit(original),daily_limit(proposed)
+        if after_limit < before_limit:
+            # Resolve the additional shortage caused by the leave. Retain the
+            # most urgent remaining work and preserve all immutable placements.
+            prior_shortage=max(0,sum(t['quarters'] for t in assigned)-before_limit)
+            shortage=sum(t['quarters'] for t in remaining)-after_limit-prior_shortage
+            for task in sorted(remaining,key=lambda t:(t['priority'],t['due'] or '9999-12-31',t['task_id']),reverse=True):
+                if shortage<=0:
+                    break
+                if task['state']=='pending' and task['is_active'] and not fixed_task(task):
+                    affected.append(task)
+                    shortage-=task['quarters']
+        return affected
+
+    def dispose_leave_tasks(db, affected, day, disposition, uid, now):
+        for task in affected:
+            if fixed_task(task) or not task['is_active']:
+                raise HTTPException(409,f"無法移動固定或已開始的任務：{task['animal_name']} · {task['label']}")
+        for task in affected:
+            audit_task(db,task,uid,'unassign')
+            db.execute("""UPDATE weekly_tasks SET staff_id=NULL,day=NULL,start=NULL,
+                       reason='請假後放回待指派任務池' WHERE task_id=?""",(task['task_id'],))
+        if disposition=='pool':
+            return
+        last_day = day+timedelta(days=27)
+        days = [(day+timedelta(days=i)).isoformat() for i in range((last_day-day).days+1)]
+        workers,shifts=shifts_for(db,days)
+        occupied=defaultdict(list)
+        for task in tasks_for(db,days):
+            if task['state']!='cancelled' and task['staff_id'] is not None:
+                occupied[task['staff_id'],task['day']].append(task)
+        previous_period={}
+        floor=(now.hour*60+now.minute+int(bool(now.second or now.microsecond))+14)//15
+        for task in sorted(affected,key=lambda t:(t['due'] or '9999-12-31',t['priority'],t['task_id'])):
+            length=task['quarters']
+            candidates=[]
+            if length>0:
+                for d in days:
+                    if not earliest_allows(task,d) or (task['due'] and d>task['due']):
+                        continue
+                    for sid in sorted(workers):
+                        shift=shifts[sid,d]
+                        assigned=occupied[sid,d]
+                        if not eligible(task,shift,d) or length+sum(a['quarters'] for a in assigned)>daily_limit(shift):
+                            continue
+                        if any(a['start'] is None or a['quarters']<=0 for a in assigned):
+                            continue
+                        for lo,hi in windows(shift):
+                            for start in range(max(lo,floor if d==now.date().isoformat() else 0),hi-length+1):
+                                if assignment_conflicts(task['task_id'],sid,d,start,length,assigned):
+                                    continue
+                                period=(d,start>=48)
+                                reused=sid in previous_period and period<=previous_period[sid]
+                                candidates.append((reused,d,start,sid))
+            if not candidates:
+                raise HTTPException(409,f"28 日內找不到符合資格、剩餘工時與期限的時段：{task['animal_name']} · {task['label']}")
+            _,d,start,sid=min(candidates)
+            _,_,blockers=placement_diagnostics(db,task,MoveInput(staff_id=sid,day=date.fromisoformat(d),start_time=clock(start)))
+            if blockers:
+                raise HTTPException(409,blockers[0]['reason'])
+            audit_task(db,task,uid,'assign')
+            db.execute('UPDATE weekly_tasks SET staff_id=?,day=?,start=?,reason=NULL WHERE task_id=?',
+                       (sid,d,start,task['task_id']))
+            occupied[sid,d].append({**task,'staff_id':sid,'day':d,'start':start})
+            previous_period[sid]=max(previous_period.get(sid,(d,start>=48)),(d,start>=48))
 
     @router.put('/leave/{staff_id}/{day}')
     def save_leave(staff_id:int,day:date,body:staff_leave.LeaveInput,request:Request):
@@ -1314,7 +1396,9 @@ def mount(legacy):
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             shift,value,version,current_revision=leave_proposal(db,staff_id,day,body)
-            if shift['leave']==value:
+            proposed={**shift,'leave':value}
+            affected=leave_affected(db,staff_id,day.isoformat(),shift,proposed)
+            if shift['leave']==value and (not body.disposition or not affected):
                 return {'ok':True,'changed':False}
             # Direct saves use the revision of the form's read snapshot; the
             # legacy preview token remains supported for existing callers.
@@ -1324,6 +1408,8 @@ def mount(legacy):
             elif body.expected_preview!=version:
                 raise HTTPException(409,'請假影響預覽已變更，請重新預覽')
             changed=staff_leave.write(db,staff_id,day.isoformat(),request.state.user_id,value)
+            if affected and body.disposition:
+                dispose_leave_tasks(db,affected,day,body.disposition,request.state.user_id,datetime.now(TAIPEI))
             return {'ok':True,'changed':changed}
 
     def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids, time_limit=None, *, applied_backlog=None):
