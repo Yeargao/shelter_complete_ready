@@ -102,7 +102,7 @@ function Browse(){
 export default function AdoptionPage(){
  const query=useQuery({queryKey:['adoption-questionnaire'],queryFn:api.adoptionQuestionnaire,retry:false,refetchOnWindowFocus:false});
  return <section className="space-y-5">
-  <div className="shelter-adoption-heading"><span className="shelter-kicker">FIND A COMPANION</span><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p><p className="shelter-adoption-intro">找到適合彼此的家，從認識每一隻動物開始。</p></div>
+  <div className="shelter-adoption-heading"><span className="shelter-kicker">FIND A COMPANION</span><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p></div>
   {(query.isPending||query.isError)&&<div className="panel space-y-3">
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}

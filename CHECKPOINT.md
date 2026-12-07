@@ -1,3 +1,13 @@
+# Active checkpoint — approved image layout and login scheduling
+- Active branch: improve/shelter-approved-layout-v2
+- Active PR: pending
+- Base main: c5137b36e31c722b488a5b9c1625def3b120cdd5 (PR #32 merged). N2/N3 IN_PROGRESS; NF NOT_STARTED; preserve frozen gates.
+- Owner request 2026-12-07 22:23 Asia/Taipei: implement approved desktop/mobile design, frontend only, automatic seven-day dispatch at manager login; policy buttons repeat click cancels pending replan.
+- Changed frontend only: App, main, AnimalList, ResourcePage, StaffHome, AdoptionPage, approved-layout CSS. Existing data, API, role restrictions, task report/drag geometry preserved. Initial rolling global schedule uses existing preview/apply with feasible status and session dedup; manual preview stays explicit-confirmation, repeat click discards unapplied GUI preview. In-flight solver cannot be stopped via existing API; no auto-apply of manual preview. Existing cancellation endpoint only accepts chat-origin plans; no backend changes. Human-balance policy disabled, because backend supports only coverage_first/urgent_first; no false third policy.
+- Graphify: read GRAPHIFY.md, INDEX.md (source 094ceb6849f3301851d56e61d864648917246a63), frontend-layout and frontend-backend-api and relevant actual source. Full checkout DNS blocked; regenerated index and exact-source CI/browser screenshots pending. Retrieval counts/elapsed/token totals unknown. No tests claimed. No provider calls, backend changes, dependency changes, real production writes during development, manual deploy, force push, or main merge. USD 0. No Codex worker invoked.
+- Acceptance remaining: actual browser at seven widths, real login single auto dispatch (mock/isolated DB only), staff negative RBAC, no repeated dispatch on route/reload, rapid double-click before/after preview, saved-plan non-rollback, failed/conflicting preview, existing native drag and research gates, Graphify and document sync. Generated image is design reference, not pixel-equality test. 
+---
+
 # Active checkpoint — preview-faithful frontend layout
 - Active branch: improve/shelter-preview-layout
 - Active PR: 32

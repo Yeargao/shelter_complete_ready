@@ -1,3 +1,9 @@
+# Active blockers — approved image layout and login scheduling
+
+- No local Git checkout (DNS unavailable), no complete build or actual-app screenshots yet; exact-source CI and Graphify regeneration required. Backend supports two policies only; independent 人力均衡 and server-side cancellation of ordinary GUI solve need separate backend authorization. Retain existing backend and no paid calls; new release not authorized by previous PR-specific approval.
+
+---
+
 # Active blockers — V8 operational development
 
 - First exact integrated source 1839bdee: 14/16 CI success. Fresh V8 80 exact descriptions/aliases, 240 source photos, 250 stable tasks and no-overwrite/restart verified on isolated app. Weekly 144/144 native CP-SAT/HTTP tests passed; no global-optimality or large-batch guarantee. Keep existing DB/seed/photos protected.

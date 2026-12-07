@@ -4,6 +4,8 @@ import AgentEvaluation from './pages/AgentEvaluation';
 import AdoptionPage from './pages/AdoptionPage';
 import NotificationCenter from './components/common/NotificationCenter';
 import './mobile.css';
+import {api} from './services/api';
+import {taipeiToday} from './components/common/scheduleDates';
 import ShelterChat from './components/common/ShelterChat';
 import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
@@ -37,6 +39,32 @@ export default function App(){
  const apiOrigin=(import.meta.env.VITE_API_URL||'').replace(/\/+$/,'');
  const loggedIn=!!session;
  const manager=session?.role==='manager';
+ const attemptedSchedule=useRef(new Set<string>());
+ const [initialSchedule,setInitialSchedule]=useState<'idle'|'running'|'done'|'failed'>('idle');
+ useEffect(()=>{
+  if(!session||session.role!=='manager')return;
+  const token=session.token;
+  const marker='shelter-smart-v1:initial-dispatch';
+  if(attemptedSchedule.current.has(token)||sessionStorage.getItem(marker)==='started')return;
+  attemptedSchedule.current.add(token);sessionStorage.setItem(marker,'started');
+  setInitialSchedule('running');
+  const stillCurrent=()=>sessionStorage.getItem('shelter_token')===token;
+  void (async()=>{
+   try{
+    const plan=await api.previewWeek(taipeiToday(),{strategy:'global',priorityPolicy:'coverage_first'});
+    if(!stillCurrent())return;
+    if(!['OPTIMAL','FEASIBLE','NO_CHANGE'].includes(plan.solver_status))throw Error('尚未取得可行排程');
+    if(plan.changes.length){
+     if(!plan.plan_id||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status))throw Error('沒有可套用方案');
+     await api.applyWeek(plan.plan_id);
+    }
+    if(stillCurrent()){
+     setInitialSchedule('done');
+     await Promise.all([queries.invalidateQueries({queryKey:['schedule-week']}),queries.invalidateQueries({queryKey:['resource-overview']}),queries.invalidateQueries({queryKey:['tasks']}),queries.invalidateQueries({queryKey:['resource-impact']})]);
+    }
+   }catch{if(stillCurrent())setInitialSchedule('failed');}
+  })();
+ },[session,queries]);
  const currentPage=pageLabel(pathname,manager);
  useEffect(()=>{
   document.title=loggedIn?`${currentPage} | Shelter AI`:'智慧收容所登入 | Shelter AI';
@@ -58,7 +86,7 @@ export default function App(){
   const drawer=drawerRef.current;if(!drawer||drawer.open)return;
   drawerTrigger.current=trigger;drawer.returnValue='';drawer.showModal();setDrawerOpen(true);
  }
- function logout(){Object.keys(sessionStorage).filter(k=>k.startsWith('shelter-smart-v1:')).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('shelter_token');sessionStorage.removeItem('shelter_session');queries.clear();warmRequest.current=null;setError('');setPassword('');setDrawerOpen(false);setSession(null)}
+ function logout(){Object.keys(sessionStorage).filter(k=>k.startsWith('shelter-smart-v1:')).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('shelter_token');sessionStorage.removeItem('shelter_session');queries.clear();warmRequest.current=null;setError('');setPassword('');setDrawerOpen(false);attemptedSchedule.current.clear();setInitialSchedule('idle');setSession(null)}
  useEffect(()=>{
   if(loggedIn)return;
   // Warm only on entry to the login page. Reuse the request under React StrictMode.
@@ -134,12 +162,12 @@ export default function App(){
  const renderLinks=(inDrawer=false)=>roleLinks.map(([to,label,Icon,compact])=><NavLink key={to} to={to} end={to!=='/animals'} title={label} aria-label={label} data-compact-label={compact} onClick={()=>{if(inDrawer&&pathname===to)drawerRef.current?.close('navigate')}} className={({isActive})=>isActive?'nav-item active':'nav-item'}><span aria-hidden="true"><Icon size={20} strokeWidth={1.8}/></span>{label}</NavLink>);
  const logoutLabel=manager?'登出管理者':'登出照護人員';
  const roleLabel=manager?'管理者':`照護人員 ${String(session.user_id).padStart(2,'0')}`;
- const brand=<div className="brand"><div className="brand-icon" aria-hidden="true"><PawPrint size={25}/></div><div><strong>森伴 Shelter</strong><small>智慧收容管理平台</small></div></div>;
+ const brand=<div className="brand"><div className="brand-icon" aria-hidden="true"><PawPrint size={25}/></div><div><strong>Shelter</strong></div></div>;
  return <div className={`app-shell ${sidebarCollapsed?'app-shell--nav-collapsed':''}`}>
   <a className="skip-to-content" href="#main-content" onClick={e=>{e.preventDefault();mainRef.current?.focus();}}>跳至主要內容</a>
   <aside className="sidebar"><button type="button" className="sidebar-collapse-toggle" aria-label={sidebarCollapsed?'展開導覽列':'收合導覽列'} title={sidebarCollapsed?'展開導覽列':'收合導覽列'} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={()=>setSidebarCollapsed(v=>!v)}>{sidebarCollapsed?<ChevronRight size={17} aria-hidden="true"/>:<ChevronLeft size={17} aria-hidden="true"/>}</button>{brand}<div className="sidebar-label">工作空間</div><nav id="primary-navigation" aria-label="主要導覽" data-shelter-navigation>{renderLinks()}</nav><div className="sidebar-footer"><button className="secondary" aria-label={logoutLabel} onClick={logout}>登出 · {roleLabel}</button><div><div className="online-dot"/> 健康與收容管理</div></div></aside>
-  <div className="main-column"><header className="topbar"><div className="shelter-topbar-leading"><button type="button" className="shelter-mobile-menu" aria-label="開啟選單" aria-haspopup="dialog" aria-expanded={drawerOpen} aria-controls="shelter-mobile-drawer" onClick={e=>openDrawer(e.currentTarget)}><Menu size={22} aria-hidden="true"/></button><span className="current-page" title="動物收容所智慧決策支援系統"><span className="shelter-breadcrumb">工作空間 / </span><strong>{currentPage}</strong></span></div><div className="topbar-actions"><NotificationCenter key={session.user_id} userId={session.user_id} manager={manager}/>{import.meta.env.VITE_SHELTER_DEMO!=='false'&&<span className="top-pill">展示環境</span>}<span className="shelter-avatar" title={roleLabel} aria-label={roleLabel}>{manager?'森':String(session.user_id).padStart(2,'0')}</span></div></header>
-  <main ref={mainRef} id="main-content" tabIndex={-1} className="content"><Routes><Route path="/" element={manager?<Dashboard/>:<StaffHome userId={session.user_id}/>}/><Route path="/animals" element={<AnimalList/>}/><Route path="/animals/new" element={manager?<AnimalCreate/>:<Navigate to="/animals" replace/>}/><Route path="/animals/:id" element={<AnimalDetail/>}/><Route path="/health" element={manager?<HealthPage/>:<StaffHome userId={session.user_id}/>}/><Route path="/resources" element={manager?<ResourcePage key="resources"/>:<StaffHome userId={session.user_id}/>}/><Route path="/employees" element={manager?<ResourcePage key="employees" settingsOnly/>:<Navigate to="/" replace/>}/><Route path="/ai-tools" element={manager?<AgentEvaluation/>:<Navigate to="/" replace/>}/><Route path="/adoption" element={manager?<AdoptionPage/>:<Navigate to="/" replace/>}/><Route path="/evaluation" element={<Navigate to={manager?"/ai-tools":"/"} replace/>}/></Routes></main></div>
+  <div className="main-column"><header className="topbar"><div className="shelter-topbar-leading"><button type="button" className="shelter-mobile-menu" aria-label="開啟選單" aria-haspopup="dialog" aria-expanded={drawerOpen} aria-controls="shelter-mobile-drawer" onClick={e=>openDrawer(e.currentTarget)}><Menu size={22} aria-hidden="true"/></button><span className="current-page" title="動物收容所智慧決策支援系統"><span className="shelter-breadcrumb">工作空間 / </span><strong>{currentPage}</strong></span></div><div className="topbar-actions"><NotificationCenter key={session.user_id} userId={session.user_id} manager={manager}/>{import.meta.env.VITE_SHELTER_DEMO!=='false'&&<span className="top-pill">展示環境</span>}<span className="shelter-avatar" title={roleLabel} aria-label={roleLabel}><PawPrint size={21} aria-hidden="true"/></span></div></header>
+  <main ref={mainRef} id="main-content" tabIndex={-1} className="content">{manager&&initialSchedule==='running'&&<p className="panel shelter-schedule-status" role="status">正在安排未來七天的照護任務…</p>}{manager&&initialSchedule==='failed'&&<p className="panel shelter-schedule-status" role="alert">初始排程未完成，請在員工設定重新排程。</p>}<Routes><Route path="/" element={manager?<Dashboard/>:<StaffHome userId={session.user_id}/>}/><Route path="/animals" element={<AnimalList/>}/><Route path="/animals/new" element={manager?<AnimalCreate/>:<Navigate to="/animals" replace/>}/><Route path="/animals/:id" element={<AnimalDetail/>}/><Route path="/health" element={manager?<HealthPage/>:<StaffHome userId={session.user_id}/>}/><Route path="/resources" element={manager?<ResourcePage key="resources" initialScheduleBusy={initialSchedule==='running'}/>:<StaffHome userId={session.user_id}/>}/><Route path="/employees" element={manager?<ResourcePage key="employees" settingsOnly initialScheduleBusy={initialSchedule==='running'}/>:<Navigate to="/" replace/>}/><Route path="/ai-tools" element={manager?<AgentEvaluation/>:<Navigate to="/" replace/>}/><Route path="/adoption" element={manager?<AdoptionPage/>:<Navigate to="/" replace/>}/><Route path="/evaluation" element={<Navigate to={manager?"/ai-tools":"/"} replace/>}/></Routes></main></div>
   {manager&&<ConsistencySync key={session.token}/>}<ShelterChat key={session.token} manager={manager}/>
   <nav className="shelter-bottom-nav" aria-label="主要導覽" data-shelter-navigation>
    {mobileLinks.map(to=>{const entry=roleLinks.find(item=>item[0]===to)!;const [,label,Icon,compact]=entry;return <NavLink key={to} to={to} end={to!=='/animals'} aria-label={label} className={({isActive})=>isActive?'shelter-bottom-item active':'shelter-bottom-item'}><Icon size={22} strokeWidth={1.8} aria-hidden="true"/><span>{to==='/resources'?'照護':compact}</span></NavLink>})}
