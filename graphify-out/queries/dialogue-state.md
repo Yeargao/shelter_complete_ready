@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `97f868c576ca484b5175974d9da363ee2bb2feac`
+Source SHA: `b3d9ee3078eb067d2689e4456fceff0eb6752cd8`
 
-Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 65 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,9 +20,9 @@ Static extraction only; verify all edges against source.
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
 - find_slot() — `backend/main.py:L891`
 - eligible_slot() — `backend/main.py:L1078`
-- cancel_chat_session() — `backend/weekly_schedule.py:L1783`
+- cancel_chat_session() — `backend/weekly_schedule.py:L1811`
 - slot() — `backend/weekly_schedule.py:L124`
-- validate_chat_session_version() — `backend/weekly_schedule.py:L1758`
+- validate_chat_session_version() — `backend/weekly_schedule.py:L1786`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
 - placementSlots() — `frontend/src/pages/ResourcePage.tsx:L84`
@@ -39,8 +39,8 @@ Static extraction only; verify all edges against source.
 - .test_capacity_blocker_outside_slot_is_candidate() — `tests/test_local_schedule_control.py:L210`
 - .test_expansion_excludes_slots_blocked_by_fixed_tasks() — `tests/test_local_schedule_control.py:L200`
 - .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L708`
-- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5272`
-- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4494`
+- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5292`
+- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4514`
 
 ## Edges
 - session_version() → checked_session_version() (calls; EXTRACTED)
