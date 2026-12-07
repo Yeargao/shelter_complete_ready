@@ -150,7 +150,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  const [leaveStaff,setLeaveStaff]=useState<number>();
  const [leaveEditor,setLeaveEditor]=useState<WeeklyShift>();
  const [leaveImpact,setLeaveImpact]=useState<{leave:StaffLeave;affected:LeaveDispositionTask[]}>();
- const [priorityPolicy,setPriorityPolicy]=useState<SchedulePriorityPolicy>('coverage_first');
+ const [priorityPolicy,setPriorityPolicy]=useStored<SchedulePriorityPolicy>('resource-priority-policy','coverage_first');
  const previewInFlight=useRef(false);
  const pendingPolicy=useRef<SchedulePriorityPolicy>();
  const cancelledPreview=useRef(false);
@@ -225,7 +225,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
    if(pendingPolicy.current===policy&&!cancelledPreview.current){cancelledPreview.current=true;setNotice('已取消本次重新派工；不會套用計算結果。');}
    return;
   }
-  if(plan?.gui_request?.priorityPolicy===policy&&plan.origin!=='chat'&&(!plan.plan_id||!savedPlans[plan.plan_id])){
+  if(plan?.gui_request?.priorityPolicy===policy&&plan.origin!=='chat'&&(!plan.plan_id||!savedPlans[plan.plan_id])&&(!plan.plan_id||!['stale','unknown','cancelled'].includes(planFeedback[plan.plan_id]??''))){
    setPlan(undefined);setNotice('已取消重新派工預覽，原有派工不變。');return;
   }
   setPriorityPolicy(policy);
@@ -412,7 +412,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  };
  const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
  const scheduleControls=<div className="shelter-policy"><strong>最佳化政策</strong><div className="shelter-policy-buttons" role="group" aria-label="最佳化政策">
-   {([{value:'coverage_first',label:'任務覆蓋率優先'},{value:'urgent_first',label:'緊急任務優先'}] as const).map(({value,label})=><button key={value} type="button" className={priorityPolicy===value?'':'secondary'} aria-pressed={priorityPolicy===value} disabled={historical||week.isPending||initialScheduleBusy||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy||(preview.isPending&&pendingPolicy.current!==value)} onClick={()=>startPreview(value)}>{label}</button>)}
+   {([{value:'coverage_first',label:'任務覆蓋率優先'},{value:'urgent_first',label:'緊急任務優先'}] as const).map(({value,label})=><button key={value} type="button" className={priorityPolicy===value?'':'secondary'} aria-pressed={preview.isPending?pendingPolicy.current===value&&!cancelledPreview.current:plan?.origin!=='chat'&&plan?.gui_request?.priorityPolicy===value&&(!plan.plan_id||!savedPlans[plan.plan_id])} disabled={historical||week.isPending||initialScheduleBusy||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy||(preview.isPending&&pendingPolicy.current!==value)} onClick={()=>startPreview(value)}>{label}</button>)}
    <button type="button" className="secondary" disabled title="現有排程 API 尚無獨立人力均衡政策">人力均衡</button>
   </div></div>;
  const planPanel=<>{plan&&!retiredLocalPlan&&<section className="weekly-plan space-y-2"><h3>任務變動</h3>

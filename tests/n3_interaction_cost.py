@@ -34,10 +34,10 @@ def collect(out):
                         step('open animal list',animals)
                         def search():
                             page.get_by_label('搜尋名稱或編號').fill('小橘001')
-                            expect(page.locator('.ux-animal-card a' if width<681 else '.ux-animal-table a').filter(has_text='小橘001').first).to_be_visible(timeout=30000)
+                            expect(page.locator('.ux-animal-card a').filter(has_text='小橘001').first).to_be_visible(timeout=30000)
                         step('filter animal',search)
                         def detail():
-                            page.locator('.ux-animal-card a' if width<681 else '.ux-animal-table a').filter(has_text='小橘001').first.click()
+                            page.locator('.ux-animal-card a').filter(has_text='小橘001').first.click()
                             expect(page.get_by_role('heading',name='小橘001',exact=False)).to_be_visible()
                         step('open detail',detail)
                         def back():

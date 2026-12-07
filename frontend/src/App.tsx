@@ -40,15 +40,19 @@ export default function App(){
  const loggedIn=!!session;
  const manager=session?.role==='manager';
  const attemptedSchedule=useRef(new Set<string>());
+ const dispatchGeneration=useRef(0);
  const [initialSchedule,setInitialSchedule]=useState<'idle'|'running'|'done'|'failed'>('idle');
  useEffect(()=>{
   if(!session||session.role!=='manager')return;
   const token=session.token;
   const marker='shelter-smart-v1:initial-dispatch';
-  if(attemptedSchedule.current.has(token)||sessionStorage.getItem(marker)==='started')return;
+  if(attemptedSchedule.current.has(token))return;
+  const prior=sessionStorage.getItem(marker);
+  if(prior){setInitialSchedule(prior==='done'?'done':'failed');return;}
   attemptedSchedule.current.add(token);sessionStorage.setItem(marker,'started');
+  const generation=++dispatchGeneration.current;
   setInitialSchedule('running');
-  const stillCurrent=()=>sessionStorage.getItem('shelter_token')===token;
+  const stillCurrent=()=>dispatchGeneration.current===generation&&sessionStorage.getItem('shelter_token')===token;
   void (async()=>{
    try{
     const plan=await api.previewWeek(taipeiToday(),{strategy:'global',priorityPolicy:'coverage_first'});
@@ -59,10 +63,10 @@ export default function App(){
      await api.applyWeek(plan.plan_id);
     }
     if(stillCurrent()){
-     setInitialSchedule('done');
+     sessionStorage.setItem(marker,'done');setInitialSchedule('done');
      await Promise.all([queries.invalidateQueries({queryKey:['schedule-week']}),queries.invalidateQueries({queryKey:['resource-overview']}),queries.invalidateQueries({queryKey:['tasks']}),queries.invalidateQueries({queryKey:['resource-impact']})]);
     }
-   }catch{if(stillCurrent())setInitialSchedule('failed');}
+   }catch{if(stillCurrent()){sessionStorage.setItem(marker,'failed');setInitialSchedule('failed');}}
   })();
  },[session,queries]);
  const currentPage=pageLabel(pathname,manager);
@@ -86,7 +90,7 @@ export default function App(){
   const drawer=drawerRef.current;if(!drawer||drawer.open)return;
   drawerTrigger.current=trigger;drawer.returnValue='';drawer.showModal();setDrawerOpen(true);
  }
- function logout(){Object.keys(sessionStorage).filter(k=>k.startsWith('shelter-smart-v1:')).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('shelter_token');sessionStorage.removeItem('shelter_session');queries.clear();warmRequest.current=null;setError('');setPassword('');setDrawerOpen(false);attemptedSchedule.current.clear();setInitialSchedule('idle');setSession(null)}
+ function logout(){Object.keys(sessionStorage).filter(k=>k.startsWith('shelter-smart-v1:')).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('shelter_token');sessionStorage.removeItem('shelter_session');queries.clear();warmRequest.current=null;setError('');setPassword('');setDrawerOpen(false);dispatchGeneration.current++;attemptedSchedule.current.clear();setInitialSchedule('idle');setSession(null)}
  useEffect(()=>{
   if(loggedIn)return;
   // Warm only on entry to the login page. Reuse the request under React StrictMode.
