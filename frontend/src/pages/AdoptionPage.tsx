@@ -70,7 +70,7 @@ function Browse(){
  const tooLong=isChinese&&chineseLength>25;
  const results=(query.data?.recommendations??[]).filter(a=>FILTERS.every(([field,,value])=>!filters[field]||a[field]===value));
  return <div className="space-y-4">
-  <form className="panel space-y-3" onSubmit={e=>{e.preventDefault();if(busy||tooLong)return;const q=input.trim();if(q===submitted)void query.refetch();else setSubmitted(q)}}>
+  <form className="panel space-y-3 shelter-adoption-search" onSubmit={e=>{e.preventDefault();if(busy||tooLong)return;const q=input.trim();if(q===submitted)void query.refetch();else setSubmitted(q)}}>
    <h2>搜尋領養動物</h2>
    <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
    <p id="adoption-query-limit" className="muted" role={tooLong?"alert":undefined}>中文或中英混合描述最多25字（不含空白）{isChinese?`，目前 ${chineseLength}/25 字`:""}{tooLong?"，請縮短描述。":""}</p>
@@ -87,7 +87,7 @@ function Browse(){
    <p role="status">符合篩選：{results.length} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
-   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0">
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
     <h3>{i+1}. <Link to={'/animals/'+a.animal_id}>{a.name}</Link></h3>
     <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · {a.breed??'品種未知'} · {a.age_months===null?'年齡未知':a.age_months+' 個月'}</p>
@@ -102,7 +102,7 @@ function Browse(){
 export default function AdoptionPage(){
  const query=useQuery({queryKey:['adoption-questionnaire'],queryFn:api.adoptionQuestionnaire,retry:false,refetchOnWindowFocus:false});
  return <section className="space-y-5">
-  <div><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p></div>
+  <div className="shelter-adoption-heading"><span className="shelter-kicker">FIND A COMPANION</span><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p><p className="shelter-adoption-intro">找到適合彼此的家，從認識每一隻動物開始。</p></div>
   {(query.isPending||query.isError)&&<div className="panel space-y-3">
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}

@@ -140,7 +140,7 @@ const careIcons:Record<string,LucideIcon>={健康照護:Stethoscope,疫苗:Syrin
 export default function AgentEvaluation(){
  const guide=useQuery({queryKey:['care-guide'],queryFn:api.careGuide,staleTime:Infinity});
  return <section className="usage-guide" aria-labelledby="usage-guide-title">
-  <h1 id="usage-guide-title">使用說明</h1>
+  <div className="shelter-guide-heading"><span className="shelter-kicker">HELP CENTER</span><h1 id="usage-guide-title">使用說明</h1><p className="muted">依工作情境認識系統操作、功能及使用限制。</p></div>
 
   <details className="guide-card guide-section guide-blue">
    <summary><GuideHeading icon={MessageCircle} title="收容所助理｜功能與權限"/></summary>

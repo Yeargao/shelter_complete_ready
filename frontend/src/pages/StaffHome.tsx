@@ -199,7 +199,7 @@ export default function StaffHome({userId}:{userId:number}) {
  useChatPageContext({page:'staff_home',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{status:taskFilter}});
  const go=(date:string)=>{setDay(date);setSelectedId(undefined);};
  return <section className="space-y-4">
-  <h1>照護人員工作台</h1>
+  <div className="hero shelter-section-hero"><span className="eyebrow">CARE TEAM</span><h1>照護人員工作台</h1><p>今天的每一項照護，都是動物更好的生活。</p></div>
   <details className="panel"><summary>我的異常回報（{amendments.data?.filter(a=>['pending','awaiting_impact'].includes(a.status)).length??0} 筆待處理）</summary>
    {amendments.isLoading&&<p role="status">載入申請中…</p>}{amendments.error&&<ErrorView error={amendments.error}/>}
    {amendments.data?.length===0&&<p className="muted">尚無異常回報</p>}

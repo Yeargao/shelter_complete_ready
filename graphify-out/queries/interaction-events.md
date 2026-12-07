@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `6b6f7b3c661d5cdfaf2e3bdc7c85db7853a92867`
+Source SHA: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → confirm() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/App.tsx — L106, L109, L122 (3 matches)
+- frontend/src/App.tsx — L107, L110, L123 (3 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L79, L80, L81 (23 matches)
 - frontend/src/components/animals/BiforReview.tsx — L56, L59, L60, L61 (10 matches)
 - frontend/src/components/common/CameraCapture.tsx — L101, L102, L104, L105 (7 matches)

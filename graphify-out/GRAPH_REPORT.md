@@ -1,10 +1,10 @@
-# Graph Report - shelter-graph-tdg9_hm_  (2026-12-07)
+# Graph Report - shelter-graph-o_6y6t8d  (2026-12-07)
 
 ## Corpus Check
 - cluster-only mode — file stats not available
 
 ## Summary
-- 5071 nodes · 12555 edges · 220 communities (158 shown, 62 thin omitted)
+- 5071 nodes · 12556 edges · 220 communities (158 shown, 62 thin omitted)
 - Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 575 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 

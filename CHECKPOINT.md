@@ -1,3 +1,23 @@
+# Active checkpoint — visual-only frontend refresh
+- Active branch: improve/shelter-visual-refresh
+- Active PR: 31
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Owner request 2026-12-07 20:00 Asia/Taipei: implement the approved green/cream preview appearance, preserve weekly dispatch, frontend presentation only. USD 0; no real LLM, no production data changes or deployment without PR-specific release authorization.
+- Base: main `d1e8e93d166679ff02c754ecfb015f277fcc276e` (PR #30 merged; verified actual GitHub metadata; historical checkpoint below retained).
+- UI source: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`. Eight frontend paths modified: App.tsx, index.css, pages/{AdoptionPage,AgentEvaluation,AnimalList,Dashboard,HealthPage,StaffHome}.tsx. Existing real data and controls retained; no mock data copied. Login baseline and navigation role restrictions retained. No new dependencies.
+- Verified remote compare lists only those eight runtime paths, zero backend paths. Exact original blob SHAs match for ResourcePage.tsx, ResourceBoard.css, ScheduleCalendar.tsx, mobile.css, services/api.ts and package.json. Weekly geometry and workflow logic are not edited; UI regression acceptance pending.
+- Graphify-first: GRAPHIFY.md, graphify-out/INDEX.md and design-system/responsive-design queries; source 6b6f7b3c vs base compare returned no non-generated paths. Direct source and presentation dependencies reviewed. New source index requires regeneration; no manual generated-file edits. Retrieval totals/tokens/elapsed not measured (null).
+- BLOCKED local GitHub DNS; no complete checkout, full frontend build, or actual-app browser screenshots in this session. Do not treat prior HTML demo tests as integration evidence. Required next: exact-source frontend build/unit, existing native weekly and browser regressions, seven-width visual review, fresh Graphify, operational document check, then owner-specific release approval. No frozen test changes, no forced push, no main merge or deployment.
+- 2026-12-07 20:10 Asia/Taipei: owner explicitly authorizes PR #31 operational validation and normal main merge after required gates. No budget/plan/env changes, no paid calls, no backend changes, no manual deployment. Prior V8-specific release authorization does not substitute for this.
+- Initial exact source 7d989909: Vercel deployment gate/frontend build (47816594467), N3 paired schedule drag and adoption visual jobs (146620232083, 146620232223) passed. Reversible care frontend static assertion expected old emoji; updated assertion to BookOpen and verified icon JSX + accessible navigation label, retained original route and schedule assertions (b89bf78c). Historical backend evaluation job 146620231538 timed out at unchanged 90s; no backend fix or timeout increase authorized. Document/Graphify operational audit failed due checkpoint PR/phase syntax, corrected exact fields without changing research gates. Stale review advisories retained. Generated head f71186b2 compared to 7d989909: 299 generated-only files; generated head action_required not acceptance. New exact-source CI pending. Do not claim visual manual review or provider release verified.
+- PR description is the live handoff for this scoped task; retain historical V8 evidence below.
+
+---
+
 # Active checkpoint — V8 operational development
 - Active branch: improve/shelter-v8
 - Active PR: 30

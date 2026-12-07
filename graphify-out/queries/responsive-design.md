@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `6b6f7b3c661d5cdfaf2e3bdc7c85db7853a92867`
+Source SHA: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`
 
 Matched 24 nodes; showing 24 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -77,17 +77,17 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (11 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
-- frontend/src/index.css — L3, L11, L14, L15 (22 matches)
+- frontend/src/index.css — L3, L11, L14, L15 (24 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
 - frontend/src/pages/AgentEvaluation.css — L4, L25, L78, L210 (6 matches)
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (37 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (18 matches)
 - frontend/src/ux.css — L11, L12, L14, L21 (18 matches)
-- frontend/src/App.tsx — L45 (1 matches)
+- frontend/src/App.tsx — L46 (1 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L114 (5 matches)
 - frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
 - frontend/src/pages/AdoptionPage.tsx — L90 (1 matches)
 - frontend/src/pages/AnimalList.tsx — L18 (1 matches)
-- frontend/src/pages/Dashboard.tsx — L13 (1 matches)
+- frontend/src/pages/Dashboard.tsx — L14 (1 matches)
 - frontend/src/pages/ResourcePage.tsx — L167, L168, L169 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)
