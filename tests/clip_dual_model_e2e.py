@@ -203,7 +203,7 @@ def browser_tests(aid):
                 dialog=page.get_by_role("dialog",name="疑似重複建檔提醒");expect(dialog).to_be_visible(timeout=60000)
                 assert dialog.evaluate("(e)=>e.scrollWidth<=e.clientWidth+1")
                 tester.fit(page)
-                expect(dialog.get_by_text("SHA-256 原圖相同")).to_be_visible()
+                expect(dialog.get_by_text("原始照片完全相同")).to_be_visible()
                 dialog.get_by_role("radio",name="沿用此編號").first.check()
                 dialog.get_by_label("人工確認理由").fill("Same original photo in isolated CI")
                 dialog.get_by_role("button",name="確認此選擇").click()
@@ -214,7 +214,7 @@ def browser_tests(aid):
                     assert result.value.json()["animal_id"]==aid
                     expect(page).to_have_url(ORIGIN+"/animals/"+str(aid))
                     with page.expect_download() as dl:
-                        page.get_by_role("button",name="下載原始照片（CLIP 測試）").click()
+                        page.get_by_role("button",name="下載原始照片",exact=True).click()
                     assert hashlib.sha256(Path(dl.value.path()).read_bytes()).hexdigest()==digest
                 page.context.close()
                 print("CLIP automatic upload dialog viewport",width,flush=True)

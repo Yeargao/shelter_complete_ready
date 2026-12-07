@@ -48,10 +48,10 @@ export default function BiforReview({animal,onCancel,onComplete}:{animal:AnimalI
   }finally{running.current=false;setBusy(false);}
  }
  return <section className="panel space-y-4" aria-busy={busy} aria-labelledby="bifor-title">
-  <h2 id="bifor-title">犬隻重複建檔檢查（隔離研究）</h2>
+  <h2 id="bifor-title">犬隻重複建檔檢查</h2>
   <p>即將建檔：{animal.name}。請核對照片中的單一犬隻，先檢查是否已存在。相似度不代表同一犬隻機率。</p>
   {!result&&<>
-   <p className="muted">請提供 1–3 張已裁切、只有該犬隻且具有使用權的照片。隔離展示資料庫會在確認後保存照片與更新索引；舊版唯讀索引仍需重新建立。</p>
+   <p className="muted">請提供 1–3 張已裁切、只有該犬隻且具有使用權的照片。確認後才會依目前資料庫的權限儲存；若無法完成檢查，請依畫面提示處理。</p>
    <div className="flex flex-wrap gap-3">
     {photos.map((p,i)=><div key={p} className="space-y-1 min-w-0"><img src={p} alt={'檢索照片 '+(i+1)} className="rounded-lg w-24 h-24 object-contain"/><button type="button" className="secondary" disabled={busy} onClick={()=>editPhotos(a=>a.filter((_,j)=>j!==i))}>移除照片 {i+1}</button></div>)}
    </div>

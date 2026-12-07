@@ -45,7 +45,7 @@ class AdoptionSpeedBrowser(unittest.TestCase):
         self.assertEqual(rec,sorted(rec,key=lambda r:(-r['predicted_adoption_speed'],r['animal_id'])))
         if value==1:
             for r in rec:self.assertEqual((r['dewormed'],r['vaccinated'],r['sterilized'],r['health']),('yes','yes','yes','healthy'))
-        expect(page.get_by_role('heading',name='領養優先推薦（研究展示）')).to_be_visible()
+        expect(page.get_by_role('heading',name='領養優先推薦',exact=True)).to_be_visible()
         expect(page.locator('#main-content article')).to_have_count(len(rec))
         if not rec:expect(page.get_by_text('目前沒有符合條件的研究展示動物。')).to_be_visible()
         self.fit(page)

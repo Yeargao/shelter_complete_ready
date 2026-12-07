@@ -10,7 +10,7 @@ import sqlite3
 import unittest
 import unicodedata
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from io import BytesIO
 from PIL import Image
@@ -651,7 +651,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(manager).to_have_title(re.compile('動物詳細資料'))
         manager.get_by_role('link', name='← 返回動物列表').click()
         expect(manager.get_by_label('搜尋名稱或編號')).to_have_value(self.name)
-        card.locator('summary').click()
+        expect(card.locator('summary')).to_have_count(0)
         trigger = card.get_by_role('button', name=re.compile('登記離所'))
         trigger.click()
         dialog = manager.get_by_role('dialog', name='登記離所')
@@ -698,6 +698,55 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual(self.query_db('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?', self.task_id),
                          [(self.staff, self.day, 38)])
         expect(sheet).to_have_count(0)
+
+    def test_v7_assignment_preview_rejection_and_lost_response(self):
+        """Real app regression; route interruption only on disposable fixture requests."""
+        manager=self.page('01',mobile=True)
+        endpoint='/api/schedule/tasks/'+self.task_id+'/placement'
+        with closing(sqlite3.connect(self.db_path,timeout=15)) as db,db:
+            db.execute("""INSERT OR REPLACE INTO staff_daily_shifts VALUES
+                (?, ?, 1, '08:00','17:00','12:00','13:00',0,8)""",(self.staff,self.day))
+        for mode in ('preview_block','drop_before','drop_after'):
+            with self.subTest(mode=mode):
+                self.api(manager,'PATCH',endpoint,{'staff_id':None})
+                manager.goto(ORIGIN+'/resources')
+                manager.get_by_label('搜尋任務').fill(self.name)
+                task=manager.locator('.weekly-pool button').filter(has_text=self.name).filter(has_text='健康狀態待確認')
+                expect(task).to_be_visible()
+                task.click()
+                sheet=manager.get_by_role('region',name='任務詳細資料')
+                sheet.get_by_label('指派員工').select_option(str(self.staff))
+                sheet.get_by_label('指派日期').select_option(self.day)
+                sheet.get_by_label('可用時段').select_option('09:30')
+                button=sheet.get_by_role('button',name='儲存指派')
+                expect(button).to_be_enabled()
+                counts={'preview':0,'write':0}
+                def preview_route(route):
+                    counts['preview']+=1
+                    if mode=='preview_block':
+                        route.fulfill(status=200,json={'application_available':False,'blockers':[{'reason':'測試預覽阻擋'}],'preview_version':'unused'})
+                    else:route.continue_()
+                def write_route(route):
+                    counts['write']+=1
+                    if mode=='drop_after':
+                        response=route.fetch()
+                        self.assertEqual(response.status,200,response.text())
+                    route.abort('failed')
+                manager.route('**'+endpoint+'-preview',preview_route)
+                manager.route('**'+endpoint,write_route)
+                try:
+                    button.evaluate('(el)=>{el.click();el.click()}')
+                    expected='指派未儲存' if mode=='preview_block' else '指派結果尚未確認'
+                    expect(manager.get_by_role('status').filter(has_text=expected)).to_be_visible(timeout=30000)
+                    # Wait for the refresh and mutation lock to finish before checking the pool.
+                    expect(manager.get_by_label('排程日期',exact=True)).to_be_enabled(timeout=30000)
+                    expected_placement=[(self.staff,self.day,38)] if mode=='drop_after' else [(None,None,None)]
+                    self.assertEqual(self.query_db('SELECT staff_id,day,start FROM weekly_tasks WHERE task_id=?',self.task_id),expected_placement)
+                    expect(task).to_have_count(0 if mode=='drop_after' else 1)
+                    self.assertEqual(counts,{'preview':1,'write':0 if mode=='preview_block' else 1})
+                finally:
+                    manager.unroute('**'+endpoint+'-preview',preview_route)
+                    manager.unroute('**'+endpoint,write_route)
 
     def test_n3_caregiver_report_keyboard_cancel(self):
         employee = self.page('02', mobile=True)
@@ -838,9 +887,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.goto(ORIGIN + '/resources')
         manager.get_by_text('異常回報審核（', exact=False).click()
         review = manager.locator('[data-amendment-request]').filter(has_text=self.name)
-        review.get_by_role('button', name='審核異常回報').click()
-        detail = manager.get_by_role('region', name='異常回報審核詳細資料')
-        detail.get_by_role('button', name='分析衍生任務').click()
+        with manager.expect_response(lambda r:'/api/schedule/amendments/' in r.url and r.url.endswith('/preview') and r.request.method=='POST') as response:
+            review.get_by_role('button', name='審核異常回報').click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        detail = manager.get_by_role('dialog', name='異常回報審核詳細資料')
+        expect(detail.get_by_role('button',name='分析衍生任務')).to_have_count(0)
         expect(detail.get_by_text('規則變更：', exact=False)).to_be_visible()
         return detail
 
@@ -879,6 +930,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             notice.get_by_role('button',name='標記已讀').click()
         self.assertEqual(read.value.status,200,read.value.text())
         expect(notice.get_by_role('button',name='標記已讀')).to_have_count(0)
+        notice.get_by_role('button',name='關閉此異常回報通知').click()
+        expect(notice).to_have_count(0)
+        employee.reload()
+        employee.get_by_role('button',name=re.compile('異常回報通知，')).click()
+        expect(notice).to_have_count(0)
         self.assertEqual(self.reports(),1)
 
     def test_e2e_14_refuse_stale_amendment_preview_through_ui(self):
@@ -1096,7 +1152,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_premerge_rule_graph_and_safe_prompt_fill(self):
         manager=self.page('01')
         manager.goto(ORIGIN+'/ai-tools')
-        manager.get_by_text('四大照護流程',exact=True).click()
+        expect(manager.get_by_role('heading',name='四大照護流程',exact=True)).to_be_visible()
         manager.get_by_text('🩺 健康照護',exact=True).click()
         branch=manager.locator('[data-flow-source="健康狀態待確認"][data-flow-result="injured"]')
         expect(branch).to_have_attribute('data-flow-target','優先確認健康狀況')
@@ -1290,21 +1346,19 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         name = self.name + 'New'
         dialog.get_by_label('員工姓名').fill(name)
         settings.get_by_label('健康觀察', exact=True).check()
-        settings.get_by_role('button', name='預覽員工設定影響').click()
-        preview = settings.get_by_role('region', name='設定變更影響預覽')
-        expect(preview).to_contain_text('尚未儲存')
         self.assertEqual(self.query_db('SELECT id FROM staff WHERE name=?', name), [])
         sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
         before = self.query_db(sql, self.task_id)
         with manager.expect_response(lambda r: '/api/resources/staff?' in r.url and r.request.method == 'POST') as created:
-            preview.get_by_role('button', name='儲存員工設定').click()
+            dialog.get_by_role('button', name='儲存設定',exact=True).click()
         self.assertTrue(created.value.ok, created.value.status)
         new_id = created.value.json()['id']
         def cleanup():
             with closing(sqlite3.connect(self.db_path, timeout=15)) as db, db:
                 db.execute('DELETE FROM staff WHERE id=? AND name=?', (new_id, name))
         self.addCleanup(cleanup)
-        expect(settings.get_by_role('region', name='已儲存設定影響')).to_contain_text('員工已新增')
+        expect(settings.get_by_role('region', name='設定變更影響預覽')).to_have_count(0)
+        expect(settings.get_by_role('status').filter(has_text='員工已新增')).to_be_visible()
         self.assertEqual(self.query_db('SELECT id FROM staff WHERE name=?', name), [(new_id,)])
         self.assertEqual(self.query_db(sql, self.task_id), before)
 
@@ -1325,7 +1379,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         before=assignment(),skills()
         editor.click()
         settings.get_by_label('健康觀察',exact=True).uncheck()
-        settings.get_by_role('button',name='預覽員工設定影響').click()
+        settings.get_by_role('button',name='儲存設定',exact=True).click()
         preview=settings.get_by_role('region',name='設定變更影響預覽')
         expect(preview).to_be_visible(timeout=30000)
         expect(preview).to_contain_text('技能不符')
@@ -1337,7 +1391,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertEqual((assignment(),skills()),before)
         editor.click()
         settings.get_by_label('健康觀察',exact=True).uncheck()
-        settings.get_by_role('button',name='預覽員工設定影響').click()
+        settings.get_by_role('button',name='儲存設定',exact=True).click()
         expect(preview).to_be_visible(timeout=30000)
         with manager.expect_response(lambda r:'/api/resources/staff/'+str(self.staff)+'?' in r.url and r.request.method=='PUT',timeout=30000) as response:
             preview.get_by_role('button',name='儲存員工設定').click()
@@ -1367,10 +1421,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
         editor.click()
         settings.get_by_label('健康觀察',exact=True).check()
-        settings.get_by_role('button',name='預覽員工設定影響').click()
-        expect(preview).to_be_visible(timeout=30000)
-        preview.get_by_role('button',name='儲存員工設定').click()
-        expect(saved).to_contain_text('員工設定已儲存',timeout=30000)
+        with manager.expect_response(lambda r:'/api/resources/staff/'+str(self.staff)+'?' in r.url and r.request.method=='PUT',timeout=30000) as response:
+            settings.get_by_role('button',name='儲存設定',exact=True).click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        expect(settings.get_by_role('status').filter(has_text='員工設定已儲存')).to_be_visible(timeout=30000)
+        expect(preview).to_have_count(0)
         manager.goto(ORIGIN+'/resources')
         expect(manager.locator('#resource-impact,.legacy-correction-panel')).to_have_count(0)
         current=self.api(manager,'GET','/api/schedule/resource-impact?staff_id='+str(self.staff))
@@ -1384,9 +1439,19 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         # Last GUI-only scenario: this runner DB is disposable. A real global
         # baseline and local apply can affect other fixture tasks in the week.
         from urllib.parse import urlparse, parse_qs
+        # Use tomorrow for this long solver/CAS scenario, not a date that can
+        # become historical during the preview/apply pair at Taipei midnight.
+        self.day=(datetime.now(ZoneInfo('Asia/Taipei')).date()+timedelta(days=1)).isoformat()
+        with closing(sqlite3.connect(self.db_path,timeout=15)) as db, db:
+            changed=db.execute("UPDATE weekly_tasks SET day=?,earliest=?,due=? WHERE task_id=? AND state='pending'",
+                               (self.day,self.day,self.day,self.task_id)).rowcount
+            self.assertEqual(changed,1)
         manager=self.page('01', mobile=True)
         manager.goto(ORIGIN+'/resources')
         expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
+        date_input=manager.get_by_label('排程日期',exact=True)
+        date_input.fill(self.day)
+        expect(date_input).to_have_value(self.day)
         strategy=manager.get_by_label('排程方式',exact=True)
         policy=manager.get_by_label('最佳化政策',exact=True)
         expect(strategy).to_have_count(0)

@@ -12,7 +12,7 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
-from adoption_only_runtime import SEED,DIGEST,is_path,validate_db
+from adoption_only_runtime import SEED,DIGEST,is_path,validate_db,enrich_fresh_demo
 from clip_onnx import SPEC,REPOSITORY,REVISION,WEIGHT_SHA256,digest_file
 
 DEFAULT=Path(__file__).resolve().parent/"clip_assets"
@@ -87,7 +87,7 @@ def build(root):
     print("Verified CLIP release assets:",len(refs),"photos")
 
 
-def provision_prepared(destination):
+def provision_prepared(destination, *, enrich_demo=False):
     destination=Path(destination).resolve()
     if not is_path(destination) or destination==SEED.resolve():
         raise ValueError("An independent demo DB is required")
@@ -101,6 +101,7 @@ def provision_prepared(destination):
         temp=Path(directory)/"indexed.sqlite3"
         shutil.copyfile(source,temp)
         if digest_file(temp)!=doc["indexed_seed_sha256"]:raise ValueError("CLIP seed copy digest mismatch")
+        if enrich_demo:enrich_fresh_demo(temp)
         os.link(temp,destination)
 
 

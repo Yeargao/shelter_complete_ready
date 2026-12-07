@@ -9,6 +9,7 @@ export type Animal = {
   stay_day_basis?: string | null;
   stay_day_note?: string | null;
   name: string;
+  description?: string;
   species: Species;
   breed: string | null;
   age_months: number | null;
@@ -27,6 +28,7 @@ export type Animal = {
 
 export type AnimalInput = {
   name: string;
+  description?: string;
   species: Species;
   breed: string | null;
   age_months: number | null;

@@ -906,3 +906,8 @@ User requested removal of the Chatbot regression section from the AI page and re
 ## 2026-12-04 — offline feature integration
 
 Owner reported omitted employee leave and apparent old AI evaluation after PR18 release. Compared original userland patch and six continuation patches against actual main 4f7d1b580a387d967d3ce0d94a4cda239687d219. Reconstructed missing runtime/test/README changes via exact hunk application; 23 candidate blob IDs matched offline final, browser preserved disjoint latest pending-focus repair, no database or generated index copied. Preserved prior release history; new isolated E2E and existing regression workflow coverage added. Full CI, formal graph publication and staging acceptance pending. No production release claim.
+
+
+## 2026-12-07 Asia/Taipei — V7 integration and operational acceptance
+
+- V7 candidate v4 integrated into Git tree; see current CHECKPOINT.md for requirement coverage, authorization and blockers. All 38 source/test files retained; no source deletion or model/seed/workflow modification. New exact-source acceptance pending.

@@ -64,6 +64,29 @@ class WeeklyTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(main.app))
         self.manager, self.staff, self.other = (self.login(x) for x in ('01','02','03'))
 
+    def test_v7_animal_description_crud_search_and_role(self):
+        body=dict(name='V7 description test',species='cat',breed=None,age_months=12,sex='unknown',
+                  health_status='unknown',vaccinated='unknown',sterilized='unknown',dewormed='unknown',
+                  intake_date=MONDAY,photo_url=None,description='左耳缺口，黑白短毛')
+        self.request('POST','/api/animals',body,self.staff,expected=403)
+        created=self.request('POST','/api/animals',body).json()
+        aid=created['id'];url=f'/api/animals/{aid}'
+        self.assertEqual(created['description'],body['description'])
+        self.assertEqual([r['id'] for r in self.request('GET','/api/animals?q=左耳缺口').json()],[aid])
+        self.request('PATCH',url,{**body,'description':'長毛'},self.staff,expected=403)
+        self.request('PATCH',url,{**body,'description':'a'*1001},expected=422)
+        updated=self.request('PATCH',url,{**body,'description':'右耳白斑'}).json()
+        self.assertEqual(updated['description'],'右耳白斑')
+        legacy={k:v for k,v in body.items() if k!='description'}
+        self.assertEqual(self.request('PATCH',url,legacy).json()['description'],'右耳白斑')
+        self.assertEqual(self.request('GET',url).json()['description'],'右耳白斑')
+        self.assertEqual(self.request('GET','/api/animals?q=左耳缺口').json(),[])
+        self.assertEqual(self.request('PATCH',url,{**body,'description':''}).json()['description'],'')
+        self.assertEqual(self.request('GET','/api/animals?q=右耳白斑').json(),[])
+        self.request('PATCH',url,{**body,'description':'離所查詢測試'})
+        self.request('POST',url+'/exit',{'exit_date':MONDAY,'exit_reason':'adoption'})
+        self.assertEqual([r['id'] for r in self.request('GET','/api/animals/exited?q=離所查詢測試').json()],[aid])
+
     def login(self, password):
         token = self.client.post('/api/auth/login',json={'password':password}).json()['token']
         return {'Authorization':'Bearer '+token}

@@ -10,8 +10,8 @@ export default function Dashboard() {
  return <section className="space-y-6">
   <div className="hero"><h1>智慧收容所管理總覽</h1></div>
   <ResourceOverview/>
-  <Link className="quick dashboard-link" to="/resources"><strong>待審核異常回報 {amendments.data?amendments.data.filter(a=>['pending','awaiting_impact'].includes(a.status)).length:amendments.error?'查詢失敗':'載入中'} 件</strong><span>前往異常回報審核 <ArrowRight size={16} aria-hidden="true"/></span></Link>
-  <div className="grid md:grid-cols-3 gap-4">
+  <div className="grid md:grid-cols-2 xl:grid-cols-4 gap-4">
+   <Link className="quick dashboard-link" to="/resources"><strong>待審核異常回報 {amendments.data?amendments.data.filter(a=>['pending','awaiting_impact'].includes(a.status)).length:amendments.error?'查詢失敗':'載入中'} 件</strong><span>前往異常回報審核 <ArrowRight size={16} aria-hidden="true"/></span></Link>
    {[
     {to:'/animals',title:'動物名單',action:'查看與管理'},
     {to:'/health',title:'健康行政核對',action:'健康任務核對'},

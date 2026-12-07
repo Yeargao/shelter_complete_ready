@@ -22,7 +22,7 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
         photos: list[str] = Field(default_factory=list,max_length=4)
 
     class AmendmentRejection(BaseModel):
-        reason: str = Field(min_length=1,max_length=2000)
+        reason: str = Field(default='',max_length=2000)
 
     @router.get('/tasks/{task_id}/amendment-options')
     def amendment_options(task_id: str, request: Request):
@@ -101,7 +101,7 @@ def mount_recovery_routes(router, legacy, staff_identity, migrate, recovery):
     class AmendmentApply(BaseModel):
         impact_version: str = Field(min_length=64,max_length=64)
         decisions: dict[str,str]
-        reason: str = Field(min_length=1,max_length=2000)
+        reason: str = Field(default='',max_length=2000)
         idempotency_key: str = Field(min_length=1,max_length=128)
         confirm: bool
 

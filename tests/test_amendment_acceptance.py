@@ -120,6 +120,39 @@ class AmendmentContract(unittest.TestCase):
                     self.assertTrue(any(row['earliest']==target['earliest'] for row in rows))
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_report_withdrawals WHERE task_id=?',(tid,)).fetchone()[0],0)
 
+    def test_optional_manager_review_note_reject(self):
+        case=next(x for x in SPEC['pairs']+SPEC['workflow'] if x['expected']=='rejected')
+        _,endpoint,_,body=self.prepare(case)
+        before=self.snapshot()
+        req=self.request('POST',endpoint+'/amendments',body,self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']+'/reject'
+        self.request('POST',url,{},self.staff,expected=403)
+        self.assertEqual(self.snapshot(),before)
+        rejected=self.request('POST',url,{}).json()
+        self.assertEqual(rejected['status'],'rejected')
+        self.assertEqual(rejected['review_reason'],'')
+        self.assertEqual(self.request('POST',url,{}).json(),rejected)
+        self.assertEqual(self.snapshot(),before)
+
+    def test_optional_manager_review_note_apply(self):
+        case=next(x for x in SPEC['pairs']+SPEC['workflow'] if x['expected']=='applied')
+        _,endpoint,_,body=self.prepare(case)
+        req=self.request('POST',endpoint+'/amendments',body,self.staff).json()
+        url='/api/schedule/amendments/'+req['request_id']
+        p=self.request('POST',url+'/preview').json()
+        impact=p['impact']
+        decisions={t['task_id']:t['allowed_decisions'][0] for t in impact['tasks']}
+        if impact['target_plan']:decisions['new_target']=impact['target_plan']['allowed_decisions'][0]
+        request={'impact_version':p['impact_version'],'decisions':decisions,'idempotency_key':'optional-note','confirm':True}
+        before=self.snapshot()
+        self.request('POST',url+'/apply',request,self.staff,expected=403)
+        self.request('POST',url+'/apply',{**request,'confirm':False},expected=409)
+        self.assertEqual(self.snapshot(),before)
+        result=self.request('POST',url+'/apply',request).json()
+        self.assertEqual(result['status'],'amended')
+        self.assertEqual(result['review_reason'],'')
+        self.assertEqual(self.request('POST',url+'/apply',request).json(),result)
+
     def test_000_spec_coverage(self):
         import care_workflow as care
         self.assertEqual(SPEC['required_pass_rate'],1)

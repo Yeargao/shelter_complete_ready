@@ -4,7 +4,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type PhotoMatch} from '../../services/api';
-import {taipeiToday} from './scheduleDates';
+import {formatTaipeiDateTime,taipeiToday} from './scheduleDates';
 import {useStored,smartRequest,executeCommand,type Command,type Report} from './smartState';
 import './SmartPanels.css';
 
@@ -74,7 +74,7 @@ export function QualityPanel({scope='all',animalId}:{scope?:'all'|'health'|'reso
  return <Fold id={id} title="資料一致性核對" defaultOpen={true}>
   {query.error&&<ErrorText text={message(query.error)}/>}
   {!query.data&&query.isPending&&<p>核對中…</p>}
-  {query.data&&<><p>待核對 {all.length} 筆</p>{query.data.checked_at&&<small>最後核對：{new Date(query.data.checked_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</small>}
+  {query.data&&<><p>待核對 {all.length} 筆</p>{query.data.checked_at&&<small>最後核對：{formatTaipeiDateTime(query.data.checked_at)}</small>}
    {all.length>0&&<label>類型<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">全部</option>{Array.from(new Set(all.map(r=>r.kind))).map(k=><option key={k}>{k}</option>)}</select></label>}
    {findings.length===0?<p>無符合項目</p>:<div className="ai-results">{findings.map((r,i)=><Result key={r.animal_id+':'+i}><div className="ai-result-heading"><Link to={'/animals/'+r.animal_id}>#{r.animal_id} {r.name}</Link><span className="status">{r.kind}</span></div><p>{r.detail}</p><small className="muted">{r.source}</small></Result>)}</div>}
   </>}

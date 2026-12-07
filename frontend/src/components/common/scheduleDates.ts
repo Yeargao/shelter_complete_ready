@@ -17,3 +17,18 @@ export function timeGrid(time:string|null) {
 }
 
 export const lunchBreak = [46,54] as const;
+const taipeiDateTime = new Intl.DateTimeFormat('en-CA',{
+ timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+export function formatTaipeiDateTime(value:string|null|undefined):string {
+ if(!value)return '—';
+ // Calendar dates must not be interpreted as timestamps.
+ if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+ // Offset-free database timestamps have no reliable timezone; do not guess.
+ if(!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value))return '時間未確認';
+ const date=new Date(value);
+ if(!Number.isFinite(date.getTime()))return '時間未確認';
+ const parts=Object.fromEntries(taipeiDateTime.formatToParts(date).map(p=>[p.type,p.value]));
+ return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}`;
+}
+

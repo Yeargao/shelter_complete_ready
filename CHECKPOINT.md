@@ -1,4 +1,23 @@
 # Active checkpoint — shelter inference and browser acceptance
+- Active branch: improve/shelter-v7
+- Active PR: 29
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+### Current continuation — 2026-12-07 Asia/Taipei — V7 integration and operational acceptance
+- Latest owner authorization 2026-12-07 10:18 Asia/Taipei: continue V7 acceptance, then push to main only after verified necessary acceptance. This supersedes the old V6-specific branch scope for V7 only. Keep USD 0 hard limit, public standard free runners, no provider LLM transport, no budget/plan/environment changes, no production DB mutation, no force-push or manual repeat deployment. Strict N2/N3/NF research criteria and frozen data remain unchanged.
+- Base main `697d41676dcfc016d4e39f72acd67bd0931d5883`; PR28 merged. PR number 29 is provisional from latest issue/PR #28; verify actual PR creation and correct if different. Source candidate V7 v4 integrated with original Git blob identity and unique anchor checks: 38 source/test files, 203 ordered replacements, no removed files, no binary seeds or model/CI configuration changes. Tree `c626c77e5428ef4094dc4b33917f71263d99ed25` before documentation. Branch uses existing improve/** Graphify publication workflow; keep unused codex/shelter-v7 at original base.
+- V7 requirements (C=candidate, P=partial, G=scope guard, formal acceptance not yet established): 1 C animal description CRUD/search, CLIP + bounded deterministic lexical evidence, exact-byte priority/CAS/manual confirmation; 2 C optional fresh-copy synthetic task enrichment, original build_tasks only; 3 C optimistic drag projection; 4 C 80 audited Austin display aliases with source identity preserved; 5 P copy audit; 6 C dashboard alignment; 7 C progress radius; 8 C remove duplicated page links/retain nav guard; 9 C direct exit action/confirmation; 10 C camera/album/save horizontal; 11 C back link; 12 C native amendment modal; 13 P Taipei timestamp normalization, unknown historical offset not invented; 14 C automatic derived-task preview; 15 C optional manager notes, confirmation/CAS preserved; 16 C qualified available staff by actual shift capacity/slots, cross-week fetch only when needed; 17 G minimal scope and regression; 18 C optimistic manual placement, error phase classification and refetch; 19 P user-centered copy with clinical/provenance caveats; 20 C per-user/session/type/ID notification dismissal without delete; 21 C independent workflows; 22 C safe staff auto-preview/save with blockers explicit; 23 C employee responsive form; 24 C remove redundant free-text care criteria UI, preserve backend contracts and checkboxes. Actual 0/24 formal acceptance; do not confuse candidate coverage with acceptance.
+- Local exact-helper evidence re-run: 19 logical +6 patch guards, 35 animal/demo tests (temporary synthetic SQLite, copied real build_tasks), 29 TS eligibility/error/autosave checks, 7 native Chromium mock-fetch scenarios. Prior 7/7 isolated responsive fixture widths. No full React/HTTP/real model/actual seed/paired baseline performance evidence. Main old N3 run 47669916535 and browser run 47669916591 failed; test-only midnight fixes are hypotheses pending exact CI.
+- User choice not explicitly specified: Austin CSV contains 48 distinct dog names, 81 across all species, therefore 48 dog +20 cat +12 kitten names are aliases only; opt-in SHELTER_V7_DEMO_ENRICH=1 only on a new independent verified copy; do not set env or replace existing production data. 4 disjoint groups x8 synthetic state changes; no injected task rows. Production data is not changed by provisioning a previously existing DB.
+- Next: exact-source PR CI and logs, actual real tracked seed, browser seven widths, paired drag/manual timings/rollback, complete copy/date audit, Graphify fresh index, compare generated-only SHA, normal main update only after required gates, actual provider deploy SHA/health/LLM verification. Record PR/runs in next reasonable checkpoint. Git direct DNS blocked; connector Git tree workflow successful. Retrieval indices: frontend-backend-api, responsive-design, transaction-safety/browser-acceptance from previous verified generated-only compare; Graphify source fingerprint stale after new source changes pending rebuild; counts/time/token unavailable (null).
+
+---
+## Historical checkpoint (preserved)
+# Active checkpoint — shelter inference and browser acceptance
 - Active branch: codex/shelter-inference
 - Active PR: 28
 - Active phase: N3

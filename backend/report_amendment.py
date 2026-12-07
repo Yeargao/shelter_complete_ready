@@ -229,8 +229,6 @@ def reject(db,request_id,uid,manager,reason):
     if not manager:
         raise PermissionError('只有管理者可審核')
     reason=reason.strip()
-    if not reason:
-        raise ValueError('請填寫拒絕原因')
     q=_row(db,request_id)
     if q['status']=='rejected' and q['reviewer_id']==uid and q['review_reason']==reason:
         return q
@@ -671,8 +669,8 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
         raise PermissionError('只有管理者可正式更正')
     if not db.in_transaction:
         raise ValueError('正式更正必須位於寫入交易')
-    if not confirm or not reason.strip() or not idempotency_key:
-        raise ValueError('須明確確認、填寫審核原因及冪等識別')
+    if not confirm or not idempotency_key:
+        raise ValueError('須明確確認及提供冪等識別')
     q=_row(db,request_id)
     operation_hash=hashlib.sha256(recovery.dump({'request_id':request_id,'impact_version':impact_version,
         'decisions':decisions,'reason':reason.strip(),'confirm':confirm}).encode()).hexdigest()

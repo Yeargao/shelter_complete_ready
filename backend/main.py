@@ -26,8 +26,8 @@ if adoption_only_enabled():
  if os.getenv('SHELTER_BIFOR_ENABLED')=='1':raise RuntimeError('BIFOR cannot be enabled in adoption-only mode')
  if os.getenv("SHELTER_CLIP_ENABLED")=="1" and not DB.exists():
   from clip_release import provision_prepared
-  provision_prepared(DB)
- else:provision_adoption_only(DB)
+  provision_prepared(DB,enrich_demo=os.getenv('SHELTER_V7_DEMO_ENRICH')=='1')
+ else:provision_adoption_only(DB,enrich_demo=os.getenv('SHELTER_V7_DEMO_ENRICH')=='1')
 elif adoption_only_path(DB):
  raise RuntimeError('Adoption-only DB requires explicit opt-in')
 if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():
@@ -159,6 +159,7 @@ def init():
   if 'is_active' not in animal_cols:c.execute('ALTER TABLE animals ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1')
   if 'exit_date' not in animal_cols:c.execute('ALTER TABLE animals ADD COLUMN exit_date TEXT')
   if 'exit_reason' not in animal_cols:c.execute('ALTER TABLE animals ADD COLUMN exit_reason TEXT')
+  if 'description' not in animal_cols:c.execute("ALTER TABLE animals ADD COLUMN description TEXT NOT NULL DEFAULT ''")
   c.execute('CREATE TABLE IF NOT EXISTS animal_stay_history (id INTEGER PRIMARY KEY AUTOINCREMENT, animal_id INTEGER NOT NULL, intake_date TEXT NOT NULL, exit_date TEXT, exit_reason TEXT, recorded_at TEXT DEFAULT CURRENT_TIMESTAMP)')
   if 'exit_reason' not in {r[1] for r in c.execute('PRAGMA table_info(animal_stay_history)')}:c.execute('ALTER TABLE animal_stay_history ADD COLUMN exit_reason TEXT')
   for column in ('food_grams_per_day','routine_care_hours_per_day'):
@@ -231,6 +232,7 @@ WORK_DATE=datetime.now(ZoneInfo("Asia/Taipei")).date() # Taiwan-local task sched
 
 class AnimalInput(BaseModel):
  name:str=Field(min_length=1,max_length=80)
+ description:str|None=Field(default=None,max_length=1000)
  species:str=Field(pattern='^(dog|cat|other)$')
  breed:str|None=None
  age_months:int|None=Field(default=None,ge=0)
@@ -278,6 +280,8 @@ def animal_display_row(r, source_ids, c=None):
  d=row(r)
  if source_ids.get(d['id'])=='BIFOR original source with synthetic care':
   d.update(dataset_scope='synthetic_demo',data_notes=['研究資料集犬隻來源身分與照片；年齡、品種、醫療、領養與入所資料均為合成展示。'])
+  if c is not None and c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='v7_demo_aliases'").fetchone() and c.execute('SELECT 1 FROM v7_demo_aliases WHERE animal_id=?',(d['id'],)).fetchone():
+   d['data_notes'].append('名稱為 Austin Animal Center 資料集取用的展示別名，不代表照片犬隻真實身分。')
  if c is not None and c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='bifor_showcase_photos'").fetchone():
   photo=c.execute('SELECT id,sha256 FROM bifor_showcase_photos WHERE animal_id=? ORDER BY id LIMIT 1',(d['id'],)).fetchone()
   if photo:
@@ -315,13 +319,13 @@ def healthz():
 @app.get('/api/animals')
 def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
  with connect() as c:
-  rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
+  rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ? OR description LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
   source_ids=adoption_source_ids(c)
   return [animal_display_row(r,source_ids,c) for r in rows]
 @app.get('/api/animals/exited')
 def exited_animals(q:str=''):
  with connect() as c:
-  rows=c.execute('SELECT * FROM animals WHERE is_active=0 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ?) ORDER BY exit_date DESC,id DESC',('%'+q+'%','%'+q+'%')).fetchall()
+  rows=c.execute('SELECT * FROM animals WHERE is_active=0 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ? OR description LIKE ?) ORDER BY exit_date DESC,id DESC',('%'+q+'%','%'+q+'%','%'+q+'%')).fetchall()
   source_ids=adoption_source_ids(c)
   return [animal_display_row(r,source_ids,c) for r in rows]
 
@@ -421,7 +425,7 @@ def readmit_animal(id:int,payload:AnimalReadmitInput):
 def animal(id:int):return get_animal(id)
 def insert_animal_in_transaction(c,a:AnimalInput):
  if not a.name.strip() or a.intake_date>datetime.now(ZoneInfo('Asia/Taipei')).date():raise HTTPException(422,'名稱或入所日期無效')
- d=a.model_dump(mode='json');d['name']=a.name.strip();keys=list(d)
+ d=a.model_dump(mode='json');d['name']=a.name.strip();d['description']=(a.description or '').strip();keys=list(d)
  return c.execute('INSERT INTO animals ('+','.join(keys)+') VALUES ('+','.join('?' for _ in keys)+')',tuple(d.values())).lastrowid
 
 @app.post('/api/animals')
@@ -438,6 +442,9 @@ def create_animal(a:AnimalInput):
 def update_animal(id:int,a:AnimalInput):
  if not a.name.strip() or a.intake_date>datetime.now(ZoneInfo('Asia/Taipei')).date():raise HTTPException(422,'名稱或入所日期無效')
  get_animal(id);d=a.model_dump(mode='json');d['name']=a.name.strip()
+ # Old clients omit the field; an explicit empty string clears it.
+ if a.description is None:d.pop('description',None)
+ else:d['description']=a.description.strip()
  with lock,connect() as c:
   from bifor_showcase_index import is_showcase_path
   if is_showcase_path(DB) or (adoption_only_path(DB) and c.execute('SELECT 1 FROM bifor_showcase_source WHERE animal_id=?',(id,)).fetchone()):
