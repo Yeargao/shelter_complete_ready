@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
+Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -27,8 +27,8 @@ Static extraction only; verify all edges against source.
 - submit() — `backend/report_amendment.py:L161`
 - confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L171`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L282`
-- submitMove() — `frontend/src/pages/ResourcePage.tsx:L221`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L296`
+- submitMove() — `frontend/src/pages/ResourcePage.tsx:L235`
 - BiforConfirmation — `frontend/src/services/api.ts:L105`
 - BiforConfirmInput — `frontend/src/services/api.ts:L104`
 - HTTPRedirectHandler — `:`
@@ -102,4 +102,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalDetail.tsx — L28, L32, L36 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L18 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L100, L110, L374, L375 (69 matches)
+- frontend/src/pages/ResourcePage.tsx — L114, L124, L388, L389 (69 matches)

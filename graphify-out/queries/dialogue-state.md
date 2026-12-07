@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
+Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
 
 Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -25,7 +25,7 @@ Static extraction only; verify all edges against source.
 - validate_chat_session_version() — `backend/weekly_schedule.py:L1672`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
-- placementSlots() — `frontend/src/pages/ResourcePage.tsx:L70`
+- placementSlots() — `frontend/src/pages/ResourcePage.tsx:L84`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1622`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1105`
 - .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L1517`
@@ -38,9 +38,9 @@ Static extraction only; verify all edges against source.
 - .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1179`
 - .test_capacity_blocker_outside_slot_is_candidate() — `tests/test_local_schedule_control.py:L210`
 - .test_expansion_excludes_slots_blocked_by_fixed_tasks() — `tests/test_local_schedule_control.py:L200`
-- .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L699`
-- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5157`
-- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4379`
+- .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L708`
+- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5183`
+- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4405`
 
 ## Edges
 - session_version() → checked_session_version() (calls; EXTRACTED)

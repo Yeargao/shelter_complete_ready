@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
+Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
 
 Matched 24 nodes; showing 24 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -89,5 +89,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalDetail.tsx — L34, L37, L38 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L18 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L13 (1 matches)
-- frontend/src/pages/ResourcePage.tsx — L153, L154, L155 (3 matches)
+- frontend/src/pages/ResourcePage.tsx — L167, L168, L169 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)
