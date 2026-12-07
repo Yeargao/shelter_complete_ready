@@ -39,8 +39,14 @@ def verify(p,raw):
     tasks={x['task_id']:x for x in p['tasks']}
     used={}
     placed=0
+    seen=set()
+    assigned_quarters=late=0
+    assigned_by_priority=[0]*5
     for x in changes:
+        assert x['task_id'] not in seen
+        seen.add(x['task_id'])
         task=tasks[x['task_id']]
+        assert tuple(x['before'])==(None,None,None)
         sid,day,start=x['after']
         if sid is None:continue
         assert sid in p['workers'] and day in p['days'] and day>=task['earliest']
@@ -51,8 +57,12 @@ def verify(p,raw):
         bucket.update(slots)
         assert len(bucket)<=30
         placed+=1
+        assigned_quarters+=task['quarters']
+        assigned_by_priority[task['priority']]+=1
+        late+=int(bool(task['due'] and day>task['due']))
     assert placed>0
-    return status,placed
+    return status,placed,{'assigned_quarters':assigned_quarters,
+                          'assigned_by_priority':assigned_by_priority,'late_assigned':late}
 def pilot(p):
     with tempfile.TemporaryDirectory(prefix='resource-calibration-') as td:
         path=Path(td)
@@ -101,7 +111,7 @@ def main():
                 from resource_solver_core import solve
                 raw=execute(p,solve)
             else:raw=rt.run_worker('schedule',p)[0]
-            status,placed=verify(p,raw)
+            status,placed,quality=verify(p,raw)
         finally:
             stop.set()
             thread.join()
@@ -110,7 +120,7 @@ def main():
         m=rt.memory_sample()
         event=events()
         assert event.get('oom',0)==0 and event.get('oom_kill',0)==0
-        result.append(dict(trial=trial+1,status=status,placed=placed,seconds=round(elapsed,3),baseline_mib=round(baseline/rt.MIB,2),peak_working_mib=round(peak[0]/rt.MIB,2),post_working_mib=round(m.used/rt.MIB,2),parent_start_rss_mib=round(start_rss/rt.MIB,2),parent_peak_rss_mib=round(peak_rss[0]/rt.MIB,2),parent_post_rss_mib=round(rss()/rt.MIB,2),kernel_peak_mib=round(read_int('memory.peak')/rt.MIB,2),memory_events=event))
+        result.append(dict(trial=trial+1,status=status,placed=placed,quality=quality,seconds=round(elapsed,3),baseline_mib=round(baseline/rt.MIB,2),peak_working_mib=round(peak[0]/rt.MIB,2),post_working_mib=round(m.used/rt.MIB,2),parent_start_rss_mib=round(start_rss/rt.MIB,2),parent_peak_rss_mib=round(peak_rss[0]/rt.MIB,2),parent_post_rss_mib=round(rss()/rt.MIB,2),kernel_peak_mib=round(read_int('memory.peak')/rt.MIB,2),memory_events=event))
         print(json.dumps(dict(mode=mode,payload_sha256=digest,**result[-1])),flush=True)
     if mode=='pilot':
         # Existing stop margin as a calibration guard; not a production default.

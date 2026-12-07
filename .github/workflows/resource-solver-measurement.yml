@@ -20,6 +20,12 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Runner and exact-source preflight
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Resource measurement runner started at $GITHUB_SHA"
+          docker version --format '{{.Server.Version}}'
       - name: Build the existing low-memory image
         run: docker build -f backend/Dockerfile.low-memory -t resource-cgroup .
       - name: Measure identical solver payload in constrained containers
@@ -35,7 +41,7 @@ jobs:
           }
           run_mode pilot | tee "$RUNNER_TEMP/pilot.log"
           RESERVE="$(sed -n 's/^FIXTURE_RESERVE_MIB=//p' "$RUNNER_TEMP/pilot.log")"
-          test -n "$RESERVE"
+          [[ "$RESERVE" =~ ^[1-9][0-9]*$ ]]
           run_mode inprocess
           run_mode supervised
           echo "Fixture reserve only; production configuration unchanged."
