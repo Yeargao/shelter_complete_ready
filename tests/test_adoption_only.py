@@ -90,9 +90,28 @@ with TestClient(app) as client:
         assert len(rows)==len({tuple(row) for row in rows})==250, len(rows)
         assert not db.execute('PRAGMA foreign_key_check').fetchall()
 """
+            asset=backend/'adoption_assets'/'shelter_v8_animal_descriptions.json'
+            self.assertEqual(hashlib.sha256(asset.read_bytes()).hexdigest(),
+                             '7a3b5fcb83cf035495076a5dec45b681a0f444cd00d38f92cc98ae596f16a420')
+            expected={r['animal_id']:r['description'] for r in json.loads(asset.read_text(encoding='utf-8'))}
+            self.assertEqual(len(expected),80)
+            snapshot=None
             for _ in range(2):
                 result=run('-c',exercise)
                 self.assertEqual(result.returncode,0,result.stderr)
+                with closing(sqlite3.connect(dest)) as db:
+                    self.assertEqual(dict(db.execute('SELECT id,description FROM animals')),expected)
+                    current=db.execute('SELECT task_id,animal_id,label,state,staff_id,day,start FROM weekly_tasks ORDER BY task_id').fetchall()
+                    self.assertEqual(len(current),250)
+                    if snapshot is not None:
+                        self.assertEqual(current,snapshot)
+                    snapshot=current
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM v7_demo_aliases').fetchone()[0],80)
+                    self.assertEqual(db.execute('PRAGMA integrity_check').fetchone()[0],'ok')
+                with closing(sqlite3.connect(SEED.as_uri()+'?mode=ro',uri=True)) as base, closing(sqlite3.connect(dest)) as db:
+                    for table,order in [('bifor_showcase_source','animal_id'),('bifor_showcase_photos','id')]:
+                        query=f'SELECT * FROM {table} ORDER BY {order}'
+                        self.assertEqual(db.execute(query).fetchall(),base.execute(query).fetchall())
             cli=str(backend/'tools'/'animal_descriptions.py')
             result=run(cli,'export',str(dest),str(export_path))
             self.assertEqual(result.returncode,0,result.stderr)
@@ -103,8 +122,18 @@ with TestClient(app) as client:
             self.assertTrue(all(hashlib.sha256((export_path/p['path']).read_bytes()).hexdigest()==p['sha256']
                                 for a in roster for p in a['photos']))
             first,second=roster[:2]
+            self.assertEqual({a['animal_id']:a['description'] for a in roster},expected)
             csv_path=directory/'descriptions.csv'
             csv_path.write_text(f"animal_id,description\n{first['animal_id']},黑白短毛\n",encoding='utf-8')
+            # Existing initialized descriptions must not be overwritten by exchange.
+            self.assertEqual(run(cli,'import',str(dest),str(csv_path)).returncode,1)
+            with closing(sqlite3.connect(dest)) as db:
+                self.assertEqual(dict(db.execute('SELECT id,description FROM animals')),expected)
+                # Clear only two rows on this disposable test copy to exercise
+                # the existing empty-field importer and rollback contracts.
+                db.executemany("UPDATE animals SET description='' WHERE id=?",
+                               [(first['animal_id'],),(second['animal_id'],)])
+                db.commit()
             self.assertIn('import: 1 animals',run(cli,'import',str(dest),str(csv_path)).stdout)
             self.assertIn('import: 0 animals',run(cli,'import',str(dest),str(csv_path)).stdout)
             json_path=directory/'descriptions.json'
@@ -118,6 +147,11 @@ with TestClient(app) as client:
                                                 (second['animal_id'],)).fetchone()[0],'')
             json_path.write_text(json.dumps([valid]))
             self.assertIn('import: 1 animals',run(cli,'import',str(dest),str(json_path)).stdout)
+            result=run('-c',exercise)
+            self.assertEqual(result.returncode,0,result.stderr)
+            with closing(sqlite3.connect(dest)) as db:
+                self.assertEqual(dict(db.execute('SELECT id,description FROM animals')),
+                                 {**expected,first['animal_id']:'黑白短毛',second['animal_id']:'左耳有白斑'})
         self.assertEqual(hashlib.sha256(SEED.read_bytes()).hexdigest(),source_hash)
 
 if __name__=='__main__':unittest.main()

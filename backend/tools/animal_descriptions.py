@@ -71,22 +71,29 @@ def read_descriptions(path):
     return result
 
 
+def apply_descriptions(db, records):
+    """Apply validated records within the caller's existing write transaction."""
+    if not db.in_transaction:
+        raise ValueError('Description updates require an active transaction')
+    animals = {r['id']:r for r in db.execute('SELECT id,name,description FROM animals')}
+    updates = []
+    for aid,(name,description) in records.items():
+        animal = animals.get(aid)
+        if animal is None or (name is not None and name!=animal['name']):
+            raise ValueError(f'Unknown animal ID or name mismatch: {aid}')
+        if animal['description'] == description:
+            continue
+        if animal['description']:
+            raise ValueError(f'Existing edited description for animal {aid}; use the animal editor')
+        updates.append((description,aid))
+    db.executemany('UPDATE animals SET description=? WHERE id=?',updates)
+    return len(updates)
+
+
 def import_descriptions(db, records):
     with db:
         db.execute('BEGIN IMMEDIATE')
-        animals = {r['id']:r for r in db.execute('SELECT id,name,description FROM animals')}
-        updates = []
-        for aid,(name,description) in records.items():
-            animal = animals.get(aid)
-            if animal is None or (name is not None and name!=animal['name']):
-                raise ValueError(f'Unknown animal ID or name mismatch: {aid}')
-            if animal['description'] == description:
-                continue
-            if animal['description']:
-                raise ValueError(f'Existing edited description for animal {aid}; use the animal editor')
-            updates.append((description,aid))
-        db.executemany('UPDATE animals SET description=? WHERE id=?',updates)
-    return len(updates)
+        return apply_descriptions(db, records)
 
 
 def main():

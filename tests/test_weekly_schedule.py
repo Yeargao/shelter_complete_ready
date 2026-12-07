@@ -2740,6 +2740,53 @@ os._exit(73)
                 FROM weekly_tasks WHERE task_id IN ('v8-flex','v8-specialist') ORDER BY task_id""")],
                 [('v8-flex',3,MONDAY,36),('v8-specialist',2,MONDAY,36)])
 
+    def test_v8_leave_fallback_soft_preferences(self):
+        from collections import defaultdict
+        from ortools.sat.python import cp_model
+        from weekly_schedule import _configure_leave_fallback_preference
+
+        def check(options, expected):
+            model=cp_model.CpModel()
+            choices={}
+            fixed_slots=defaultdict(list)
+            workers=set()
+            for tid, candidates in options.items():
+                choices[tid]=[]
+                for i,(sid,day,lo,latest,hi) in enumerate(candidates):
+                    use=model.new_bool_var(f'use_{tid}_{i}')
+                    start=model.new_int_var(lo,latest,f'start_{tid}_{i}')
+                    choices[tid].append((use,sid,day,start,lo,hi))
+                    workers.add(sid)
+                    if lo==latest:
+                        fixed_slots[sid,day,lo].append(use)
+                model.add(sum(option[0] for option in choices[tid])==1)
+            for uses in fixed_slots.values():
+                model.add(sum(uses)<=1)
+            _configure_leave_fallback_preference(model,choices,[MONDAY,TUESDAY],workers)
+            solver=cp_model.CpSolver()
+            solver.parameters.num_search_workers=1
+            self.assertEqual(solver.solve(model),cp_model.OPTIMAL)
+            actual={tid:(sid,day,solver.value(start)) for tid,options in choices.items()
+                    for use,sid,day,start,_,_ in options if solver.boolean_value(use)}
+            self.assertEqual(actual,expected)
+
+        am=[(2,MONDAY,40,40,48),(2,MONDAY,41,41,48)]
+        for label,options,expected in (
+            ('afternoon',am+[(2,MONDAY,52,52,68)],(2,MONDAY,52)),
+            ('next day',am+[(2,TUESDAY,36,36,48)],(2,TUESDAY,36)),
+            ('required reuse',am,(2,MONDAY,41)),
+        ):
+            with self.subTest(label=label):
+                check({'first':options,'second':options},
+                      {'first':(2,MONDAY,40),'second':expected})
+        with self.subTest(label='noon-crossing window'):
+            check({'first':[(2,MONDAY,40,40,48)],'second':[(2,MONDAY,44,54,60)]},
+                  {'first':(2,MONDAY,40),'second':(2,MONDAY,48)})
+        with self.subTest(label='two employees can both use morning'):
+            check({'first':[(2,MONDAY,40,40,48)],
+                   'second':[(3,MONDAY,41,41,48),(3,MONDAY,52,52,68)]},
+                  {'first':(2,MONDAY,40),'second':(3,MONDAY,41)})
+
     def test_v8_leave_cross_week_concurrent_same_request(self):
         from concurrent.futures import ThreadPoolExecutor
         friday, next_monday = '2026-11-27','2026-11-30'

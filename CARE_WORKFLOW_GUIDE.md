@@ -494,7 +494,9 @@ The owner chooses read-only inventory, not moving/quarantine/deletion. Candidate
 `ADOPTION_SHOWCASE_ISOLATED_ACK=1`、`SHELTER_V8_DEMO_ENRICH=1` 和
 `LLM_ENABLED=0`，並將 `SHELTER_DB_PATH` 指向尚未存在的獨立
 `adoption-only-demo-*.sqlite3`。首次建立副本時沿用 80 個已稽核 Austin 別名，
-保留原始來源、動物 ID 與照片。展示行政及健康狀態透過既有任務規則產生
+保留原始來源、動物 ID 與照片。新建的 V8 隔離副本在同一交易驗證並填入
+固定 80 筆外觀描述（`backend/adoption_assets/shelter_v8_animal_descriptions.json`），
+既有資料庫及人工編輯內容不會在重新啟動時覆寫。展示行政及健康狀態透過既有任務規則產生
 250 個初始照護任務。展示狀態為合成資料，領養排序不代表資格或核准結果。
 
 初始化完成後，以同一資料庫執行照片及文字描述交換：
@@ -515,5 +517,6 @@ python backend/tools/animal_descriptions.py import "$SHELTER_DB_PATH" /tmp/descr
 請假設定若影響已排工作，原視窗顯示受影響清單與處置按鈕。放回任務池
 只解除指派。自動改派從請假日搜尋未來 28 個日曆日，以照護期限限制
 候選，並優先將同一員工的工作分配至上午、下午與後續工作日。若逐筆安排遇到
-衝突，沿用既有求解器檢查整批可行性。遇到固定
+衝突，沿用既有求解器檢查整批可行性，並以軟性目標降低同一員工同一
+半日的重複安排、優先較早的合法位置；時間上限內的可行解不代表全域最佳解。遇到固定
 任務或找不到合法位置，整筆交易回滾，原視窗保留選擇與錯誤訊息。

@@ -1,9 +1,9 @@
 # Active blockers — V8 operational development
 
-- External appearance descriptions are pending. Exchange mechanism works on an isolated copy; actual description coverage awaits the external file.
-- V8 delivery is local. Explicit V8 push/PR authorization and exact-head GitHub Actions are pending. No production provider or database operations.
-- Auto-disposition scans a 28-day window under the existing shift and manual-placement constraints. The existing CP-SAT model can reconsider the whole affected batch when the preferred pass cannot place all tasks. A dense-batch fixture passed. Very large batches that exhaust the deterministic solver budget and dates beyond the 28-day scope remain unverified; a failed placement rolls back all changes.
-- Research acceptance remains independent under the unchanged N2/N3/NF standards.
+- Actual 80-row descriptions supplied; fresh-copy integration candidate and new real app assertions await exact-source CI. Existing demo data must not be overwritten. Original seed, photos and research records protected.
+- Owner authorizes necessary free CI and release after gates. Full local checkout unavailable (GitHub DNS); Codex worktree and native OR-Tools inaccessible. Exact-source GitHub acceptance, Graphify/document and independent screenshots pending. No production/provider mutations until gates/free allowance verified.
+- Auto-disposition remains bounded to 28 days and 1.0 deterministic-time budget; prior dense fixture passed, new objective passed 8 adapter model cases, native CP-SAT/HTTP tests pending; no global-optimality or large-batch guarantee.
+- Research acceptance remains independent under unchanged N2/N3/NF standards.
 
 ---
 

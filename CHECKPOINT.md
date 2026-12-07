@@ -1,6 +1,6 @@
 # Active checkpoint — V8 operational development
 - Active branch: improve/shelter-v8
-- Active PR: none (local development)
+- Active PR: 30
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
@@ -8,13 +8,22 @@
 - N3 early-start authorization: USER_2026-11-29
 
 ### V8 source milestones
-- Baseline: merged V7 PR #29, `a627cac64f8770912299badc9d0365c0a94b1745`. Graphify verified fresh on baseline. No main merge, production data change, provider deployment, or remote write for V8.
+- Baseline: merged V7 PR #29, `a627cac64f8770912299badc9d0365c0a94b1745`. Graphify verified fresh on baseline. No V8 main merge, production data change or provider deployment.
 - Isolated seed rollout and photo/description exchange, targeted UI layouts, and transactional leave disposition implemented locally. V7 already supplies description CRUD/search/CLIP evidence and per-notification dismissal; reused both.
 - Actual weekly-generation counts: unenhanced 150, prior V7 enrichment 174, V8 250. Second generation and second startup remain stable. V8: 優先確認健康狀況 31、健康狀態待確認 24、健康問題追蹤 25、疫苗施打 52、確認疫苗紀錄 28、確認驅蟲紀錄 28、評估絕育安排 62.
 - Local evidence: weekly HTTP 143 tests; real source seed and description exchange 3 tests; frontend build and unit test; seven-width Chromium pages, 47/47 browser regression before the solver fallback, and the final-source leave workflow confirmed again. See TEST_EVIDENCE.md.
-- Index leads: transaction-safety and responsive-design. Retrieval token and elapsed totals unknown. Graphify code-only index is fresh for source b3d9ee3078eb067d2689e4456fceff0eb6752cd8, with 277 indexed files. Local operational document audit reported zero errors. Normal GitHub CI awaits explicit V8 remote authorization. External descriptions have not been supplied.
+- Index leads: transaction-safety and responsive-design. Retrieval token and elapsed totals unknown. Graphify code-only index is fresh for source b3d9ee3078eb067d2689e4456fceff0eb6752cd8, with 277 indexed files. Local operational document audit reported zero errors. Historical local results; current candidate requires exact-source CI.
 
-- Usage guide follow-up source `43ef9021c20130a9dab798c0d99e6351ab0ae18e` extends the current V8 branch. Six categories render all 14 server capabilities, including the original 12. Native Chromium passed open/close, keyboard, horizontal reflow, 30 preserved care edges, and guide-scoped axe checks at 320/360/390/768/1024/1280/1440 px. Full integrated local Chromium suite 47/47 after changing the old emoji-based selector to the visible title. Graphify fresh with 278 indexed files. No remote write. Evidence details in TEST_EVIDENCE.md.
+- Usage guide follow-up source `43ef9021c20130a9dab798c0d99e6351ab0ae18e` extends the current V8 branch. Six categories render all 14 server capabilities, including the original 12. Native Chromium passed open/close, keyboard, horizontal reflow, 30 preserved care edges, and guide-scoped axe checks at 320/360/390/768/1024/1280/1440 px. Full integrated local Chromium suite 47/47 after changing the old emoji-based selector to the visible title. Graphify fresh with 278 indexed files. Historical local evidence. Evidence details in TEST_EVIDENCE.md.
+
+
+### 2026-12-07 16:04 Asia/Taipei — authorized V8 integration
+- Owner authorized actual app acceptance, necessary free CI, and one normal main merge/native deployment after verified gates; no paid transport, no production changes before approval gates.
+- Verified base 48758bef87d1532980e0a9b597598b8e67601f37; existing main a627cac64f8770912299badc9d0365c0a94b1745. Latest issue/PR number was 29; active PR 30 reserved as expected next number and must be confirmed after creation. Codex local worktree inaccessible; normal expected-head ref update only, no force.
+- Integrate fixed 80-row description asset and existing transactional importer in fresh V8 opt-in copies only; existing DB unchanged. Preserve prior 12/12 provisioning and 12/12 verifier / 6/6 boundary fixture evidence. Add real app integration assertions to existing test_adoption_only.py (80 exact descriptions, 80 aliases, source photos/provenance, 250 stable task rows across restart, no overwrite, CLI round trip and manual-edit persistence).
+- Existing CP-SAT fallback soft preference candidate: 8/8 SciPy adapter tests, native tests added to existing weekly suite; no full native solver or HTTP result yet. Preserve hard constraints, deadline, 28-day bound, 1.0 deterministic-time budget and rollback.
+- All exact-source CI, fresh Graphify, document audit, browser artifacts, actual application integration and provider free allowance pending. No new LLM transport or deployments. Strict N2/N3/NF unchanged.
+- Graphify retrieval: base source 951e06ce, compare visible non-generated paths checkpoint/evidence only; direct source and workflow review used. Candidate requires fresh index. Retrieval totals/tokens not measured.
 
 ---
 

@@ -32,6 +32,62 @@ def earliest_allows(task, day):
     return day >= task['earliest']
 
 
+def _configure_leave_fallback_preference(model, choices, days, workers):
+    """Soft preferences only; every affected task remains mandatory in solve()."""
+    if not choices or not days or not workers:
+        return
+    day_index = {day: i for i, day in enumerate(days)}
+    staff_rank = {sid: i for i, sid in enumerate(sorted(workers))}
+    count = len(choices)
+    horizon = len(days) * 96 - 1
+    periods = defaultdict(list)
+    time_costs = []
+    staff_costs = []
+    # choices preserves dispose_leave_tasks' deadline/priority/task-ID order.
+    for index, (tid, options) in enumerate(choices.items()):
+        chosen_time = model.new_int_var(0, horizon, f'leave_time_{index}')
+        chosen_staff = model.new_int_var(0, len(staff_rank)-1, f'leave_staff_{index}')
+        for option, (use, sid, day, start, lo, hi) in enumerate(options):
+            model.add(chosen_time == day_index[day]*96 + start).only_enforce_if(use)
+            model.add(chosen_staff == staff_rank[sid]).only_enforce_if(use)
+            if hi <= 48:
+                periods[sid, day, 0].append(use)
+            elif lo >= 48:
+                periods[sid, day, 1].append(use)
+            else:
+                # The existing AM/PM rule uses start >= 48, not the window's
+                # start or its end. A window may straddle noon.
+                am = model.new_bool_var(f'leave_am_{index}_{option}')
+                pm = model.new_bool_var(f'leave_pm_{index}_{option}')
+                model.add(am + pm == use)
+                model.add(start < 48).only_enforce_if(am)
+                model.add(start >= 48).only_enforce_if(pm)
+                periods[sid, day, 0].append(am)
+                periods[sid, day, 1].append(pm)
+        time_costs.append((count-index)*chosen_time)
+        staff_costs.append(chosen_staff)
+    occupied = []
+    for index, members in enumerate(periods.values()):
+        used = model.new_bool_var(f'leave_period_{index}')
+        model.add_max_equality(used, members)
+        occupied.append(used)
+    reused = model.new_int_var(0, count, 'leave_reused_periods')
+    model.add(reused == count - sum(occupied))
+    # First minimize reuse of the same employee's AM/PM period; then favor
+    # earlier placements for the ordered tasks and finally lower staff IDs.
+    # Keep objective coefficients within signed 64-bit CP-SAT limits.
+    staff_bound = count*(len(staff_rank)-1)
+    time_bound = horizon*count*(count+1)//2
+    secondary_bound = time_bound*(staff_bound+1) + staff_bound
+    if (count+1)*(secondary_bound+1) < 2**62:
+        model.minimize(reused*(secondary_bound+1)
+                       + sum(time_costs)*(staff_bound+1) + sum(staff_costs))
+    else:
+        # Extremely large batches retain the primary preference, without
+        # constructing an overflowing objective. Hard constraints are unchanged.
+        model.minimize(reused)
+
+
 def local_expansion_skip_reason(boundary_count, affected_count, movable_count, available_seconds):
     """Explain the existing bounded expansion gate without changing its policy."""
     if boundary_count == 0:
@@ -460,7 +516,9 @@ def mount(legacy):
             model.add(sum(daily[key]) <= max(daily_limit(shifts[key]),completed_daily[key]))
         if leave_start_floor is not None:
             # The preferred leave pass could not place this batch. Ask the
-            # existing model for a complete feasible assignment in one pass.
+            # existing model for a complete assignment, preferring earlier
+            # distinct AM/PM periods without relaxing any hard constraint.
+            _configure_leave_fallback_preference(model, choices, days, workers)
             solver=cp_model.CpSolver()
             solver.parameters.num_search_workers=1
             solver.parameters.max_deterministic_time=1.0

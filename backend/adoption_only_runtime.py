@@ -136,6 +136,18 @@ def enrich_fresh_demo(path, *, v8=False):
             [(r['id'],r['name'],name,sid,kind,V7_AUSTIN_BLOB) for r,(name,sid,kind) in zip(roster,aliases)])
         db.executemany('UPDATE animals SET name=? WHERE id=?',[(name,r['id']) for r,(name,_,_) in zip(roster,aliases)])
         if v8:
+            # Populate only this verified, unpublished fresh copy. Use the
+            # same validated exchange logic as the existing import command.
+            from tools.animal_descriptions import read_descriptions, apply_descriptions
+            descriptions_path = ROOT/'adoption_assets'/'shelter_v8_animal_descriptions.json'
+            if file_hash(descriptions_path) != '7a3b5fcb83cf035495076a5dec45b681a0f444cd00d38f92cc98ae596f16a420':
+                raise ValueError('V8 description asset SHA256 mismatch')
+            descriptions = read_descriptions(descriptions_path)
+            if len(descriptions) != 80 or set(descriptions) != {r['id'] for r in roster}:
+                raise ValueError('V8 descriptions must cover the complete seed roster')
+            if 'description' not in {r['name'] for r in db.execute('PRAGMA table_info(animals)')}:
+                db.execute("ALTER TABLE animals ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+            apply_descriptions(db, descriptions)
             # One initial health workflow per dog. Follow-up is a synthetic
             # administrative state, recorded separately from clinical reports.
             healthy = [r['id'] for r in roster if r['health_status']=='healthy']
