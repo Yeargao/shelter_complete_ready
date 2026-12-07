@@ -6,6 +6,8 @@
 - Public standard runner compute free; current artifact/cache remaining allowance not independently accessible. The supplemental workflow uses no artifacts/caches, empty provider keys, no deploy. Render Free production bound main; Vercel config main-only. No budget/env/DB changes, no real LLM, no force push. Owner authorized main merge only after all necessary verified gates; no merge or PR yet. N2/N3 IN_PROGRESS, NF NOT_STARTED.
 
 
+- Final supplemental run status: Exact source b522e1aac49530020f2b29e06c19bb5105016c9f, run 47893889109 completed success (2/2 jobs). Actual logs: 8 priority, 5 revision, 8 translation, 6 low-memory, 12 animal paging, 145 native weekly HTTP (including test_resource_animal_page_real_http), 7 adoption = 191/191. npm ci/build passed. No actual browser, worker parity, or constrained memory acceptance. Remaining gates still apply.
+
 ---
 
 # Active blockers — approved image layout and login scheduling
