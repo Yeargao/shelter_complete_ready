@@ -24,7 +24,11 @@ class AdoptionSpeedBrowser(unittest.TestCase):
     def login(self,width,password='01'):
         context=self.browser.new_context(viewport={'width':width,'height':900},timezone_id='Asia/Taipei')
         self.addCleanup(context.close);page=context.new_page()
-        page.goto(ORIGIN);page.get_by_label('密碼').fill(password);page.get_by_role('button',name='登入',exact=True).click()
+        page.goto(ORIGIN)
+        # Adoption-only test intentionally isolates read-only model inference.
+        # Actual initial dispatch is covered in chatbot browser acceptance.
+        page.evaluate("sessionStorage.setItem('shelter-smart-v1:initial-dispatch','done')")
+        page.get_by_label('密碼').fill(password);page.get_by_role('button',name='登入',exact=True).click()
         expect(page.get_by_role('button',name='收容所助理')).to_be_visible(timeout=60000)
         return page
     def fit(self,page):

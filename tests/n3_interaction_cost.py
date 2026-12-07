@@ -19,6 +19,8 @@ def collect(out):
                     try:
                         page=context.new_page()
                         page.goto(ORIGIN)
+                        # Compare the same read-only journeys, not login dispatch.
+                        page.evaluate("sessionStorage.setItem('shelter-smart-v1:initial-dispatch','done')")
                         page.get_by_label('密碼').fill(password)
                         page.get_by_role('button',name='登入',exact=True).click()
                         expect(page.get_by_role('button',name='收容所助理')).to_be_visible(timeout=60000)
@@ -34,10 +36,10 @@ def collect(out):
                         step('open animal list',animals)
                         def search():
                             page.get_by_label('搜尋名稱或編號').fill('小橘001')
-                            expect(page.locator('.ux-animal-card a').filter(has_text='小橘001').first).to_be_visible(timeout=30000)
+                            expect(page.locator('.ux-animal-card a:visible, .ux-animal-table a:visible').filter(has_text='小橘001').first).to_be_visible(timeout=30000)
                         step('filter animal',search)
                         def detail():
-                            page.locator('.ux-animal-card a').filter(has_text='小橘001').first.click()
+                            page.locator('.ux-animal-card a:visible, .ux-animal-table a:visible').filter(has_text='小橘001').first.click()
                             expect(page.get_by_role('heading',name='小橘001',exact=False)).to_be_visible()
                         step('open detail',detail)
                         def back():

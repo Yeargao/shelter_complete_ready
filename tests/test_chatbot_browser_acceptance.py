@@ -1559,7 +1559,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         def preview(expected_strategy):
             expect(button).to_be_enabled(timeout=30000)
             with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
-                button.evaluate('(el)=>{el.click();el.click()}')
+                button.click()
             self.assertEqual(response.value.status,200,response.value.text())
             params=parse_qs(urlparse(response.value.url).query)
             self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':[expected_strategy],'priority_policy':['coverage_first']})

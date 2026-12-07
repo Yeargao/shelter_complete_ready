@@ -1,5 +1,6 @@
 # Active blockers — approved image layout and login scheduling
 
+- Exact prior source 033e5e4e: one browser failure due to old double-click behavior; N3 historical selector failure blocked candidate capture; CLIP native inference passed but browser backend disconnected; document checkpoint fields invalid. Targeted fixes committed together; exact CI and generated index pending. Concurrent login-solver/model memory interaction is a hypothesis, not proven OOM; production constrained overlap remains unverified.
 - No local Git checkout (DNS unavailable), no complete build or actual-app screenshots yet; exact-source CI and Graphify regeneration required. Backend supports two policies only; independent 人力均衡 and server-side cancellation of ordinary GUI solve need separate backend authorization. Retain existing backend and no paid calls; new release not authorized by previous PR-specific approval.
 
 ---
