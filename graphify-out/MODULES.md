@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
+Source SHA: `54cce4e92a33245083b54b74b2fc8ac46348add8`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -121,6 +121,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/package-lock.json](modules/4a2d9aa3e849b134.md) — Configuration or source module.
 - [frontend/package.json](modules/da6498268e99511d.md) — Configuration or source module.
 - [frontend/src/App.tsx](modules/e56cb91573ddb6a9.md) — Frontend infrastructure, styles or API integration.
+- [frontend/src/approved-layout.css](modules/b348f7f51759a1a7.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/components/animals/AnimalForm.tsx](modules/206e664fcd84963b.md) — Reusable UI components.
 - [frontend/src/components/animals/BiforReview.tsx](modules/9fe5959f9c9c3350.md) — Reusable UI components.
 - [frontend/src/components/common/AmendmentCard.tsx](modules/cdf3b4dadf5262d9.md) — Reusable UI components.

@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
+Source SHA: `54cce4e92a33245083b54b74b2fc8ac46348add8`
 
 Matched 25 nodes; showing 25 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -13,11 +13,11 @@ Static extraction only; verify all edges against source.
 - frontend_src_mobile — `:?`
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at seven viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1142`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L726`
-- .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L505`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1171`
-- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L613`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1143`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L727`
+- .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L506`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1172`
+- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L614`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -75,6 +75,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() → displayTaskLabel() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/approved-layout.css — L5, L6, L13, L14 (9 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (11 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
@@ -84,10 +85,9 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (37 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (18 matches)
 - frontend/src/ux.css — L11, L12, L14, L21 (18 matches)
-- frontend/src/App.tsx — L53 (1 matches)
+- frontend/src/App.tsx — L85 (1 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L114 (5 matches)
 - frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
 - frontend/src/pages/AdoptionPage.tsx — L90 (1 matches)
-- frontend/src/pages/AnimalList.tsx — L18 (1 matches)
-- frontend/src/pages/ResourcePage.tsx — L167, L168, L169 (3 matches)
+- frontend/src/pages/ResourcePage.tsx — L169, L170, L171 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)
