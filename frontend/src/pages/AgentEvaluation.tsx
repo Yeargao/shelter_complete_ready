@@ -208,7 +208,7 @@ export default function AgentEvaluation(){
      <h3><Info size={16} aria-hidden="true"/>技術與資料來源</h3>
      <ul>
       <li>外觀搜尋使用 CLIP。中文透過 Helsinki-NLP / OPUS-MT 本機翻譯（CC BY 4.0，Second Dawn INT8 轉換）。翻譯與外觀比對可能有誤。</li>
-      <li>展示別名來自 Austin Animal Center Intakes。範例照片來自 <a href="https://www.lirmm.fr/YT-BB-Dog_Sibetan/">Sibetan 與 YT-BB-Dog 資料集</a>，Eugênio Dias Ribeiro Neto 等人（<a href="https://doi.org/10.1016/j.ecoinf.2025.103547">Ecological Informatics，2025</a>），授權為 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。</li>
+      <li>展示別名來自 Austin Animal Center Intakes。範例照片來自 <a href="https://www.lirmm.fr/YT-BB-Dog_Sibetan/">Sibetan 與 YT-BB-Dog 資料集</a>，Eugênio Dias Ribeiro Neto 等人（<a href="https://doi.org/10.1016/j.ecoinf.2025.103547">Ecological Informatics，2025</a>），授權為 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。YT-BB-Dog 另引用 <a href="https://research.google.com/youtube-bb/">Real 等人，YouTube-BoundingBoxes（CVPR 2017）</a>。</li>
       <li>照護狀態為合成展示資料。健康、個性與領養資格需另行核對，推薦排序僅供參考。</li>
      </ul>
     </aside>
