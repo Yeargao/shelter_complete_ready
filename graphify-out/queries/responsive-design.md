@@ -1,8 +1,8 @@
 # responsive-design
 
-Source SHA: `8f3e56f515ae3449a60be6c12bf0a955cc83d8e3`
+Source SHA: `811844eb327d73946299c243871dedad34e68f5d`
 
-Matched 24 nodes; showing 24 nodes and up to 40 adjacent edges.
+Matched 25 nodes; showing 25 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,10 +13,11 @@ Static extraction only; verify all edges against source.
 - frontend_src_mobile — `:?`
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - Independent, diagnostic UI baseline at seven viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1083`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L667`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1139`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L723`
 - .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L505`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1112`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1168`
+- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L613`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -77,7 +78,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (11 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
-- frontend/src/index.css — L3, L11, L14, L15 (24 matches)
+- frontend/src/index.css — L3, L11, L14, L15 (36 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
 - frontend/src/pages/AgentEvaluation.css — L4, L25, L78, L210 (6 matches)
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (37 matches)
