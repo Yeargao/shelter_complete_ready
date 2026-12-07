@@ -89,7 +89,12 @@ def choose_batch(remaining,maximum,memory,fixed,per_item,reserve=RESERVE):
 
 def admit(kind, sample=None):
     m=memory_sample() if sample is None else sample
-    if m.limit-m.used < RESERVE+WORKER_RESERVE[kind]:
+    if kind=='schedule':
+        from resource_solver_bridge import reserve_bytes
+        try:required=reserve_bytes(os.getenv('SHELTER_SOLVER_RESERVE_MIB'),MIB)
+        except ValueError as exc:raise MemoryUnavailable('Measured solver reserve required') from exc
+    else:required=WORKER_RESERVE[kind]
+    if m.limit-m.used < RESERVE+required:
         raise MemoryUnavailable('Insufficient container memory to start model')
 
 def manifest(directory,expected_sha,checkpoint_sha):
@@ -145,6 +150,9 @@ def run_worker(kind,request,crops=()):
             env={k:os.environ[k] for k in ('PATH','SYSTEMROOT','LANG','LC_ALL','TMPDIR','SHELTER_MEMORY_LIMIT_MIB') if k in os.environ}
             env.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',
                        NUMEXPR_NUM_THREADS='1',PYTHONUNBUFFERED='1')
+            if kind=='schedule':
+                # Preserve solver budgets, never forward credentials.
+                env.update({k:os.environ[k] for k in ('SHELTER_SOLVER_PHASE_SECONDS','SHELTER_SOLVER_TOTAL_SECONDS') if k in os.environ})
             started=time.monotonic()
             proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
                                   stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,

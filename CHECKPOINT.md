@@ -27,6 +27,8 @@
 
 - Slice 4 source 9b42c9552bda4c2f595c4ab6aa1c9fb8b908d4b7, run 47896661601 both jobs completed success; build and direct snapshot tests pass, native CLIP/browser still pending. Slice 5 adds manager login preview/apply on existing transaction authority, session registry plus optional durable sidecar, RBAC before admission, manual endpoint rejects auto plan. New actual HTTP fixture and durable unit/process tests in supplemental CI. No activation of durable flag outside isolated tests, no main mutation. Native solve remains existing in-process until subsequent worker integration.
 
+- Slice 5 exact source bce0e0818fdd499124b9ebdbc91eff74a3bcd5dc, run 47897264500 completed success for isolated integration and frontend build, including actual initial dispatch HTTP test and durable ledger. Slice 6 integrates pure solver coalescer and opt-in supervised CP-SAT worker. Exact base solver lines 387–814 and two top-level helpers extracted from audited Git blob 60dbf8249031b79ee1b2a4ac2b872450fcad0cfe; no change to solver body. Native parent/child parity and original weekly HTTP suite required; opt-in worker/coalescer not enabled in production. Measured reserve still pending. No release.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling

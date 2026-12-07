@@ -103,6 +103,10 @@ def main():
     elif kind=='clip_text':
         from clip_text import text_vector
         values=[text_vector(req['assets'],req['query'])];batches=[1]
+    elif kind=='schedule':
+        from resource_solver_core import solve
+        from resource_solver_transport import execute
+        values=[execute(req,solve)];batches=[1]
     elif kind=='adoption':
         if not 1<=len(req['profiles'])<=1000:raise ValueError('Invalid profile count')
         values,batches=adoption_values(req['archive'],req['digest'],req['profiles'])

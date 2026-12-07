@@ -47,6 +47,12 @@ jobs:
       - run: python tests/test_adoption_snapshot.py
       - run: python tests/test_resource_initial_dispatch.py
       - run: python tests/test_resource_dispatch_ledger.py
+      - run: python tests/test_resource_solver_transport.py
+      - run: python tests/test_resource_solver_bridge.py
+      - run: python tests/test_resource_worker_lifecycle.py
+      - run: python tests/test_resource_schedule_coalesce.py
+      - name: Actual native parent-child solver parity
+        run: python tests/resource_solver_native_acceptance.py
       - name: Actual native CP-SAT and temporary SQLite HTTP regressions
         run: python -m unittest discover -s tests -p test_weekly_schedule.py -v
       - name: Existing adoption service contract
