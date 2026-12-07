@@ -175,7 +175,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  useEffect(()=>{
   if(!settingsOnly||!(staffSettings||shift||leaveEditor||settingPreview))return;
   const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
-  const navGuard=(e:MouseEvent)=>{const link=e.target instanceof Element?e.target.closest<HTMLAnchorElement>('#primary-navigation a'):null;
+  const navGuard=(e:MouseEvent)=>{const link=e.target instanceof Element?e.target.closest<HTMLAnchorElement>('[data-shelter-navigation] a'):null;
    if(!link||link.pathname===window.location.pathname)return;
    if(settingsLock.current||!window.confirm('取消未儲存的設定？')){e.preventDefault();e.stopPropagation();}
   };
