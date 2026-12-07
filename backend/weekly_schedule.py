@@ -123,6 +123,7 @@ def duration_estimate(nominal, samples, quantile=0.9, minimum_samples=10):
 def mount(legacy):
     router = APIRouter(prefix='/api/schedule')
     from resource_initial_dispatch import DispatchRegistry,DispatchConflict,DispatchCapacity
+    from resource_schedule_reads import population_animals,overview_animals,schedule_tasks
     initial_dispatch=DispatchRegistry()
     TAIPEI = ZoneInfo('Asia/Taipei')
     INACTIVE = {'done', 'cancelled'}
@@ -247,7 +248,7 @@ def mount(legacy):
                     WHERE live.animal_id=t.animal_id AND live.label=t.label AND live.state IN ('pending','in_progress')
                       AND (live.day IS NULL OR live.day>=?))
                 """, (present,present,present,present))
-        active = rows(db, 'SELECT * FROM animals WHERE is_active=1')
+        active = population_animals(db)
         # Recover readmission work when an older database is first opened.
         for a in active:
             stay=db.execute('SELECT MAX(id) FROM animal_stay_history WHERE animal_id=?',(a['id'],)).fetchone()[0]
@@ -323,18 +324,8 @@ def mount(legacy):
                  quarters(task['hours']), earliest, task['due_date']))
 
 
-    def tasks_for(db, days):
-        placeholders = ','.join('?' for _ in schedule_catalog)
-        tasks = rows(db, f"""SELECT t.*, a.name AS animal_name, a.is_active, a.species, a.breed,
-                                  a.age_months, a.health_status, a.photo_url, a.intake_date
-            FROM weekly_tasks t JOIN animals a ON a.id=t.animal_id
-            WHERE t.label IN ({placeholders}) AND (t.day BETWEEN ? AND ? OR
-                (t.day IS NULL AND t.earliest<=?)) ORDER BY t.priority,t.task_id""",
-            (*schedule_catalog, days[0], days[-1], days[-1]))
-        for task in tasks:
-            if task['label'] == '基礎驅蟲':
-                task['priority'] = 3
-        return sorted(tasks,key=lambda task:(task['priority'],task['task_id']))
+    def tasks_for(db, days, *, include_photo=True, staff_id=None):
+        return schedule_tasks(db,days,schedule_catalog,include_photo=include_photo,staff_id=staff_id)
 
 
     def as_task(t):
@@ -486,10 +477,10 @@ def mount(legacy):
             profile = db.execute('SELECT * FROM profiles WHERE id=1').fetchone()
             if not profile:
                 raise HTTPException(404, '找不到收容所設定')
-            active = rows(db, 'SELECT * FROM animals WHERE is_active=1')
+            active = overview_animals(db)
             food,care = legacy.resource_totals(active,profile['food_rate'],profile['care_minutes'])
             workers,shifts = shifts_for(db,days)
-            tasks = tasks_for(db,days)
+            tasks = tasks_for(db,days,include_photo=False)
             pending = [t for t in tasks if t['is_active'] and t['state'] in ('pending','in_progress')
                        and (t['day']==current or (t['day'] is None and t['earliest']<=current))]
             available = shift_availability(workers, shifts, tasks, days)
@@ -536,7 +527,7 @@ def mount(legacy):
             if sid is None:
                 populate(db, days)
             workers, shifts = shifts_for(db, days)
-            tasks = tasks_for(db, days)
+            tasks = tasks_for(db, days,staff_id=sid)
             reports = {r['task_id']: r for r in rows(db, 'SELECT * FROM weekly_reports')}
             if sid is not None:
                 tasks = [task for task in tasks if task['staff_id'] == sid]
@@ -1350,7 +1341,7 @@ def mount(legacy):
                 if chat_origin is not None:
                     solve_revision=revision(db)
                 workers, shifts = shifts_for(db, days)
-                tasks = tasks_for(db, days)
+                tasks = tasks_for(db, days,include_photo=False)
             finally:
                 db.execute('ROLLBACK TO preview_population')
                 db.execute('RELEASE preview_population')
@@ -1585,7 +1576,7 @@ def mount(legacy):
                 if proposal['days']!=selected_days:
                     raise HTTPException(409,'預覽排程窗口不正確')
                 _,validation_shifts=shifts_for(db,selected_days)
-                validation_tasks=tasks_for(db,selected_days)
+                validation_tasks=tasks_for(db,selected_days,include_photo=False)
                 lunch_start,lunch_end=legacy.SHELTER_LUNCH
                 lunch_ids={t['task_id'] for t in validation_tasks if t['state']=='pending' and t['is_active']
                            and t['day'] and t['day']>=today().isoformat() and t['start'] is not None
@@ -1629,7 +1620,7 @@ def mount(legacy):
             # Record only the actual final task state, in the same apply transaction.
             applied_body={k:v for k,v in proposal.items() if k not in ('chat_origin','automatic_login')}
             if proposal.get('days'):
-                applied_body['backlog_snapshot']=backlog_snapshot(tasks_for(db,proposal['days']),placement)
+                applied_body['backlog_snapshot']=backlog_snapshot(tasks_for(db,proposal['days'],include_photo=False),placement)
             db.execute('INSERT OR REPLACE INTO weekly_applied VALUES (?,?,?,?,?)',
                        (plan['week'], event, proposal['status'], json.dumps(applied_body),
                         datetime.now(TAIPEI).isoformat()))

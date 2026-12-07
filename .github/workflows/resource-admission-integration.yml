@@ -44,6 +44,7 @@ jobs:
       - run: python -m pip install --no-cache-dir -r backend/requirements-adoption-speed.txt
       - run: python tests/test_animal_paging.py
       - run: python tests/test_resource_admission.py
+      - run: python tests/test_resource_schedule_reads.py
       - run: python tests/test_adoption_paging.py
       - run: python tests/test_adoption_snapshot.py
       - run: python tests/test_resource_initial_dispatch.py
