@@ -1,3 +1,12 @@
+# Active blockers — V8 operational development
+
+- First exact integrated source 1839bdee: 14/16 CI success. Fresh V8 80 exact descriptions/aliases, 240 source photos, 250 stable tasks and no-overwrite/restart verified on isolated app. Weekly 144/144 native CP-SAT/HTTP tests passed; no global-optimality or large-batch guarantee. Keep existing DB/seed/photos protected.
+- Frontend static obsolete h1 assertion and N3 36 citation link target occurrences diagnosed from actual CI. Minimal targeted repair prepared; exact new CI and fresh Graphify required. Local isolated fixture 28/28 target boxes and 7/7 widths no overflow is not full app evidence. No threshold reduction.
+- Full local checkout unavailable (GitHub DNS); Codex uncommitted worktree inaccessible. Owner authorizes necessary free CI and release after gates; Render Free/live V7, remaining free allowance and actual LLM_ENABLED value not independently verified, Vercel billing endpoint costs_not_found. V8 enrichment remains opt-in only and key absent on live Render; no existing data overwrite, env mutation, paid plan or real provider calls.
+- Research acceptance remains independent under unchanged N2/N3/NF standards.
+
+---
+
 # Active blockers — V7 operational acceptance
 
 - Latest completed source fad69493a75892fcefc39347617feba47cbd0524 passed 15/16, N3 adoption visual 146360633396 failed 14 obsolete selector cases. Third source fixes selectors and clinical optional-note edge cases; require actual full CI and Graphify compare, no merge pending. Manual review/accessibility and paired manual placement latency not fully verified.

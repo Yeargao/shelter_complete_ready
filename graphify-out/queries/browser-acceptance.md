@@ -1,6 +1,6 @@
 # browser-acceptance
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `6b6f7b3c661d5cdfaf2e3bdc7c85db7853a92867`
 
 Matched 112 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -35,7 +35,7 @@ Static extraction only; verify all edges against source.
 - .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L858`
 - .api() — `tests/test_chatbot_browser_acceptance.py:L128`
 - .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L143`
-- .assert_centered_editor() — `tests/test_chatbot_browser_acceptance.py:L1246`
+- .assert_centered_editor() — `tests/test_chatbot_browser_acceptance.py:L1247`
 - .assert_p17_reflow() — `tests/test_chatbot_browser_acceptance.py:L157`
 - .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L94`
 - .make_draft() — `tests/test_chatbot_browser_acceptance.py:L135`

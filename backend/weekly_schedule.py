@@ -32,6 +32,62 @@ def earliest_allows(task, day):
     return day >= task['earliest']
 
 
+def _configure_leave_fallback_preference(model, choices, days, workers):
+    """Soft preferences only; every affected task remains mandatory in solve()."""
+    if not choices or not days or not workers:
+        return
+    day_index = {day: i for i, day in enumerate(days)}
+    staff_rank = {sid: i for i, sid in enumerate(sorted(workers))}
+    count = len(choices)
+    horizon = len(days) * 96 - 1
+    periods = defaultdict(list)
+    time_costs = []
+    staff_costs = []
+    # choices preserves dispose_leave_tasks' deadline/priority/task-ID order.
+    for index, (tid, options) in enumerate(choices.items()):
+        chosen_time = model.new_int_var(0, horizon, f'leave_time_{index}')
+        chosen_staff = model.new_int_var(0, len(staff_rank)-1, f'leave_staff_{index}')
+        for option, (use, sid, day, start, lo, hi) in enumerate(options):
+            model.add(chosen_time == day_index[day]*96 + start).only_enforce_if(use)
+            model.add(chosen_staff == staff_rank[sid]).only_enforce_if(use)
+            if hi <= 48:
+                periods[sid, day, 0].append(use)
+            elif lo >= 48:
+                periods[sid, day, 1].append(use)
+            else:
+                # The existing AM/PM rule uses start >= 48, not the window's
+                # start or its end. A window may straddle noon.
+                am = model.new_bool_var(f'leave_am_{index}_{option}')
+                pm = model.new_bool_var(f'leave_pm_{index}_{option}')
+                model.add(am + pm == use)
+                model.add(start < 48).only_enforce_if(am)
+                model.add(start >= 48).only_enforce_if(pm)
+                periods[sid, day, 0].append(am)
+                periods[sid, day, 1].append(pm)
+        time_costs.append((count-index)*chosen_time)
+        staff_costs.append(chosen_staff)
+    occupied = []
+    for index, members in enumerate(periods.values()):
+        used = model.new_bool_var(f'leave_period_{index}')
+        model.add_max_equality(used, members)
+        occupied.append(used)
+    reused = model.new_int_var(0, count, 'leave_reused_periods')
+    model.add(reused == count - sum(occupied))
+    # First minimize reuse of the same employee's AM/PM period; then favor
+    # earlier placements for the ordered tasks and finally lower staff IDs.
+    # Keep objective coefficients within signed 64-bit CP-SAT limits.
+    staff_bound = count*(len(staff_rank)-1)
+    time_bound = horizon*count*(count+1)//2
+    secondary_bound = time_bound*(staff_bound+1) + staff_bound
+    if (count+1)*(secondary_bound+1) < 2**62:
+        model.minimize(reused*(secondary_bound+1)
+                       + sum(time_costs)*(staff_bound+1) + sum(staff_costs))
+    else:
+        # Extremely large batches retain the primary preference, without
+        # constructing an overflowing objective. Hard constraints are unchanged.
+        model.minimize(reused)
+
+
 def local_expansion_skip_reason(boundary_count, affected_count, movable_count, available_seconds):
     """Explain the existing bounded expansion gate without changing its policy."""
     if boundary_count == 0:
@@ -328,7 +384,7 @@ def mount(legacy):
             task['is_active'] or task['state'] == 'done' or day < today().isoformat())
 
 
-    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None, *, local_stability=False, frozen_pending=()):
+    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None, *, local_stability=False, frozen_pending=(), leave_start_floor=None):
         phase_started=time.monotonic()
         phases=[]
         accepted_solver_incumbent=None
@@ -403,7 +459,11 @@ def mount(legacy):
             for (sid, day), shift in shifts.items():
                 if day < today().isoformat() or not earliest_allows(task,day) or not eligible(task, shift, day) or length > daily_limit(shift):
                     continue
+                if leave_start_floor is not None and task['due'] and day > task['due']:
+                    continue
                 for lo, hi in windows(shift):
+                    if leave_start_floor is not None and day == leave_start_floor[0]:
+                        lo=max(lo,leave_start_floor[1])
                     if hi - lo < length:
                         continue
                     use = model.new_bool_var(f'use_{tid}_{sid}_{day}_{lo}')
@@ -448,12 +508,25 @@ def mount(legacy):
                         model.add(used_offset==0).only_enforce_if(use.Not())
                         start_offsets.append(used_offset)
             assigned = sum(choice[0] for choice in choices[tid])
-            model.add(assigned <= 1)
+            model.add(assigned <= 1 if leave_start_floor is None else assigned == 1)
         if fixed_errors:
             raise HTTPException(409, '固定任務已不可行：' + '、'.join(fixed_errors))
         for key, items in intervals.items():
             model.add_no_overlap(items)
             model.add(sum(daily[key]) <= max(daily_limit(shifts[key]),completed_daily[key]))
+        if leave_start_floor is not None:
+            # The preferred leave pass could not place this batch. Ask the
+            # existing model for a complete assignment, preferring earlier
+            # distinct AM/PM periods without relaxing any hard constraint.
+            _configure_leave_fallback_preference(model, choices, days, workers)
+            solver=cp_model.CpSolver()
+            solver.parameters.num_search_workers=1
+            solver.parameters.max_deterministic_time=1.0
+            status=solver.solve(model)
+            if status not in (cp_model.OPTIMAL,cp_model.FEASIBLE):
+                return {}, solver.status_name(status)
+            return {tid:(sid,day,solver.value(start)) for tid,options in choices.items()
+                    for use,sid,day,start,_,_ in options if solver.boolean_value(use)},solver.status_name(status)
         working_days = [day for day in days if day >= today().isoformat()
                         and any(daily_limit(shifts[sid, day]) for sid in workers)]
         bound = sum(t['quarters'] for t in tasks)
@@ -1300,12 +1373,107 @@ def mount(legacy):
             shift,value,version,current_revision=leave_proposal(db,staff_id,day,body)
             days=[day.isoformat()]
             before=resource_impact(db,days,staff_id=staff_id,include_candidates=False)
+            proposed={**shift,'leave':value}
             after=resource_impact(db,days,staff_id=staff_id,proposed_shift={'leave':value})
+            affected=leave_affected(db,staff_id,days[0],shift,proposed)
+            disposition_tasks=[{
+                'task_id':task['task_id'],'animal_name':task['animal_name'],'label':task['label'],
+                'start_time':clock(task['start']),
+                'end_time':clock(task['start']+task['quarters']) if task['start'] is not None else None,
+            } for task in affected]
             return {'operation':'change_leave','staff_id':staff_id,'day':days[0],
-                    'before_daily':before['daily'],'impact':after,'skills_added':[],'skills_removed':[],
+                    'before_daily':before['daily'],'impact':after,'disposition_tasks':disposition_tasks,'skills_added':[],'skills_removed':[],
                     'write_blocker':None,'preview_version':version,'confirmation_required':True,
                     'before_capacity_quarters':daily_limit(shift),
                     'after_capacity_quarters':daily_limit({**shift,'leave':value})}
+
+    def leave_affected(db, staff_id, day, original, proposed):
+        assigned=[task for task in tasks_for(db,[day])
+                  if task['staff_id']==staff_id and task['day']==day and task['state']!='cancelled']
+        eligible_states=('pending','in_progress')
+        affected=[task for task in assigned
+                  if task['state'] in eligible_states and task['start'] is not None
+                  and staff_leave.overlaps(proposed,task['start'],task['start']+task['quarters'],slot)]
+        affected_ids={task['task_id'] for task in affected}
+        remaining=[task for task in assigned if task['task_id'] not in affected_ids]
+        before_limit,after_limit=daily_limit(original),daily_limit(proposed)
+        if after_limit < before_limit:
+            # Resolve the additional shortage caused by the leave. Retain the
+            # most urgent remaining work and preserve all immutable placements.
+            prior_shortage=max(0,sum(t['quarters'] for t in assigned)-before_limit)
+            shortage=sum(t['quarters'] for t in remaining)-after_limit-prior_shortage
+            for task in sorted(remaining,key=lambda t:(t['priority'],t['due'] or '9999-12-31',t['task_id']),reverse=True):
+                if shortage<=0:
+                    break
+                if task['state']=='pending' and task['is_active'] and not fixed_task(task):
+                    affected.append(task)
+                    shortage-=task['quarters']
+        return affected
+
+    def dispose_leave_tasks(db, affected, day, disposition, uid, now):
+        for task in affected:
+            if fixed_task(task) or not task['is_active']:
+                raise HTTPException(409,f"無法移動固定或已開始的任務：{task['animal_name']} · {task['label']}")
+        for task in affected:
+            audit_task(db,task,uid,'unassign')
+            db.execute("""UPDATE weekly_tasks SET staff_id=NULL,day=NULL,start=NULL,
+                       reason='請假後放回待指派任務池' WHERE task_id=?""",(task['task_id'],))
+        if disposition=='pool':
+            return
+        last_day = day+timedelta(days=27)
+        days = [(day+timedelta(days=i)).isoformat() for i in range((last_day-day).days+1)]
+        workers,shifts=shifts_for(db,days)
+        occupied=defaultdict(list)
+        for task in tasks_for(db,days):
+            if task['state']!='cancelled' and task['staff_id'] is not None:
+                occupied[task['staff_id'],task['day']].append(task)
+        frozen=[{**task,'locked':1} for assigned in occupied.values() for task in assigned]
+        previous_period={}
+        plan={}
+        floor=(now.hour*60+now.minute+int(bool(now.second or now.microsecond))+14)//15
+        ordered=sorted(affected,key=lambda t:(t['due'] or '9999-12-31',t['priority'],t['task_id']))
+        for task in ordered:
+            length=task['quarters']
+            candidates=[]
+            if length>0:
+                for d in days:
+                    if not earliest_allows(task,d) or (task['due'] and d>task['due']):
+                        continue
+                    for sid in sorted(workers):
+                        shift=shifts[sid,d]
+                        assigned=occupied[sid,d]
+                        if not eligible(task,shift,d) or length+sum(a['quarters'] for a in assigned)>daily_limit(shift):
+                            continue
+                        if any(a['start'] is None or a['quarters']<=0 for a in assigned):
+                            continue
+                        for lo,hi in windows(shift):
+                            for start in range(max(lo,floor if d==now.date().isoformat() else 0),hi-length+1):
+                                if assignment_conflicts(task['task_id'],sid,d,start,length,assigned):
+                                    continue
+                                period=(d,start>=48)
+                                reused=sid in previous_period and period<=previous_period[sid]
+                                candidates.append((reused,d,start,sid))
+            if not candidates:
+                plan, status = solve(
+                    frozen+[{**item,'staff_id':None,'day':None,'start':None} for item in ordered],
+                    workers,shifts,days,leave_start_floor=(now.date().isoformat(),floor))
+                if len(plan)!=len(ordered):
+                    cause='找不到整批合法時段' if status=='INFEASIBLE' else '無法確認整批可行時段'
+                    raise HTTPException(409,f"28 日內{cause}：{task['animal_name']} · {task['label']}")
+                break
+            _,d,start,sid=min(candidates)
+            plan[task['task_id']]=(sid,d,start)
+            occupied[sid,d].append({**task,'staff_id':sid,'day':d,'start':start})
+            previous_period[sid]=max(previous_period.get(sid,(d,start>=48)),(d,start>=48))
+
+        for task in ordered:
+            sid,d,start=plan[task['task_id']]
+            _,_,blockers=placement_diagnostics(db,task,MoveInput(staff_id=sid,day=date.fromisoformat(d),start_time=clock(start)))
+            if blockers:
+                raise HTTPException(409,blockers[0]['reason'])
+            audit_task(db, task, uid, 'assign')
+            db.execute('UPDATE weekly_tasks SET staff_id=?,day=?,start=?,reason=NULL WHERE task_id=?',
+                       (sid,d,start,task['task_id']))
 
     @router.put('/leave/{staff_id}/{day}')
     def save_leave(staff_id:int,day:date,body:staff_leave.LeaveInput,request:Request):
@@ -1314,7 +1482,9 @@ def mount(legacy):
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
             shift,value,version,current_revision=leave_proposal(db,staff_id,day,body)
-            if shift['leave']==value:
+            proposed={**shift,'leave':value}
+            affected=leave_affected(db,staff_id,day.isoformat(),shift,proposed)
+            if shift['leave']==value and (not body.disposition or not affected):
                 return {'ok':True,'changed':False}
             # Direct saves use the revision of the form's read snapshot; the
             # legacy preview token remains supported for existing callers.
@@ -1324,6 +1494,8 @@ def mount(legacy):
             elif body.expected_preview!=version:
                 raise HTTPException(409,'請假影響預覽已變更，請重新預覽')
             changed=staff_leave.write(db,staff_id,day.isoformat(),request.state.user_id,value)
+            if affected and body.disposition:
+                dispose_leave_tasks(db,affected,day,body.disposition,request.state.user_id,datetime.now(TAIPEI))
             return {'ok':True,'changed':changed}
 
     def local_solve(tasks, workers, shifts, days, policy, events, lunch_ids, time_limit=None, *, applied_backlog=None):

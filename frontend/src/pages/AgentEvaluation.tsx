@@ -1,21 +1,75 @@
-import '../pages/ResourceBoard.css';
+import './ResourceBoard.css';
+import './AgentEvaluation.css';
 import {useQuery} from '@tanstack/react-query';
+import {
+ ArrowRight, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, Filter, HeartHandshake,
+ Image, Info, ListChecks, MessageCircle, PawPrint, Search, ShieldCheck, Sparkles, Stethoscope,
+ Syringe, Undo2, Users, type LucideIcon,
+} from 'lucide-react';
 import {api,type CareGuide} from '../services/api';
 import {ErrorView} from '../components/common/States';
-const examples:Record<string,[string,string]> = {
- report_care_task:['照護任務回報','回報 Lulu 健康狀態待確認 結果：健康'],
- query_shelter:['查詢收容所資料','Lulu 最近的健康狀況如何？'],
- submit_report_amendment:['提出異常回報','我剛剛把 Lulu 的健康狀況回報錯了'],
- query_report_amendment:['查詢異常回報','我的異常回報處理到哪裡？'],
- list_correction_requests:['查詢歷史更正申請','查看更正申請紀錄'],
- query_amendment_capability:['查詢更正資格','這項已完成的照護任務能否提出異常回報？'],
- verify_legacy_recovery:['核對歷史復原紀錄','核對舊版更正紀錄'],
- guide_care_workflow:['照護流程指引','疫苗流程'],
- explain_hypothetical:['假設情境說明','如果動物受傷，後續是什麼？'],
- guide_report_amendment:['異常回報指引','如何提出異常回報？'],
- correct_animal_record:['行政資料更正草案','動物 #1 健康改為待確認'],
- cancel_draft:['取消未送出草案','取消草案'],
-};
+
+const sibetanPhoto = new URL('./guide-assets/sibetan-11.jpg', import.meta.url).href;
+const ytPhoto = new URL('./guide-assets/yt-bb-dog-2408.jpg', import.meta.url).href;
+
+type CapabilityExample = [title:string, prompt:string];
+const capabilityGroups:{title:string;icon:LucideIcon;tone:string;examples:Record<string,CapabilityExample>}[] = [
+ {
+  title:'資料查詢', icon:Search, tone:'blue',
+  examples:{
+   query_shelter:['查詢收容所資料','Lulu 最近的健康狀況如何？'],
+   query_shelter_knowledge:['查詢收容所知識','知識庫：傷病治療尚未康復的下一步'],
+  },
+ },
+ {
+  title:'照護回報', icon:ClipboardCheck, tone:'green',
+  examples:{report_care_task:['照護任務回報','回報 Lulu 健康狀態待確認 結果：健康']},
+ },
+ {
+  title:'異常回報與更正查詢', icon:ShieldCheck, tone:'orange',
+  examples:{
+   submit_report_amendment:['提出異常回報','我剛剛把 Lulu 的健康狀況回報錯了'],
+   query_report_amendment:['查詢異常回報','我的異常回報處理到哪裡？'],
+   list_correction_requests:['查詢歷史更正申請','查看更正申請紀錄'],
+   query_amendment_capability:['查詢更正資格','這項已完成的照護任務能否提出異常回報？'],
+   verify_legacy_recovery:['核對歷史復原紀錄','核對舊版更正紀錄'],
+  },
+ },
+ {
+  title:'流程指引與假設情境', icon:BookOpen, tone:'purple',
+  examples:{
+   guide_care_workflow:['照護流程指引','疫苗流程'],
+   explain_hypothetical:['假設情境說明','如果動物受傷，後續是什麼？'],
+   guide_report_amendment:['異常回報指引','如何提出異常回報？'],
+   preview_dynamic_schedule:['預覽動態排程','預覽重新排程 今天 全域'],
+  },
+ },
+ {
+  title:'行政資料更正', icon:ClipboardList, tone:'blue',
+  examples:{correct_animal_record:['行政資料更正草案','動物 #1 健康改為待確認']},
+ },
+ {
+  title:'草案管理', icon:Undo2, tone:'purple',
+  examples:{cancel_draft:['取消未送出草案','取消草案']},
+ },
+];
+
+type GuideStep = {title:string; detail:string; icon:LucideIcon};
+const managerSteps:GuideStep[] = [
+ {title:'確認今日營運狀況', detail:'在總覽查看待辦、資源用量與需要優先處理的工作。', icon:ListChecks},
+ {title:'安排照護工作', detail:'在資源配置選擇任務、具備資格的員工和可用時段。', icon:CalendarDays},
+ {title:'管理員工與班表', detail:'在員工設定維護班表及請假，確認設定變更對既有工作的影響。', icon:Users},
+ {title:'核對照護紀錄', detail:'在健康行政核對查看執行結果、待辦及資料異常。', icon:ClipboardCheck},
+ {title:'審核異常回報', detail:'核對原回報與更正內容，再確認如何處理相關的照護任務。', icon:ShieldCheck},
+];
+const caregiverSteps:GuideStep[] = [
+ {title:'查看今日任務', detail:'在個人工作台查看當日已指派的工作與動物資料。', icon:ClipboardList},
+ {title:'執行動物照護', detail:'依任務內容完成照護，記錄必要的日期與現場結果。', icon:PawPrint},
+ {title:'回報執行結果', detail:'選擇符合實際情況的結果，核對內容後送出回報。', icon:ClipboardCheck},
+ {title:'處理錯誤回報', detail:'如發現已送出的資料有誤，從該筆任務提出異常回報。', icon:Undo2},
+ {title:'追蹤處理進度', detail:'在「我的異常回報」查看審核狀態與處理結果。', icon:Search},
+];
+
 function FlowGraph({group}:{group:CareGuide['groups'][number]}){
  const nodes=new Map(group.nodes.map(n=>[n.id,n]));
  const renderNode=(id:string)=>{const n=nodes.get(id);return <div className={n?.priority==null?'care-flow-terminal':'weekly-task care-flow-node'} data-priority={n?.priority??undefined}>{n?.label??id}</div>};
@@ -29,7 +83,147 @@ function FlowGraph({group}:{group:CareGuide['groups'][number]}){
  </div>)}</div>
 }
 
+function GuideHeading({icon:Icon,title}:{icon:LucideIcon;title:string}){
+ return <><span className="guide-icon"><Icon size={18} aria-hidden="true"/></span><span>{title}</span></>;
+}
+
+function GuideSteps({title,steps,tone}:{title:string;steps:GuideStep[];tone:string}){
+ return <article className={`guide-card guide-role guide-${tone}`}>
+  <h3>{title}</h3>
+  <ol>{steps.map(({title,detail,icon:Icon},index)=><li key={title}>
+   <span className="guide-step-index" aria-hidden="true">{index+1}</span>
+   <div><h4><Icon size={16} aria-hidden="true"/>{title}</h4><p>{detail}</p></div>
+  </li>)}</ol>
+ </article>;
+}
+
+function GuidePath({steps,label}:{steps:{title:string;detail?:string;icon:LucideIcon}[];label:string}){
+ return <ol className="guide-sequence" aria-label={label}>{steps.map(({title,detail,icon:Icon},index)=><li key={title}>
+  {index>0&&<ArrowRight className="guide-arrow" size={16} aria-hidden="true"/>}
+  <span className="guide-icon"><Icon size={18} aria-hidden="true"/></span>
+  <div><strong>{title}</strong>{detail&&<p>{detail}</p>}</div>
+ </li>)}</ol>;
+}
+
+function CapabilityCard({capability,example}:{capability:CareGuide['capabilities'][number];example?:CapabilityExample}){
+ const {name,roles,writes,confirmation}=capability;
+ return <article className="guide-card guide-capability" data-capability={name}>
+  <h4>{example?.[0]??name}</h4>
+  {example&&<blockquote><MessageCircle size={15} aria-hidden="true"/><span>{example[1]}</span></blockquote>}
+  <dl>
+   <div><dt>角色</dt><dd>{roles.map(role=>({manager:'管理者',caregiver:'照護人員'}[role]??role)).join('、')||'—'}</dd></div>
+   <div><dt>修改資料</dt><dd>{writes?'可修改':'唯讀'}</dd></div>
+   <div><dt>操作確認</dt><dd>{confirmation?'需要確認':'無須確認'}</dd></div>
+  </dl>
+ </article>;
+}
+
+function GuideCapabilities({capabilities}:{capabilities:CareGuide['capabilities']}){
+ const knownIds=new Set(capabilityGroups.flatMap(group=>Object.keys(group.examples)));
+ const ungrouped=capabilities.filter(item=>!knownIds.has(item.name));
+ return <div className="guide-capability-groups">
+  {capabilityGroups.map(({title,icon,tone,examples})=>{
+   const entries=capabilities.filter(item=>Object.hasOwn(examples,item.name));
+   return entries.length>0&&<section className={`guide-category guide-${tone}`} key={title}>
+    <h3><GuideHeading icon={icon} title={title}/></h3>
+    <div className="guide-capability-grid">{entries.map(item=><CapabilityCard key={item.name} capability={item} example={examples[item.name]}/>)}</div>
+   </section>;
+  })}
+  {ungrouped.length>0&&<section className="guide-category"><h3>其他功能</h3>
+   <div className="guide-capability-grid">{ungrouped.map(item=><CapabilityCard key={item.name} capability={item}/>)}</div>
+  </section>}
+ </div>;
+}
+
+const careIcons:Record<string,LucideIcon>={健康照護:Stethoscope,疫苗:Syringe,驅蟲:ShieldCheck,絕育:HeartHandshake};
+
 export default function AgentEvaluation(){
  const guide=useQuery({queryKey:['care-guide'],queryFn:api.careGuide,staleTime:Infinity});
- return <section className="space-y-4"><h1>使用說明</h1><details className="panel space-y-3"><summary className="cursor-pointer font-semibold text-lg">收容所助理｜功能與權限</summary><div className="space-y-2"><p>本機規則優先辨識照護結果、查詢資料與建立確認草案；查詢可視設定使用 Gemini。未確認的草案不寫入資料庫。</p>{guide.isLoading&&<p role="status">載入功能與權限…</p>}{guide.error&&<ErrorView error={guide.error}/>}<div className="guide-card-grid">{guide.data?.capabilities.map(c=><article key={c.name} className="panel"><strong>{examples[c.name]?.[0]??c.name}</strong><p>{c.roles.map(r=>r==='manager'?'管理者':'照護人員').join('、')} · {c.writes?'受控業務操作': '不直接修改業務資料'}{c.confirmation?' · 需確認':''}</p>{examples[c.name]&&<p className="muted">例如：{examples[c.name][1]}</p>}</article>)}</div><p>資料來源：動物登錄、每週任務、醫療紀錄及規則表。助理不代替獸醫診斷、醫療處置或員工實際執行。</p></div></details><details className="panel space-y-3"><summary className="cursor-pointer font-semibold text-lg">新手使用指南</summary><div className="space-y-2"><div className="guide-card-grid"><article className="panel"><h3>管理者</h3><ol className="list-decimal pl-5 space-y-1"><li>在總覽確認待辦與資源。</li><li>前往資源配置，選擇任務、員工與日期。</li><li>在員工設定管理員工、每日班表與多時段請假。系統先檢查設定影響；有衝突時再確認處理。</li><li>在健康行政核對查看照護結果及資料異常。</li><li>開啟異常回報審核後，核對系統分析的衍生任務並確認處理方式。</li></ol></article><article className="panel"><h3>照護人員</h3><ol className="list-decimal pl-5 space-y-1"><li>在個人工作台查看今日任務。</li><li>實際執行照護，選擇正確結果。</li><li>必要時填寫施打日期，確認後送出。</li><li>發現回報錯誤，使用異常回報。</li><li>在我的異常回報查看審核狀態。</li></ol></article></div><p>回報完成後，助理顯示依規則的後續步驟，並可重新查看該動物目前可回報的任務。未指派或未到日期的任務不會出現在員工今日清單；管理者仍需核對派工。實際健康處置應由合格人員完成。</p></div></details><details className="panel space-y-3"><summary className="cursor-pointer font-semibold text-lg">資料來源與搜尋說明</summary><p>外觀搜尋使用 CLIP，中文描述透過本機翻譯模型 Helsinki-NLP / OPUS-MT（CC BY 4.0，Second Dawn INT8 轉換）。翻譯與外觀相似度可能有誤；不由照片推斷健康、個性、照護或領養資格。領養優先順序不代表實際成功率或核准結果。</p><p>獨立 V7 展示名冊名稱取自 Austin Animal Center Intakes 原始 CSV，僅為展示別名；照片與身分來源仍為原研究資料集。展示照護狀態為合成資料，不代表實際醫療紀錄。</p></details><h1>四大照護流程</h1><div className="space-y-2">{guide.isLoading&&<p role="status">載入照護流程…</p>}{guide.error&&<ErrorView error={guide.error}/>} {guide.data?.groups.map(group=><details key={group.group} className="rounded-xl border border-slate-200 p-3"><summary className="cursor-pointer font-semibold">{({健康照護:'🩺',疫苗:'💉',驅蟲:'🛡️',絕育:'🏥'} as Record<string,string>)[group.group]} {group.group}</summary><FlowGraph group={group}/></details>)}<p className="muted">常用問句：第一次使用、健康照護流程、疫苗流程、驅蟲流程、絕育流程。</p></div></section>
+ return <section className="usage-guide" aria-labelledby="usage-guide-title">
+  <h1 id="usage-guide-title">使用說明</h1>
+
+  <details className="guide-card guide-section guide-blue">
+   <summary><GuideHeading icon={MessageCircle} title="收容所助理｜功能與權限"/></summary>
+   <div className="guide-section-body">
+    <p>用自然語言查詢動物與照護工作、取得流程指引，或準備回報與更正草案。可用操作依登入角色而定。</p>
+    <GuidePath label="助理操作流程" steps={[
+     {title:'輸入指令',icon:MessageCircle},{title:'辨識需求',icon:Search},
+     {title:'確認內容（必要時）',icon:ClipboardCheck},{title:'執行操作',icon:Sparkles},
+    ]}/>
+    {guide.isLoading&&<p role="status">載入功能與權限…</p>}
+    {guide.error&&<ErrorView error={guide.error}/>}
+    {guide.data&&<GuideCapabilities capabilities={guide.data.capabilities}/>}
+    <p className="guide-note">助理優先使用動物登錄、任務、醫療紀錄及本機規則。查詢可視設定使用 Gemini。醫療判斷與處置由合格人員負責。</p>
+   </div>
+  </details>
+
+  <details className="guide-card guide-section guide-green">
+   <summary><GuideHeading icon={BookOpen} title="新手使用指南"/></summary>
+   <div className="guide-section-body">
+    <div className="guide-role-grid">
+     <GuideSteps title="管理者" steps={managerSteps} tone="blue"/>
+     <GuideSteps title="照護人員" steps={caregiverSteps} tone="green"/>
+    </div>
+    <section className="guide-lifecycle">
+     <h3>照護任務生命週期</h3>
+     <GuidePath label="照護任務生命週期" steps={[
+      {title:'待指派任務池',icon:ClipboardList},{title:'管理者指派',icon:CalendarDays},
+      {title:'員工執行與回報',icon:ClipboardCheck},
+      {title:'依規則處理結果',detail:'符合條件時產生後續照護任務，其餘依規則完成照護紀錄。',icon:ListChecks},
+     ]}/>
+    </section>
+   </div>
+  </details>
+
+  <details className="guide-card guide-section guide-purple">
+   <summary><GuideHeading icon={Search} title="資料來源與搜尋說明"/></summary>
+   <div className="guide-section-body">
+    <div className="guide-search-grid">
+     <article className="guide-card guide-blue">
+      <h3><GuideHeading icon={Image} title="照片比對"/></h3>
+      <p>上傳照片，尋找外觀相似的動物。</p>
+      <figure>
+       <div className="guide-photo-pair">
+        <img src={sibetanPhoto} width="80" height="81" alt="站立的灰白犬"/>
+        <img src={ytPhoto} width="122" height="174" alt="俯視角度拍攝的淺棕犬"/>
+       </div>
+       <figcaption>靜態照片範例</figcaption>
+      </figure>
+     </article>
+     <article className="guide-card guide-purple">
+      <h3><GuideHeading icon={Search} title="外觀描述搜尋"/></h3>
+      <p>輸入毛色、花紋、耳朵等可觀察特徵。</p>
+      <blockquote>例如「灰白毛色、立耳、捲尾」。</blockquote>
+     </article>
+     <article className="guide-card guide-green">
+      <h3><GuideHeading icon={Filter} title="照護條件篩選"/></h3>
+      <p>依既有動物照護資料縮小範圍，例如疫苗已接種或驅蟲已完成。</p>
+     </article>
+     <article className="guide-card guide-orange">
+      <h3><GuideHeading icon={HeartHandshake} title="領養推薦"/></h3>
+      <p>填寫問卷後，系統分析條件並排序推薦動物。</p>
+     </article>
+    </div>
+    <aside className="guide-note guide-technical">
+     <h3><Info size={16} aria-hidden="true"/>技術與資料來源</h3>
+     <ul>
+      <li>外觀搜尋使用 CLIP。中文透過 Helsinki-NLP / OPUS-MT 本機翻譯（CC BY 4.0，Second Dawn INT8 轉換）。翻譯與外觀比對可能有誤。</li>
+      <li>展示別名來自 Austin Animal Center Intakes。範例照片來自 <a href="https://www.lirmm.fr/YT-BB-Dog_Sibetan/">Sibetan 與 YT-BB-Dog 資料集</a>，Eugênio Dias Ribeiro Neto 等人（<a href="https://doi.org/10.1016/j.ecoinf.2025.103547">Ecological Informatics，2025</a>），授權為 <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。YT-BB-Dog 另引用 <a href="https://research.google.com/youtube-bb/">Real 等人，YouTube-BoundingBoxes（CVPR 2017）</a>。</li>
+      <li>照護狀態為合成展示資料。健康、個性與領養資格需另行核對，推薦排序僅供參考。</li>
+     </ul>
+    </aside>
+   </div>
+  </details>
+
+  <section className="guide-flow-section" aria-labelledby="usage-care-flows">
+   <h2 id="usage-care-flows">四大照護流程</h2>
+   {guide.isLoading&&<p role="status">載入照護流程…</p>}
+   {guide.error&&<ErrorView error={guide.error}/>}
+   {guide.data?.groups.map(group=><details key={group.group} className="guide-card guide-section guide-green">
+    <summary><GuideHeading icon={careIcons[group.group]??ClipboardList} title={group.group}/></summary>
+    <FlowGraph group={group}/>
+   </details>)}
+   <p className="guide-note">常用問句：第一次使用、健康照護流程、疫苗流程、驅蟲流程、絕育流程。</p>
+  </section>
+ </section>;
 }

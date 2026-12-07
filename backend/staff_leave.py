@@ -1,5 +1,6 @@
 """Date-specific leave, independent of weekly defaults and daily shift overrides."""
 import json
+from typing import Literal
 
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
@@ -8,6 +9,7 @@ from pydantic import BaseModel, Field
 class LeaveInput(BaseModel):
     full_day: bool = False
     intervals: list[tuple[str, str]] = Field(default_factory=list, max_length=96)
+    disposition: Literal['pool', 'auto'] | None = None
     expected_preview: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
     expected_revision: str | None = Field(default=None, pattern=r'^[a-f0-9]{64}$')
 

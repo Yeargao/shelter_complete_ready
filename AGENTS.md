@@ -1,5 +1,7 @@
 # 開發與中斷恢復規則
 
+Latest owner authorization 2026-12-07 16:04 Asia/Taipei: V8 actual integrated application acceptance, necessary public standard-runner GitHub CI, then one normal main merge and native deployment verification only after the required gates and free allowance are verified. This is V8-specific operational authorization, not formal N2/N3/NF research acceptance. Keep USD 0, LLM_ENABLED=0 in production, no real LLM transport, no budget/plan/env changes, no production data mutations, no force-push or duplicate manual deployment.
+
 Latest owner authorization 2026-12-07 10:18 Asia/Taipei: continue V7 acceptance, then push to main only after verified necessary acceptance. This supersedes the old V6-specific branch scope for V7 only. Keep USD 0 hard limit, public standard free runners, no provider LLM transport, no budget/plan/environment changes, no production DB mutation, no force-push or manual repeat deployment. Strict N2/N3/NF research criteria and frozen data remain unchanged.
 
 目前開發分支及 PR 以 CHECKPOINT.md 頂部 Active Checkpoint 為唯一現行狀態；舊分支及 PR 僅作歷史證據。以最新 CHECKPOINT.md 為準。使用者於 2026-11-29 明確要求直接開始 N3，允許獨立 N3 開發先行；N2 仍未驗收，全部必要驗收通過後方可正常整合 main 並核對 Vercel。禁止 Force Push、使用正式資料庫、改動無關功能及降低既有門檻。正式驗收使用 GitHub Actions，核對實際 checkout SHA、日誌與 Artifacts。

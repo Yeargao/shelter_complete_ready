@@ -87,7 +87,7 @@ def build(root):
     print("Verified CLIP release assets:",len(refs),"photos")
 
 
-def provision_prepared(destination, *, enrich_demo=False):
+def provision_prepared(destination, *, enrich_demo=False, v8=False):
     destination=Path(destination).resolve()
     if not is_path(destination) or destination==SEED.resolve():
         raise ValueError("An independent demo DB is required")
@@ -101,7 +101,7 @@ def provision_prepared(destination, *, enrich_demo=False):
         temp=Path(directory)/"indexed.sqlite3"
         shutil.copyfile(source,temp)
         if digest_file(temp)!=doc["indexed_seed_sha256"]:raise ValueError("CLIP seed copy digest mismatch")
-        if enrich_demo:enrich_fresh_demo(temp)
+        if enrich_demo or v8:enrich_fresh_demo(temp,v8=v8)
         os.link(temp,destination)
 
 

@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `6b6f7b3c661d5cdfaf2e3bdc7c85db7853a92867`
 
 Matched 110 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -26,8 +26,8 @@ Static extraction only; verify all edges against source.
 - main.py — `backend/main.py:L1`
 - add_staff() — `backend/main.py:L548`
 - adoption_source_ids() — `backend/main.py:L269`
-- allocate() — `backend/main.py:L921`
-- analyze_animal_photo() — `backend/main.py:L1212`
+- allocate() — `backend/main.py:L925`
+- analyze_animal_photo() — `backend/main.py:L1216`
 - animal() — `backend/main.py:L425`
 - animal_deworming() — `backend/main.py:L625`
 - animal_display_row() — `backend/main.py:L279`
@@ -38,8 +38,8 @@ Static extraction only; verify all edges against source.
 - AnimalReadmitInput — `backend/main.py:L252`
 - animals() — `backend/main.py:L320`
 - auth_guard() — `backend/main.py:L80`
-- batch_reassign() — `backend/main.py:L1199`
-- BatchRequest — `backend/main.py:L1194`
+- batch_reassign() — `backend/main.py:L1203`
+- BatchRequest — `backend/main.py:L1198`
 - build_tasks() — `backend/main.py:L810`
 
 ## Edges
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - main.py → preview() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L8, L114, L141, L177 (4 matches)
+- frontend/src/services/api.ts — L8, L115, L142, L178 (4 matches)
 - backend/adoption_routes.py — L91, L99, L150, L170 (4 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
@@ -95,11 +95,11 @@ Static extraction only; verify all edges against source.
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
-- backend/weekly_schedule.py — L817, L847, L870, L938 (29 matches)
+- backend/weekly_schedule.py — L890, L920, L943, L1011 (29 matches)
 - frontend/src/App.tsx — L61, L85 (2 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L46, L70, L102 (3 matches)
 - frontend/src/components/animals/BiforReview.tsx — L28, L42 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L9, L15, L17 (3 matches)
 - frontend/src/components/common/ShelterChat.tsx — L79, L203 (2 matches)
-- frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
+- frontend/src/components/common/SmartPanels.tsx — L56, L86, L118 (3 matches)

@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `6b6f7b3c661d5cdfaf2e3bdc7c85db7853a92867`
 
-Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 65 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -18,11 +18,11 @@ Static extraction only; verify all edges against source.
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
 - One session scoped to caller/worker; never retains or returns image bytes. — `backend/clip_onnx.py:L50`
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
-- find_slot() — `backend/main.py:L887`
-- eligible_slot() — `backend/main.py:L1074`
-- cancel_chat_session() — `backend/weekly_schedule.py:L1697`
-- slot() — `backend/weekly_schedule.py:L124`
-- validate_chat_session_version() — `backend/weekly_schedule.py:L1672`
+- find_slot() — `backend/main.py:L891`
+- eligible_slot() — `backend/main.py:L1078`
+- cancel_chat_session() — `backend/weekly_schedule.py:L1869`
+- slot() — `backend/weekly_schedule.py:L180`
+- validate_chat_session_version() — `backend/weekly_schedule.py:L1844`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
 - placementSlots() — `frontend/src/pages/ResourcePage.tsx:L84`
@@ -39,8 +39,8 @@ Static extraction only; verify all edges against source.
 - .test_capacity_blocker_outside_slot_is_candidate() — `tests/test_local_schedule_control.py:L210`
 - .test_expansion_excludes_slots_blocked_by_fixed_tasks() — `tests/test_local_schedule_control.py:L200`
 - .test_assigned_child_amendment_releases_slot_without_deleting() — `tests/test_weekly_schedule.py:L708`
-- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5183`
-- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4405`
+- .test_chat_live_queries_scopes_and_session_context() — `tests/test_weekly_schedule.py:L5339`
+- .test_chat_schedule_preview_cancellation_and_session_version() — `tests/test_weekly_schedule.py:L4561`
 
 ## Edges
 - session_version() → checked_session_version() (calls; EXTRACTED)

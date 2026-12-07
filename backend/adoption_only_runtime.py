@@ -95,7 +95,7 @@ def v7_alias_names(source=V7_AUSTIN_CSV):
     return selected[:80]
 
 
-def enrich_fresh_demo(path):
+def enrich_fresh_demo(path, *, v8=False):
     """Only the unpublished, verified fresh temporary seed copy from provision callers.
 
     Clinical rows removed here are synthetic seed facts only; never invoke on live
@@ -128,16 +128,6 @@ def enrich_fresh_demo(path):
         for table in ('vaccination_records','deworming_events'):
             if db.execute(f"SELECT 1 FROM {table} WHERE source IS NULL OR source!='synthetic_demo'").fetchone():
                 raise ValueError('Non-synthetic clinical record; refuse enrichment')
-        # Disjoint groups, deterministic IDs. Keep most animals eligible for adoption.
-        remaining=list(roster);groups={}
-        for field, predicate in (
-            ('health_status',lambda r:r['health_status']=='healthy'),
-            ('vaccinated',lambda r:r['vaccinated']=='yes' and bool(db.execute('SELECT 1 FROM vaccination_records WHERE animal_id=?',(r['id'],)).fetchone())),
-            ('dewormed',lambda r:r['dewormed']=='yes' and bool(db.execute('SELECT 1 FROM deworming_events WHERE animal_id=? AND intake_date=?',(r['id'],r['intake_date'])).fetchone())),
-            ('sterilized',lambda r:r['sterilized']=='yes')):
-            chosen=[r['id'] for r in remaining if predicate(r)][:8]
-            if len(chosen)!=8:raise ValueError(f'Insufficient eligible synthetic rows for {field}')
-            groups[field]=chosen;remaining=[r for r in remaining if r['id'] not in chosen]
         db.execute("""CREATE TABLE v7_demo_aliases(
             animal_id INTEGER PRIMARY KEY REFERENCES animals(id), original_name TEXT NOT NULL,
             display_name TEXT NOT NULL, alias_source_id TEXT NOT NULL UNIQUE,
@@ -145,17 +135,56 @@ def enrich_fresh_demo(path):
         db.executemany('INSERT INTO v7_demo_aliases VALUES (?,?,?,?,?,?)',
             [(r['id'],r['name'],name,sid,kind,V7_AUSTIN_BLOB) for r,(name,sid,kind) in zip(roster,aliases)])
         db.executemany('UPDATE animals SET name=? WHERE id=?',[(name,r['id']) for r,(name,_,_) in zip(roster,aliases)])
-        for field, ids in groups.items():
-            value='needs_review' if field=='health_status' else 'unknown' if field=='vaccinated' else 'no'
-            db.executemany(f'UPDATE animals SET {field}=? WHERE id=?',[(value,aid) for aid in ids])
-            if field in ('vaccinated','dewormed'):
-                table='vaccination_records' if field=='vaccinated' else 'deworming_events'
-                db.executemany(f"DELETE FROM {table} WHERE animal_id=? AND source='synthetic_demo'",[(aid,) for aid in ids])
+        if v8:
+            # Populate only this verified, unpublished fresh copy. Use the
+            # same validated exchange logic as the existing import command.
+            from tools.animal_descriptions import read_descriptions, apply_descriptions
+            descriptions_path = ROOT/'adoption_assets'/'shelter_v8_animal_descriptions.json'
+            if file_hash(descriptions_path) != '7a3b5fcb83cf035495076a5dec45b681a0f444cd00d38f92cc98ae596f16a420':
+                raise ValueError('V8 description asset SHA256 mismatch')
+            descriptions = read_descriptions(descriptions_path)
+            if len(descriptions) != 80 or set(descriptions) != {r['id'] for r in roster}:
+                raise ValueError('V8 descriptions must cover the complete seed roster')
+            if 'description' not in {r['name'] for r in db.execute('PRAGMA table_info(animals)')}:
+                db.execute("ALTER TABLE animals ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+            apply_descriptions(db, descriptions)
+            # One initial health workflow per dog. Follow-up is a synthetic
+            # administrative state, recorded separately from clinical reports.
+            healthy = [r['id'] for r in roster if r['health_status']=='healthy']
+            db.execute("""CREATE TABLE demo_health_followups (
+                animal_id INTEGER PRIMARY KEY REFERENCES v7_demo_aliases(animal_id))""")
+            db.executemany('INSERT INTO demo_health_followups VALUES (?)',
+                           [(aid,) for aid in healthy[48:]])
+            db.executemany("UPDATE animals SET health_status='injured' WHERE id=?",
+                           [(aid,) for aid in healthy[:24]])
+            db.executemany("UPDATE animals SET health_status='needs_review' WHERE id=?",
+                           [(aid,) for aid in healthy[24:48]])
+            db.executemany("UPDATE animals SET sterilized='no' WHERE id=?",
+                           [(r['id'],) for r in roster if r['sterilized']=='yes'][:27])
+            groups = {'injured':healthy[:24], 'needs_review':healthy[24:48],
+                      'follow_up':healthy[48:]}
+        else:
+            # Disjoint groups, deterministic IDs. Keep most animals eligible for adoption.
+            remaining=list(roster);groups={}
+            for field, predicate in (
+                ('health_status',lambda r:r['health_status']=='healthy'),
+                ('vaccinated',lambda r:r['vaccinated']=='yes' and bool(db.execute('SELECT 1 FROM vaccination_records WHERE animal_id=?',(r['id'],)).fetchone())),
+                ('dewormed',lambda r:r['dewormed']=='yes' and bool(db.execute('SELECT 1 FROM deworming_events WHERE animal_id=? AND intake_date=?',(r['id'],r['intake_date'])).fetchone())),
+                ('sterilized',lambda r:r['sterilized']=='yes')):
+                chosen=[r['id'] for r in remaining if predicate(r)][:8]
+                if len(chosen)!=8:raise ValueError(f'Insufficient eligible synthetic rows for {field}')
+                groups[field]=chosen;remaining=[r for r in remaining if r['id'] not in chosen]
+            for field, ids in groups.items():
+                value='needs_review' if field=='health_status' else 'unknown' if field=='vaccinated' else 'no'
+                db.executemany(f'UPDATE animals SET {field}=? WHERE id=?',[(value,aid) for aid in ids])
+                if field in ('vaccinated','dewormed'):
+                    table='vaccination_records' if field=='vaccinated' else 'deworming_events'
+                    db.executemany(f"DELETE FROM {table} WHERE animal_id=? AND source='synthetic_demo'",[(aid,) for aid in ids])
         if db.execute('PRAGMA foreign_key_check').fetchall():raise ValueError('Fresh demo foreign key violation')
     return {'aliases':len(aliases),'changed_groups':{field:len(ids) for field,ids in groups.items()},'synthetic_only':True}
 
 
-def provision(destination, seed=SEED, digest=DIGEST, *, enrich_demo=False):
+def provision(destination, seed=SEED, digest=DIGEST, *, enrich_demo=False, v8=False):
     dest=Path(destination).resolve()
     if not is_path(dest) or dest==Path(seed).resolve():
         raise ValueError('Explicit independent adoption-only DB required')
@@ -171,7 +200,7 @@ def provision(destination, seed=SEED, digest=DIGEST, *, enrich_demo=False):
     try:
         shutil.copyfile(seed,tmp)
         if file_hash(tmp)!=expected:raise ValueError('Seed copy digest mismatch')
-        if enrich_demo:enrich_fresh_demo(tmp)
+        if enrich_demo or v8:enrich_fresh_demo(tmp,v8=v8)
         try:os.link(tmp,dest)
         except FileExistsError:validate_db(dest)
     finally:Path(tmp).unlink(missing_ok=True)

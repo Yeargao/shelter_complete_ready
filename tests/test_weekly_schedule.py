@@ -2678,6 +2678,162 @@ os._exit(73)
             self.assertEqual(assignments(),old_assignments)
         print('P17_IMPACT_SKILL_DEV future_scope=1 readonly=1 scoped_full_equal=1 stale=1 start_denied=1 duplicate_events=0 solver_calls=0')
 
+    def test_v8_leave_disposition_atomic_deadline_alternation_and_retry(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("""UPDATE staff SET skills='["admin:records"]', shift_end='17:00',
+                break_start='12:00',break_end='13:00',available_hours=8,weekly_hours=40 WHERE id=2""")
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start,state,locked)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,?,'pending',0)""",
+                [('v8-a',MONDAY,MONDAY,MONDAY,36),
+                 ('v8-b',MONDAY,MONDAY,MONDAY,37),
+                 ('v8-c',MONDAY,TUESDAY,MONDAY,40),
+                 ('v8-unaffected',TUESDAY,TUESDAY,TUESDAY,36)])
+        url='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':True,'intervals':[]}
+        def version():
+            return self.request('POST',url+'/impact-preview',body).json()['preview_version']
+        def state():
+            with self.main.connect() as db:
+                return {r[0]:tuple(r[1:]) for r in db.execute("""SELECT task_id,staff_id,day,start
+                        FROM weekly_tasks WHERE task_id LIKE 'v8-%'""")}
+        before=state()
+        stale=version()
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET due='2026-11-22' WHERE task_id='v8-b'")
+        self.request('PUT',url,{**body,'expected_preview':stale,'disposition':'auto'},expected=409)
+        current=version()
+        self.request('PUT',url,{**body,'expected_preview':current,'disposition':'auto'},self.staff,expected=403)
+        self.request('PUT',url,{**body,'expected_preview':current,'disposition':'auto'},expected=409)
+        self.assertEqual(before,state())
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM staff_leave_history').fetchone()[0],0)
+            db.execute('UPDATE weekly_tasks SET due=? WHERE task_id=?',(MONDAY,'v8-b'))
+        request={**body,'expected_preview':version(),'disposition':'auto'}
+        self.assertTrue(self.request('PUT',url,request).json()['changed'])
+        after=state()
+        self.assertEqual(after['v8-a'],(2,MONDAY,36))
+        self.assertEqual(after['v8-b'],(2,MONDAY,54))
+        self.assertEqual(after['v8-c'][1],TUESDAY)
+        self.assertEqual(after['v8-unaffected'],before['v8-unaffected'])
+        self.assertFalse(self.request('PUT',url,request).json()['changed'])
+        self.assertEqual(after,state())
+
+    def test_v8_leave_solver_recovers_when_first_slot_blocks_other_task(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("""UPDATE staff SET skills='["admin:records","health:veterinary"]',
+                        shift_end='09:15',break_start=NULL,break_end=NULL WHERE id=2""")
+            db.execute("""INSERT INTO staff(id,profile_id,name,skills,available_hours,weekly_hours,
+                shift_start,shift_end) VALUES (3,1,'records','["admin:records"]',0.25,2,'09:00','09:15')""")
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start) VALUES (?,1,?,?,0,1,?,?,?,1,?)""",
+                [('v8-flex','確認驅蟲紀錄','admin:records',MONDAY,MONDAY,MONDAY,36),
+                 ('v8-specialist','健康問題追蹤','health:veterinary',MONDAY,MONDAY,MONDAY,37)])
+        url='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':True,'intervals':[]}
+        version=self.request('POST',url+'/impact-preview',body).json()['preview_version']
+        self.request('PUT',url,{**body,'expected_preview':version,'disposition':'auto'})
+        with self.main.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute("""SELECT task_id,staff_id,day,start
+                FROM weekly_tasks WHERE task_id IN ('v8-flex','v8-specialist') ORDER BY task_id""")],
+                [('v8-flex',3,MONDAY,36),('v8-specialist',2,MONDAY,36)])
+
+    def test_v8_leave_fallback_soft_preferences(self):
+        from collections import defaultdict
+        from ortools.sat.python import cp_model
+        from weekly_schedule import _configure_leave_fallback_preference
+
+        def check(options, expected):
+            model=cp_model.CpModel()
+            choices={}
+            fixed_slots=defaultdict(list)
+            workers=set()
+            for tid, candidates in options.items():
+                choices[tid]=[]
+                for i,(sid,day,lo,latest,hi) in enumerate(candidates):
+                    use=model.new_bool_var(f'use_{tid}_{i}')
+                    start=model.new_int_var(lo,latest,f'start_{tid}_{i}')
+                    choices[tid].append((use,sid,day,start,lo,hi))
+                    workers.add(sid)
+                    if lo==latest:
+                        fixed_slots[sid,day,lo].append(use)
+                model.add(sum(option[0] for option in choices[tid])==1)
+            for uses in fixed_slots.values():
+                model.add(sum(uses)<=1)
+            _configure_leave_fallback_preference(model,choices,[MONDAY,TUESDAY],workers)
+            solver=cp_model.CpSolver()
+            solver.parameters.num_search_workers=1
+            self.assertEqual(solver.solve(model),cp_model.OPTIMAL)
+            actual={tid:(sid,day,solver.value(start)) for tid,options in choices.items()
+                    for use,sid,day,start,_,_ in options if solver.boolean_value(use)}
+            self.assertEqual(actual,expected)
+
+        am=[(2,MONDAY,40,40,48),(2,MONDAY,41,41,48)]
+        for label,options,expected in (
+            ('afternoon',am+[(2,MONDAY,52,52,68)],(2,MONDAY,52)),
+            ('next day',am+[(2,TUESDAY,36,36,48)],(2,TUESDAY,36)),
+            ('required reuse',am,(2,MONDAY,41)),
+        ):
+            with self.subTest(label=label):
+                check({'first':options,'second':options},
+                      {'first':(2,MONDAY,40),'second':expected})
+        with self.subTest(label='noon-crossing window'):
+            check({'first':[(2,MONDAY,40,40,48)],'second':[(2,MONDAY,44,54,60)]},
+                  {'first':(2,MONDAY,40),'second':(2,MONDAY,48)})
+        with self.subTest(label='two employees can both use morning'):
+            check({'first':[(2,MONDAY,40,40,48)],
+                   'second':[(3,MONDAY,41,41,48),(3,MONDAY,52,52,68)]},
+                  {'first':(2,MONDAY,40),'second':(3,MONDAY,41)})
+
+    def test_v8_leave_cross_week_concurrent_same_request(self):
+        from concurrent.futures import ThreadPoolExecutor
+        friday, next_monday = '2026-11-27','2026-11-30'
+        class Friday(datetime):
+            @classmethod
+            def now(cls,tz=None):
+                return cls(2026,11,27,14,tzinfo=tz)
+        import weekly_schedule
+        self.week()
+        with self.main.connect() as db:
+            db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start) VALUES
+                ('week-bridge',1,'確認驅蟲紀錄','admin:records',3,1,?,?,?,1,36)""",
+                (friday,next_monday,friday))
+            db.executemany("""INSERT INTO staff_daily_shifts VALUES
+                (1,?,0,'09:00','11:00','09:30','10:00',0,1.25)""",
+                [('2026-11-28',),('2026-11-29',)])
+        url='/api/schedule/leave/1/'+friday
+        body={'full_day':True,'intervals':[]}
+        with patch.object(weekly_schedule,'datetime',Friday):
+            version=self.request('POST',url+'/impact-preview',body).json()['preview_version']
+            request={**body,'expected_preview':version,'disposition':'auto'}
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                outcome=list(pool.map(lambda _:self.request('PUT',url,request).json()['changed'],range(2)))
+        self.assertCountEqual(outcome,[True,False])
+        with self.main.connect() as db:
+            self.assertEqual(tuple(db.execute("""SELECT staff_id,day,start FROM weekly_tasks
+                                                WHERE task_id='week-bridge'""").fetchone()),(1,next_monday,36))
+            self.assertEqual(db.execute('SELECT count(*) FROM staff_leave_history').fetchone()[0],1)
+
+    def test_v8_leave_pool_preserves_task_and_unaffected_assignment(self):
+        self.week()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,day,staff_id,start,note)
+                VALUES (?,1,'確認驅蟲紀錄','admin:records',3,1,?,?,1,?,'保留照護資訊')""",
+                [('v8-pool',MONDAY,MONDAY,36),('v8-keep',MONDAY,MONDAY,37)])
+        url='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':False,'intervals':[['09:00','09:15']]}
+        preview=self.request('POST',url+'/impact-preview',body).json()
+        self.request('PUT',url,{**body,'expected_preview':preview['preview_version'],'disposition':'pool'})
+        with self.main.connect() as db:
+            actual=[tuple(r) for r in db.execute("""SELECT task_id,staff_id,day,start,note FROM weekly_tasks
+                WHERE task_id IN ('v8-pool','v8-keep') ORDER BY task_id""")]
+        self.assertEqual(actual,[('v8-keep',1,MONDAY,37,'保留照護資訊'),
+                                 ('v8-pool',None,None,None,'保留照護資訊')])
+
     def test_preview_multiperiod_leave_transaction_and_conflict(self):
         self.week()
         with self.main.connect() as db:

@@ -75,10 +75,9 @@ function Browse(){
    <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
    <p id="adoption-query-limit" className="muted" role={tooLong?"alert":undefined}>中文或中英混合描述最多25字（不含空白）{isChinese?`，目前 ${chineseLength}/25 字`:""}{tooLong?"，請縮短描述。":""}</p>
    <p className="muted">請描述毛色、毛長或其他外觀；照護條件請在下方勾選。照片比對結果僅供參考，不能判定健康、個性或領養資格。</p>
-   <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy||tooLong}>搜尋</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button></div>
+   <div className="adoption-search-actions"><button type="submit" disabled={busy||tooLong}>搜尋</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setInput('');setSubmitted('')}}>清除搜尋</button><button type="button" className="secondary" onClick={()=>setFilters({})}>清除篩選</button></div>
    <fieldset className="space-y-2 min-w-0"><legend className="font-medium">照護條件篩選（預設不限）</legend>
     <div className="adoption-filter-options">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>setFilters(f=>({...f,[field]:e.target.checked}))}/>{label}</label>)}</div>
-    <button type="button" className="secondary" onClick={()=>setFilters({})}>清除篩選</button>
    </fieldset>
   </form>
   {query.isFetching&&<p role="status">正在計算領養排序{ submitted?'及外觀相似度':''}…</p>}
@@ -104,11 +103,10 @@ export default function AdoptionPage(){
  const query=useQuery({queryKey:['adoption-questionnaire'],queryFn:api.adoptionQuestionnaire,retry:false,refetchOnWindowFocus:false});
  return <section className="space-y-5">
   <div><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p></div>
-  <div className="panel space-y-3">
-   <p>{query.data?.data_scope==='bifor_synthetic_showcase'?'展示資料，照護內容為模擬，不代表實際醫療或領養資格。':query.data?.data_scope==='showcase_current_review'?'缺少資料或尚未核對領養資格的動物不列入推薦。':'歷史資料僅供參考，並非目前待領養動物。'}推薦不代表實際領養成功率或核准，不會修改動物或照護紀錄。</p>
+  {(query.isPending||query.isError)&&<div className="panel space-y-3">
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}
-  </div>
+  </div>}
   {query.data&&(query.data.visual_browse?<Browse/>:<Questionnaire key={query.data.questionnaire_version+':'+query.data.model_version} data={query.data}/>)}
  </section>
 }

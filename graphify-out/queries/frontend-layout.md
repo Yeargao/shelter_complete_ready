@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `6b6f7b3c661d5cdfaf2e3bdc7c85db7853a92867`
 
-Matched 129 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 139 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -33,14 +33,14 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L103`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L102`
 - Browse() — `frontend/src/pages/AdoptionPage.tsx:L61`
 - FILTERS — `frontend/src/pages/AdoptionPage.tsx:L57`
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
 - reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
-- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
-- examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
+- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L140`
+- CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L108`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -73,7 +73,7 @@ Static extraction only; verify all edges against source.
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
-- AgentEvaluation.tsx → examples (contains; EXTRACTED)
+- AgentEvaluation.tsx → CapabilityCard() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -88,12 +88,13 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
-- frontend/src/index.css — L3, L5, L29, L30 (13 matches)
+- frontend/src/index.css — L3, L5, L29, L30 (14 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
+- frontend/src/pages/AgentEvaluation.css — L2, L3, L33, L35 (28 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
-- frontend/src/ux.css — L2, L3, L5, L7 (24 matches)
+- frontend/src/ux.css — L2, L3, L5, L7 (29 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L98 (26 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
@@ -102,4 +103,3 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L100, L103, L104, L105 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L12, L21, L24, L25 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
-- frontend/src/components/common/LeaveEditor.tsx — L8, L18, L19, L20 (8 matches)
