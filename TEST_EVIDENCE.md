@@ -1111,3 +1111,8 @@ V5 50cdcca08da06a90e32102f2fcd4dd1595e9f9aa: 16/16 completed workflows (47665787
 ## 2026-12-07 — V7 first integration and contract repair
 
 - Actual source `dc9e53c734220358f285f0c89522df0994d61b4f`, Draft PR #29. At observation 12/16 PR runs passed, 3 still running, runtime contract 47736730483/job 146358393235 failed `required body parameters missing: /api/schedule/amendments/{request_id}/reject`. Existing amendment HTTP 47736730462 passed; source inspection verifies optional manager note schemas, manager-only checks, confirm, CAS and idempotency. Candidate repair corrects only two registered required-body lists and matching API description; no frozen scenario, test threshold, role, clinical or workflow changes. Graphify 47736725642 and 47736730527 passed, generated-only child `eb2d1343b623d088c46e2e360d5efa7c611a1136` with 297 changes, 276 source files/5030 nodes/12435 edges. Exact repair CI pending; no release claim.
+
+
+## 2026-12-07 — V7 real CI second source and final hardening
+
+- `fad69493a75892fcefc39347617feba47cbd0524`: 15/16 passed. Runtime API contract 47737427293 success. N3 47737427338 responsive/drag success; adoption-visual job 146360633396 fails 14 old UI selectors (7 widths each). New candidate preserves strict login comparisons, legacy baseline and actual filter/error assertions; adds five optional clinical note tests without removing original explicit-note tests. Clinical standalone evidence/reason requirements unchanged; approval fallback clearly identifies applicant reason, review_reason remains empty. No CI skips, threshold reductions or external provider calls. New source verification pending.

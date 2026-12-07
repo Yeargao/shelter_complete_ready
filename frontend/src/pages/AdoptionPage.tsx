@@ -23,7 +23,7 @@ function Questionnaire({data}:{data:AdoptionQuestionnaire}){
     {result.limitations.map(t=><p key={t} className="muted">{t}</p>)}
     <button type="button" className="secondary" onClick={reset}>重新填寫</button>
    </div>
-   {!result.recommendations.length&&<div role="status" className="panel">目前沒有符合條件的研究展示動物。</div>}
+   {!result.recommendations.length&&<div role="status" className="panel">目前沒有符合條件的動物。</div>}
    {result.recommendations.map(d=><article className="panel space-y-2" key={d.animal_id}>
     <h3>第 {d.rank} 名 · <Link to={'/animals/'+d.animal_id}>{d.name}</Link></h3>
     {speed?<><p>{d.species==='dog'?'狗':d.species==='cat'?'貓':'物種未知'} · {d.breed??'品種未知'} · {d.age_months===null?'年齡未知':d.age_months+' 個月'}</p>
@@ -87,7 +87,7 @@ function Browse(){
    <h2>領養優先推薦</h2>
    <p role="status">符合篩選：{results.length} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
-   {!results.length&&<p role="status">目前沒有符合條件的研究展示動物。</p>}
+   {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
     <h3>{i+1}. <Link to={'/animals/'+a.animal_id}>{a.name}</Link></h3>
@@ -105,7 +105,7 @@ export default function AdoptionPage(){
  return <section className="space-y-5">
   <div><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p></div>
   <div className="panel space-y-3">
-   <p>{query.data?.data_scope==='bifor_synthetic_showcase'?'原始研究犬隻照片與合成照護資料；僅供展示，不代表真實醫療或領養資格。':query.data?.data_scope==='showcase_current_review'?'使用隔離展示資料庫現有動物；缺值及未核對資格不列入推薦。':'歷史刊登動物並非目前待領養動物，照護狀態與領養資格為研究展示。'}推薦不代表實際領養成功率或核准，不會修改動物或照護紀錄。</p>
+   <p>{query.data?.data_scope==='bifor_synthetic_showcase'?'展示資料，照護內容為模擬，不代表實際醫療或領養資格。':query.data?.data_scope==='showcase_current_review'?'缺少資料或尚未核對領養資格的動物不列入推薦。':'歷史資料僅供參考，並非目前待領養動物。'}推薦不代表實際領養成功率或核准，不會修改動物或照護紀錄。</p>
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}
   </div>

@@ -195,3 +195,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - V7 runtime contract: optional manager review notes apply to reject/apply only; do not weaken applicant reason, explicit approval, CAS, idempotency, permissions or frozen research criteria. Synchronize registered runtime requirements and managed API prose instead of suppressing validator.
+
+
+- V7 clinical approval: optional manager remark is not the clinical justification. When explicitly approving a verified clinical change without extra remark, use the already-required applicant reason with the provenance prefix `依申請原因核准：`, keep review_reason empty, and continue requiring evidence/verification/manager confirmation/CAS/idempotency. Standalone clinical APIs retain mandatory reason. Visual tests track intentional removal of duplicate free-text criteria UI; preserve frozen model/API tests and exact login comparisons.

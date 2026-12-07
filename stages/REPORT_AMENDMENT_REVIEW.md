@@ -9,7 +9,7 @@
 - GET /amendments：本人申請或管理者全部；包含審核狀態與證據識別。
 - POST /amendments/{request_id}/reject：僅管理者；V7 審核備註 reason 選填（預設空字串），原回報維持有效。
 - POST /amendments/{request_id}/preview：管理者核對差異與依賴圖；不修改正式照護資料；15 分鐘有效。
-- POST /amendments/{request_id}/apply：impact_version、逐項 decisions、idempotency_key、confirm=true；V7 審核備註 reason 選填（預設空字串），員工提出申請的 reason 仍必填。重新驗證與寫入同一交易，明確保留／取消待辦衍生任務或新增／沿用必要目標。不得以更正推定實際醫療事實。
+- POST /amendments/{request_id}/apply：impact_version、逐項 decisions、idempotency_key、confirm=true；V7 審核備註 reason 選填（預設空字串），員工提出申請的 reason 仍必填。涉及臨床更正時，若管理者未另填備註，經明確核准後以標記來源的原申請原因作為臨床稽核理由；原有佐證、權限、確認及版本檢查不變。重新驗證與寫入同一交易，明確保留／取消待辦衍生任務或新增／沿用必要目標。不得以更正推定實際醫療事實。
 - 舊 withdraw-report、withdraw-preview、corrections 建立端點回傳 409；歷史服務及測試保留，不代表公開入口仍可執行。
 
 ## 已核實醫療更正

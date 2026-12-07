@@ -94,12 +94,12 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId, 
       ))}
       <label>入所日期（必填）<input required type="date" max={taipeiToday()} value={values.intake_date} onChange={(event) => update("intake_date", event.target.value)} /></label>
       <div className="md:col-span-2 space-y-2">
-       {!clipMode&&<label>照片 URL（選填）<input value={dataPhoto?'':values.photo_url||''} disabled={busy||analyzing} onChange={event=>{update('photo_url',event.target.value||null);setAnalysis(undefined);setPhotoError('');}} /></label>}
-       {clipMode&&<p className="muted">上傳照片後自動檢查相同圖片及疑似重複動物；原圖保留位元組。相似度不是個體身分機率。</p>}
+       {!clipMode&&<label>照片網址（選填）<input value={dataPhoto?'':values.photo_url||''} disabled={busy||analyzing} onChange={event=>{update('photo_url',event.target.value||null);setAnalysis(undefined);setPhotoError('');}} /></label>}
+       {clipMode&&<p className="muted">上傳照片後自動檢查相同圖片及疑似重複動物；保留原始照片。相似度不是個體身分機率。</p>}
        <CameraCapture actions={<button type="submit" disabled={saveDisabled}>{busy?"儲存中…":"儲存動物"}</button>} preserveOriginal={clipMode} disabled={busy||analyzing||checking} onPhoto={photo=>{update('photo_url',photo);setAnalysis(undefined);setPhotoError('');}}/>
        {(clipMode?hasLocalPhoto:!!dataPhoto)&&<><img className="rounded-lg max-w-xs w-full" src={values.photo_url||''} alt="動物照片預覽"/>
         <div className="flex flex-wrap gap-2">
-         {!clipMode&&dataPhoto&&<button type="button" className="secondary" disabled={busy||analyzing} onClick={async()=>{setAnalyzing(true);setPhotoError('');setAnalysis(undefined);try{setAnalysis(await api.analyzePhoto(dataPhoto));}catch(e){setPhotoError(e instanceof Error?e.message:String(e));}finally{setAnalyzing(false);}}}>{analyzing?'AI 分析中…':'Gemini 辨識外觀'}</button>}
+         {!clipMode&&dataPhoto&&<button type="button" className="secondary" disabled={busy||analyzing} onClick={async()=>{setAnalyzing(true);setPhotoError('');setAnalysis(undefined);try{setAnalysis(await api.analyzePhoto(dataPhoto));}catch(e){setPhotoError(e instanceof Error?e.message:String(e));}finally{setAnalyzing(false);}}}>{analyzing?'AI 分析中…':'辨識照片外觀'}</button>}
          <button type="button" className="secondary" disabled={busy||analyzing} onClick={()=>{update('photo_url',null);setAnalysis(undefined);setPhotoError('');}}>移除照片</button>
         </div></>}
        {photoError&&<p role="alert">{photoError}</p>}

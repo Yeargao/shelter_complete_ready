@@ -15,6 +15,20 @@ import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import AmendmentCard from '../components/common/AmendmentCard';
 import {displayTaskLabel,healthTaskLabels,reportText} from '../components/common/taskPresentation';
 
+function clinicalDateSummary(record:Record<string,unknown>|null):string {
+ if(!record)return '尚無紀錄';
+ const parts:string[]=[];
+ for(const [key,label] of [['administered_date','施打日期'],['completed_date','驅蟲完成日期'],['next_due_date','下次應施打日期']] as const){if(typeof record[key]==='string')parts.push(label+'：'+record[key]);}
+ return parts.join('；')||'日期待核對';
+}
+function scheduleChangeSummary(item:unknown):string {
+ if(!item||typeof item!=='object'||!('before' in item)||!('after' in item))return '排程資料待核對';
+ const before=item.before as Record<string,unknown>|null,after=item.after as Record<string,unknown>|null;
+ if(!before||!after||typeof before.label!=='string')return '排程資料待核對';
+ return `${displayTaskLabel(before.label)}：期限 ${String(before.due??'未設定')} → ${String(after.due??'未設定')}；原指派 ${before.day??'未指派'}，更正後待重新安排`;
+}
+
+
 const skills = [
  ['health:observation','健康觀察'],['health:veterinary','獸醫醫療'],
  ['admin:records','行政紀錄'],['adoption:followup','送養追蹤'],
@@ -589,11 +603,11 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
    {preview.isPending&&<p role="status">分析中…</p>}
    {plan&&<><p>規則變更：{plan.impact.old_rule_target?displayTaskLabel(plan.impact.old_rule_target):'無'} → {plan.impact.new_rule_target?displayTaskLabel(plan.impact.new_rule_target):'無'}</p>
     {plan.impact.tasks.map(t=><div className="weekly-task amendment-task-card" key={t.task_id}><p>{displayTaskLabel(t.label)} · {({pending:"待辦",in_progress:"進行中",done:"已完成",cancelled:"已取消"} as Record<string,string>)[t.state]??"需核對"}</p>{plan.impact.application_available&&(t.allowed_decisions.length===1?<label><input type="checkbox" checked={decisions[t.task_id]==='retain'} disabled={busy} onChange={e=>setDecisions(old=>{const next={...old};if(e.target.checked)next[t.task_id]='retain';else delete next[t.task_id];return next;})}/>確認保留 {displayTaskLabel(t.label)}</label>:<label>處理 {displayTaskLabel(t.label)}<select value={decisions[t.task_id]??''} disabled={busy} onChange={e=>setDecisions(old=>({...old,[t.task_id]:e.target.value}))}><option value="">請選擇</option><option value="retain">保留</option><option value="cancel">取消（保留歷史）</option></select></label>)}</div>)}
-    {plan.impact.existing_target_candidates.map(t=><p key={t.task_id}>候選既有任務：{displayTaskLabel(t.label)} · {t.state}</p>)}
+    {plan.impact.existing_target_candidates.map(t=><p key={t.task_id}>候選既有任務：{displayTaskLabel(t.label)} · {({pending:"待辦",in_progress:"進行中",done:"已完成",cancelled:"已取消"} as Record<string,string>)[t.state]??"需核對"}</p>)}
     {plan.impact.target_plan&&<label>新衍生任務：{displayTaskLabel(plan.impact.target_plan.label)}（{plan.impact.target_plan.earliest}）<select value={decisions.new_target??''} onChange={e=>setDecisions(old=>({...old,new_target:e.target.value}))} disabled={busy}><option value="">請選擇</option>{plan.impact.target_plan.allowed_decisions.map(d=><option key={d} value={d}>{d==='add'?'新增必要任務':d==='no_add'?'不新增（已有可信完成紀錄）':'沿用既有任務 '+d.slice(6)}</option>)}</select></label>}
     {plan.impact.target_plan?.satisfied_by&&<p>已完成的獨立照護：{plan.impact.target_plan.satisfied_by.task_id} · {formatTaipeiDateTime(plan.impact.target_plan.satisfied_by.reported_at)}</p>}
-    {plan.impact.field_plan&&<p>有效欄位：{plan.impact.field_plan.old_projection} → {plan.impact.field_plan.projected}</p>}
-    {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{JSON.stringify(plan.impact.clinical_plan.before)} → {JSON.stringify(plan.impact.clinical_plan.after)}</p><p>排程變更：{JSON.stringify(plan.impact.clinical_plan.schedule_changes)}</p></>}
+    {plan.impact.field_plan&&<p>照護狀態：{reportText(plan.impact.field_plan.old_projection)} → {reportText(plan.impact.field_plan.projected)}</p>}
+    {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{clinicalDateSummary(plan.impact.clinical_plan.before)} → {clinicalDateSummary(plan.impact.clinical_plan.after)}</p><p>排程變更：{plan.impact.clinical_plan.schedule_changes.length?`${plan.impact.clinical_plan.schedule_changes.length} 項，原指派將釋放並待重新安排`:'無'}</p>{plan.impact.clinical_plan.schedule_changes.map((item,i)=><p key={i}>{scheduleChangeSummary(item)}</p>)}</>}
     {plan.impact.clinical_void_plan&&<section aria-label="誤報醫療紀錄作廢"><h4>已核對爭議醫療紀錄（批准時作廢並保存歷史）</h4>{plan.impact.clinical_void_plan.records.map((r,i)=><p key={i}>{r.table==='vaccination_records'?'疫苗施打日期':'驅蟲完成日期'}：{String(r.record.administered_date??r.record.completed_date)}；未施作佐證：{active.evidence_reference||'申請照片'}</p>)}</section>}
     {plan.impact.tasks.length===0&&<p>無已知受影響衍生任務</p>}
     {!plan.impact.application_available&&<p role="alert">{plan.impact.application_blocker}；{plan.impact.blockers.join('、')}</p>}

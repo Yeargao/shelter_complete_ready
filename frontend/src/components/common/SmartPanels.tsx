@@ -119,7 +119,7 @@ export function PhotoComparison({cacheId,currentPhoto,animalId,embedded=false}:{
    {a.button('compare',result?'重新比對':'比對既有照片',async()=>{if(!file&&!dataPhoto)return;if(file&&file.size>15*1024*1024)throw Error('原始圖片最多 15 MB');const r=await api.comparePhotos(file?await encodePhoto(file):dataPhoto!);setResult(r);setFilename(file?.name??'目前動物照片')},!file&&!dataPhoto)}
    <button type="button" className="secondary" disabled={a.busy.compare||(!file&&!result)} onClick={()=>{setFile(undefined);setResult(null);setFilename('')}}>清除</button>
   </div>{a.error('compare')}
-  {result&&<><p>{filename} · {result.mode==='clip_embedding'?'CLIP':'影像特徵'} · 比對 {result.processed} 張</p>{result.warning&&<p className="muted">{result.warning}</p>}{(result.skipped>0||result.remote_skipped>0)&&<small>無法讀取 {result.skipped} 張；外部網址略過 {result.remote_skipped} 張</small>}
+  {result&&<><p>{filename} · 已比對 {result.processed} 張</p>{result.warning&&<p className="muted">{result.warning}</p>}{(result.skipped>0||result.remote_skipped>0)&&<small>無法讀取 {result.skipped} 張；外部網址略過 {result.remote_skipped} 張</small>}
    {matches.length===0?<p>無可比對結果</p>:<div className="ai-results">{matches.map(r=><Result key={r.animal_id}><div className="ai-photo-result"><Thumb item={r}/><div><Link to={'/animals/'+r.animal_id}>#{r.animal_id} {r.name}</Link><p>{r.is_active?'目前在所':'已離所'}</p><p>相似分數 {r.score.toFixed(3)}（非身分確認）</p></div></div></Result>)}</div>}
   </>}
  </details>
