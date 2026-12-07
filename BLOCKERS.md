@@ -1,5 +1,6 @@
 # Active blockers — V7 operational acceptance
 
+- Runtime contract job 146358393235 failed on manager reject reason: V7 made review notes optional but registered schema was stale. Correct the two manager field declarations only; require fresh CI. Browser/CLIP/N3 results pending at first observation.
 - Full checkout direct DNS unavailable; remote Git connector source tree integrated. Await actual exact-source public standard-runner CI; no merge until required tests, screenshots, regression and Graphify verified. Prior main 10/12 successful; N3 and browser date-sensitive failures not yet proven fixed.
 - V7 real seed/enrichment and full HTTP/React/model E2E unverified; copy/date audit and performance/rollback actual application acceptance incomplete. Do not activate enrichment on existing database, overwrite original data, or fabricate clinical evidence.
 - User authorizes V7 acceptance then main update; USD 0 hard budget, no real external LLM, no paid plan or repeated manual deployment. Render live runtime/billing not independently verified; preserve research gates.

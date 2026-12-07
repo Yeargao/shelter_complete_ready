@@ -1106,3 +1106,8 @@ V5 50cdcca08da06a90e32102f2fcd4dd1595e9f9aa: 16/16 completed workflows (47665787
 ## 2026-12-07 Asia/Taipei — V7 integration and operational acceptance
 
 - Source base `697d41676dcfc016d4e39f72acd67bd0931d5883`; candidate pre-documentation tree `c626c77e5428ef4094dc4b33917f71263d99ed25`. Exact 38 target blob identities and sequential 203 replacement rules applied via connector Git tree, no deletions. Local `test_candidate.py` 19 logical + 6 guard; `test_animal_demo.py` 35; `test_v4.py` 29 logical + 7 Chromium mock-fetch. Previous 7 widths isolated fixture evidence, not actual app. No paid provider calls. Full CI pending; no formal acceptance/deploy claim.
+
+
+## 2026-12-07 — V7 first integration and contract repair
+
+- Actual source `dc9e53c734220358f285f0c89522df0994d61b4f`, Draft PR #29. At observation 12/16 PR runs passed, 3 still running, runtime contract 47736730483/job 146358393235 failed `required body parameters missing: /api/schedule/amendments/{request_id}/reject`. Existing amendment HTTP 47736730462 passed; source inspection verifies optional manager note schemas, manager-only checks, confirm, CAS and idempotency. Candidate repair corrects only two registered required-body lists and matching API description; no frozen scenario, test threshold, role, clinical or workflow changes. Graphify 47736725642 and 47736730527 passed, generated-only child `eb2d1343b623d088c46e2e360d5efa7c611a1136` with 297 changes, 276 source files/5030 nodes/12435 edges. Exact repair CI pending; no release claim.

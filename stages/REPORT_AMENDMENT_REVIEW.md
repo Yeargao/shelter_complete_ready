@@ -7,9 +7,9 @@
 - GET /tasks/{task_id}/amendment-options：有效版本、原始及有效回報、全部 care.allowed 選項、相容性標記；本人或管理者。
 - POST /tasks/{task_id}/amendments：report_id、base_version_id、proposed_result、reason；選填備註、日期、證據參照及最多四張照片。員工僅本人。相同內容重送不建立第二筆開放申請。
 - GET /amendments：本人申請或管理者全部；包含審核狀態與證據識別。
-- POST /amendments/{request_id}/reject：管理者填原因。
+- POST /amendments/{request_id}/reject：僅管理者；V7 審核備註 reason 選填（預設空字串），原回報維持有效。
 - POST /amendments/{request_id}/preview：管理者核對差異與依賴圖；不修改正式照護資料；15 分鐘有效。
-- POST /amendments/{request_id}/apply：impact_version、逐項 decisions、reason、idempotency_key、confirm=true。重新驗證與寫入同一交易，明確保留／取消待辦衍生任務或新增／沿用必要目標。不得以更正推定實際醫療事實。
+- POST /amendments/{request_id}/apply：impact_version、逐項 decisions、idempotency_key、confirm=true；V7 審核備註 reason 選填（預設空字串），員工提出申請的 reason 仍必填。重新驗證與寫入同一交易，明確保留／取消待辦衍生任務或新增／沿用必要目標。不得以更正推定實際醫療事實。
 - 舊 withdraw-report、withdraw-preview、corrections 建立端點回傳 409；歷史服務及測試保留，不代表公開入口仍可執行。
 
 ## 已核實醫療更正

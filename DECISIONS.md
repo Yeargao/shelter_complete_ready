@@ -192,3 +192,6 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - V7: display aliases from audited Austin CSV prefer dog names, supplement with cat/kitten names solely as aliases (not individual identity or medical record). Explicit opt-in fresh isolated seed only; preserve source rows/photos and existing databases. Shared deterministic lexical evidence boosts existing CLIP scores, exact byte match priority, manual confirmation and gallery CAS retained. Optimistic placements never overwrite the query snapshot; preview/write failure differentiated, server validation unchanged, no retry for uncertain write. Use existing improve/** branch Graphify publication; no workflow weakening.
+
+
+- V7 runtime contract: optional manager review notes apply to reject/apply only; do not weaken applicant reason, explicit approval, CAS, idempotency, permissions or frozen research criteria. Synchronize registered runtime requirements and managed API prose instead of suppressing validator.

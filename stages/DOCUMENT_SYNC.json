@@ -511,9 +511,7 @@
     {
       "path": "/api/schedule/amendments/{request_id}/reject",
       "method": "post",
-      "required_body": [
-        "reason"
-      ]
+      "required_body": []
     },
     {
       "path": "/api/schedule/amendments/{request_id}/preview",
@@ -525,7 +523,6 @@
       "required_body": [
         "impact_version",
         "decisions",
-        "reason",
         "idempotency_key",
         "confirm"
       ]
