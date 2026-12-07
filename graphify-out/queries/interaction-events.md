@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -21,14 +21,14 @@ Static extraction only; verify all edges against source.
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
 - Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
-- confirm() — `backend/clip_intake.py:L328`
+- confirm() — `backend/clip_intake.py:L371`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
 - confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L170`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L202`
-- submitMove() — `frontend/src/pages/ResourcePage.tsx:L141`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L171`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L282`
+- submitMove() — `frontend/src/pages/ResourcePage.tsx:L221`
 - BiforConfirmation — `frontend/src/services/api.ts:L105`
 - BiforConfirmInput — `frontend/src/services/api.ts:L104`
 - HTTPRedirectHandler — `:`
@@ -86,20 +86,20 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/App.tsx — L106, L109, L122 (3 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L56, L76, L77, L78 (21 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L59, L79, L80, L81 (23 matches)
 - frontend/src/components/animals/BiforReview.tsx — L56, L59, L60, L61 (10 matches)
 - frontend/src/components/common/CameraCapture.tsx — L101, L102, L104, L105 (7 matches)
-- frontend/src/components/common/CarePhotoHistory.tsx — L25, L26, L27 (3 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L26, L27, L28 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L18, L20, L22, L23 (7 matches)
-- frontend/src/components/common/NotificationCenter.tsx — L21, L22, L25, L32 (5 matches)
+- frontend/src/components/common/NotificationCenter.tsx — L35, L36, L39, L44 (7 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L83, L90, L108, L109 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L69, L71, L72, L219 (17 matches)
+- frontend/src/components/common/ShelterChat.tsx — L70, L72, L73, L220 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (18 matches)
-- frontend/src/pages/AnimalCreate.tsx — L4 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L28, L31, L35 (3 matches)
-- frontend/src/pages/AnimalList.tsx — L17 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (12 matches)
+- frontend/src/pages/AnimalCreate.tsx — L5 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L28, L32, L36 (3 matches)
+- frontend/src/pages/AnimalList.tsx — L18 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L40, L50, L291, L292 (70 matches)
+- frontend/src/pages/ResourcePage.tsx — L100, L110, L374, L375 (69 matches)

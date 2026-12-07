@@ -1,6 +1,6 @@
 # Topic directory
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
 
 Read one or two relevant Markdown files, not the full graph.
 

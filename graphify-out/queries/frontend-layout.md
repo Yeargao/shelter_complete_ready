@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
 
-Matched 115 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 127 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,8 +13,8 @@ Static extraction only; verify all edges against source.
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1027`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1056`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1083`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1112`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -33,14 +33,14 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L133`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L103`
 - Browse() — `frontend/src/pages/AdoptionPage.tsx:L61`
-- clearReview() — `frontend/src/pages/AdoptionPage.tsx:L69`
 - FILTERS — `frontend/src/pages/AdoptionPage.tsx:L57`
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
 - reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
 - AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L32`
+- examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -71,9 +71,9 @@ Static extraction only; verify all edges against source.
 - AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
 - AdoptionPage() → Browse() (calls; EXTRACTED)
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
-- Browse() → clearReview() (contains; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
+- AgentEvaluation.tsx → examples (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -91,15 +91,15 @@ Static extraction only; verify all edges against source.
 - frontend/src/index.css — L3, L5, L29, L30 (13 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
-- frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (28 matches)
+- frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
-- frontend/src/ux.css — L2, L3, L5, L7 (22 matches)
+- frontend/src/ux.css — L2, L3, L5, L7 (24 matches)
 - frontend/src/App.tsx — L105, L106, L108, L110 (8 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L56, L92, L94, L96 (23 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L98 (26 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
 - frontend/src/components/common/CameraCapture.tsx — L100, L103, L104, L105 (10 matches)
-- frontend/src/components/common/CarePhotoHistory.tsx — L11, L20, L23, L24 (7 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L12, L21, L24, L25 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L8, L18, L19, L20 (8 matches)

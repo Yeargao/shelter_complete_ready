@@ -1,14 +1,14 @@
 # frontend-backend-api
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `dc9e53c734220358f285f0c89522df0994d61b4f`
 
 Matched 110 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - decision_endpoint() — `backend/chat_telemetry.py:L39`
-- All photo sources, all animal statuses; no limit or external fetch. — `backend/clip_intake.py:L110`
-- Fingerprint live photo identities without fetching or loading any model. — `backend/clip_intake.py:L165`
+- All photo sources, all animal statuses; no limit or external fetch. — `backend/clip_intake.py:L149`
+- Fingerprint live photo identities without fetching or loading any model. — `backend/clip_intake.py:L204`
 - HTTP routes mounted inside the existing authenticated schedule router. The… — `backend/recovery_routes.py:L1`
 - Fetch 162 distinct Austin Animal Center intakes from 2026-10-23 onward. Run… — `backend/tools/import_austin_162.py:L1`
 - react-router-dom@^6.28.0 — `frontend/package.json:L16`
@@ -24,23 +24,23 @@ Static extraction only; verify all edges against source.
 - .test_literal_endpoint() — `tests/test_document_sync.py:L764`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
-- add_staff() — `backend/main.py:L541`
-- adoption_source_ids() — `backend/main.py:L267`
-- allocate() — `backend/main.py:L914`
-- analyze_animal_photo() — `backend/main.py:L1205`
-- animal() — `backend/main.py:L421`
-- animal_deworming() — `backend/main.py:L618`
-- animal_display_row() — `backend/main.py:L277`
-- animal_stays() — `backend/main.py:L329`
-- animal_vaccinations() — `backend/main.py:L612`
-- AnimalExitInput — `backend/main.py:L245`
-- AnimalInput — `backend/main.py:L232`
-- AnimalReadmitInput — `backend/main.py:L250`
-- animals() — `backend/main.py:L316`
+- add_staff() — `backend/main.py:L548`
+- adoption_source_ids() — `backend/main.py:L269`
+- allocate() — `backend/main.py:L921`
+- analyze_animal_photo() — `backend/main.py:L1212`
+- animal() — `backend/main.py:L425`
+- animal_deworming() — `backend/main.py:L625`
+- animal_display_row() — `backend/main.py:L279`
+- animal_stays() — `backend/main.py:L333`
+- animal_vaccinations() — `backend/main.py:L619`
+- AnimalExitInput — `backend/main.py:L247`
+- AnimalInput — `backend/main.py:L233`
+- AnimalReadmitInput — `backend/main.py:L252`
+- animals() — `backend/main.py:L320`
 - auth_guard() — `backend/main.py:L80`
-- batch_reassign() — `backend/main.py:L1192`
-- BatchRequest — `backend/main.py:L1187`
-- build_tasks() — `backend/main.py:L803`
+- batch_reassign() — `backend/main.py:L1199`
+- BatchRequest — `backend/main.py:L1194`
+- build_tasks() — `backend/main.py:L810`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -90,16 +90,16 @@ Static extraction only; verify all edges against source.
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
 - backend/chat_agent.py — L499, L507, L1573, L1581 (9 matches)
-- backend/clip_intake.py — L274, L281, L290, L327 (4 matches)
-- backend/main.py — L71, L310, L315, L321 (47 matches)
+- backend/clip_intake.py — L314, L321, L330, L370 (4 matches)
+- backend/main.py — L71, L314, L319, L325 (47 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
 - backend/shelter_chat.py — L245, L481 (2 matches)
 - backend/smart_tools.py — L184, L191, L278, L300 (14 matches)
 - backend/weekly_schedule.py — L817, L847, L870, L938 (29 matches)
 - frontend/src/App.tsx — L61, L85 (2 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L44, L67, L98 (3 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L46, L70, L102 (3 matches)
 - frontend/src/components/animals/BiforReview.tsx — L28, L42 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
-- frontend/src/components/common/CarePhotoHistory.tsx — L8, L14, L16 (3 matches)
-- frontend/src/components/common/ShelterChat.tsx — L78, L202 (2 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L9, L15, L17 (3 matches)
+- frontend/src/components/common/ShelterChat.tsx — L79, L203 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L119 (3 matches)
