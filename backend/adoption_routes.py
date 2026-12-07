@@ -198,9 +198,8 @@ def browse(body:BrowseInput,request:Request):
     else:q=""
     try:
         if translated:
-            values=run_worker("translate",{"assets":str(assets_dir()),"query":original})
-            if len(values)!=1 or not isinstance(values[0],str):raise ValueError("Incomplete translation")
-            q=prompt(values[0])
+            from resource_translation_cache import translated_prompt
+            q=translated_prompt(assets_dir(),original,run_worker)
         with connect() as db:
             # Existing service verifies active status, eligibility, clinical facts and
             # model features; permissive care settings are subsequently filterable.

@@ -13,6 +13,8 @@
 - Graphify old source 8630c8cd930257cc8f85e373cf4006151492bfc0; full fresh regeneration and all actual acceptance still pending. Preserve frozen research gates. No deployment, budget/env changes, real LLM transport or other-agent dispatch.
 - Next: synchronize remaining Phase 7 source and tests, validate actual native solver/HTTP/browser on isolated fixtures, measure 512 MiB constrained runtime and browser memory, update Graphify/docs, verify artifact allowance and necessary free CI, then consider release only on full passing evidence. No PR until candidate complete and cost gates verified.
 
+- First slice remote commit verified: 4e277131b62991ce8b9e6b4022fc958b82330f31. Second slice integrates exact tested translation cache and photo-free profile projections; existing asset verification, normalized prompt semantics and model versions preserved. Cache capacity 64, TTL 600 seconds are candidate settings. No native model/browser test claimed. Focused branch-only CI proposed separately; existing gates unchanged.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling
