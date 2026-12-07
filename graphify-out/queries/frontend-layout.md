@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`
+Source SHA: `8f3e56f515ae3449a60be6c12bf0a955cc83d8e3`
 
-Matched 139 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 141 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -95,7 +95,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (29 matches)
-- frontend/src/App.tsx — L106, L107, L109, L111 (8 matches)
+- frontend/src/App.tsx — L115, L116, L118, L120 (19 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L98 (26 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)

@@ -1,8 +1,8 @@
 # design-system
 
-Source SHA: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`
+Source SHA: `8f3e56f515ae3449a60be6c12bf0a955cc83d8e3`
 
-Matched 9 nodes; showing 9 nodes and up to 40 adjacent edges.
+Matched 10 nodes; showing 10 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -11,6 +11,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L38`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L108`
+- OverviewCard() — `frontend/src/pages/Dashboard.tsx:L9`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
 - Regularized Fisher-style diagonal feature weighting using training labels. — `tests/clip_independent_dogfacenet.py:L101`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
@@ -36,6 +37,8 @@ Static extraction only; verify all edges against source.
 - button() → run() (calls; EXTRACTED)
 - AgentEvaluation.tsx → CapabilityCard() (contains; EXTRACTED)
 - GuideCapabilities() → CapabilityCard() (calls; EXTRACTED)
+- Dashboard.tsx → OverviewCard() (contains; EXTRACTED)
+- Dashboard() → OverviewCard() (calls; EXTRACTED)
 - ResourcePage.tsx → AmendmentCard.tsx (imports_from; EXTRACTED)
 - ResourcePage.tsx → AmendmentCard() (imports; EXTRACTED)
 - AmendmentReviews() → AmendmentCard() (calls; EXTRACTED)
@@ -55,8 +58,6 @@ Static extraction only; verify all edges against source.
 - TaskCard() → reportText() (calls; EXTRACTED)
 - TaskCard() → encodePhoto() (indirect_call; INFERRED)
 - TaskCard() → PhotoPreview() (calls; EXTRACTED)
-- TaskCard() → addPhoto() (contains; EXTRACTED)
-- TaskCard() → cancelReport() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
