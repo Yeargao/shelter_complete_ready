@@ -59,3 +59,13 @@
 .care-flow-node,.care-flow-terminal{padding:8px;font-weight:600;overflow-wrap:anywhere}.care-flow-terminal{border:1px dashed #64748b;border-radius:8px;color:#334155;background:#f8fafc}
 .care-graph-edge{display:grid;gap:3px;color:#334155;font-size:12px;text-align:center;overflow-wrap:anywhere}.care-graph-edge small{display:block;font-size:inherit}.care-graph-edge svg{width:100%;height:12px}
 @media(max-width:480px){.care-graph-source{grid-template-columns:minmax(0,1fr)}.care-graph-branches{padding-left:12px;border-left:2px solid #64748b}}
+.animal-detail-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.photo-compare-actions .animal-photo-actions {grid-template-columns:repeat(4,minmax(0,1fr))}
+.animal-detail-actions > * {min-height:44px;min-width:0;padding-inline:4px;white-space:normal;text-align:center}
+.animal-detail-actions .action-link {display:inline-flex;align-items:center;justify-content:center}
+.guide-steps {list-style:decimal inside;display:grid;gap:8px;margin-top:10px}
+.guide-steps li {border:1px solid var(--ds-border);border-radius:8px;padding:8px;overflow-wrap:anywhere}
+.guide-steps li::marker {font-weight:700}
+.guide-path {display:flex;flex-wrap:wrap;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--ds-border)}
+.guide-path li {display:flex;align-items:center;gap:8px;font-weight:600}
+.guide-path li span {color:var(--ds-muted)}

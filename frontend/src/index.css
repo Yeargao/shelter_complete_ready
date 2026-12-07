@@ -90,10 +90,13 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 .sidebar-footer .opacity-60{opacity:1}
 .app-shell .health-task>a{display:inline-flex;align-items:center;min-height:24px;min-width:24px}
 
-.adoption-filter-options {display:flex;flex-wrap:wrap;gap:4px 16px}
-.adoption-filter-options label {display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.adoption-filter-options {display:flex;flex-wrap:wrap;gap:2px 10px;font-size:.8125rem}
+.adoption-filter-options label {display:inline-flex;align-items:center;gap:5px;min-height:44px}
 .adoption-filter-options input[type=checkbox] {flex:none;width:20px;height:20px;margin:0;padding:0}
 .adoption-query-description {overflow-wrap:anywhere}
 
 .intake-review label:has(input[type=radio]) {display:flex;align-items:center;gap:8px;min-height:44px}
 .intake-review input[type=radio] {flex:none;width:20px;height:20px;margin:0;padding:0}
+
+.adoption-search-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.adoption-search-actions button {padding-inline:3px;white-space:normal;min-height:44px}
