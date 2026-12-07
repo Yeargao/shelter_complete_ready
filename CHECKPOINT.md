@@ -19,6 +19,8 @@
 
 - Supplementary CI source 448659500537d22e7e47c136665dabbba791541c, run 47893107080, job 146888351176 completed success; exact checkout confirmed in logs, compile succeeded, 8 priority + 5 revision + 8 translation + 6 prior low-memory + 144 native weekly HTTP + 7 adoption showcase = 178/178. Evidence applies only to this slice and exact SHA. Third slice integrates animal page and matching frontend/API; exact new source/test blobs, all old anchors checked. Added real HTTP fixture to existing weekly test, checks 25 animals, pagination, task RBAC, preview-only images and old detail data retained. Added dependency-aware frontend build to supplemental CI, not a 7-width browser test. Full Phase 7 still pending; no release. No artifact/cache uploads.
 
+- Source b522e1aac49530020f2b29e06c19bb5105016c9f, run 47893889109: frontend-build job 146891134272 completed/success; backend job 146891134888 completed/success. Third slice is pushed and branch ref verified; 39 direct resource and existing low-memory tests passed steps, actual native/HTTP backend result subject to run completion. No use of prior evidence to claim newest source final acceptance. The next work must resume at this branch, not rerun original phase7 installer against the modified branch. Source and tests remaining: adoption snapshots/metadata paging, initial dispatch/ledger/coalescer, extracted OR-Tools worker and reserve, remaining UI calendar changes, test integration, full constrained memory/browser/Graphify/research-preserving gates. Current branch CI is supplemental and no artifact storage used. No PR while remaining integration and artifact allowance are unresolved.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling

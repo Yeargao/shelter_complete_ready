@@ -1,8 +1,10 @@
 # Active blockers — resource admission Phase 7 integration
 
-- Full local checkout and native dependency installation unavailable (GitHub DNS); GitHub connector can read/write specific text blobs. First branch slice covers priority admission and streaming revision only. Remaining Phase 7 integration not complete.
-- Required actual-app CI, CP-SAT worker parity/lifecycle and measured headroom, frontend 7-width acceptance, safe foreground latency, cross-process coalescing, Graphify and documentation checks remain open. Existing 132 isolated tests do not establish these criteria.
-- Public standard GitHub runners are free. Current artifact/cache usage cannot be verified with available billing endpoint; avoid triggering existing artifact-producing workflows until free allowance is confirmed. No force push, production data/environment writes, deployment or real LLM calls. Release is authorized only after required gates and free allowance evidence.
+- GitHub connector writes now work. Independent branch feature/resource-admission-v1 has three actual runtime slices: priority gate/streaming CAS, translation cache/photo-free projection, animal paging/API/UI. Local clone DNS and native package download still unavailable; exact source GitHub CI works.
+- First actual source 448659500537d22e7e47c136665dabbba791541c: 178/178 supplemental tests passed, including 144 existing native CP-SAT/HTTP tests. Source b522e1aac49530020f2b29e06c19bb5105016c9f, run 47893889109: frontend-build job 146891134272 completed/success; backend job 146891134888 completed/success. Latest native worker extraction/parity and full candidate are not yet verified.
+- Remaining integration: adoption snapshots, initial dispatch and durable ledger, pure-solver coalescer, solver core/worker and reserve, UI calendar changes, coupled acceptance tests. Full 512 MiB deployment-equivalent memory/RSS/latency, 7-width actual screenshots, safe foreground concurrency, Graphify and formal required gates pending.
+- Public standard runner compute free; current artifact/cache remaining allowance not independently accessible. The supplemental workflow uses no artifacts/caches, empty provider keys, no deploy. Render Free production bound main; Vercel config main-only. No budget/env/DB changes, no real LLM, no force push. Owner authorized main merge only after all necessary verified gates; no merge or PR yet. N2/N3 IN_PROGRESS, NF NOT_STARTED.
+
 
 ---
 
