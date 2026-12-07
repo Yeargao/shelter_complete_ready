@@ -422,12 +422,16 @@ jobs:
           branch=feature/resource-admission-v1
           git fetch --no-tags origin "refs/heads/$branch"
           remote_sha="$(git rev-parse FETCH_HEAD)"
-          if [ "$remote_sha" != "$GITHUB_SHA" ]; then
-            echo 'Development head advanced; skip derived index publication.'
-            exit 0
-          fi
           index="$RUNNER_TEMP/graphify-out"
-          python scripts/graphify_retrieval.py --index "$index" --revision "$remote_sha" verify
+          rc=0
+          python scripts/graphify_retrieval.py --index "$index" --revision "$remote_sha" verify || rc=$?
+          if [ "$rc" = 2 ]; then
+            echo 'Indexed source changed; skip derived index publication.'
+            exit 0
+          elif [ "$rc" != 0 ]; then
+            exit "$rc"
+          fi
+          git checkout --detach "$remote_sha"
           jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha and .nodes > 0 and .edges > 0 and (.source_fingerprint | length == 64)' "$index/metadata.json"
           test -s "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
           mkdir -p graphify-out/queries graphify-out/modules
