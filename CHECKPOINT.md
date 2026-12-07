@@ -1,3 +1,21 @@
+# Active checkpoint — visual-only frontend refresh
+- Active branch: improve/shelter-visual-refresh
+- Active PR: draft PR to be opened; use its actual metadata for status
+- Active phase: N3 (operational visual refresh; no change to frozen research scope)
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Owner request 2026-12-07 20:00 Asia/Taipei: implement the approved green/cream preview appearance, preserve weekly dispatch, frontend presentation only. USD 0; no real LLM, no production data changes or deployment without PR-specific release authorization.
+- Base: main `d1e8e93d166679ff02c754ecfb015f277fcc276e` (PR #30 merged; verified actual GitHub metadata; historical checkpoint below retained).
+- UI source: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`. Eight frontend paths modified: App.tsx, index.css, pages/{AdoptionPage,AgentEvaluation,AnimalList,Dashboard,HealthPage,StaffHome}.tsx. Existing real data and controls retained; no mock data copied. Login baseline and navigation role restrictions retained. No new dependencies.
+- Verified remote compare lists only those eight runtime paths, zero backend paths. Exact original blob SHAs match for ResourcePage.tsx, ResourceBoard.css, ScheduleCalendar.tsx, mobile.css, services/api.ts and package.json. Weekly geometry and workflow logic are not edited; UI regression acceptance pending.
+- Graphify-first: GRAPHIFY.md, graphify-out/INDEX.md and design-system/responsive-design queries; source 6b6f7b3c vs base compare returned no non-generated paths. Direct source and presentation dependencies reviewed. New source index requires regeneration; no manual generated-file edits. Retrieval totals/tokens/elapsed not measured (null).
+- BLOCKED local GitHub DNS; no complete checkout, full frontend build, or actual-app browser screenshots in this session. Do not treat prior HTML demo tests as integration evidence. Required next: exact-source frontend build/unit, existing native weekly and browser regressions, seven-width visual review, fresh Graphify, operational document check, then owner-specific release approval. No frozen test changes, no forced push, no main merge or deployment.
+- PR description is the live handoff for this scoped task; retain historical V8 evidence below.
+
+---
+
 # Active checkpoint — V8 operational development
 - Active branch: improve/shelter-v8
 - Active PR: 30
