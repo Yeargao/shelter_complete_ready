@@ -146,12 +146,16 @@ def capture(out, historical_model_page):
                     expect(page.get_by_role('button', name='收容所助理')).to_be_visible(timeout=60000)
                     start = time.perf_counter()
                     if path == '/health':
-                        nav = page.get_by_role('navigation', name='主要導覽')
-                        more = nav.get_by_role('button', name='更多')
-                        if more.is_visible():
-                            more.click()
-                            nav = page.get_by_role('navigation', name='完整導覽')
-                        nav.get_by_role('link', name='健康行政核對').click()
+                        if historical_model_page:
+                            # The frozen historical app predates named navigation landmarks.
+                            page.locator('nav a[href="/health"]').click()
+                        else:
+                            nav = page.get_by_role('navigation', name='主要導覽')
+                            more = nav.get_by_role('button', name='更多')
+                            if more.is_visible():
+                                more.click()
+                                nav = page.get_by_role('navigation', name='完整導覽')
+                            nav.get_by_role('link', name='健康行政核對').click()
                     elif path != '/':
                         page.goto(ORIGIN + path, wait_until='networkidle', timeout=90000)
                     page.wait_for_load_state('networkidle', timeout=90000)
