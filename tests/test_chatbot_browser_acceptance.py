@@ -1249,7 +1249,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(sort).to_have_value('stay')
         heading.get_by_role('button', name=re.compile('清除篩選')).click()
         expect(sort).to_have_value('')
-        manager.locator('nav a[href="/health"]').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='健康行政核對').click()
         labels = manager.locator('.health-admin-board__scroll > details > summary')
         expect(labels.first).to_contain_text('傷病治療')
         expect(labels.nth(1)).to_contain_text('健康狀態待確認')
@@ -1272,7 +1276,14 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for width in (320,360,390,768,1024,1280,1440):
             manager.set_viewport_size({'width':width,'height':844})
             expect(manager.get_by_role('heading',name='使用說明',exact=True)).to_be_visible()
-            expect(manager.locator('nav a[href="/ai-tools"]')).to_have_attribute('aria-label','使用說明')
+            nav = manager.get_by_role('navigation', name='主要導覽')
+            more = nav.get_by_role('button', name='更多')
+            if more.is_visible():
+                more.click()
+                expect(manager.get_by_role('navigation', name='完整導覽').get_by_role('link', name='使用說明')).to_have_attribute('aria-current','page')
+                manager.keyboard.press('Escape')
+            else:
+                expect(nav.get_by_role('link', name='使用說明')).to_have_attribute('aria-current','page')
             expect(manager.get_by_text('Chatbot 回歸測試',exact=True)).to_have_count(0)
             expect(manager.get_by_text('四大照護流程',exact=True)).to_be_visible()
             expect(manager.get_by_text('新手使用指南',exact=True)).to_be_visible()
@@ -1406,7 +1417,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_p17_new_employee_gui_preview_then_confirm(self):
         manager = self.page('01', mobile=True)
         manager.goto(ORIGIN + '/resources')
-        manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='員工設定').click()
         settings = manager.locator('.employee-settings')
         settings.get_by_role('button', name='新增員工', exact=True).click()
         dialog=manager.get_by_role('dialog',name='新增員工',exact=True)
@@ -1435,7 +1450,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager=self.page('01',mobile=True)
         manager.goto(ORIGIN+'/resources')
         expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
-        manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='員工設定').click()
         settings=manager.locator('.employee-settings')
         editor=settings.get_by_role('button',name='編輯 '+self.name+'Assignee',exact=True)
         expect(editor).to_be_visible(timeout=30000)
@@ -1487,7 +1506,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_role('button',name='收容所助理').click()
         expect(manager.get_by_role('region',name='目前資源衝突')).to_have_count(0)
         manager.get_by_role('button',name='關閉聊天').click()
-        manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='員工設定').click()
         editor.click()
         settings.get_by_label('健康觀察',exact=True).check()
         with manager.expect_response(lambda r:'/api/resources/staff/'+str(self.staff)+'?' in r.url and r.request.method=='PUT',timeout=30000) as response:
