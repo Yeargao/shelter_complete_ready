@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./App";
 import "./index.css";
 import "./ux.css";
+import "./approved-layout.css";
 
 const queryClient = new QueryClient();
 

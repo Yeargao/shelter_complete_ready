@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
+Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
 
 Matched 10 nodes; showing 10 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -60,6 +60,7 @@ Static extraction only; verify all edges against source.
 - TaskCard() → PhotoPreview() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/approved-layout.css — L2, L3, L13, L15 (14 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (25 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
@@ -73,5 +74,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L109, L113 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L29 (1 matches)
-- frontend/src/pages/AnimalList.tsx — L18 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L19 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L137 (1 matches)

@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
+Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
 
 Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -15,7 +15,7 @@ Static extraction only; verify all edges against source.
 - unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
-- login() — `frontend/src/App.tsx:L83`
+- login() — `frontend/src/App.tsx:L115`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - unavailable() — `backend/clip_intake.py:L295`
@@ -39,8 +39,8 @@ Static extraction only; verify all edges against source.
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
-- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L355`
-- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L360`
+- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L356`
+- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L361`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
@@ -86,7 +86,7 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L82, L183 (2 matches)
-- frontend/src/App.tsx — L10, L15, L17, L18 (8 matches)
+- frontend/src/App.tsx — L12, L17, L19, L20 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L31, L32, L99, L113 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L19, L33 (2 matches)
@@ -95,11 +95,11 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
 - frontend/src/components/common/ShelterChat.tsx — L70, L73, L242 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
-- frontend/src/main.tsx — L4, L14, L16 (3 matches)
+- frontend/src/main.tsx — L4, L15, L17 (3 matches)
 - frontend/src/pages/AdoptionPage.tsx — L28, L92 (2 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L12, L13 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L3, L5 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L33, L40 (3 matches)
-- frontend/src/pages/AnimalList.tsx — L18 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L19 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L10, L26, L27, L29 (13 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)

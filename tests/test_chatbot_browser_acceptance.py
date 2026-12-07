@@ -56,8 +56,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             with closing(sqlite3.connect(path, timeout=15)) as db:
                 return db.execute("SELECT COUNT(*) FROM weekly_reports WHERE task_id=?", (task_id,)).fetchone()[0]
 
-        def login(page, password):
+        def login(page, password, *, initial_dispatch=False):
             page.goto(ORIGIN)
+            # Other scenarios isolate their explicit schedule and care transitions.
+            # The dedicated startup case below does not seed this session marker.
+            if not initial_dispatch:
+                page.evaluate("sessionStorage.setItem('shelter-smart-v1:initial-dispatch','done')")
             page.get_by_label("密碼").fill(password)
             page.get_by_role("button", name="登入", exact=True).click()
             expect(page.get_by_role("button", name="收容所助理")).to_be_visible(timeout=60000)
@@ -108,13 +112,13 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 db.execute('INSERT OR IGNORE INTO weekly_staff_accounts VALUES (2,?)', self.prior_account)
             db.execute('DELETE FROM staff WHERE id=?', (self.staff,))
 
-    def page(self, password, *, mobile=False):
+    def page(self, password, *, mobile=False, initial_dispatch=False):
         context = self.browser.new_context(
             viewport={'width': 390 if mobile else 1280, 'height': 844 if mobile else 900},
             timezone_id='Asia/Taipei', is_mobile=mobile, has_touch=mobile)
         self.addCleanup(context.close)
         page = context.new_page()
-        self.login(page, password)
+        self.login(page, password, initial_dispatch=initial_dispatch)
         output = os.environ.get('CHATBOT_E2E_ARTIFACT_DIR')
         if output:
             filename = f'{self._testMethodName}-{password}-{len(self.browser.contexts)}.png'
@@ -269,10 +273,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.goto(ORIGIN + '/resources')
         expect(manager.get_by_role('heading', name='資源配置')).to_be_visible()
         expect(manager.get_by_label('排程日期')).to_have_value(self.day)
-        button = manager.get_by_role('button', name='七天最佳化派工', exact=True)
+        button = manager.get_by_role('button', name='緊急任務優先', exact=True)
         expect(button).to_be_enabled(timeout=30000)
         expect(manager.get_by_label('排程方式', exact=True)).to_have_count(0)
-        manager.get_by_label('最佳化政策', exact=True).select_option('urgent_first')
         sql = 'SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?'
         before = self.query_db(sql, self.task_id)
         writes = []
@@ -319,15 +322,15 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.goto(ORIGIN+'/resources')
         expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
         strategy=manager.get_by_label('排程方式',exact=True)
-        policy=manager.get_by_label('最佳化政策',exact=True)
+        policy=manager.get_by_role('group',name='最佳化政策',exact=True)
         expect(strategy).to_have_count(0)
-        expect(policy).to_have_value('coverage_first')
-        button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
+        expect(policy.get_by_role('button')).to_have_count(3)
+        expect(policy.get_by_role('button',name='人力均衡')).to_be_disabled()
+        button=policy.get_by_role('button',name='緊急任務優先',exact=True)
         expect(button).to_be_enabled(timeout=30000)
         before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
         calls=[]
         manager.on('request',lambda r:calls.append(r.url) if '/api/agent/chat' in r.url or '/api/schedule/apply/' in r.url else None)
-        policy.select_option('urgent_first')
         with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
             button.click()
         self.assertEqual(response.value.status,200,response.value.text())
@@ -344,10 +347,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertTrue(payload['plan_id'])
         expect(section).to_contain_text('受影響任務')
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
-        policy.select_option('coverage_first')
-        expect(section.get_by_role('button',name='確認儲存')).to_be_disabled()
-        expect(section.get_by_role('button',name='確認儲存')).to_have_attribute('title','請重新預覽後再確認儲存')
-        section.get_by_role('button',name='取消',exact=True).click()
+        # A second click discards the unapplied GUI proposal without a write.
+        button.click()
         expect(section).to_have_count(0)
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         self.assertEqual(calls,[])
@@ -794,7 +795,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 manager.route('**'+endpoint+'-preview',preview_route)
                 manager.route('**'+endpoint,write_route)
                 try:
-                    button.evaluate('(el)=>{el.click();el.click()}')
+                    button.click()
                     expected='指派未儲存' if mode=='preview_block' else '指派結果尚未確認'
                     expect(manager.get_by_role('status').filter(has_text=expected)).to_be_visible(timeout=30000)
                     # Wait for the refresh and mutation lock to finish before checking the pool.
@@ -1246,7 +1247,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.set_viewport_size(desktop)
         manager.goto(ORIGIN + '/animals')
         heading = manager.locator('.ux-animal-list-heading')
-        expect(heading.get_by_role('heading', name='在養名單')).to_be_visible()
+        expect(heading.get_by_role('heading', name='收容動物')).to_be_visible()
         sort = heading.get_by_label('排序')
         sort.select_option('stay')
         expect(sort).to_have_value('stay')
@@ -1499,8 +1500,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         saved.get_by_role('button',name='稍後處理').click()
         manager.reload()
         manager.get_by_role('button',name='重新排程',exact=True).click()
-        expect(manager.get_by_role('button',name='七天最佳化派工')).to_be_visible()
-        expect(manager.get_by_label('最佳化政策',exact=True)).to_have_count(0)
+        expect(manager.get_by_role('button',name='任務覆蓋率優先')).to_be_visible()
+        expect(manager.get_by_role('group',name='最佳化政策').get_by_role('button')).to_have_count(3)
         expect(manager.locator('#resource-impact')).to_have_count(0)
         expect(manager.get_by_text('未解決資源衝突',exact=False)).to_have_count(0)
         manager.goto(ORIGIN+'/resources')
@@ -1548,17 +1549,17 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         date_input.fill(self.day)
         expect(date_input).to_have_value(self.day)
         strategy=manager.get_by_label('排程方式',exact=True)
-        policy=manager.get_by_label('最佳化政策',exact=True)
+        policy=manager.get_by_role('group',name='最佳化政策',exact=True)
         expect(strategy).to_have_count(0)
-        expect(policy).to_have_value('coverage_first')
-        button=manager.get_by_role('button',name='七天最佳化派工',exact=True)
+        expect(policy.get_by_role('button')).to_have_count(3)
+        button=policy.get_by_role('button',name='任務覆蓋率優先',exact=True)
         section=manager.locator('.weekly-plan')
         requests=[]
         manager.on('request',lambda r:requests.append(r.url) if r.method=='POST' and ('/api/schedule/preview?' in r.url or '/api/schedule/apply/' in r.url or '/api/agent/chat' in r.url) else None)
         def preview(expected_strategy):
             expect(button).to_be_enabled(timeout=30000)
             with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
-                button.evaluate('(el)=>{el.click();el.click()}')
+                button.click()
             self.assertEqual(response.value.status,200,response.value.text())
             params=parse_qs(urlparse(response.value.url).query)
             self.assertEqual(params,{'week':[self.day],'rolling':['true'],'strategy':[expected_strategy],'priority_policy':['coverage_first']})
@@ -1670,6 +1671,42 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(card.get_by_role('link',name='到資源配置核對此預覽（取代同日預覽）')).to_have_count(0)
         self.assertEqual(self.query_db('SELECT COUNT(*) FROM llm_attempts'),model_attempts)
         print('P17_CHAT_STATUS_DEV cancelled=1 stale_rejected=1 applied_verified=1 no_model_attempts=1')
+
+
+    def test_zzz_initial_dispatch_and_repeat_cancel(self):
+        # Real HTTP/isolated DB. This test runs after the no-baseline scenarios.
+        context=self.browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
+        self.addCleanup(context.close)
+        manager=context.new_page()
+        requests=[]
+        manager.on('request',lambda r:requests.append(r.url) if r.method=='POST' and ('/api/schedule/preview?' in r.url or '/api/schedule/apply/' in r.url) else None)
+        manager.goto(ORIGIN)
+        manager.get_by_label('密碼').fill('01')
+        with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as response:
+            manager.get_by_role('button',name='登入',exact=True).click()
+        self.assertEqual(response.value.status,200,response.value.text())
+        result=response.value.json()
+        manager.wait_for_function("sessionStorage.getItem('shelter-smart-v1:initial-dispatch') !== 'started'",timeout=120000)
+        self.assertEqual(manager.evaluate("sessionStorage.getItem('shelter-smart-v1:initial-dispatch')"),'done')
+        self.assertEqual(sum('/api/schedule/preview?' in u for u in requests),1)
+        self.assertEqual(sum('/api/schedule/apply/' in u for u in requests),int(bool(result['changes'])))
+        manager.reload()
+        manager.goto(ORIGIN+'/resources')
+        policy=manager.get_by_role('button',name='任務覆蓋率優先',exact=True)
+        expect(policy).to_be_enabled(timeout=30000)
+        self.assertEqual(sum('/api/schedule/preview?' in u for u in requests),1)
+        before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
+        writes=sum('/api/schedule/apply/' in u for u in requests)
+        with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as cancelled:
+            policy.evaluate('(el)=>{el.click();el.click()}')
+        self.assertEqual(cancelled.value.status,200)
+        expect(manager.locator('.weekly-plan')).to_have_count(0)
+        expect(policy).to_be_enabled(timeout=30000)
+        self.assertEqual(sum('/api/schedule/preview?' in u for u in requests),2)
+        self.assertEqual(sum('/api/schedule/apply/' in u for u in requests),writes)
+        self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
+        employee=self.page('02',initial_dispatch=True)
+        self.assertIsNone(employee.evaluate("sessionStorage.getItem('shelter-smart-v1:initial-dispatch')"))
 
 
 if __name__ == '__main__':

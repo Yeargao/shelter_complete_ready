@@ -141,6 +141,9 @@ def capture(out, historical_model_page):
                         page.wait_for_load_state('networkidle',timeout=90000)
                         page.evaluate('document.fonts.ready')
                         snapshot('login',0)
+                    # Preserve the fixed visual fixture; startup scheduling has its
+                    # own actual isolated browser test and must not alter these tasks.
+                    page.evaluate("sessionStorage.setItem('shelter-smart-v1:initial-dispatch','done')")
                     page.get_by_label('密碼').fill(password)
                     page.get_by_role('button', name='登入', exact=True).click()
                     expect(page.get_by_role('button', name='收容所助理')).to_be_visible(timeout=60000)

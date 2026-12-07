@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
+Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
 
-Matched 141 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 142 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -12,9 +12,10 @@ Static extraction only; verify all edges against source.
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… — `backend/chat_intent.py:L92`
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
+- frontend_src_approved_layout — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1142`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1171`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1143`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1172`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
 - AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L140`
-- CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L108`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -73,7 +73,6 @@ Static extraction only; verify all edges against source.
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
-- AgentEvaluation.tsx → CapabilityCard() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -83,8 +82,10 @@ Static extraction only; verify all edges against source.
 - App.tsx → AdoptionPage.tsx (imports_from; EXTRACTED)
 - App.tsx → AdoptionPage() (imports; EXTRACTED)
 - App.tsx → AgentEvaluation.tsx (imports_from; EXTRACTED)
+- App.tsx → AgentEvaluation() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
+- frontend/src/approved-layout.css — L4, L8, L12, L13 (10 matches)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
@@ -95,11 +96,10 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (29 matches)
-- frontend/src/App.tsx — L115, L116, L118, L120 (19 matches)
+- frontend/src/App.tsx — L147, L148, L150, L152 (19 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L98 (26 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L6, L9 (2 matches)
 - frontend/src/components/common/CameraCapture.tsx — L100, L103, L104, L105 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L12, L21, L24, L25 (7 matches)
-- frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)

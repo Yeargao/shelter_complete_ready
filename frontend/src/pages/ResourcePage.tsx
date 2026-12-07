@@ -135,7 +135,7 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
  </div>
 }
 
-export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean}) {
+export default function ResourcePage({settingsOnly=false,initialScheduleBusy=false}:{settingsOnly?:boolean;initialScheduleBusy?:boolean}) {
  const qc = useQueryClient();
  const [params]=useSearchParams();
  const initialAnimal=params.get('animal')??'';
@@ -150,8 +150,10 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const [leaveStaff,setLeaveStaff]=useState<number>();
  const [leaveEditor,setLeaveEditor]=useState<WeeklyShift>();
  const [leaveImpact,setLeaveImpact]=useState<{leave:StaffLeave;affected:LeaveDispositionTask[]}>();
- const [priorityPolicy,setPriorityPolicy]=useState<SchedulePriorityPolicy>('coverage_first');
+ const [priorityPolicy,setPriorityPolicy]=useStored<SchedulePriorityPolicy>('resource-priority-policy','coverage_first');
  const previewInFlight=useRef(false);
+ const pendingPolicy=useRef<SchedulePriorityPolicy>();
+ const cancelledPreview=useRef(false);
  const applyInFlight=useRef(false);
  const [worker,setWorker]=useState<number>();
  const [search,setSearch]=useState('');
@@ -209,18 +211,27 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const preview=useMutation({
   mutationFn:({request}:{request:SchedulePreviewRequest;previousId:string|null|undefined;previousOrigin:Plan['origin']})=>api.previewWeek(request.day,request),
   onSuccess:(value,{request,previousId,previousOrigin})=>setPlans(current=>{
+   if(cancelledPreview.current)return current;
    const existing=current[request.day];
    // A Chatbot handoff may arrive while the GUI request is in flight.
    if(existing?.plan_id!==previousId||existing?.origin!==previousOrigin)return current;
    return {...current,[request.day]:{...value,gui_request:request}};
   }),
-  onSettled:()=>{previewInFlight.current=false;}
+  onSettled:()=>{previewInFlight.current=false;pendingPolicy.current=undefined;}
  });
- const startPreview=()=>{
-  if(previewInFlight.current||applyInFlight.current||preview.isPending||apply.isPending||cancelPreview.isPending)return;
-  previewInFlight.current=true;
-  apply.reset();
-  preview.mutate({request:{day,strategy,priorityPolicy},previousId:plan?.plan_id,previousOrigin:plan?.origin});
+ const startPreview=(policy:SchedulePriorityPolicy)=>{
+  if(initialScheduleBusy||applyInFlight.current||apply.isPending||cancelPreview.isPending)return;
+  if(previewInFlight.current){
+   if(pendingPolicy.current===policy&&!cancelledPreview.current){cancelledPreview.current=true;setNotice('已取消本次重新派工；不會套用計算結果。');}
+   return;
+  }
+  if(plan?.gui_request?.priorityPolicy===policy&&plan.origin!=='chat'&&(!plan.plan_id||!savedPlans[plan.plan_id])&&(!plan.plan_id||!['stale','unknown','cancelled'].includes(planFeedback[plan.plan_id]??''))){
+   setPlan(undefined);setNotice('已取消重新派工預覽，原有派工不變。');return;
+  }
+  setPriorityPolicy(policy);
+  cancelledPreview.current=false;pendingPolicy.current=policy;previewInFlight.current=true;
+  setNotice('');apply.reset();
+  preview.mutate({request:{day,strategy,priorityPolicy:policy},previousId:plan?.plan_id,previousOrigin:plan?.origin});
  };
  const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();},onError:(error,id)=>setPlanFeedback(p=>({...p,[id]:error instanceof ApiError&&error.status===409?'stale':'unknown'})),onSettled:()=>{applyInFlight.current=false;}});
  const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(result,id)=>{setPlanFeedback(p=>({...p,[id]:result.status==='cancelled'?'cancelled':'unknown'}));setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)));},onError:(_,id)=>setPlanFeedback(p=>({...p,[id]:'unknown'}))});
@@ -385,7 +396,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
   if(p[0]===null)return '任務池';
   return [workers.find(w=>w.id===p[0])?.name??p[0],p[1],p[2]===null?'':gridTime(p[2])].join(' ');
  };
- const navigating=preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy;
+ const navigating=initialScheduleBusy||preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy;
  const requestMismatch=!!plan&&plan.origin!=='chat'&&(!plan.gui_request||plan.gui_request.day!==day||plan.gui_request.strategy!==strategy||plan.gui_request.priorityPolicy!==priorityPolicy);
  const currentFeedback=plan?.plan_id?planFeedback[plan.plan_id]:undefined;
  const failedGuiApply=!!plan&&((apply.isError&&apply.variables===plan.plan_id)||currentFeedback==='stale'||currentFeedback==='unknown'||currentFeedback==='cancelled');
@@ -400,11 +411,10 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
   return values.every(v=>typeof v==='number'&&Number.isFinite(v))?values.reduce<number>((sum,v)=>sum+(v??0),0):undefined;
  };
  const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
- const scheduleControls=<>    <div className="weekly-toolbar" role="group" aria-label="七天排程設定">
-     {!settingsOnly&&<label>最佳化政策<select aria-label="最佳化政策" value={priorityPolicy} disabled={navigating||historical} onChange={e=>setPriorityPolicy(e.target.value as SchedulePriorityPolicy)}><option value="coverage_first">任務覆蓋率優先</option><option value="urgent_first">緊急任務優先</option></select></label>}
-     <button disabled={navigating||historical||week.isPending} onClick={startPreview}>七天最佳化派工</button>
-    </div>
-</>;
+ const scheduleControls=<div className="shelter-policy"><strong>最佳化政策</strong><div className="shelter-policy-buttons" role="group" aria-label="最佳化政策">
+   {([{value:'coverage_first',label:'任務覆蓋率優先'},{value:'urgent_first',label:'緊急任務優先'}] as const).map(({value,label})=><button key={value} type="button" className={priorityPolicy===value?'':'secondary'} aria-pressed={preview.isPending?pendingPolicy.current===value&&!cancelledPreview.current:plan?.origin!=='chat'&&plan?.gui_request?.priorityPolicy===value&&(!plan.plan_id||!savedPlans[plan.plan_id])} disabled={historical||week.isPending||initialScheduleBusy||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy||(preview.isPending&&pendingPolicy.current!==value)} onClick={()=>startPreview(value)}>{label}</button>)}
+   <button type="button" className="secondary" disabled title="現有排程 API 尚無獨立人力均衡政策">人力均衡</button>
+  </div></div>;
  const planPanel=<>{plan&&!retiredLocalPlan&&<section className="weekly-plan space-y-2"><h3>任務變動</h3>
      {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
      <div className="ux-stats ux-progress-panel"><span>新指派 <b>{planRows.filter(c=>c.before[0]===null&&c.after[0]!==null).length}</b></span><span>移回任務池 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]===null).length}</b></span><span>重新安排 <b>{planRows.filter(c=>c.before[0]!==null&&c.after[0]!==null).length}</b></span></div>
@@ -450,7 +460,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
    {!week.isFetching&&!ranges.some(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff))&&<p className="muted">沒有符合日期及篩選條件的員工。</p>}<div className="employee-list">{ranges.filter(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff)).map(s=><article className="employee-item" key={s.id}><div><strong>{s.name}</strong><p>{s.leave?.full_day?'全日請假':s.leave?.intervals.length?s.leave.intervals.map(([a,b])=>a+'–'+b).join('、'):s.attending?'尚無請假':'未出勤（原班表設定）'}</p><p className="muted">有效容量 {s.daily_capacity_hours??'—'}h · 受影響任務 {currentImpact.data?.affected_tasks.filter(t=>t.staff_id===s.id&&t.day===day&&t.rule_ids.includes('SCHEDULE.LEAVE')).length??'—'} 件</p></div><button type="button" className="secondary" disabled={settingsBusy||day<taipeiToday()||!week.data?.leave_revision} onClick={()=>{if(leaveEditor&&!window.confirm('取消未儲存的請假設定？'))return;cancelSettings();setLeaveEditor(s);}}>設定請假</button></article>)}</div>
    {leaveEditor&&<LeaveEditor key={leaveEditor.id+':'+leaveEditor.day} shift={leaveEditor} busy={settingsBusy||leaveChange.isPending} onSave={saveLeaveDirect} error={leaveChange.error?.message} affected={leaveImpact?.affected} onDispose={disposition=>{if(leaveImpact&&!leaveChange.isPending)leaveChange.mutate({leave:leaveImpact.leave,disposition});}} onCancel={()=>{leaveChange.reset();cancelSettings();}}/>}
   </section>}
-  {settingsTab==='reschedule'&&<section className="panel space-y-3"><h2>重新排程</h2>{scheduleControls}{preview.isPending&&<p role="status">計算排程中…</p>}{preview.error&&<ErrorView error={preview.error}/>} {apply.error&&<ErrorView error={apply.error}/>} {planPanel}</section>}
+  {settingsTab==='reschedule'&&<section className="panel space-y-3"><h2>重新排程</h2>{scheduleControls}{notice&&<p role="status">{notice}</p>}{preview.isPending&&<p role="status">計算排程中…</p>}{preview.error&&<ErrorView error={preview.error}/>} {apply.error&&<ErrorView error={apply.error}/>} {planPanel}</section>}
   {settingsTab!=='reschedule'&&Boolean(settingsFeedback||previewSetting.isPending||previewSetting.error||saveSetting.isPending||saveSetting.error||settingPreview||savedSetting)&&<section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
    {previewSetting.isPending&&<p role="status">正在分析資源變更…</p>}{previewSetting.error&&<ErrorView error={previewSetting.error}/>}
    {saveSetting.isPending&&<p role="status">正在儲存設定…</p>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
@@ -513,13 +523,13 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
    </aside>
    <div className="panel weekly-board-panel space-y-3 min-w-0">
     <h2>員工日曆</h2>{mobile&&<p className="muted">按住任務右上角的拖曳手柄移動；也可點選任務，用表單指派。</p>}
-    <div className="weekly-toolbar">
+    <div className="weekly-toolbar shelter-calendar-toolbar">
      <button className="secondary" disabled={navigating} onClick={()=>go(addDays(day,view==='day'?-1:-7))}>{view==='day'?'前一天':'上一週'}</button>
      <button className="secondary" disabled={navigating} onClick={()=>go(taipeiToday())}>今天</button>
      <button className="secondary" disabled={navigating} onClick={()=>go(addDays(day,view==='day'?1:7))}>{view==='day'?'後一天':'下一週'}</button>
-     <input aria-label="排程日期" type="date" disabled={navigating} value={day} onChange={e=>{if(e.target.value)go(e.target.value);}}/>
-     <select aria-label="日曆檢視" value={view} onChange={e=>{const next=e.target.value==='day'?'day':'week';setView(next);if(next==='day')setEligibleOnly(false);}}><option value="day">日檢視</option><option value="week">週檢視</option></select>
-     <select aria-label="員工" value={view==='day'?'all':sid??''} disabled={view==='day'} onChange={e=>setWorker(Number(e.target.value))}>{view==='day'?<option value="all">全部</option>:workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
+     <input className="shelter-calendar-date" aria-label="排程日期" type="date" disabled={navigating} value={day} onChange={e=>{if(e.target.value)go(e.target.value);}}/>
+     <select className="shelter-calendar-view" aria-label="日曆檢視" value={view} onChange={e=>{const next=e.target.value==='day'?'day':'week';setView(next);if(next==='day')setEligibleOnly(false);}}><option value="day">日檢視</option><option value="week">週檢視</option></select>
+     <select className="shelter-calendar-worker" aria-label="員工" value={view==='day'?'all':sid??''} disabled={view==='day'} onChange={e=>setWorker(Number(e.target.value))}>{view==='day'?<option value="all">全部</option>:workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
      </div>
     {scheduleControls}
     {week.isLoading&&<p role="status">正在載入排程…</p>}
