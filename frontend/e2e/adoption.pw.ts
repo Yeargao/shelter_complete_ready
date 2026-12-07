@@ -82,6 +82,7 @@ for (const width of widths) {
         dewormed: 'yes', vaccinated: 'yes', sterilized: 'no', health: 'healthy', predicted_adoption_speed: 2};
       let previewCalls=0,confirmedCalls=0,browseCalls=0;
       let failNextBrowse=false;
+      const snapshots=new Map<string,Array<typeof dog & {visual_score?:number}>>();
       await page.route('**/api/**', route => {
         const url = new URL(route.request().url());
         if (url.pathname === '/api/adoption/criteria-preview') {
@@ -91,9 +92,16 @@ for (const width of widths) {
         }
         if (url.pathname === '/api/adoption/questionnaire')
           return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: true}});
+        if (url.pathname === '/api/adoption/browse-page') {
+          const {snapshot_id,page} = route.request().postDataJSON();
+          const source=snapshots.get(snapshot_id);
+          if(!source)return route.fulfill({status:409,json:{detail:'搜尋結果已失效'}});
+          const rows=source.filter(row=>Object.entries(page.display_filters??{}).every(([field,value])=>row[field as keyof typeof row]===value));
+          return route.fulfill({json:{changed:false,snapshot_id,page:{offset:page.offset,limit:page.limit,total:rows.length},recommendations:rows.slice(page.offset,page.offset+page.limit)}});
+        }
         if (url.pathname === '/api/adoption/browse') {
           browseCalls++;
-          const {query,criteria_text,criteria_rewrite} = route.request().postDataJSON();
+          const {query,criteria_text,criteria_rewrite,snapshot,page} = route.request().postDataJSON();
           if(failNextBrowse){failNextBrowse=false;return route.fulfill({status:503,json:{detail:'搜尋暫時失敗'}});}
           if (criteria_rewrite) {
             expect(criteria_text).toBe('打過針且狗');
@@ -103,7 +111,13 @@ for (const width of widths) {
           }
           if (criteria_text && criteria_text !== '已絕育且已接種疫苗的狗')
             return route.fulfill({status: 422, json: {detail: '照護條件無法完整解析'}});
-          return route.fulfill({json: {changed: false, query, recommendations: criteria_text ? [] : [query ? {...dog, visual_score: 0.25} : dog]}});
+          const recommendations=criteria_text?[]:[query?{...dog,visual_score:0.25}:dog];
+          if(snapshot){
+            const snapshot_id=String(browseCalls).padStart(48,'0');
+            snapshots.set(snapshot_id,recommendations);
+            return route.fulfill({json:{changed:false,query,snapshot_id,page:{offset:0,limit:page.limit,total:recommendations.length},recommendations}});
+          }
+          return route.fulfill({json:{changed:false,query,recommendations}});
         }
         return route.fulfill({status: 503, json: {detail: 'fixture'}});
       });

@@ -29,6 +29,8 @@
 
 - Slice 5 exact source bce0e0818fdd499124b9ebdbc91eff74a3bcd5dc, run 47897264500 completed success for isolated integration and frontend build, including actual initial dispatch HTTP test and durable ledger. Slice 6 integrates pure solver coalescer and opt-in supervised CP-SAT worker. Exact base solver lines 387–814 and two top-level helpers extracted from audited Git blob 60dbf8249031b79ee1b2a4ac2b872450fcad0cfe; no change to solver body. Native parent/child parity and original weekly HTTP suite required; opt-in worker/coalescer not enabled in production. Measured reserve still pending. No release.
 
+- Slice 6 source 8309dff2d9bccf7b1fafdfc6f45eff9dc08d2815 run 47898015231 completed success for both jobs including native parent/child parity and existing weekly HTTP suite. Slice 7 migrates existing browser assertions to the actual UI: all catalog pages checked, unchanged filtering without re-inference, replan controls now under employee settings, manager-only initial route and ordinary manual preview, existing mock visual fixtures implement the new response. Under real pressure test a fresh uncached query, preserving actual miss rejection rather than forcing cached browse to fail. Existing gates and limits preserved. Supplemental broader browser/native/Graphify jobs will be added separately after these tests are synchronized.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling

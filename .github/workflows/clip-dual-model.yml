@@ -11,6 +11,12 @@ on:
       - 'tests/clip_dual_model_e2e.py'
       - 'tests/clip_text_browse_e2e.py'
       - 'backend/adoption_routes.py'
+      - 'backend/adoption_paging.py'
+      - 'backend/adoption_snapshot.py'
+      - 'backend/resource_*.py'
+      - 'tests/test_adoption_paging.py'
+      - 'tests/test_adoption_snapshot.py'
+      - 'tests/test_resource_*.py'
       - 'backend/adoption_score_cache.py'
       - 'backend/adoption_assets/adoption_scores_v1.sqlite3'
       - 'tests/test_adoption_score_cache.py'
@@ -51,6 +57,8 @@ jobs:
           python tests/test_adoption_score_cache.py
           python tests/test_clip_query_cache.py
           python tests/test_clip_exact_upload.py
+          python tests/test_adoption_paging.py
+          python tests/test_adoption_snapshot.py
           npm --prefix frontend ci
           npm --prefix frontend run build
       - name: Prepare exact pinned native model and offline gallery

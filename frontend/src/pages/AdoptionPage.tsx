@@ -94,7 +94,7 @@ function Browse(){
   </form>
   {query.isFetching&&<p role="status">正在計算領養排序{ submitted?'及外觀相似度':''}…</p>}
   {pageQuery.isFetching&&<p role="status">正在載入當頁縮圖…</p>}
-  {(error||invalid)&&<div className="panel space-y-3"><p role="alert">{invalid?'搜尋結果已失效，請重新搜尋':error instanceof Error?error.message:'搜尋失敗'}</p><button type="button" disabled={busy} onClick={()=>restart(submitted)}>重新搜尋</button></div>}
+  {(error||invalid)&&<div className="panel space-y-3"><p role="alert">{invalid?'搜尋結果已失效，請重新搜尋':error instanceof Error?error.message:'搜尋失敗'}</p><button type="button" disabled={busy} onClick={()=>restart(submitted)}>{invalid?'重新搜尋':'重試'}</button></div>}
   {result&&!error&&!invalid&&!busy&&<div className="space-y-3">
    <h2>領養優先推薦</h2>
    <p role="status">符合篩選：{total} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>

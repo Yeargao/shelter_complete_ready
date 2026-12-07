@@ -120,6 +120,36 @@ def api_test():
         initial=rows(c,h)
         assert len(initial["recommendations"])==80
         dog=rows(c,h,"a dog");car=rows(c,h,"a car")
+        for opts in ({"offset":0,"limit":12},{"offset":12,"limit":12},{"offset":0,"limit":12,"display_filters":{"sterilized":"yes"}}):
+            paged=post(c,h,B,{"query":"a dog","page":opts})
+            expected=[r for r in dog["recommendations"] if all(r[k]==v for k,v in opts.get("display_filters",{}).items())]
+            offset=opts["offset"]
+            assert paged["page"]=={"offset":offset,"limit":opts["limit"],"total":len(expected)}
+            assert paged["recommendations"]==expected[offset:offset+opts["limit"]]
+        post(c,h,B,{"page":{"limit":25}},422)
+        post(c,staff,B,{"page":{"limit":12}},403)
+        for offset in (0,12,72):
+            a=c.get("/api/animals/page",headers=h,params={"skip":offset,"page_size":12})
+            assert a.status_code==200,a.text[:300]
+            page=a.json();legacy=c.get("/api/animals",headers=h,params={"skip":offset,"limit":12}).json()
+            assert page["total"]==80 and page["offset"]==offset
+            assert [r["id"] for r in page["items"]]==[r["id"] for r in legacy]
+            assert len(page["items"])<=12
+            assert all(r["photo_url"].startswith("data:image/jpeg;base64,") for r in page["items"])
+        assert c.get("/api/animals/page",headers=staff,params={"task":"評估絕育安排"}).status_code==403
+        assert c.get("/api/animals/page").status_code==401
+        assert c.get("/api/animals/page",headers=h,params={"page_size":25}).status_code==422
+        # A separate valid login is not the snapshot owner.
+        other=login(c)
+        snap=post(c,h,B,{"query":"a dog","snapshot":True,"page":{"limit":12}})
+        token=snap["snapshot_id"]
+        assert snap["recommendations"]==dog["recommendations"][:12]
+        for offset in range(0,len(dog["recommendations"]),12):
+            p=post(c,h,B+"-page",{"snapshot_id":token,"page":{"offset":offset,"limit":12}})
+            assert p["recommendations"]==dog["recommendations"][offset:offset+12]
+        post(c,staff,B+"-page",{"snapshot_id":token,"page":{}},403)
+        post(c,other,B+"-page",{"snapshot_id":token,"page":{}},409)
+        assert c.post(B+"-page",json={"snapshot_id":token,"page":{}}).status_code==401
         fixture="我想找一隻有黑白相間的長毛和垂下來的耳朵的狗"
         try:
             zh=rows(c,h,fixture)
@@ -213,6 +243,23 @@ def api_test():
     print("CLIP search: actual text inference, 16 filter combinations, RBAC, bad query, corrupted index, no data change",flush=True)
     return initial
 
+def check_catalog_pages(page,expected):
+    from math import ceil
+    total=len(expected)
+    expect(page.get_by_role("status").filter(has_text=f"符合篩選：{total} 隻 ·")).to_be_visible(timeout=60000)
+    cards=page.locator("#main-content article")
+    nav=page.get_by_role("navigation",name="領養結果分頁")
+    for i in range(max(1,ceil(total/12))):
+        batch=expected[i*12:(i+1)*12]
+        expect(cards).to_have_count(len(batch),timeout=60000)
+        if total:expect(nav.get_by_role("status")).to_have_text(f"第 {i+1} / {ceil(total/12)} 頁")
+        for j,row in enumerate(batch):
+            expect(cards.nth(j).get_by_role("link")).to_have_attribute("href","/animals/"+str(row["animal_id"]))
+        if (i+1)*12<total:nav.get_by_role("button",name="下一頁").click()
+    for i in range(ceil(total/12)-1,0,-1):
+        nav.get_by_role("button",name="上一頁").click()
+        expect(nav.get_by_role("status")).to_have_text(f"第 {i} / {ceil(total/12)} 頁",timeout=60000)
+
 def browser_test(initial):
     tester=AdoptionSpeedBrowser()
     strict=[r for r in initial["recommendations"] if all(r[field]==target for field,_,target in FILTERS)]
@@ -225,17 +272,17 @@ def browser_test(initial):
                     page.goto(ORIGIN+"/adoption")
                 assert response.value.status==200
                 expect(page.get_by_role("heading",name="搜尋領養動物")).to_be_visible()
-                expect(page.locator("#main-content article")).to_have_count(80,timeout=60000)
+                check_catalog_pages(page,initial["recommendations"])
                 expect(page.get_by_role("heading",name="領養媒合問卷")).to_have_count(0)
                 expect(page.get_by_label("必要照護條件（可留空）")).to_have_count(0)
                 expect(page.locator("#adoption-criteria-help")).to_have_count(0)
                 requests=[]
                 page.on("request",lambda req:requests.append(req.url) if req.url.endswith(B) else None)
                 for _,label,_ in FILTERS:page.get_by_label(label,exact=True).check()
-                expect(page.locator("#main-content article")).to_have_count(len(strict))
+                check_catalog_pages(page,strict)
                 assert not requests,"Filter must not trigger another model request"
                 page.get_by_role("button",name="清除篩選").click()
-                expect(page.locator("#main-content article")).to_have_count(80)
+                check_catalog_pages(page,initial["recommendations"])
                 if width==390:
                     page.get_by_label("描述想找的動物").fill("狗"*26)
                     expect(page.get_by_role("button",name="搜尋",exact=True)).to_be_disabled()
@@ -249,20 +296,23 @@ def browser_test(initial):
                     expect(page.get_by_text("外觀相似度：",exact=False).first).to_be_visible()
                     expect(page.locator("#main-content article").first.get_by_role("link")).to_have_attribute("href","/animals/"+str(body["recommendations"][0]["animal_id"]))
                     page.get_by_label("驅蟲已完成",exact=True).check()
-                    expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in body["recommendations"]))
+                    # Independently get full ranking via HTTP; no GUI model request.
+                    with httpx.Client(base_url=API,timeout=240) as c:
+                        full=rows(c,{"Authorization":"Bearer "+page.evaluate("sessionStorage.getItem('shelter_token')")},"黑白長毛狗")["recommendations"]
+                    check_catalog_pages(page,[r for r in full if r["dewormed"]=="yes"])
                     with page.expect_response(lambda r:r.url.endswith(B) and r.request.method=="POST",timeout=180000):
                         page.get_by_role("button",name="清除搜尋").click()
-                    expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in initial["recommendations"]))
+                    check_catalog_pages(page,[r for r in initial["recommendations"] if r["dewormed"]=="yes"])
                     page.get_by_role("button",name="清除篩選").click()
                     # The free-text criteria path remains covered by the API contract above.
                     # The normal GUI has only the existing deterministic checkbox filters.
                     requests.clear()
                     page.get_by_label("疫苗已接種",exact=True).check()
                     page.get_by_label("已絕育",exact=True).check()
-                    expect(page.locator("#main-content article")).to_have_count(sum(r["vaccinated"]=="yes" and r["sterilized"]=="yes" for r in initial["recommendations"]))
+                    check_catalog_pages(page,[r for r in initial["recommendations"] if r["vaccinated"]=="yes" and r["sterilized"]=="yes"])
                     assert not requests,"Checkbox filtering must not call the model"
                     page.get_by_role("button",name="清除篩選").click()
-                    expect(page.locator("#main-content article")).to_have_count(80)
+                    check_catalog_pages(page,initial["recommendations"])
                     expect(page.get_by_role("button",name="檢查並修正照護條件")).to_have_count(0)
                 tester.fit(page)
                 page.context.close()
