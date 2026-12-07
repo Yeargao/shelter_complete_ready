@@ -1,3 +1,4 @@
+# Branch-only synthetic calibration; no persistent artifact or provider spend.
 name: Resource solver cgroup measurement
 on:
   push:

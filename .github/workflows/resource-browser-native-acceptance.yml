@@ -346,6 +346,8 @@ jobs:
           git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/
 
   graphify-build:
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -410,4 +412,36 @@ jobs:
             mv "$RUNNER_TEMP/base-rebuilt" "$RUNNER_TEMP/base-graph/graphify-out"
           fi
           python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
-          if-no-files-found: error
+      - name: Publish verified derived index only on unchanged development head
+        if: github.repository == 'Yeargao/shelter_complete_ready' && github.ref == 'refs/heads/feature/resource-admission-v1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=feature/resource-admission-v1
+          git fetch --no-tags origin "refs/heads/$branch"
+          remote_sha="$(git rev-parse FETCH_HEAD)"
+          if [ "$remote_sha" != "$GITHUB_SHA" ]; then
+            echo 'Development head advanced; skip derived index publication.'
+            exit 0
+          fi
+          index="$RUNNER_TEMP/graphify-out"
+          python scripts/graphify_retrieval.py --index "$index" --revision "$remote_sha" verify
+          jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha and .nodes > 0 and .edges > 0 and (.source_fingerprint | length == 64)' "$index/metadata.json"
+          test -s "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
+          mkdir -p graphify-out/queries graphify-out/modules
+          find graphify-out/queries graphify-out/modules -maxdepth 1 -type f -name '*.md' -delete
+          cp "$index/graph.json" "$index/GRAPH_REPORT.md" "$index/metadata.json" "$index/INDEX.md" "$index/MODULES.md" graphify-out/
+          git rm -f --ignore-unmatch -- graphify-out/graph.html
+          cp "$index/queries/"*.md graphify-out/queries/
+          cp "$index/modules/"*.md graphify-out/modules/
+          git add -f -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/metadata.json graphify-out/INDEX.md graphify-out/MODULES.md graphify-out/queries graphify-out/modules
+          git add -u -- graphify-out
+          git diff --cached --quiet && exit 0
+          test -z "$(git diff --cached --name-only | grep -v '^graphify-out/' || true)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh verified resource branch derived index"
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
