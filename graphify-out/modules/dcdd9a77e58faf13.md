@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `54cce4e92a33245083b54b74b2fc8ac46348add8`
+Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
