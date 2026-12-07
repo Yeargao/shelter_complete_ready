@@ -25,6 +25,11 @@
 - All exact-source CI, fresh Graphify, document audit, browser artifacts, actual application integration and provider free allowance pending. No new LLM transport or deployments. Strict N2/N3/NF unchanged.
 - Graphify retrieval: base source 951e06ce, compare visible non-generated paths checkpoint/evidence only; direct source and workflow review used. Candidate requires fresh index. Retrieval totals/tokens not measured.
 
+### Latest V8 CI acceptance / repair
+- PR #30 open draft; first exact integrated source 1839bdee, 14/16 workflows passed. Actual fresh V8 application integration and 144/144 weekly HTTP/native OR-Tools tests passed; 126/126 recovery, 51/51 local scheduling; adoption 60 passed/1 skipped. See appended TEST_EVIDENCE.md for IDs and actual artifact hashes.
+- Two failures isolated to old guide heading test and 36 sub-24px citation link occurrences. Scoped CSS fix and corrected accessible heading contract; isolated Chromium 28/28 boxes, 7/7 widths no overflow. Exact new full CI/Graphify pending, never lower frozen thresholds.
+- Provider gate: Render Free/live V7, Vercel READY V7; remaining free deployment allowance and live LLM_ENABLED value unverified. No V8 production merge/deploy or env/data changes yet; V8 opt-in enrichment key absent. N2/N3/NF unchanged.
+
 ---
 
 # Active checkpoint — shelter inference and browser acceptance

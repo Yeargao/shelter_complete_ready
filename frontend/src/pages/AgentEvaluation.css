@@ -205,7 +205,15 @@
 .usage-guide .guide-technical { border-top: 1px solid var(--ds-border); padding-top: 12px; }
 .usage-guide .guide-technical ul { padding-left: 20px; list-style: disc; }
 .usage-guide .guide-technical li { margin-top: 6px; }
-.usage-guide .guide-technical a { text-decoration: underline; text-underline-offset: 2px; }
+.usage-guide .guide-technical a {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 24px;
+  min-height: 24px;
+  line-height: 24px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
 @media (max-width: 767px) {
   .usage-guide .guide-capability-grid,
