@@ -15,6 +15,8 @@
 
 - First slice remote commit verified: 4e277131b62991ce8b9e6b4022fc958b82330f31. Second slice integrates exact tested translation cache and photo-free profile projections; existing asset verification, normalized prompt semantics and model versions preserved. Cache capacity 64, TTL 600 seconds are candidate settings. No native model/browser test claimed. Focused branch-only CI proposed separately; existing gates unchanged.
 
+- Second slice remote head: 48123a95ad22558709bdb0a1a091a6832dc7245c. Add a supplementary branch-only standard ubuntu-latest CI with read-only checkout, empty keys, no artifact/cache uploads or deployment. Native isolated weekly HTTP and adoption service contract requested. Existing publication gates unmodified; this is not complete acceptance.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling
