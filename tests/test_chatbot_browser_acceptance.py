@@ -610,6 +610,65 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 if password=='02':
                     self.api(page, 'GET', '/api/schedule/overview', expected=403)
 
+    def test_preview_dashboard_and_mobile_navigation_drawer(self):
+        manager = self.page('01', mobile=True)
+        manager.keyboard.press('Escape')
+        overview = self.api(manager, 'GET', '/api/schedule/overview')
+        week = self.api(manager, 'GET', '/api/schedule/week?week=' + overview['date'] + '&rolling=true')
+        amendments = self.api(manager, 'GET', '/api/schedule/amendments')
+        today = [t for t in week['tasks'] if t['day'] == overview['date'] and t['state'] != 'cancelled']
+        done = sum(t['state'] == 'done' for t in today)
+        pending = sum(a['status'] in ('pending', 'awaiting_impact') for a in amendments)
+        expect(manager.get_by_role('heading', name='營運總覽', exact=True)).to_be_visible()
+        cards = manager.locator('.shelter-stat-card')
+        expect(cards).to_have_count(4)
+        for card, value in zip(cards.all(), (overview['current_count'], len(today), pending, overview['open_issues'])):
+            expect(card.locator(':scope > strong')).to_have_text(str(value))
+        expect(manager.get_by_role('progressbar', name='今日照護任務完成進度')).to_have_attribute('value', str(done))
+        for width in (320, 360, 390):
+            with self.subTest(width=width):
+                manager.set_viewport_size({'width':width,'height':844})
+                nav = manager.get_by_role('navigation', name='主要導覽')
+                expect(nav).to_be_visible()
+                expect(nav.get_by_role('link')).to_have_count(4)
+                more = nav.get_by_role('button', name='更多')
+                more.click()
+                drawer = manager.get_by_role('dialog', name='工作空間')
+                expect(drawer).to_be_visible()
+                expect(drawer.get_by_role('navigation', name='完整導覽').get_by_role('link')).to_have_count(7)
+                expect(drawer.get_by_role('link', name='員工設定')).to_be_visible()
+                manager.keyboard.press('Escape')
+                expect(drawer).not_to_be_visible()
+                expect(more).to_be_focused()
+                self.assertTrue(manager.evaluate("""() => {
+                    const nav = document.querySelector('.shelter-bottom-nav').getBoundingClientRect();
+                    const main = document.querySelector('.main-column').getBoundingClientRect();
+                    const chat = document.querySelector('.chat-launcher').getBoundingClientRect();
+                    const tabs = [...document.querySelectorAll('.shelter-bottom-nav .shelter-bottom-item')];
+                    return main.bottom <= chat.top + 1 && chat.bottom <= nav.top + 1 &&
+                        nav.left <= 1 && nav.right >= innerWidth - 1 &&
+                        tabs.length === 5 && tabs.every(t => {const r=t.getBoundingClientRect();return r.width >= 44 && r.height >= 44;}) &&
+                        nav.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+                }"""))
+        manager.get_by_role('navigation', name='主要導覽').get_by_role('button', name='更多').click()
+        manager.get_by_role('dialog', name='工作空間').get_by_role('link', name='員工設定').click()
+        expect(manager.get_by_role('heading', name='員工設定', exact=True)).to_be_visible()
+        expect(manager.get_by_role('dialog', name='工作空間')).not_to_be_visible()
+        expect(manager.locator('#main-content')).to_be_focused()
+        manager.get_by_role('navigation', name='主要導覽').get_by_role('link', name='資源配置').click()
+        expect(manager.get_by_role('heading', name='資源配置', exact=True)).to_be_visible()
+        expect(manager.locator('.weekly-calendar')).to_be_visible(timeout=60000)
+        staff = self.page('02', mobile=True)
+        staff.keyboard.press('Escape')
+        staff.get_by_role('navigation', name='主要導覽').get_by_role('button', name='更多').click()
+        drawer = staff.get_by_role('dialog', name='工作空間')
+        expect(drawer.get_by_role('navigation', name='完整導覽').get_by_role('link')).to_have_count(2)
+        expect(drawer.get_by_role('link', name='員工設定')).to_have_count(0)
+        expect(drawer.get_by_role('link', name='領養', exact=True)).to_have_count(0)
+        staff.keyboard.press('Escape')
+        self.api(staff, 'GET', '/api/schedule/overview', expected=403)
+        self.assertEqual(self.reports(), 0)
+
     def test_adoption_readiness_role_and_reflow(self):
         manager = self.page('01')
         before = self.query_db('SELECT id, is_active, health_status, sterilized FROM animals ORDER BY id')
@@ -1193,7 +1252,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(sort).to_have_value('stay')
         heading.get_by_role('button', name=re.compile('清除篩選')).click()
         expect(sort).to_have_value('')
-        manager.locator('nav a[href="/health"]').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='健康行政核對').click()
         labels = manager.locator('.health-admin-board__scroll > details > summary')
         expect(labels.first).to_contain_text('傷病治療')
         expect(labels.nth(1)).to_contain_text('健康狀態待確認')
@@ -1216,7 +1279,14 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for width in (320,360,390,768,1024,1280,1440):
             manager.set_viewport_size({'width':width,'height':844})
             expect(manager.get_by_role('heading',name='使用說明',exact=True)).to_be_visible()
-            expect(manager.locator('nav a[href="/ai-tools"]')).to_have_attribute('aria-label','使用說明')
+            nav = manager.get_by_role('navigation', name='主要導覽')
+            more = nav.get_by_role('button', name='更多')
+            if more.is_visible():
+                more.click()
+                expect(manager.get_by_role('navigation', name='完整導覽').get_by_role('link', name='使用說明')).to_have_attribute('aria-current','page')
+                manager.keyboard.press('Escape')
+            else:
+                expect(nav.get_by_role('link', name='使用說明')).to_have_attribute('aria-current','page')
             expect(manager.get_by_text('Chatbot 回歸測試',exact=True)).to_have_count(0)
             expect(manager.get_by_text('四大照護流程',exact=True)).to_be_visible()
             expect(manager.get_by_text('新手使用指南',exact=True)).to_be_visible()
@@ -1350,7 +1420,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_p17_new_employee_gui_preview_then_confirm(self):
         manager = self.page('01', mobile=True)
         manager.goto(ORIGIN + '/resources')
-        manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='員工設定').click()
         settings = manager.locator('.employee-settings')
         settings.get_by_role('button', name='新增員工', exact=True).click()
         dialog=manager.get_by_role('dialog',name='新增員工',exact=True)
@@ -1379,7 +1453,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager=self.page('01',mobile=True)
         manager.goto(ORIGIN+'/resources')
         expect(manager.get_by_role('heading',name='資源配置')).to_be_visible()
-        manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='員工設定').click()
         settings=manager.locator('.employee-settings')
         editor=settings.get_by_role('button',name='編輯 '+self.name+'Assignee',exact=True)
         expect(editor).to_be_visible(timeout=30000)
@@ -1431,7 +1509,11 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_role('button',name='收容所助理').click()
         expect(manager.get_by_role('region',name='目前資源衝突')).to_have_count(0)
         manager.get_by_role('button',name='關閉聊天').click()
-        manager.get_by_role('navigation',name='主要導覽').get_by_role('link',name='員工設定').click()
+        nav = manager.get_by_role('navigation', name='主要導覽')
+        if nav.get_by_role('button', name='更多').is_visible():
+            nav.get_by_role('button', name='更多').click()
+            nav = manager.get_by_role('navigation', name='完整導覽')
+        nav.get_by_role('link', name='員工設定').click()
         editor.click()
         settings.get_by_label('健康觀察',exact=True).check()
         with manager.expect_response(lambda r:'/api/resources/staff/'+str(self.staff)+'?' in r.url and r.request.method=='PUT',timeout=30000) as response:

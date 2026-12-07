@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`
+Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
 
-Matched 110 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -15,7 +15,7 @@ Static extraction only; verify all edges against source.
 - unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
-- login() — `frontend/src/App.tsx:L74`
+- login() — `frontend/src/App.tsx:L83`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - unavailable() — `backend/clip_intake.py:L295`
@@ -86,7 +86,7 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L82, L183 (2 matches)
-- frontend/src/App.tsx — L10, L15, L17, L18 (5 matches)
+- frontend/src/App.tsx — L10, L15, L17, L18 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L31, L32, L99, L113 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L19, L33 (2 matches)
@@ -101,5 +101,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/AnimalCreate.tsx — L3, L5 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L33, L40 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L18 (1 matches)
-- frontend/src/pages/Dashboard.tsx — L11, L15, L20 (3 matches)
+- frontend/src/pages/Dashboard.tsx — L10, L26, L27, L29 (13 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)

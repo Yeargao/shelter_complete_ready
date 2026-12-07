@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `a1f4f503017be19c6dcae3b8be2c79cbd241534c`
+Source SHA: `094ceb6849f3301851d56e61d864648917246a63`
 
-Matched 139 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 141 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -13,8 +13,8 @@ Static extraction only; verify all edges against source.
 - Explain the actual workbench, not the chatbot draft, using the shared… — `backend/chat_workflows.py:L36`
 - calendar — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1083`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1112`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1142`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1171`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -88,14 +88,14 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
-- frontend/src/index.css — L3, L5, L29, L30 (19 matches)
+- frontend/src/index.css — L3, L5, L29, L30 (51 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
 - frontend/src/pages/AgentEvaluation.css — L2, L3, L33, L35 (28 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (29 matches)
-- frontend/src/App.tsx — L106, L107, L109, L111 (8 matches)
+- frontend/src/App.tsx — L115, L116, L118, L120 (19 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L98 (26 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)

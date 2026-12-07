@@ -1,3 +1,19 @@
+# Active checkpoint — preview-faithful frontend layout
+- Active branch: improve/shelter-preview-layout
+- Active PR: 32
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Owner request 2026-12-07 20:31 Asia/Taipei: apply the original preview dashboard layout, bottom mobile tabs and left drawer from More; preserve functionality but not existing layout. Frontend only, USD 0, no paid calls, no backend or deployment config changes.
+- Base: main `acc57a839e31035c1edd0d1b0b7d34540a6c6e25` (merged PR #31; 15/15 workflows and 47/47 browser tests, prior evidence in PR #31).
+- Runtime: App.tsx, index.css, Dashboard.tsx, ResourcePage.tsx (only extend existing unsaved-settings navigation guard to all nav surfaces). Existing API, roles, schedule calculation, calendar and real data preserved. Dashboard reads existing resource overview, amendments and weekly schedule endpoints; count scheduled noncancelled tasks for server date, not mock values. No new dependency.
+- Source candidate: `811844eb327d73946299c243871dedad34e68f5d`. New browser regression covers live counts, 3 mobile widths, drawer navigation/focus and role boundaries, weekly calendar. Remote diff reviewed; no backend paths. CI/actual screenshot review pending; local checkout DNS failed. Previous PR authorization not reused for new main merge. Graphify index queried (navigation and frontend-backend-api), prior source comparison inspected; current generated index must match new source. Retrieval totals not measured.
+- 2026-12-07 20:45 Asia/Taipei: owner explicitly authorizes PR #32 normal main merge after required acceptance, native deployment verification only. No paid calls, no provider configuration changes, no manual repeat deployment.
+- Initial source 757a9156: 11/13 workflows succeeded; N3 drag paired and adoption visual jobs succeeded; new dashboard/drawer browser test passed, 45/48 browser cases passed. Remaining three browser errors and responsive capture failure arose from old selectors targeting desktop navigation, not from failing business assertions. Test-only fixes 427bfa74 and 62b5652f route through visible main navigation or More drawer; preserve original business assertions and thresholds. New exact CI pending. Graphify generated d45576f2 compared with initial source: generated-only 299 files. No runtime changes made in this continuation. Research gates unchanged. 
+---
+
 # Active checkpoint — visual-only frontend refresh
 - Active branch: improve/shelter-visual-refresh
 - Active PR: 31
