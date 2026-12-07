@@ -644,7 +644,10 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                     const nav = document.querySelector('.shelter-bottom-nav').getBoundingClientRect();
                     const main = document.querySelector('.main-column').getBoundingClientRect();
                     const chat = document.querySelector('.chat-launcher').getBoundingClientRect();
+                    const tabs = [...document.querySelectorAll('.shelter-bottom-nav .shelter-bottom-item')];
                     return main.bottom <= chat.top + 1 && chat.bottom <= nav.top + 1 &&
+                        nav.left <= 1 && nav.right >= innerWidth - 1 &&
+                        tabs.length === 5 && tabs.every(t => {const r=t.getBoundingClientRect();return r.width >= 44 && r.height >= 44;}) &&
                         nav.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
                 }"""))
         manager.get_by_role('navigation', name='主要導覽').get_by_role('button', name='更多').click()
