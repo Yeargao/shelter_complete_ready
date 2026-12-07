@@ -610,6 +610,62 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 if password=='02':
                     self.api(page, 'GET', '/api/schedule/overview', expected=403)
 
+    def test_preview_dashboard_and_mobile_navigation_drawer(self):
+        manager = self.page('01', mobile=True)
+        manager.keyboard.press('Escape')
+        overview = self.api(manager, 'GET', '/api/schedule/overview')
+        week = self.api(manager, 'GET', '/api/schedule/week?week=' + overview['date'] + '&rolling=true')
+        amendments = self.api(manager, 'GET', '/api/schedule/amendments')
+        today = [t for t in week['tasks'] if t['day'] == overview['date'] and t['state'] != 'cancelled']
+        done = sum(t['state'] == 'done' for t in today)
+        pending = sum(a['status'] in ('pending', 'awaiting_impact') for a in amendments)
+        expect(manager.get_by_role('heading', name='營運總覽', exact=True)).to_be_visible()
+        cards = manager.locator('.shelter-stat-card')
+        expect(cards).to_have_count(4)
+        for card, value in zip(cards.all(), (overview['current_count'], len(today), pending, overview['open_issues'])):
+            expect(card.locator(':scope > strong')).to_have_text(str(value))
+        expect(manager.get_by_role('progressbar', name='今日照護任務完成進度')).to_have_attribute('value', str(done))
+        for width in (320, 360, 390):
+            with self.subTest(width=width):
+                manager.set_viewport_size({'width':width,'height':844})
+                nav = manager.get_by_role('navigation', name='主要導覽')
+                expect(nav).to_be_visible()
+                expect(nav.get_by_role('link')).to_have_count(4)
+                more = nav.get_by_role('button', name='更多')
+                more.click()
+                drawer = manager.get_by_role('dialog', name='工作空間')
+                expect(drawer).to_be_visible()
+                expect(drawer.get_by_role('navigation', name='完整導覽').get_by_role('link')).to_have_count(7)
+                expect(drawer.get_by_role('link', name='員工設定')).to_be_visible()
+                manager.keyboard.press('Escape')
+                expect(drawer).not_to_be_visible()
+                expect(more).to_be_focused()
+                self.assertTrue(manager.evaluate("""() => {
+                    const nav = document.querySelector('.shelter-bottom-nav').getBoundingClientRect();
+                    const main = document.querySelector('.main-column').getBoundingClientRect();
+                    const chat = document.querySelector('.chat-launcher').getBoundingClientRect();
+                    return main.bottom <= chat.top + 1 && chat.bottom <= nav.top + 1 &&
+                        nav.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+                }"""))
+        manager.get_by_role('navigation', name='主要導覽').get_by_role('button', name='更多').click()
+        manager.get_by_role('dialog', name='工作空間').get_by_role('link', name='員工設定').click()
+        expect(manager.get_by_role('heading', name='員工設定', exact=True)).to_be_visible()
+        expect(manager.get_by_role('dialog', name='工作空間')).not_to_be_visible()
+        expect(manager.locator('#main-content')).to_be_focused()
+        manager.get_by_role('navigation', name='主要導覽').get_by_role('link', name='資源配置').click()
+        expect(manager.get_by_role('heading', name='資源配置', exact=True)).to_be_visible()
+        expect(manager.locator('.weekly-calendar')).to_be_visible(timeout=60000)
+        staff = self.page('02', mobile=True)
+        staff.keyboard.press('Escape')
+        staff.get_by_role('navigation', name='主要導覽').get_by_role('button', name='更多').click()
+        drawer = staff.get_by_role('dialog', name='工作空間')
+        expect(drawer.get_by_role('navigation', name='完整導覽').get_by_role('link')).to_have_count(2)
+        expect(drawer.get_by_role('link', name='員工設定')).to_have_count(0)
+        expect(drawer.get_by_role('link', name='領養', exact=True)).to_have_count(0)
+        staff.keyboard.press('Escape')
+        self.api(staff, 'GET', '/api/schedule/overview', expected=403)
+        self.assertEqual(self.reports(), 0)
+
     def test_adoption_readiness_role_and_reflow(self):
         manager = self.page('01')
         before = self.query_db('SELECT id, is_active, health_status, sterilized FROM animals ORDER BY id')
