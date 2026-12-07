@@ -232,7 +232,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
  .app-shell .topbar-actions .notice-trigger{min-height:44px}
  .app-shell .notice-popover{top:66px}
  .app-shell>.chat-launcher{order:1;flex:0 0 auto;margin:4px 12px;min-height:44px}
- .app-shell>.shelter-bottom-nav{order:2;display:flex;align-items:stretch;justify-content:space-around;flex:0 0 auto;gap:0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dce5dd}
+ .app-shell>.shelter-bottom-nav{order:2;display:flex;width:100%;align-self:stretch;align-items:stretch;justify-content:space-around;flex:0 0 auto;gap:0;padding:5px 4px calc(5px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #dce5dd}
  .app-shell .shelter-bottom-item{flex:1 1 0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:5px 2px;min-height:48px;min-width:0;border-radius:8px;color:#536860;background:transparent;font-size:11px;font-weight:600;line-height:1.2}
  .app-shell .shelter-bottom-item:hover,.app-shell .shelter-bottom-item.active,.app-shell .shelter-bottom-item[aria-expanded=true]{color:#17443b;background:#eaf2e8}
  .app-shell .shelter-bottom-item.active{font-weight:800}
