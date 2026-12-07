@@ -487,3 +487,33 @@ Actual isolated authenticated CLIP/XGBoost HTTP and 390px browser review parity 
 
 ### 2026-12-06 — owner-selected automatic photo inventory only
 The owner chooses read-only inventory, not moving/quarantine/deletion. Candidate uses the existing bounded local care-photo scanner, opt-in SHELTER_PHOTO_INVENTORY_ENABLED=1 with explicitly configured SHELTER_DB_PATH and SHELTER_UPLOAD_DIR. A successful authenticated manager schedule overview opportunistically attempts a scan at most once per 24 hours per process; a sleeping service does not run scans, and restart/multiple workers do not share the interval. No timer, model calls, report files, directory creation, photo content reads or automated file mutations; aggregate status/count/bytes only in application logs. SQLite opens mode=ro/query_only with bounded cells/text/entries and SQL progress deadline; filesystem calls are not guaranteed a hard wall-clock limit. Unknown references and incomplete scans never prove orphan status. Only local UUID care-photo keys are covered; embedded, remote and source-model photos are not covered. Historical manual recovery remains disabled and is not part of this release scope. Exact candidate CI and actual runtime configuration pending.
+
+## V8 隔離展示資料與請假處置
+
+使用現有 Adoption-only 啟動方式，設定 `ADOPTION_ONLY_MODE=1`、
+`ADOPTION_SHOWCASE_ISOLATED_ACK=1`、`SHELTER_V8_DEMO_ENRICH=1` 和
+`LLM_ENABLED=0`，並將 `SHELTER_DB_PATH` 指向尚未存在的獨立
+`adoption-only-demo-*.sqlite3`。首次建立副本時沿用 80 個已稽核 Austin 別名，
+保留原始來源、動物 ID 與照片。展示行政及健康狀態透過既有任務規則產生
+250 個初始照護任務。展示狀態為合成資料，領養排序不代表資格或核准結果。
+
+初始化完成後，以同一資料庫執行照片及文字描述交換：
+
+```sh
+python backend/tools/animal_descriptions.py export "$SHELTER_DB_PATH" /tmp/animal-appearance
+python backend/tools/animal_descriptions.py import "$SHELTER_DB_PATH" /tmp/descriptions.json
+python backend/tools/animal_descriptions.py import "$SHELTER_DB_PATH" /tmp/descriptions.csv
+```
+
+匯出目錄必須尚未存在。清單 `animals.json` 附照片相對路徑與 SHA256，照片
+可依路徑交給外部模型。匯入 JSON 陣列或 UTF-8 CSV，兩者都使用
+`animal_id` 和 `description`，可附 `name` 核對。描述最多 1000 字元。
+分批匯入可用，任一列驗證失敗會回滾整批。內容完全相同可安全重試；
+已有不同描述請透過動物編輯頁修改。僅接受已初始化且具 Austin 別名表
+的獨立展示資料庫。
+
+請假設定若影響已排工作，原視窗顯示受影響清單與處置按鈕。放回任務池
+只解除指派。自動改派從請假日搜尋未來 28 個日曆日，以照護期限限制
+候選，並優先將同一員工的工作分配至上午、下午與後續工作日。若逐筆安排遇到
+衝突，沿用既有求解器檢查整批可行性。遇到固定
+任務或找不到合法位置，整筆交易回滾，原視窗保留選擇與錯誤訊息。

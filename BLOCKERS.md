@@ -1,3 +1,12 @@
+# Active blockers — V8 operational development
+
+- External appearance descriptions are pending. Exchange mechanism works on an isolated copy; actual description coverage awaits the external file.
+- V8 delivery is local. Explicit V8 push/PR authorization and exact-head GitHub Actions are pending. No production provider or database operations.
+- Auto-disposition scans a 28-day window under the existing shift and manual-placement constraints. The existing CP-SAT model can reconsider the whole affected batch when the preferred pass cannot place all tasks. A dense-batch fixture passed. Very large batches that exhaust the deterministic solver budget and dates beyond the 28-day scope remain unverified; a failed placement rolls back all changes.
+- Research acceptance remains independent under the unchanged N2/N3/NF standards.
+
+---
+
 # Active blockers — V7 operational acceptance
 
 - Latest completed source fad69493a75892fcefc39347617feba47cbd0524 passed 15/16, N3 adoption visual 146360633396 failed 14 obsolete selector cases. Third source fixes selectors and clinical optional-note edge cases; require actual full CI and Graphify compare, no merge pending. Manual review/accessibility and paired manual placement latency not fully verified.

@@ -1,3 +1,20 @@
+# Active checkpoint — V8 operational development
+- Active branch: improve/shelter-v8
+- Active PR: none (local development)
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+
+### V8 source milestones
+- Baseline: merged V7 PR #29, `a627cac64f8770912299badc9d0365c0a94b1745`. Graphify verified fresh on baseline. No main merge, production data change, provider deployment, or remote write for V8.
+- Isolated seed rollout and photo/description exchange, targeted UI layouts, and transactional leave disposition implemented locally. V7 already supplies description CRUD/search/CLIP evidence and per-notification dismissal; reused both.
+- Actual weekly-generation counts: unenhanced 150, prior V7 enrichment 174, V8 250. Second generation and second startup remain stable. V8: 優先確認健康狀況 31、健康狀態待確認 24、健康問題追蹤 25、疫苗施打 52、確認疫苗紀錄 28、確認驅蟲紀錄 28、評估絕育安排 62.
+- Local evidence: weekly HTTP 143 tests; real source seed and description exchange 3 tests; frontend build and unit test; seven-width Chromium pages, 47/47 browser regression before the solver fallback, and the final-source leave workflow confirmed again. See TEST_EVIDENCE.md.
+- Index leads: transaction-safety and responsive-design. Retrieval token and elapsed totals unknown. Graphify code-only index is fresh for source b3d9ee3078eb067d2689e4456fceff0eb6752cd8, with 277 indexed files. Local operational document audit reported zero errors. Normal GitHub CI awaits explicit V8 remote authorization. External descriptions have not been supplied.
+
+---
+
 # Active checkpoint — shelter inference and browser acceptance
 - Active branch: improve/shelter-v7
 - Active PR: 29
