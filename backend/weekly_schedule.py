@@ -328,7 +328,7 @@ def mount(legacy):
             task['is_active'] or task['state'] == 'done' or day < today().isoformat())
 
 
-    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None, *, local_stability=False, frozen_pending=()):
+    def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_limit=None, diagnostics=None, *, local_stability=False, frozen_pending=(), leave_start_floor=None):
         phase_started=time.monotonic()
         phases=[]
         accepted_solver_incumbent=None
@@ -403,7 +403,11 @@ def mount(legacy):
             for (sid, day), shift in shifts.items():
                 if day < today().isoformat() or not earliest_allows(task,day) or not eligible(task, shift, day) or length > daily_limit(shift):
                     continue
+                if leave_start_floor is not None and task['due'] and day > task['due']:
+                    continue
                 for lo, hi in windows(shift):
+                    if leave_start_floor is not None and day == leave_start_floor[0]:
+                        lo=max(lo,leave_start_floor[1])
                     if hi - lo < length:
                         continue
                     use = model.new_bool_var(f'use_{tid}_{sid}_{day}_{lo}')
@@ -448,12 +452,23 @@ def mount(legacy):
                         model.add(used_offset==0).only_enforce_if(use.Not())
                         start_offsets.append(used_offset)
             assigned = sum(choice[0] for choice in choices[tid])
-            model.add(assigned <= 1)
+            model.add(assigned <= 1 if leave_start_floor is None else assigned == 1)
         if fixed_errors:
             raise HTTPException(409, '固定任務已不可行：' + '、'.join(fixed_errors))
         for key, items in intervals.items():
             model.add_no_overlap(items)
             model.add(sum(daily[key]) <= max(daily_limit(shifts[key]),completed_daily[key]))
+        if leave_start_floor is not None:
+            # The preferred leave pass could not place this batch. Ask the
+            # existing model for a complete feasible assignment in one pass.
+            solver=cp_model.CpSolver()
+            solver.parameters.num_search_workers=1
+            solver.parameters.max_deterministic_time=1.0
+            status=solver.solve(model)
+            if status not in (cp_model.OPTIMAL,cp_model.FEASIBLE):
+                return {}, solver.status_name(status)
+            return {tid:(sid,day,solver.value(start)) for tid,options in choices.items()
+                    for use,sid,day,start,_,_ in options if solver.boolean_value(use)},solver.status_name(status)
         working_days = [day for day in days if day >= today().isoformat()
                         and any(daily_limit(shifts[sid, day]) for sid in workers)]
         bound = sum(t['quarters'] for t in tasks)
@@ -1354,9 +1369,12 @@ def mount(legacy):
         for task in tasks_for(db,days):
             if task['state']!='cancelled' and task['staff_id'] is not None:
                 occupied[task['staff_id'],task['day']].append(task)
+        frozen=[{**task,'locked':1} for assigned in occupied.values() for task in assigned]
         previous_period={}
+        plan={}
         floor=(now.hour*60+now.minute+int(bool(now.second or now.microsecond))+14)//15
-        for task in sorted(affected,key=lambda t:(t['due'] or '9999-12-31',t['priority'],t['task_id'])):
+        ordered=sorted(affected,key=lambda t:(t['due'] or '9999-12-31',t['priority'],t['task_id']))
+        for task in ordered:
             length=task['quarters']
             candidates=[]
             if length>0:
@@ -1378,16 +1396,26 @@ def mount(legacy):
                                 reused=sid in previous_period and period<=previous_period[sid]
                                 candidates.append((reused,d,start,sid))
             if not candidates:
-                raise HTTPException(409,f"28 日內找不到符合資格、剩餘工時與期限的時段：{task['animal_name']} · {task['label']}")
+                plan, status = solve(
+                    frozen+[{**item,'staff_id':None,'day':None,'start':None} for item in ordered],
+                    workers,shifts,days,leave_start_floor=(now.date().isoformat(),floor))
+                if len(plan)!=len(ordered):
+                    cause='找不到整批合法時段' if status=='INFEASIBLE' else '無法確認整批可行時段'
+                    raise HTTPException(409,f"28 日內{cause}：{task['animal_name']} · {task['label']}")
+                break
             _,d,start,sid=min(candidates)
+            plan[task['task_id']]=(sid,d,start)
+            occupied[sid,d].append({**task,'staff_id':sid,'day':d,'start':start})
+            previous_period[sid]=max(previous_period.get(sid,(d,start>=48)),(d,start>=48))
+
+        for task in ordered:
+            sid,d,start=plan[task['task_id']]
             _,_,blockers=placement_diagnostics(db,task,MoveInput(staff_id=sid,day=date.fromisoformat(d),start_time=clock(start)))
             if blockers:
                 raise HTTPException(409,blockers[0]['reason'])
-            audit_task(db,task,uid,'assign')
+            audit_task(db, task, uid, 'assign')
             db.execute('UPDATE weekly_tasks SET staff_id=?,day=?,start=?,reason=NULL WHERE task_id=?',
                        (sid,d,start,task['task_id']))
-            occupied[sid,d].append({**task,'staff_id':sid,'day':d,'start':start})
-            previous_period[sid]=max(previous_period.get(sid,(d,start>=48)),(d,start>=48))
 
     @router.put('/leave/{staff_id}/{day}')
     def save_leave(staff_id:int,day:date,body:staff_leave.LeaveInput,request:Request):

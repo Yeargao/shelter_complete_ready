@@ -2720,6 +2720,26 @@ os._exit(73)
         self.assertFalse(self.request('PUT',url,request).json()['changed'])
         self.assertEqual(after,state())
 
+    def test_v8_leave_solver_recovers_when_first_slot_blocks_other_task(self):
+        self.week()
+        with self.main.connect() as db:
+            db.execute("""UPDATE staff SET skills='["admin:records","health:veterinary"]',
+                        shift_end='09:15',break_start=NULL,break_end=NULL WHERE id=2""")
+            db.execute("""INSERT INTO staff(id,profile_id,name,skills,available_hours,weekly_hours,
+                shift_start,shift_end) VALUES (3,1,'records','["admin:records"]',0.25,2,'09:00','09:15')""")
+            db.executemany("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
+                earliest,due,day,staff_id,start) VALUES (?,1,?,?,0,1,?,?,?,1,?)""",
+                [('v8-flex','確認驅蟲紀錄','admin:records',MONDAY,MONDAY,MONDAY,36),
+                 ('v8-specialist','健康問題追蹤','health:veterinary',MONDAY,MONDAY,MONDAY,37)])
+        url='/api/schedule/leave/1/'+MONDAY
+        body={'full_day':True,'intervals':[]}
+        version=self.request('POST',url+'/impact-preview',body).json()['preview_version']
+        self.request('PUT',url,{**body,'expected_preview':version,'disposition':'auto'})
+        with self.main.connect() as db:
+            self.assertEqual([tuple(r) for r in db.execute("""SELECT task_id,staff_id,day,start
+                FROM weekly_tasks WHERE task_id IN ('v8-flex','v8-specialist') ORDER BY task_id""")],
+                [('v8-flex',3,MONDAY,36),('v8-specialist',2,MONDAY,36)])
+
     def test_v8_leave_cross_week_concurrent_same_request(self):
         from concurrent.futures import ThreadPoolExecutor
         friday, next_monday = '2026-11-27','2026-11-30'
