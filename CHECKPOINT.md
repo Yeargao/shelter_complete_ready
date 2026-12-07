@@ -14,6 +14,8 @@
 - Local evidence: weekly HTTP 143 tests; real source seed and description exchange 3 tests; frontend build and unit test; seven-width Chromium pages, 47/47 browser regression before the solver fallback, and the final-source leave workflow confirmed again. See TEST_EVIDENCE.md.
 - Index leads: transaction-safety and responsive-design. Retrieval token and elapsed totals unknown. Graphify code-only index is fresh for source b3d9ee3078eb067d2689e4456fceff0eb6752cd8, with 277 indexed files. Local operational document audit reported zero errors. Normal GitHub CI awaits explicit V8 remote authorization. External descriptions have not been supplied.
 
+- Usage guide follow-up source `43ef9021c20130a9dab798c0d99e6351ab0ae18e` extends the current V8 branch. Six categories render all 14 server capabilities, including the original 12. Native Chromium passed open/close, keyboard, horizontal reflow, 30 preserved care edges, and guide-scoped axe checks at 320/360/390/768/1024/1280/1440 px. Full integrated local Chromium suite 47/47 after changing the old emoji-based selector to the visible title. Graphify fresh with 278 indexed files. No remote write. Evidence details in TEST_EVIDENCE.md.
+
 ---
 
 # Active checkpoint — shelter inference and browser acceptance
