@@ -22,7 +22,7 @@ export default function HealthPage(){
  const validIds=new Set((animals.data||[]).map(a=>a.id));
  const all=(tasks.data||[]).filter(t=>validIds.has(t.animal_id)&&`${t.animal_name} ${t.animal_id} ${displayTaskLabel(t.label)}`.toLowerCase().includes(q.trim().toLowerCase()));
  return <section className="space-y-5">
-  <div className="hero"><h1>健康行政核對</h1></div>
+  <div className="hero shelter-section-hero"><span className="eyebrow">CARE &amp; HEALTH</span><h1>健康行政核對</h1><p>查看健康登錄、待核對及追蹤事項。</p></div>
   {(animals.isLoading||tasks.isLoading)&&<Loading/>}{animals.error&&<ErrorView error={animals.error}/>}{tasks.error&&<ErrorView error={tasks.error}/>}
   <input className="max-w-xs" aria-label="搜尋動物" placeholder="搜尋動物名稱、編碼或任務" value={q} onChange={e=>setQ(e.target.value)}/>
   <div className="ux-tabs" role="group" aria-label="健康任務狀態">{([['pending','待處理'],['overdue','已逾期'],['all','全部'],['done','已完成']] as const).map(([value,label])=><button key={value} type="button" className={status===value?'':'secondary'} aria-pressed={status===value} onClick={()=>setStatus(value)}>{label}（{all.filter(t=>value==='all'||(value==='done'?t.state==='done':value==='overdue'?t.state==='pending'&&!!t.due_date&&t.due_date<today:t.state==='pending')).length}）</button>)}</div>
