@@ -322,6 +322,23 @@ def animals(q:str='',species:str='',dataset:str='',skip:int=0,limit:int=500):
   rows=c.execute('SELECT * FROM animals WHERE is_active=1 AND (name LIKE ? OR CAST(id AS TEXT) LIKE ? OR description LIKE ?) AND (?="" OR species=?) ORDER BY id LIMIT ? OFFSET ?',('%'+q+'%','%'+q+'%','%'+q+'%',species,species,min(limit,2000),skip)).fetchall()
   source_ids=adoption_source_ids(c)
   return [animal_display_row(r,source_ids,c) for r in rows]
+@app.get('/api/animals/page')
+def animals_page(request:Request,q:str='',species:str='',health:str='',stay:int=0,sort:str='',task:str='',skip:int=0,page_size:int=12):
+ from animal_paging import catalog_page,display_item,PAGE_MAX,SORTS
+ from clip_intake import decode_data_url,preview_photo
+ if task and request.state.user_id!=1:raise HTTPException(403,'請在個人工作台查看與回報任務')
+ if not 1<=page_size<=PAGE_MAX or skip<0 or stay<0 or sort not in SORTS:raise HTTPException(422,'動物分頁參數無效')
+ with connect() as c:
+  c.execute('BEGIN')
+  allowed_ids=None
+  if task:
+   # Preserve the actual task-rule authority and existing pending-task semantics.
+   # Do not call the old list_tasks read endpoint with its metadata side effect.
+   animals=[row(r) for r in c.execute('SELECT id,name,health_status,intake_date,dewormed,sterilized FROM animals WHERE is_active=1')]
+   overrides={(r['animal_id'],r['label']):r['state'] for r in c.execute('SELECT * FROM task_overrides') if r['label'] not in OBSOLETE_TASKS}
+   allowed_ids={t['animal_id'] for t in build_tasks(animals,overrides,include_done=True,connection=c) if t['label']==task and t['state']=='pending'}
+  source_ids=adoption_source_ids(c)
+  return catalog_page(c,q=q,species=species,health=health,stay=stay,sort=sort,offset=skip,limit=page_size,allowed_ids=allowed_ids,render=lambda r:display_item(animal_display_row(r,source_ids,c),decode_data_url,preview_photo))
 @app.get('/api/animals/exited')
 def exited_animals(q:str=''):
  with connect() as c:
@@ -807,9 +824,10 @@ def month_after(d,months):
  m=d.month-1+months;y=d.year+m//12;m=m%12+1
  return date(y,m,min(d.day,calendar.monthrange(y,m)[1]))
 
-def build_tasks(animals,overrides=None,include_done=False):
+def build_tasks(animals,overrides=None,include_done=False,connection=None):
+ from contextlib import nullcontext
  overrides=overrides or {};tasks=[]
- with connect() as c:
+ with (connect() if connection is None else nullcontext(connection)) as c:
   vaccinations={r['animal_id']:dict(r) for r in c.execute("SELECT v.* FROM vaccination_records v JOIN (SELECT animal_id, MAX(administered_date) AS latest FROM vaccination_records WHERE vaccine_type='general' GROUP BY animal_id) x ON x.animal_id=v.animal_id AND x.latest=v.administered_date")}
   metadata={r['task_id']:dict(r) for r in c.execute('SELECT * FROM task_metadata')}
   task_reports={(r['animal_id'],r['label']):dict(r) for r in c.execute('SELECT * FROM task_overrides')}

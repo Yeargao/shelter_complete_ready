@@ -17,6 +17,8 @@
 
 - Second slice remote head: 48123a95ad22558709bdb0a1a091a6832dc7245c. Add a supplementary branch-only standard ubuntu-latest CI with read-only checkout, empty keys, no artifact/cache uploads or deployment. Native isolated weekly HTTP and adoption service contract requested. Existing publication gates unmodified; this is not complete acceptance.
 
+- Supplementary CI source 448659500537d22e7e47c136665dabbba791541c, run 47893107080, job 146888351176 completed success; exact checkout confirmed in logs, compile succeeded, 8 priority + 5 revision + 8 translation + 6 prior low-memory + 144 native weekly HTTP + 7 adoption showcase = 178/178. Evidence applies only to this slice and exact SHA. Third slice integrates animal page and matching frontend/API; exact new source/test blobs, all old anchors checked. Added real HTTP fixture to existing weekly test, checks 25 animals, pagination, task RBAC, preview-only images and old detail data retained. Added dependency-aware frontend build to supplemental CI, not a 7-width browser test. Full Phase 7 still pending; no release. No artifact/cache uploads.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling

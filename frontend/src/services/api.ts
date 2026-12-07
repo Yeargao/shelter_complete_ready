@@ -204,6 +204,7 @@ export const api = {
   tasks:()=>request<Task[]>("/api/tasks"),
   updateStaff:(id:number,body:Omit<Staff,"id">,expectedPreview?:string)=>request<Staff>(`/api/resources/staff/${id}`+(expectedPreview?'?expected_preview='+encodeURIComponent(expectedPreview):''),{method:"PUT",body:JSON.stringify(body)}),
   addStaff:(body:Omit<Staff,"id">,expectedPreview:string)=>request<Staff>('/api/resources/staff?expected_preview='+encodeURIComponent(expectedPreview),{method:"POST",body:JSON.stringify(body)}),
+  animalPage:(filters:{q:string;species:string;health:string;stay:string;sort:string;task:string;skip:string;page_size:string},signal?:AbortSignal)=>request<{items:(Pick<Animal,'id'|'name'|'species'|'breed'|'age_months'|'health_status'|'vaccinated'|'sterilized'|'dewormed'|'intake_date'|'stay_days'|'photo_url'>&{photo_preview_unavailable:boolean})[];total:number;offset:number;limit:number}>('/api/animals/page?'+new URLSearchParams(filters),{signal}),
   animals: (q = "", species = "", dataset = "user", skip = 0, limit = 50) => request<Animal[]>(`/api/animals?q=${encodeURIComponent(q)}&species=${encodeURIComponent(species)}&dataset=${encodeURIComponent(dataset)}&skip=${skip}&limit=${limit}`),
   animal: (id: number) => request<Animal>(`/api/animals/${id}`),
   create: (animal: AnimalInput) => request<Animal>("/api/animals", { method: "POST", body: JSON.stringify(animal) }),

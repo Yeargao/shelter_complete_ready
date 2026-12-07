@@ -64,6 +64,31 @@ class WeeklyTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(main.app))
         self.manager, self.staff, self.other = (self.login(x) for x in ('01','02','03'))
 
+    def test_resource_animal_page_real_http(self):
+        image=BytesIO()
+        Image.new('RGB',(400,300),'red').save(image,format='PNG')
+        original='data:image/png;base64,'+base64.b64encode(image.getvalue()).decode()
+        with self.main.connect() as db:
+            db.executemany("""INSERT INTO animals(name,species,health_status,vaccinated,dewormed,
+                sterilized,intake_date,photo_url) VALUES (?, 'dog','healthy','yes','yes',?,'2026-11-01',?)""",
+                [(f'resource-page-fixture-{i}', 'no' if i%2==0 else 'yes', original) for i in range(25)])
+        url='/api/animals/page?q=resource-page-fixture'
+        first=self.request('GET',url).json()
+        second=self.request('GET',url+'&skip=12').json()
+        third=self.request('GET',url+'&skip=24').json()
+        self.assertEqual((first['total'],len(first['items']),len(second['items']),len(third['items'])),(25,12,12,1))
+        actual=[a['id'] for page in (first,second,third) for a in page['items']]
+        old=self.request('GET','/api/animals?q=resource-page-fixture').json()
+        self.assertEqual(actual,[a['id'] for a in old])
+        self.assertTrue(all(a['photo_url'].startswith('data:image/jpeg;base64,') and a['photo_url']!=original for a in first['items']))
+        self.assertTrue(all(a['photo_url']==original for a in old))
+        filtered=self.request('GET',url+'&task=評估絕育安排').json()
+        self.assertEqual(filtered['total'],13)
+        self.request('GET',url+'&task=評估絕育安排',headers=self.staff,expected=403)
+        self.request('GET',url,headers=self.staff)
+        self.request('GET',url+'&page_size=25',expected=422)
+        self.request('GET',url,headers={},expected=401)
+
     def test_v7_animal_description_crud_search_and_role(self):
         body=dict(name='V7 description test',species='cat',breed=None,age_months=12,sex='unknown',
                   health_status='unknown',vaccinated='unknown',sterilized='unknown',dewormed='unknown',
