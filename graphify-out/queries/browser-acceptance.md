@@ -1,6 +1,6 @@
 # browser-acceptance
 
-Source SHA: `811844eb327d73946299c243871dedad34e68f5d`
+Source SHA: `093b3f70e4e9fc2b371ab4105bc7c6c4346725ba`
 
 Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -32,14 +32,14 @@ Static extraction only; verify all edges against source.
 - StaffReport — `frontend/src/components/common/ShelterChat.tsx:L27`
 - Turn — `frontend/src/components/common/ShelterChat.tsx:L28`
 - ChatbotBrowserAcceptance — `tests/test_chatbot_browser_acceptance.py:L26`
-- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L914`
+- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L917`
 - .api() — `tests/test_chatbot_browser_acceptance.py:L128`
 - .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L143`
-- .assert_centered_editor() — `tests/test_chatbot_browser_acceptance.py:L1303`
+- .assert_centered_editor() — `tests/test_chatbot_browser_acceptance.py:L1317`
 - .assert_p17_reflow() — `tests/test_chatbot_browser_acceptance.py:L157`
 - .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L94`
 - .make_draft() — `tests/test_chatbot_browser_acceptance.py:L135`
-- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L942`
+- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L945`
 - .page() — `tests/test_chatbot_browser_acceptance.py:L111`
 
 ## Edges
