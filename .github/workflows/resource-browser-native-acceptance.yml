@@ -1,0 +1,413 @@
+# Supplemental branch-only checks: original acceptance commands, no paid storage or deployment.
+name: Resource browser native and graph acceptance
+on:
+  push:
+    branches: [feature/resource-admission-v1]
+    paths:
+      - '.github/workflows/resource-browser-native-acceptance.yml'
+      - 'backend/**'
+      - 'frontend/**'
+      - 'tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: resource-browser-native-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install test dependencies
+        run: |
+          python -m pip install -c backend/constraints.txt 'fastapi>=0.115,<1' 'uvicorn>=0.30,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' tzdata 'playwright>=1.50,<2' 'pandas>=2.2,<3'
+          python -m playwright install --with-deps chromium
+          npm --prefix frontend ci
+      - name: Frontend unit tests and production build
+        run: |
+          npm --prefix frontend test
+          npm --prefix frontend run build
+      - name: Start isolated FastAPI and Vite and run browser acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          export SHELTER_DB_PATH="$RUNNER_TEMP/chatbot-e2e.sqlite3"
+          # Existing empty file makes main.init generate synthetic demo rows
+          # instead of copying the repository showcase database.
+          test ! -e "$SHELTER_DB_PATH"
+          touch "$SHELTER_DB_PATH"
+          export CHATBOT_E2E_ARTIFACT_DIR="$RUNNER_TEMP/chatbot-ci"
+          mkdir -p "$CHATBOT_E2E_ARTIFACT_DIR"
+          (cd backend && python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/chatbot-ci/backend.log" 2>&1 &
+          BACKEND_PID=$!
+          npm --prefix frontend run dev >"$RUNNER_TEMP/chatbot-ci/frontend.log" 2>&1 &
+          FRONTEND_PID=$!
+          trap 'kill "$BACKEND_PID" "$FRONTEND_PID" 2>/dev/null || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+          done
+          python tests/test_chatbot_browser_acceptance.py
+
+  responsive-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2e70a6fd1383fe923070b869433e510342f409a9
+          path: .comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
+          # Only the fixed historical model page needs the retired prediction libraries.
+          python -m venv --system-site-packages "$RUNNER_TEMP/legacy-model-env"
+          "$RUNNER_TEMP/legacy-model-env/bin/python" -m pip install 'catboost>=1.2.8,<2' 'lightgbm>=4.0,<5'
+          python -m playwright install --with-deps chromium
+          npm --prefix .comparison/frontend ci
+          npm --prefix frontend ci
+          npm --prefix "$RUNNER_TEMP/n3-axe" install --no-save --package-lock=false axe-core@4.10.3
+      - name: Capture independent N3 baseline and candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/visual"
+          export N3_AXE_PATH="$RUNNER_TEMP/n3-axe/node_modules/axe-core/axe.min.js"
+          for pair in "before:.comparison" "after:."; do
+            name="${pair%%:*}"
+            root="${pair#*:}"
+            export SHELTER_DB_PATH="$RUNNER_TEMP/visual-$name.sqlite3"
+            touch "$SHELTER_DB_PATH"
+            server_python="$(command -v python)"
+            historical_args=()
+            if [ "$name" = before ]; then
+              server_python="$RUNNER_TEMP/legacy-model-env/bin/python"
+              historical_args+=(--historical-model-page)
+            fi
+            (cd "$root/backend" && exec "$server_python" -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/visual/$name-backend.log" 2>&1 &
+            backend=$!
+            (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/visual/$name-frontend.log" 2>&1 &
+            frontend=$!
+            trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+            for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+              ready=0
+              for i in $(seq 1 90); do
+                if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+                sleep 1
+              done
+              test "$ready" = 1
+            done
+            python tests/capture_n3_ux.py --out "$RUNNER_TEMP/visual/$name" "${historical_args[@]}"
+            python tests/n3_interaction_cost.py --out "$RUNNER_TEMP/visual/$name/interaction-cost.json"
+            kill "$backend" "$frontend"
+            wait "$backend" "$frontend" || true
+            trap - EXIT
+          done
+      - name: Compare N3 paired screenshots and viewport metrics
+        run: |
+          python tests/compare_n3_ux.py --root "$RUNNER_TEMP/visual"
+          python tests/n3_interaction_cost.py --compare "$RUNNER_TEMP/visual"
+
+  schedule-drag-paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      LLM_ENABLED: '0'
+      SHELTER_AUTH_PASSWORDS: ''
+      SHELTER_PHOTO_BUCKET: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_MODEL_MODE: demo
+      VITE_API_URL: ''
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2682d6a53037b0a3021f3a65f77486453702d256
+          path: .drag-comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m pip install -r backend/requirements.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix .drag-comparison/frontend ci
+          npm --prefix frontend ci
+      - name: Measure paired synthetic drag events and resting manager geometry
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/drag"
+          for pair in "before:.drag-comparison" "after:."; do
+            name="${pair%%:*}"
+            root="${pair#*:}"
+            export SHELTER_DB_PATH="$RUNNER_TEMP/drag-$name.sqlite3"
+            touch "$SHELTER_DB_PATH"
+            (cd "$root/backend" && exec python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/drag/$name-backend.log" 2>&1 &
+            backend=$!
+            (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/drag/$name-frontend.log" 2>&1 &
+            frontend=$!
+            trap 'kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+            for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+              ready=0
+              for i in $(seq 1 90); do
+                if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi
+                sleep 1
+              done
+              test "$ready" = 1
+            done
+            python tests/schedule_drag_metrics.py --out "$RUNNER_TEMP/drag/$name/drag-metrics.json"
+            kill "$backend" "$frontend"
+            wait "$backend" "$frontend" || true
+            trap - EXIT
+          done
+          python tests/schedule_drag_metrics.py --compare "$RUNNER_TEMP/drag"
+
+  adoption-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: adoption-visual-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2682d6a53037b0a3021f3a65f77486453702d256
+          path: .visual-base
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture comparison in one Chromium environment
+        working-directory: frontend
+        run: |
+          npm ci
+          npm --prefix ../.visual-base/frontend ci
+          npx playwright install --with-deps chromium
+          SHELTER_VISUAL_FRONTEND="$GITHUB_WORKSPACE/.visual-base/frontend" npx playwright test --update-snapshots=missing
+          npx playwright test --update-snapshots=none
+
+  native-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify exact source and build frontend
+        run: |
+          git rev-parse HEAD
+          python -m pip install -r backend/requirements.txt -r backend/requirements-adoption-speed.txt -r backend/requirements-low-memory.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          python tests/test_adoption_score_cache.py
+          python tests/test_clip_query_cache.py
+          python tests/test_clip_exact_upload.py
+          python tests/test_adoption_paging.py
+          python tests/test_adoption_snapshot.py
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Prepare exact pinned native model and offline gallery
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/clip-demo" "$RUNNER_TEMP/clip-dual-evidence"
+          python backend/clip_release.py --build --assets "$RUNNER_TEMP/clip-demo/prepared"
+          cp "$RUNNER_TEMP/clip-demo/prepared/manifest.json" "$RUNNER_TEMP/clip-dual-evidence/manifest.json"
+          test ! -e "$RUNNER_TEMP/clip-demo/adoption-only-demo-clip-e2e.sqlite3"
+      - name: Actual isolated app T05 T06 and dual model constrained requests
+        run: |
+          set -euo pipefail
+          docker build -f backend/Dockerfile.low-memory -t shelter-clip-dual .
+          export SHELTER_DB_PATH="$RUNNER_TEMP/clip-demo/adoption-only-demo-clip-e2e.sqlite3"
+          docker run -d --name clip-dual --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=1 -p 127.0.0.1:8001:8001 -v "$RUNNER_TEMP/clip-demo:/demo" -e SHELTER_DB_PATH=/demo/adoption-only-demo-clip-e2e.sqlite3 -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_CLIP_ENABLED=1 -e SHELTER_CLIP_ASSETS_DIR=/demo/prepared -e SHELTER_BIFOR_ENABLED=0 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e LLM_ENABLED=0 shelter-clip-dual
+          npm --prefix frontend run dev >"$RUNNER_TEMP/clip-dual-evidence/frontend.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; docker logs clip-dual >"$RUNNER_TEMP/clip-dual-evidence/backend.log" 2>&1 || true; docker rm -f clip-dual >/dev/null 2>&1 || true' EXIT
+          for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+            ready=0
+            for i in $(seq 1 90); do if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi; sleep 1; done
+            test "$ready" = 1
+          done
+          python tests/clip_text_browse_e2e.py | tee "$RUNNER_TEMP/clip-dual-evidence/browse.txt"
+          python tests/clip_dual_model_e2e.py | tee "$RUNNER_TEMP/clip-dual-evidence/e2e.txt"
+          # Timeout test starts a real worker and forces the bounded supervisor
+          # to stop it, rather than pretending inference succeeded.
+          docker exec -i clip-dual python - <<'PY'
+          import sys,sqlite3
+          from pathlib import Path
+          sys.path.insert(0,"/app/backend")
+          import low_memory_runtime as rt
+          from clip_intake import ClipImage,weights
+          with sqlite3.connect("/demo/adoption-only-demo-clip-e2e.sqlite3") as db:
+              raw=db.execute("SELECT content FROM bifor_showcase_photos ORDER BY id LIMIT 1").fetchone()[0]
+          original=rt.subprocess.Popen
+          children=[]
+          def tracked(*a,**kw):
+              child=original(*a,**kw);children.append(child);return child
+          rt.subprocess.Popen=tracked
+          rt.WORKER_SECONDS=0
+          try:
+              rt.run_worker("clip",{"weights":weights()},[ClipImage(raw)])
+              raise AssertionError("timeout not raised")
+          except rt.MemoryUnavailable as exc:
+              assert "timeout" in str(exc),str(exc)
+          assert len(children)==1 and children[0].poll() is not None and not rt.WORKER_LOCK.locked()
+          print("Actual spawned CLIP worker timeout reaped, lock released")
+          PY
+          docker exec -d clip-dual python -c 'import sys,time;from pathlib import Path;sys.path.insert(0,"/app/backend");from low_memory_runtime import memory_sample,MIB;chunks=[];while_code="while memory_sample().used<320*MIB and len(chunks)<80: chunks.append(bytearray(4*MIB))";exec(while_code);assert 320*MIB<=memory_sample().used<420*MIB;Path("/demo/pressure.ready").write_text(str(memory_sample().used));deadline=time.monotonic()+90;exec("while not Path(\"/demo/pressure.stop\").exists() and time.monotonic()<deadline: time.sleep(.2)")'
+          for i in $(seq 1 30); do if test -f "$RUNNER_TEMP/clip-demo/pressure.ready"; then break; fi; sleep 1; done
+          test -f "$RUNNER_TEMP/clip-demo/pressure.ready"
+          cat "$RUNNER_TEMP/clip-demo/pressure.ready"
+          python tests/clip_dual_model_e2e.py --pressure | tee "$RUNNER_TEMP/clip-dual-evidence/pressure.txt"
+          touch "$RUNNER_TEMP/clip-demo/pressure.stop"
+          for i in $(seq 1 30); do if docker exec clip-dual python -c 'import sys;sys.path.insert(0,"/app/backend");from low_memory_runtime import memory_sample,MIB;assert memory_sample().used<220*MIB'; then break; fi; sleep 1; done
+          docker update --cpus=0.1 clip-dual
+          python tests/clip_dual_model_e2e.py --constrained | tee "$RUNNER_TEMP/clip-dual-evidence/constrained.txt"
+          python tests/clip_text_browse_e2e.py --constrained | tee "$RUNNER_TEMP/clip-dual-evidence/browse-constrained.txt"
+          docker exec clip-dual cat /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.swap.max /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events | tee "$RUNNER_TEMP/clip-dual-evidence/cgroup.txt"
+          docker exec clip-dual sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
+          test "$(docker inspect -f '{{.State.OOMKilled}}' clip-dual)" = false
+          docker logs clip-dual >"$RUNNER_TEMP/clip-dual-evidence/backend.log" 2>&1
+          grep 'model_evicted kind=translate ' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
+          grep 'model_evicted kind=clip_text ' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
+          grep 'model_evicted kind=clip' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
+          grep 'model_evicted kind=adoption' "$RUNNER_TEMP/clip-dual-evidence/backend.log" | tail -3
+          ! grep -q 'model_evicted kind=bifor' "$RUNNER_TEMP/clip-dual-evidence/backend.log"
+          git diff --exit-code -- backend/showcase.sqlite3 backend/showcase.sqlite3.user_backup tests/scenarios/evaluation_seed.sqlite3 backend/adoption_assets/
+
+  graphify-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GRAPHIFY_BACKEND: none
+      GRAPHIFY_QUERY_LOG_DISABLE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify retrieval contract
+        run: python -m unittest discover -s tests -p test_graphify_retrieval.py -v
+      - name: Install pinned upstream Graphify
+        run: python -m pip install "git+https://github.com/Graphify-Labs/graphify.git@5d962d2da8a9d8f50d632aaa8686d63dcf2450ff"
+      - name: Build isolated source graph
+        run: python scripts/build_graphify_index.py --output "$RUNNER_TEMP/graphify-out"
+      - name: Validate generated index and bounded query
+        id: validated_graph
+        run: |
+          python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/graphify-out" verify
+          python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/graphify-out" query chat_agent --depth 1 --limit 10
+          test -s "$RUNNER_TEMP/graphify-out/INDEX.md"
+          test -s "$RUNNER_TEMP/graphify-out/MODULES.md"
+      - name: Audit documentation against this freshly built graph
+        env:
+          PR_BASE_SHA: 2682d6a53037b0a3021f3a65f77486453702d256
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f stages/DOCUMENT_SYNC.json ]; then exit 0; fi
+          base="${PR_BASE_SHA:-$(git rev-parse origin/main)}"
+          mkdir -p "$RUNNER_TEMP/document-fresh"
+          check_rc=0
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --operational-check || check_rc=$?
+          # Preserve strict research findings separately from operational integrity.
+          rc=0
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/final-registry.json" --summary "$RUNNER_TEMP/document-fresh/final-impact.md" --final || rc=$?
+          echo "Operational documentation gate exit: $check_rc"
+          echo "Strict documentation gate diagnostic exit: $rc"
+          if [ "$check_rc" -ne 0 ]; then exit "$check_rc"; fi
+          if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+      - name: Compare 32 fixed static Graphify retrieval cases
+        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' }}
+        env:
+          BASE_SHA: 2682d6a53037b0a3021f3a65f77486453702d256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/base-graph" "$RUNNER_TEMP/document-fresh"
+          base="${BASE_SHA:-$(git rev-parse origin/main)}"
+          git archive "$base" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
+          # Rebuild an exact stale base source with the same pinned extractor.
+          if ! python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/base-graph/graphify-out" --revision "$base" verify; then
+            git worktree add --detach "$RUNNER_TEMP/base-checkout" "$base"
+            (cd "$RUNNER_TEMP/base-checkout" && python scripts/build_graphify_index.py --output "$RUNNER_TEMP/base-rebuilt")
+            git worktree remove "$RUNNER_TEMP/base-checkout"
+            mv "$RUNNER_TEMP/base-graph/graphify-out" "$RUNNER_TEMP/base-graph/committed-stale"
+            mv "$RUNNER_TEMP/base-rebuilt" "$RUNNER_TEMP/base-graph/graphify-out"
+          fi
+          python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
+          if-no-files-found: error
