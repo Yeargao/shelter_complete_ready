@@ -1,5 +1,16 @@
 # Active blockers — resource admission Phase 7 integration
 
+- Main unchanged at 2682d6a53037b0a3021f3a65f77486453702d256. Runtime candidate pushed; latest fully tested source 24fdcfa7 (272/272 backend, native parent/child, frontend build). Broad supplemental source db26a063: dual native models under 512 MiB/no swap (OOM/kill 0), responsive 98 candidate captures across seven widths (0 overflow/axe/page errors), paired schedule drag and adoption visual pass. Browser job 146909963821 in_progress at last inspection.
+- Graphify actual 32/32 fixed retrieval before/after hits, 7/10 related each, no regressions, operational doc gate exit 0; strict research diagnostic 1 remains. Job failed due leftover shell line after comparison; fix pushed, new run unverified. Derived graph publication pending. Original research gates unchanged.
+- Solver 84-task cgroup benchmark committed; first run 47899903987 startup_failure before executing fixture. No solver calibration value, no production worker setting. Subsequent retry trigger not yet verified. Need actual before/after memory and foreground latency for same load; current gate reserves foreground queue slots/aging but does not allow foreground overlap with active heavy request. Worker/coalescer/durable features remain explicit opt-ins; cross-process coalescer not established. Browser heap/network retention benchmark incomplete; ephemeral screenshot evidence not retained as artifact.
+- Exact ASGI test blob installed at 65cddbaf, not yet included in completed CI. Latest corrected workflows require exact-head checks. Local DNS prevents clone; GitHub connector and remote CI work. No Codex invocation.
+- Cost/release: public standard hosted runner compute free; current artifact/cache allowance not independently accessible (billing endpoint unavailable). Supplementary CI no artifact/cache uploads, no Gemini or deployment, no budget/env/DB changes. Full original PR CI may create artifacts/caches; no PR until verified zero incremental cost. Render/Vercel main-only production release gated by all necessary acceptance. No main merge. N2/N3 IN_PROGRESS; NF NOT_STARTED.
+
+---
+
+# Historical resource blockers before latest audit
+
+
 - GitHub connector writes now work. Independent branch feature/resource-admission-v1 has three actual runtime slices: priority gate/streaming CAS, translation cache/photo-free projection, animal paging/API/UI. Local clone DNS and native package download still unavailable; exact source GitHub CI works.
 - First actual source 448659500537d22e7e47c136665dabbba791541c: 178/178 supplemental tests passed, including 144 existing native CP-SAT/HTTP tests. Source b522e1aac49530020f2b29e06c19bb5105016c9f, run 47893889109: frontend-build job 146891134272 completed/success; backend job 146891134888 completed/success. Latest native worker extraction/parity and full candidate are not yet verified.
 - Remaining integration: adoption snapshots, initial dispatch and durable ledger, pure-solver coalescer, solver core/worker and reserve, UI calendar changes, coupled acceptance tests. Full 512 MiB deployment-equivalent memory/RSS/latency, 7-width actual screenshots, safe foreground concurrency, Graphify and formal required gates pending.
