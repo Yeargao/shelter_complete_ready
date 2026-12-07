@@ -5,6 +5,7 @@
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
 
 ### V8 source milestones
 - Baseline: merged V7 PR #29, `a627cac64f8770912299badc9d0365c0a94b1745`. Graphify verified fresh on baseline. No main merge, production data change, provider deployment, or remote write for V8.
