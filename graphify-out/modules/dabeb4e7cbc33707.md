@@ -1,6 +1,6 @@
 # tests/test_consistency_diagnostic.py
 
-Source SHA: `b8eb9aba659b7a0a54f680df6ad86d11b3d10091`
+Source SHA: `43ef9021c20130a9dab798c0d99e6351ab0ae18e`
 
 ## Purpose
 Regression or research test code.
