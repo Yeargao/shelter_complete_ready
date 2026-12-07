@@ -1,14 +1,14 @@
 # frontend-components
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
 
-Matched 275 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 293 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AnimalForm.tsx — `frontend/src/components/animals/AnimalForm.tsx:L1`
-- AnimalForm() — `frontend/src/components/animals/AnimalForm.tsx:L22`
-- update() — `frontend/src/components/animals/AnimalForm.tsx:L53`
+- AnimalForm() — `frontend/src/components/animals/AnimalForm.tsx:L23`
+- update() — `frontend/src/components/animals/AnimalForm.tsx:L56`
 - defaults — `frontend/src/components/animals/AnimalForm.tsx:L8`
 - BiforReview.tsx — `frontend/src/components/animals/BiforReview.tsx:L1`
 - BiforReview() — `frontend/src/components/animals/BiforReview.tsx:L8`
@@ -38,8 +38,8 @@ Static extraction only; verify all edges against source.
 - prepareOriginal() — `frontend/src/components/common/CameraCapture.tsx:L23`
 - preparePhoto() — `frontend/src/components/common/CameraCapture.tsx:L6`
 - CarePhotoHistory.tsx — `frontend/src/components/common/CarePhotoHistory.tsx:L1`
-- CarePhotoHistory() — `frontend/src/components/common/CarePhotoHistory.tsx:L13`
-- Thumbnail() — `frontend/src/components/common/CarePhotoHistory.tsx:L5`
+- CarePhotoHistory() — `frontend/src/components/common/CarePhotoHistory.tsx:L14`
+- Thumbnail() — `frontend/src/components/common/CarePhotoHistory.tsx:L6`
 - chatPageContext.ts — `frontend/src/components/common/chatPageContext.ts:L1`
 
 ## Edges
@@ -86,19 +86,19 @@ Static extraction only; verify all edges against source.
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/components/common/timelineLayout.ts — L4 (1 matches)
-- frontend/src/components/animals/AnimalForm.tsx — L22 (1 matches)
+- frontend/src/components/animals/AnimalForm.tsx — L23 (1 matches)
 - frontend/src/components/animals/BiforReview.tsx — L8 (1 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L5 (1 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L8 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L28, L41 (2 matches)
-- frontend/src/components/common/CarePhotoHistory.tsx — L13 (1 matches)
+- frontend/src/components/common/CarePhotoHistory.tsx — L14 (1 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L10, L14, L27 (3 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L5, L11 (2 matches)
 - frontend/src/components/common/LlmUsage.tsx — L16 (1 matches)
-- frontend/src/components/common/NotificationCenter.tsx — L8 (1 matches)
+- frontend/src/components/common/NotificationCenter.tsx — L14 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L22, L24 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L81 (1 matches)
+- frontend/src/components/common/ShelterChat.tsx — L82 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
 - frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)

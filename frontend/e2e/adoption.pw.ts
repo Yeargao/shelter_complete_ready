@@ -67,7 +67,10 @@ for (const width of widths) {
         name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64'),
       });
       const dialog = page.getByRole('dialog', {name: '疑似重複建檔提醒'});
-      await expect(dialog.getByText('SHA-256 原圖相同', {exact: false})).toBeVisible();
+      const legacyLabel=dialog.getByText('SHA-256 原圖相同',{exact:true});
+      const currentLabel=dialog.getByText('原始照片完全相同',{exact:true});
+      if(process.env.SHELTER_VISUAL_FRONTEND)await expect(legacyLabel.or(currentLabel)).toBeVisible();
+      else await expect(currentLabel).toBeVisible();
       await dialog.locator('img').evaluate(img => img.decode());
       await capture(page, width, 'duplicate');
       await expect(dialog.getByRole('button', {name: '確認此選擇'})).toBeDisabled();
@@ -77,7 +80,8 @@ for (const width of widths) {
         JSON.stringify({role: 'manager', user_id: 1})));
       const dog = {animal_id: 1, name: '測試犬', species: 'dog', breed: '米克斯', age_months: 12,
         dewormed: 'yes', vaccinated: 'yes', sterilized: 'no', health: 'healthy', predicted_adoption_speed: 2};
-      let previewCalls=0,confirmedCalls=0;
+      let previewCalls=0,confirmedCalls=0,browseCalls=0;
+      let failNextBrowse=false;
       await page.route('**/api/**', route => {
         const url = new URL(route.request().url());
         if (url.pathname === '/api/adoption/criteria-preview') {
@@ -88,7 +92,9 @@ for (const width of widths) {
         if (url.pathname === '/api/adoption/questionnaire')
           return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: true}});
         if (url.pathname === '/api/adoption/browse') {
+          browseCalls++;
           const {query,criteria_text,criteria_rewrite} = route.request().postDataJSON();
+          if(failNextBrowse){failNextBrowse=false;return route.fulfill({status:503,json:{detail:'搜尋暫時失敗'}});}
           if (criteria_rewrite) {
             expect(criteria_text).toBe('打過針且狗');
             expect(criteria_rewrite).toEqual(['已接種疫苗','狗']);
@@ -107,57 +113,43 @@ for (const width of widths) {
       await page.getByLabel('描述想找的動物').fill(description);
       await page.getByRole('button', {name: '搜尋', exact: true}).click();
       await expect(page.getByRole('article')).toContainText('0.250');
-      await page.getByText('模型使用的英文描述', {exact: false}).scrollIntoViewIfNeeded();
+      const oldLine=page.getByText('模型使用的英文描述',{exact:false});
+      const newLine=page.getByText('外觀相似度不是領養成功率。',{exact:true});
+      const line=process.env.SHELTER_VISUAL_FRONTEND?oldLine.or(newLine):newLine;
+      await line.scrollIntoViewIfNeeded();
       await capture(page, width, 'search');
       if (!process.env.SHELTER_VISUAL_FRONTEND) {
-        const line = page.getByText('模型使用的英文描述', {exact: false});
         expect(await line.evaluate(p => p.scrollWidth <= p.clientWidth)).toBe(true);
         const checkbox = page.getByLabel('已絕育', {exact: true});
         await checkbox.focus();
         await expect(checkbox).toBeFocused();
         expect((await checkbox.boundingBox())?.width).toBe(20);
       }
+      const beforeFilter=browseCalls;
       await page.getByLabel('已絕育', {exact: true}).check();
       await expect(page.getByRole('article')).toHaveCount(0);
-      await expect(page.getByText('目前沒有符合條件的研究展示動物。')).toBeVisible();
+      const empty=page.getByText('目前沒有符合條件的動物。',{exact:true});
+      if(process.env.SHELTER_VISUAL_FRONTEND)await expect(empty.or(page.getByText('目前沒有符合條件的研究展示動物。',{exact:true}))).toBeVisible();
+      else await expect(empty).toBeVisible();
+      expect(browseCalls).toBe(beforeFilter);
       if (!process.env.SHELTER_VISUAL_FRONTEND) {
-        await page.getByRole('button', {name:'清除篩選'}).click();
-        await page.getByLabel('必要照護條件（可留空）').fill('已絕育且已接種疫苗的狗');
-        const [response] = await Promise.all([
-          page.waitForResponse(r=>r.url().endsWith('/api/adoption/browse')),
-          page.getByRole('button',{name:'搜尋',exact:true}).click(),
-        ]);
-        expect(response.request().postDataJSON().criteria_text).toBe('已絕育且已接種疫苗的狗');
-        await expect(page.getByRole('article')).toHaveCount(0);
-        await expect(page.getByText('必要條件：已絕育且已接種疫苗的狗')).toBeVisible();
-        await capture(page,width,'structured-criteria');
-        await page.getByLabel('必要照護條件（可留空）').fill('已絕育或健康');
-        await page.getByRole('button',{name:'搜尋',exact:true}).click();
-        await expect(page.getByRole('alert')).toContainText('照護條件無法完整解析');
-        await page.getByLabel('必要照護條件（可留空）').fill('打過針且狗');
-        await page.getByRole('button',{name:'搜尋',exact:true}).click();
-        await expect(page.getByRole('alert')).toContainText('照護條件無法完整解析');
-        expect(previewCalls).toBe(0);
-        await page.getByRole('button',{name:'檢查並修正照護條件'}).click();
-        await expect(page.getByRole('group',{name:'逐一確認照護條件'})).toBeVisible();
-        await expect(page.getByLabel('確認條件 2')).toHaveAttribute('readonly','');
-        await expect(page.getByRole('button',{name:'確認條件並搜尋'})).toBeDisabled();
-        await page.getByLabel('確認條件 1').fill('已接種疫苗');
-        expect(confirmedCalls).toBe(0);
-        await page.getByRole('button',{name:'取消修正'}).click();
+        // V7 removes the duplicate free-text care condition UI, not the API
+        // contract (covered by native integration tests).
+        await expect(page.getByLabel('必要照護條件（可留空）')).toHaveCount(0);
+        await expect(page.getByRole('button',{name:'檢查並修正照護條件'})).toHaveCount(0);
         await expect(page.getByRole('group',{name:'逐一確認照護條件'})).toHaveCount(0);
-        expect(confirmedCalls).toBe(0);
-        await page.getByRole('button',{name:'檢查並修正照護條件'}).click();
-        await page.getByLabel('確認條件 1').fill('已接種疫苗');
-        await page.getByRole('button',{name:'確認條件並搜尋'}).scrollIntoViewIfNeeded();
-        const reviewGroup=page.getByRole('group',{name:'逐一確認照護條件'});
-        expect(await reviewGroup.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-        await capture(page,width,'criteria-review');
-        await page.getByRole('button',{name:'確認條件並搜尋'}).click();
+        await capture(page,width,'care-filter-empty');
+        await page.getByRole('button',{name:'清除篩選'}).click();
         await expect(page.getByRole('article')).toContainText('測試犬');
-        await expect(page.getByText('必要條件：已接種疫苗且狗')).toBeVisible();
-        expect(confirmedCalls).toBe(1);
-        expect(previewCalls).toBe(2);
+        expect(browseCalls).toBe(beforeFilter);
+        failNextBrowse=true;
+        await page.getByRole('button',{name:'搜尋',exact:true}).click();
+        await expect(page.getByRole('alert')).toContainText('搜尋暫時失敗');
+        await capture(page,width,'browse-error');
+        await page.getByRole('button',{name:'重試',exact:true}).click();
+        await expect(page.getByRole('article')).toContainText('測試犬');
+        expect(previewCalls).toBe(0);
+        expect(confirmedCalls).toBe(0);
       }
     });
   });

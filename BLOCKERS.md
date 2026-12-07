@@ -1,3 +1,12 @@
+# Active blockers — V7 operational acceptance
+
+- Latest completed source fad69493a75892fcefc39347617feba47cbd0524 passed 15/16, N3 adoption visual 146360633396 failed 14 obsolete selector cases. Third source fixes selectors and clinical optional-note edge cases; require actual full CI and Graphify compare, no merge pending. Manual review/accessibility and paired manual placement latency not fully verified.
+- Runtime contract job 146358393235 failed on manager reject reason: V7 made review notes optional but registered schema was stale. Correct the two manager field declarations only; require fresh CI. Browser/CLIP/N3 results pending at first observation.
+- Full checkout direct DNS unavailable; remote Git connector source tree integrated. Await actual exact-source public standard-runner CI; no merge until required tests, screenshots, regression and Graphify verified. Prior main 10/12 successful; N3 and browser date-sensitive failures not yet proven fixed.
+- V7 real seed/enrichment and full HTTP/React/model E2E unverified; copy/date audit and performance/rollback actual application acceptance incomplete. Do not activate enrichment on existing database, overwrite original data, or fabricate clinical evidence.
+- User authorizes V7 acceptance then main update; USD 0 hard budget, no real external LLM, no paid plan or repeated manual deployment. Render live runtime/billing not independently verified; preserve research gates.
+
+---
 # Active blockers — PR #28 inference, visual acceptance and repository lifecycle
 
 - V6 current: V5 all 16/16 CI, native browser 45/45, weekly 133/133, budget 9/9; generated head verified. Owner authorizes scoped UI/UX and operational main release after necessary CI at USD 0. Local 7/7 synthetic Chromium dock regression passes; full app exact new CI and manual runtime contrast review pending. 674 V5 observations located and classified (590 contrast, 77 launcher, 7 health group); not 674 violations. Correct health group and mobile overlay, retain semantics and collect per-node style evidence; do not claim blanket WCAG compliance. Independent physical assistive-tech/user study, historical provider billing, live LLM flag, quality and strict research gates remain unverified. Full checkout DNS blocked. No real provider calls, paid service, formal data mutation or repeated deploy.

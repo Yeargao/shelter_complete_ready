@@ -2,18 +2,32 @@ import {useStored,smartRequest,type Check} from '../components/common/smartState
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
-import {Link,useSearchParams} from 'react-router-dom';
+import {useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
 import TouchDragHandle,{type TouchSlot} from '../components/common/TouchDragHandle';
 import LeaveEditor,{EmployeeEditorDialog} from '../components/common/LeaveEditor';
 import ScheduleCalendar, {priorityName} from '../components/common/ScheduleCalendar';
-import { addDays, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
+import { addDays, formatTaipeiDateTime, gridTime, lunchBreak, taipeiToday, timeGrid } from '../components/common/scheduleDates';
 import TaskPhotos from '../components/common/TaskPhotos';
 import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import AmendmentCard from '../components/common/AmendmentCard';
 import {displayTaskLabel,healthTaskLabels,reportText} from '../components/common/taskPresentation';
+
+function clinicalDateSummary(record:Record<string,unknown>|null):string {
+ if(!record)return '尚無紀錄';
+ const parts:string[]=[];
+ for(const [key,label] of [['administered_date','施打日期'],['completed_date','驅蟲完成日期'],['next_due_date','下次應施打日期']] as const){if(typeof record[key]==='string')parts.push(label+'：'+record[key]);}
+ return parts.join('；')||'日期待核對';
+}
+function scheduleChangeSummary(item:unknown):string {
+ if(!item||typeof item!=='object'||!('before' in item)||!('after' in item))return '排程資料待核對';
+ const before=item.before as Record<string,unknown>|null,after=item.after as Record<string,unknown>|null;
+ if(!before||!after||typeof before.label!=='string')return '排程資料待核對';
+ return `${displayTaskLabel(before.label)}：期限 ${String(before.due??'未設定')} → ${String(after.due??'未設定')}；原指派 ${before.day??'未指派'}，更正後待重新安排`;
+}
+
 
 const skills = [
  ['health:observation','健康觀察'],['health:veterinary','獸醫醫療'],
@@ -24,6 +38,66 @@ const impactRules:Record<string,string>={'SCHEDULE.MISSING_STAFF':'找不到現�
 const hours=(quarters:number|null|undefined)=>quarters===null||quarters===undefined?'未提供':(quarters/4).toFixed(2)+'h';
 type SettingInput={kind:'staff';value:Staff}|{kind:'shift';value:WeeklyShift}|{kind:'leave';value:WeeklyShift;leave:StaffLeave};
 type SettingPreview={input:SettingInput;preview:ResourceImpactPreview};
+function canAutoSaveStaff(result:SettingPreview){
+ const p=result.preview;
+ return result.input.kind==='staff'&&!p.write_blocker&&p.impact.affected_task_count===0&&p.impact.over_capacity_day_count===0&&p.impact.affected_tasks.length===0&&p.impact.daily.length>0&&p.impact.daily.every(d=>typeof d.capacity_quarters==='number'&&Number.isFinite(d.capacity_quarters)&&d.capacity_quarters>=0&&d.over_capacity_quarters===0);
+}
+type PendingPlacement={id:string;body:Parameters<typeof api.place>[1]};
+function projectPlacement(tasks:WeeklyTask[],pending:PendingPlacement|undefined):WeeklyTask[]{
+ if(!pending)return tasks;
+ const {id,body}=pending;
+ return tasks.map(t=>{
+  if(t.task_id!==id||t.state!=='pending')return t;
+  if(body.staff_id===null)return {...t,staff_id:null,day:null,start_time:null,end_time:null,locked:0,reason:null};
+  if(!body.day||!body.start_time)return t;
+  return {...t,staff_id:body.staff_id,day:body.day,start_time:body.start_time,end_time:gridTime(timeGrid(body.start_time)+t.hours*4),locked:body.locked?1:0,reason:null};
+ });
+}
+
+type PlacementCheck=(start:number)=>string;
+function makePlacementChecker(task:WeeklyTask,shift:WeeklyShift|undefined,date:string,assignments:WeeklyTask[],today:string):PlacementCheck {
+ if(!task.is_active||task.state!=='pending'||(task.day&&task.day<today))return ()=>'僅可移動尚未執行的在所動物任務';
+ if(date<today)return ()=>'歷史排程只供查閱';
+ if(date<task.earliest)return ()=>'不可早於任務最早可安排日期';
+ if(!shift?.attending)return ()=>'員工未出勤';
+ if(shift.leave?.full_day)return ()=>'員工全日請假';
+ if(!shift.skills.includes(task.skill))return ()=>'技能不符';
+ const length=task.hours*4, begin=timeGrid(shift.shift_start), end=timeGrid(shift.shift_end), capacity=shift.daily_capacity_hours;
+ if(!Number.isInteger(length)||length<=0||!Number.isInteger(begin)||!Number.isInteger(end)||begin<0||end>96||begin>=end||typeof capacity!=='number'||!Number.isFinite(capacity)||capacity<0||!Array.isArray(shift.break_windows))return ()=>'班表資料尚未確認';
+ const breaks=shift.break_windows.map(([lo,hi])=>[timeGrid(lo),timeGrid(hi)]);
+ if(breaks.some(([lo,hi])=>!Number.isInteger(lo)||!Number.isInteger(hi)||lo<begin||hi>end||lo>=hi))return ()=>'班表資料尚未確認';
+ const assigned=assignments.filter(t=>t.task_id!==task.task_id&&t.state!=='cancelled');
+ if(assigned.some(t=>!t.start_time||!t.end_time||!Number.isInteger(t.hours*4)||t.hours<=0||!Number.isInteger(timeGrid(t.start_time))||!Number.isInteger(timeGrid(t.end_time))||timeGrid(t.end_time)<=timeGrid(t.start_time)))return ()=>'既有任務時段尚未確認';
+ const used=assigned.reduce((total,t)=>total+t.hours*4,0);
+ const occupied=assigned.map(t=>[timeGrid(t.start_time),timeGrid(t.end_time)]);
+ return start=>{
+  if(!Number.isInteger(start)||start<begin||start+length>end)return '超出上下班時間';
+  const finish=start+length;
+  if(shift.leave?.intervals.some(([lo,hi])=>start<timeGrid(hi)&&finish>timeGrid(lo)))return '與請假時段重疊';
+  if(start<lunchBreak[1]&&finish>lunchBreak[0])return '11:30–13:30 休息時間，暫停派工';
+  if(breaks.some(([lo,hi])=>start<hi&&finish>lo))return '與休息時間重疊';
+  if(occupied.some(([lo,hi])=>start<hi&&finish>lo))return '與既有任務重疊';
+  if(length+used>capacity*4)return '超出每日可用工時';
+  return '';
+ };
+}
+function placementSlots(check:PlacementCheck){return Array.from({length:96},(_,i)=>i).filter(i=>!check(i)).map(gridTime);}
+class PlacementFailure extends Error {
+ constructor(public readonly phase:'preview'|'write',public readonly original:unknown){super(original instanceof Error?original.message:String(original));this.name='PlacementFailure';}
+}
+async function persistPlacement({id,body}:PendingPlacement){
+ let proposed:Awaited<ReturnType<typeof api.previewPlacement>>;
+ try{proposed=await api.previewPlacement(id,body);if(!proposed.application_available)throw Error(proposed.blockers.map(b=>b.reason).join('；')||'目前無法指派');}
+ catch(error){throw new PlacementFailure('preview',error);}
+ try{return await api.place(id,{...body,expected_preview:proposed.preview_version});}
+ catch(error){throw new PlacementFailure('write',error);}
+}
+function placementFailureNotice(error:unknown){
+ if(error instanceof PlacementFailure){
+  if(error.phase==='preview'||(error.original instanceof ApiError&&[400,401,403,404,409,422].includes(error.original.status)))return '指派未儲存，已恢復原畫面。';
+ }
+ return '指派結果尚未確認，已取消暫時畫面；請核對目前指派再操作。';
+}
 function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:ResourceImpact;before?:ResourceImpactDay[];onTask?:(task:ResourceImpactTask)=>void;onlyConflicts?:boolean}){
  const [filter,setFilter]=useState('');
  const rules=(task:ResourceImpactTask)=>task.rule_ids.map(r=>impactRules[r]??r);
@@ -98,13 +172,24 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const [shift,setShift]=useState<WeeklyShift>();
  const [staffSettings,setStaffSettings]=useState<Staff>();
  const [settingPreview,setSettingPreview]=useState<SettingPreview>();
- useEffect(()=>{if(!settingsOnly||!(staffSettings||shift||leaveEditor||settingPreview))return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[settingsOnly,staffSettings,shift,leaveEditor,settingPreview]);
+ useEffect(()=>{
+  if(!settingsOnly||!(staffSettings||shift||leaveEditor||settingPreview))return;
+  const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue='';};
+  const navGuard=(e:MouseEvent)=>{const link=e.target instanceof Element?e.target.closest<HTMLAnchorElement>('#primary-navigation a'):null;
+   if(!link||link.pathname===window.location.pathname)return;
+   if(settingsLock.current||!window.confirm('取消未儲存的設定？')){e.preventDefault();e.stopPropagation();}
+  };
+  window.addEventListener('beforeunload',warn);document.addEventListener('click',navGuard,true);
+  return()=>{window.removeEventListener('beforeunload',warn);document.removeEventListener('click',navGuard,true);};
+ },[settingsOnly,staffSettings,shift,leaveEditor,settingPreview]);
  const [settingsFeedback,setSettingsFeedback]=useState('');
  const [savedSetting,setSavedSetting]=useState<{staffId:number;day?:string;message:string}>();
  const settingsLock=useRef(false);
+ const autoSavingStaff=useRef(false);
  const [dragged,setDragged]=useState<WeeklyTask>();
  const dragTaskId=useRef<string>();
  const moveLock=useRef(false);
+ const [pendingPlacement,setPendingPlacement]=useState<PendingPlacement>();
  const endDrag=()=>{dragTaskId.current=undefined;setDragged(undefined);};
  const [notice,setNotice]=useState('');
  const [dropIssue,setDropIssue]=useState('');
@@ -114,6 +199,8 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
   requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true});});};
  useEffect(()=>{if(selected)detailRef.current?.focus({preventScroll:mobile});},[selected?.task_id,mobile]);
  const week=useQuery({queryKey:['schedule-week',day],queryFn:()=>api.week(day),refetchInterval:dragged?false:15000,refetchOnWindowFocus:!dragged});
+ const outsideWeek=Boolean(!mobile&&selected&&destination.day>=taipeiToday()&&destination.day>=selected.earliest&&week.data&&!week.data.days.includes(destination.day));
+ const destinationWeek=useQuery({queryKey:['schedule-week',destination.day],queryFn:()=>api.week(destination.day),enabled:outsideWeek,refetchOnWindowFocus:false});
  useEffect(()=>{if(!selected||!week.data)return;const latest=week.data.tasks.find(t=>t.task_id===selected.task_id);
   if(latest!==selected)setSelected(latest);},[week.data,selected?.task_id]);
  const currentImpact=useQuery({queryKey:['resource-impact'],queryFn:()=>api.resourceImpact(),enabled:settingsOnly&&settingsTab==='leave'&&!!week.data,refetchInterval:settingsOnly&&settingsTab==='leave'?15000:false,refetchOnWindowFocus:settingsOnly&&settingsTab==='leave'});
@@ -137,8 +224,15 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  };
  const apply=useMutation({mutationFn:api.applyWeek,onSuccess:async(_,id)=>{setSavedPlans(p=>({...p,[id]:true}));await refresh();},onError:(error,id)=>setPlanFeedback(p=>({...p,[id]:error instanceof ApiError&&error.status===409?'stale':'unknown'})),onSettled:()=>{applyInFlight.current=false;}});
  const cancelPreview=useMutation({mutationFn:api.cancelChatPreview,onSuccess:(result,id)=>{setPlanFeedback(p=>({...p,[id]:result.status==='cancelled'?'cancelled':'unknown'}));setPlans(p=>Object.fromEntries(Object.entries(p).filter(([,value])=>value.plan_id!==id)));},onError:(_,id)=>setPlanFeedback(p=>({...p,[id]:'unknown'}))});
- const move=useMutation({mutationFn:async({id,body}:{id:string;body:Parameters<typeof api.place>[1]})=>{const proposed=await api.previewPlacement(id,body);if(!proposed.application_available)throw Error(proposed.blockers.map(b=>b.reason).join('；'));return api.place(id,{...body,expected_preview:proposed.preview_version});},onSuccess:async(_,variables)=>{setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');setSelected(undefined);await refresh();},onSettled:()=>{moveLock.current=false;}});
- const submitMove=(id:string,body:Parameters<typeof api.place>[1])=>{if(moveLock.current||move.isPending)return;moveLock.current=true;move.mutate({id,body});};
+ // A visual projection never overwrites the server snapshot; discard it on error.
+ const refreshPlacement=async()=>{
+  await Promise.all([qc.invalidateQueries({queryKey:['schedule-week']},{throwOnError:true}),qc.invalidateQueries({queryKey:['resource-overview']}),qc.invalidateQueries({queryKey:['resource-impact']}),qc.invalidateQueries({queryKey:['tasks']})]);
+ };
+ const move=useMutation({mutationFn:persistPlacement,
+  onSuccess:async(_,variables)=>{setSelected(undefined);try{await refreshPlacement();setNotice(variables.body.staff_id===null?'已取消指派，工時已釋放':'已儲存指派');}catch{setNotice('指派已儲存，但畫面尚未同步，請重新查詢。');}},
+  onError:async(error)=>{setPendingPlacement(undefined);setNotice(placementFailureNotice(error));await refreshPlacement().catch(()=>{});},
+  onSettled:()=>{setPendingPlacement(undefined);moveLock.current=false;}});
+ const submitMove=(id:string,body:Parameters<typeof api.place>[1])=>{if(moveLock.current||move.isPending)return;moveLock.current=true;setPendingPlacement({id,body});setNotice('正在儲存指派…');move.mutate({id,body});};
  const create=useMutation({mutationFn:async(body:Parameters<typeof api.createWeeklyTask>[0])=>{const check=await smartRequest<Check>('/check',body);if(!check.ok)throw Error(check.issues.join('；'));return api.createWeeklyTask(body)},onSuccess:async()=>{setPoolTab('pending');await refresh();}});
  const resolve=useMutation({mutationFn:api.resolveIssue,onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const careFacts=useQuery({queryKey:['care-facts'],queryFn:api.careFacts,refetchInterval:15000});
@@ -184,7 +278,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const reverse=useMutation({mutationFn:({id,action}:{id:string;action:'reset_start'|'reopen_issue'})=>action==='reopen_issue'?api.reopenIssue(id):api.taskEvent(id,{event:'reset_start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const event=useMutation({mutationFn:({id,date}:{id:string;date?:string})=>api.taskEvent(id,date?{event:'delay',earliest:date}:{event:'start'}),onSuccess:async()=>{setSelected(undefined);await refresh();}});
  const previewSetting=useMutation({mutationFn:async(input:SettingInput)=>({input,preview:await (input.kind==='staff'?api.previewStaffImpact(input.value):input.kind==='leave'?api.previewLeaveImpact(input.value.id,input.value.day,input.leave):api.previewShiftImpact(input.value))}),
-  onSuccess:setSettingPreview,onError:()=>setSettingsFeedback('影響分析未成功；設定尚未儲存。'),onSettled:()=>{settingsLock.current=false;}});
+  onSuccess:result=>{if(canAutoSaveStaff(result)){autoSavingStaff.current=true;saveSetting.mutate(result);}else setSettingPreview(result);},onError:()=>setSettingsFeedback('影響分析未成功；設定尚未儲存。'),onSettled:()=>{if(!autoSavingStaff.current)settingsLock.current=false;}});
  const saveSetting=useMutation({mutationFn:async(request:SettingPreview|{input:Extract<SettingInput,{kind:'leave'}>;revision:string})=>{
   const {input}=request;
   if('revision' in request){const {input:leaveInput,revision}=request;const result=await api.saveLeaveFromRevision(leaveInput.value.id,leaveInput.value.day,leaveInput.leave,revision);return {staffId:leaveInput.value.id,day:leaveInput.value.day,message:result.changed?'請假設定已儲存。':'請假設定沒有變更。'};}
@@ -193,9 +287,9 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
   if(input.kind==='shift'){await api.saveShift(input.value,preview.preview_version);return {staffId:input.value.id,day:input.value.day,message:'員工班表設定已儲存。'};}
   const staff=input.value.id?await api.updateStaff(input.value.id,input.value,preview.preview_version):await api.addStaff(input.value,preview.preview_version);
   return {staffId:staff.id,message:input.value.id?'員工設定已儲存。':'員工已新增。'};
- },onSuccess:async result=>{setSavedSetting(result);setSettingsFeedback(result.message+' 任務尚未自動重排。');setSettingPreview(undefined);setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);await refresh().catch(()=>{});},
+ },onSuccess:async result=>{if(autoSavingStaff.current){setSavedSetting(undefined);setSettingsFeedback(result.message);}else{setSavedSetting(result);setSettingsFeedback(result.message+' 任務尚未自動重排。');}setSettingPreview(undefined);setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);await refresh().catch(()=>{});},
  onError:(error,request)=>{setSettingPreview(undefined);if('revision' in request){setSettingsFeedback(error instanceof ApiError?error.message:'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');if(!(error instanceof ApiError)||error.status===409){setLeaveEditor(undefined);setLeaveRevision(undefined);void refresh().catch(()=>{});}return;}setSettingsFeedback(error instanceof ApiError&&error.status>=400&&error.status<500?'設定尚未儲存，請核對原因並重新預覽。':'設定儲存結果尚未確認，請重新查詢目前設定；不要直接重試。');},
- onSettled:()=>{settingsLock.current=false;}});
+ onSettled:()=>{autoSavingStaff.current=false;settingsLock.current=false;}});
  const settingsBusy=previewSetting.isPending||saveSetting.isPending;
  const saveLeaveDirect=(leave:StaffLeave)=>{if(!leaveEditor||!leaveRevision||settingsLock.current||settingsBusy)return;settingsLock.current=true;setSettingsFeedback('');saveSetting.reset();saveSetting.mutate({input:{kind:'leave',value:leaveEditor,leave},revision:leaveRevision});};
  const requestSetting=(input:SettingInput)=>{if(settingsLock.current||settingsBusy)return;settingsLock.current=true;setSettingPreview(undefined);setSettingsFeedback('');saveSetting.reset();previewSetting.mutate(input);};
@@ -203,7 +297,8 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const editStaffSettings=(value:Staff)=>{setLeaveEditor(undefined);setStaffSettings(value);setShift(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
  const editShiftSettings=(value:WeeklyShift)=>{setLeaveEditor(undefined);setShift(value);setStaffSettings(undefined);setSettingPreview(undefined);setSettingsFeedback('');};
  const cancelSettings=()=>{setStaffSettings(undefined);setShift(undefined);setLeaveEditor(undefined);setSettingPreview(undefined);setSettingsFeedback('本次設定預覽已取消；未變更正式設定。');};
- const workers=week.data?.workers??[], tasks=week.data?.tasks??[], days=week.data?.days??[];
+ const tasks=useMemo(()=>projectPlacement(week.data?.tasks??[],pendingPlacement),[week.data?.tasks,pendingPlacement]);
+ const workers=week.data?.workers??[], days=week.data?.days??[];
  const sid=worker??workers[0]?.id;
  const columns=view==='week'?days.map(date=>({day:date,sid,title:date.slice(5)})):workers.map(w=>({day,sid:w.id,title:w.name}));
  const ranges=week.data?.shifts??[];
@@ -241,37 +336,35 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  // Index once per server task snapshot, not once per grid cell.
  const tasksByShift=useMemo(()=>{
   const index=new Map<string,WeeklyTask[]>();
-  for(const t of week.data?.tasks??[]){if(t.staff_id===null||!t.day||t.state==='cancelled')continue;
+  for(const t of tasks){if(t.staff_id===null||!t.day||t.state==='cancelled')continue;
    const key=t.staff_id+':'+t.day;const list=index.get(key)??[];list.push(t);index.set(key,list);}
   return index;
- },[week.data?.tasks]);
+ },[tasks]);
+ const currentDay=taipeiToday();
+ const dragChecks=useMemo(()=>{
+  const checks=new Map<string,PlacementCheck>();
+  if(dragged)for(const s of ranges)checks.set(s.id+':'+s.day,makePlacementChecker(dragged,s,s.day,tasksByShift.get(s.id+':'+s.day)??[],currentDay));
+  return checks;
+ },[dragged,ranges,tasksByShift,currentDay]);
  const dropReason=(task:WeeklyTask,shift:WeeklyShift|undefined,date:string,start:number)=>{
-  if(date<taipeiToday())return '歷史排程只供查閱';
-   if(date<task.earliest)return '不可早於任務最早可安排日期';
-  if(!shift?.attending)return '員工未出勤';
-  if(shift.leave?.full_day)return '員工全日請假';
-  if(!shift.skills.includes(task.skill))return '技能不符';
-  const end=start+task.hours*4;
-  if(shift.leave?.intervals.some(([lo,hi])=>start<timeGrid(hi)&&end>timeGrid(lo)))return '與請假時段重疊';
-  if(start<lunchBreak[1]&&end>lunchBreak[0])return '11:30–13:30 休息時間，暫停派工';
-  if(start<timeGrid(shift.shift_start)||end>timeGrid(shift.shift_end))return '超出上下班時間';
-  if(shift.break_start&&shift.break_end&&start<timeGrid(shift.break_end)&&end>timeGrid(shift.break_start))return '與休息時間重疊';
-  const assigned=(tasksByShift.get(shift.id+':'+date)??[]).filter(t=>t.task_id!==task.task_id);
-  if(assigned.some(t=>start<timeGrid(t.end_time)&&end>timeGrid(t.start_time)))return '與既有任務重疊';
-  const shiftQuarters=timeGrid(shift.shift_end)-timeGrid(shift.shift_start)
-   -(timeGrid(shift.break_end)-timeGrid(shift.break_start));
-  const available=shift.daily_capacity_hours===undefined
-   ?Math.min(shiftQuarters,Math.floor(shift.available_hours*4))-Math.ceil(shift.scheduled_hours*4)
-   :shift.daily_capacity_hours*4;
-  if(task.hours*4+assigned.reduce((total,t)=>total+t.hours*4,0)>available)return '超出每日可用工時';
-  return '';
+  const key=shift?.id+':'+date;
+  const check=dragged?.task_id===task.task_id?dragChecks.get(key):undefined;
+  return (check??makePlacementChecker(task,shift,date,tasksByShift.get(key)??[],currentDay))(start);
  };
  const touchDrag=(task:WeeklyTask)=>({start:()=>{if(moveLock.current||move.isPending||dragTaskId.current)return false;setSelected(undefined);dragTaskId.current=task.task_id;setDragged(task);setNotice('');setDropIssue('');return true;},finish:(target:TouchSlot|null)=>{if(dragTaskId.current!==task.task_id)return;if(target){const reason=dropReason(task,ranges.find(s=>s.id===target.staffId&&s.day===target.day),target.day,timeGrid(target.start));setDropIssue(reason);if(!reason)drop(task.task_id,target.staffId,target.day,target.start);}endDrag();}});
- const mobileSlots=mobile&&selected?Array.from({length:96},(_,i)=>i)
-  .filter(i=>!dropReason(selected,ranges.find(s=>s.id===destination.staff_id&&s.day===destination.day),destination.day,i))
-  .map(gridTime):[];
- const mobileDates=days.filter(d=>d>=taipeiToday()&&(!selected||d>=selected.earliest));
- const mobilePlacementValid=destination.staff_id>0&&mobileDates.includes(destination.day)&&mobileSlots.includes(destination.start_time);
+ const destinationData=outsideWeek?destinationWeek.data:week.data;
+ const destinationSlots=useMemo(()=>{
+  const result=new Map<number,string[]>();
+  if(!selected||!destinationData||!destinationData.days.includes(destination.day))return result;
+  const assignedByStaff=new Map<number,WeeklyTask[]>();
+  for(const t of destinationData.tasks){if(t.staff_id===null||t.day!==destination.day||t.state==='cancelled')continue;const list=assignedByStaff.get(t.staff_id)??[];list.push(t);assignedByStaff.set(t.staff_id,list);}
+  for(const s of destinationData.shifts){if(s.day!==destination.day)continue;const slots=placementSlots(makePlacementChecker(selected,s,destination.day,assignedByStaff.get(s.id)??[],currentDay));if(slots.length)result.set(s.id,slots);}
+  return result;
+ },[selected,destinationData,destination.day,currentDay]);
+ const eligibleWorkers=(destinationData?.workers??[]).filter(w=>destinationSlots.has(w.id));
+ const mobileSlots=destinationSlots.get(destination.staff_id)??[];
+ const mobileDates=days.filter(d=>d>=currentDay&&(!selected||d>=selected.earliest));
+ const mobilePlacementValid=eligibleWorkers.some(w=>w.id===destination.staff_id)&&(!mobile||mobileDates.includes(destination.day))&&mobileSlots.includes(destination.start_time)&&(!outsideWeek||!destinationWeek.isFetching&&!destinationWeek.isError);
  const placement=(p:Placement)=>{
   if(p[0]===null)return '任務池';
   return [workers.find(w=>w.id===p[0])?.name??p[0],p[1],p[2]===null?'':gridTime(p[2])].join(' ');
@@ -285,7 +378,11 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
  const planRows=plan?.changes??[];
  const activeUnassigned=tasks.filter(t=>!t.staff_id&&t.state==='pending'&&t.is_active);
  const dayShifts=workers.map(w=>ranges.find(s=>s.id===w.id&&s.day===day));
- const sumShift=(field:'daily_capacity_hours'|'assignable_hours')=>dayShifts.every(s=>s?.[field]!==undefined)?dayShifts.reduce((sum,s)=>sum+(s?.[field]??0),0):undefined;
+ const remainingHours=(shift:WeeklyShift|undefined,assigned:number)=>shift?.daily_capacity_hours===undefined?undefined:Math.max(0,shift.daily_capacity_hours-assigned);
+ const sumShift=(field:'daily_capacity_hours'|'assignable_hours')=>{
+  const values=dayShifts.map(s=>field==='daily_capacity_hours'?s?.daily_capacity_hours:remainingHours(s,(tasksByShift.get(s?.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0)));
+  return values.every(v=>typeof v==='number'&&Number.isFinite(v))?values.reduce<number>((sum,v)=>sum+(v??0),0):undefined;
+ };
  const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
  const scheduleControls=<>    <div className="weekly-toolbar" role="group" aria-label="七天排程設定">
      {!settingsOnly&&<label>最佳化政策<select aria-label="最佳化政策" value={priorityPolicy} disabled={navigating||historical} onChange={e=>setPriorityPolicy(e.target.value as SchedulePriorityPolicy)}><option value="coverage_first">任務覆蓋率優先</option><option value="urgent_first">緊急任務優先</option></select></label>}
@@ -304,22 +401,22 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
 </>;
  const changeTab=(tab:typeof settingsTab)=>{if(settingsBusy)return;if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('尚未儲存的設定將取消，確定切換？'))return;if(staffSettings||shift||leaveEditor||settingPreview)cancelSettings();setSettingsTab(tab);};
  if(settingsOnly)return <section className="employee-settings space-y-4">
-  <div className="employee-heading"><div><h1>員工設定</h1><p className="muted">員工資料、請假與重新排程集中管理。</p></div><Link className="employee-back" to="/resources" onClick={e=>{if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))e.preventDefault();}}>返回每日班表</Link></div>
+  <div className="employee-heading"><div><h1>員工設定</h1><p className="muted">員工資料、請假與重新排程集中管理。</p></div></div>
   <div className="employee-tabs" role="group" aria-label="員工設定分頁">{([['employees','員工資料'],['leave','請假管理'],['reschedule','重新排程']] as const).map(([tab,label])=><button type="button" key={tab} aria-pressed={settingsTab===tab} disabled={settingsBusy||preview.isPending||apply.isPending} onClick={()=>changeTab(tab)}>{label}</button>)}</div>
   <div className="panel employee-date"><label>檢視日期<input type="date" value={day} disabled={navigating} onChange={e=>{if(!e.target.value)return;if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))return;cancelSettings();go(e.target.value);}}/></label><button type="button" className="secondary" disabled={navigating} onClick={()=>{if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))return;cancelSettings();go(taipeiToday());}}>今天</button></div>
   {week.isLoading&&<p role="status">載入員工資料中…</p>}{week.error&&<ErrorView error={week.error}/>}
   {settingsTab==='employees'&&<section className="panel space-y-3">   <div className="employee-heading"><div><h2>員工資料</h2><p className="muted">管理技能、預設工作時間與指定日期班表。</p></div></div><label>搜尋員工<input value={staffFilter} onChange={e=>setStaffFilter(e.target.value)} placeholder="姓名或技能"/></label><div className="employee-list">{workers.filter(w=>[w.name,...w.skills,...w.skills.map(k=>skills.find(([key])=>key===k)?.[1])].join(' ').toLowerCase().includes(staffFilter.toLowerCase())).map(w=><article className="employee-item" key={w.id}><div><strong>{w.name}</strong><p>{w.shift_start}–{w.shift_end} · {w.weekly_hours}h / 週</p><p className="muted">{w.skills.map(k=>skills.find(([key])=>key===k)?.[1]??k).join('、')||'未設定技能'}</p></div><button type="button" className="secondary" disabled={settingsBusy} onClick={()=>editStaffSettings(w)}>編輯 {w.name}</button></article>)}</div><div className="weekly-toolbar">
     <button type="button" className="secondary" disabled={settingsBusy} onClick={()=>editStaffSettings({id:0,profile_id:1,name:'',skills:[],available_hours:8,scheduled_hours:0,attending:true,weekly_hours:40,shift_start:'09:00',shift_end:'17:00',break_start:null,break_end:null})}>新增員工</button></div>
-   {staffSettings&&!settingPreview&&<EmployeeEditorDialog title={staffSettings.id?"編輯員工資料":"新增員工"} busy={settingsBusy} onCancel={cancelSettings}><form className="weekly-toolbar employee-editor" onSubmit={e=>{e.preventDefault();requestSetting({kind:'staff',value:staffSettings});}}>
+   {staffSettings&&!settingPreview&&<EmployeeEditorDialog title={staffSettings.id?"編輯員工資料":"新增員工"} busy={settingsBusy} onCancel={cancelSettings}><form className="weekly-toolbar employee-editor employee-editor--staff" onSubmit={e=>{e.preventDefault();requestSetting({kind:'staff',value:staffSettings});}}>
     <strong>{staffSettings.id?staffSettings.name:'新增員工'}</strong>
-    <label>員工姓名<input required value={staffSettings.name} disabled={settingsBusy} onChange={e=>editStaffSettings({...staffSettings,name:e.target.value})}/></label>
-    {skills.map(([key,label])=><label key={key} className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy}
-     checked={staffSettings.skills.includes(key)} onChange={e=>editStaffSettings({...staffSettings,skills:e.target.checked?[...staffSettings.skills,key]:staffSettings.skills.filter(skill=>skill!==key)})}/>{label}</label>)}
-    <label className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy} checked={staffSettings.attending} onChange={e=>editStaffSettings({...staffSettings,attending:e.target.checked})}/>預設出勤</label>
+    <label className="employee-name-field">員工姓名<input required value={staffSettings.name} disabled={settingsBusy} onChange={e=>editStaffSettings({...staffSettings,name:e.target.value})}/></label>
+    <fieldset className="employee-skill-grid"><legend>技能設定</legend>{skills.map(([key,label])=><label key={key} className="weekly-checkbox"><input type="checkbox" disabled={settingsBusy}
+     checked={staffSettings.skills.includes(key)} onChange={e=>editStaffSettings({...staffSettings,skills:e.target.checked?[...staffSettings.skills,key]:staffSettings.skills.filter(skill=>skill!==key)})}/>{label}</label>)}</fieldset>
+    <label className="weekly-checkbox employee-attendance"><input type="checkbox" disabled={settingsBusy} checked={staffSettings.attending} onChange={e=>editStaffSettings({...staffSettings,attending:e.target.checked})}/>預設出勤</label>
     {([['shift_start','預設上班'],['shift_end','預設下班'],['break_start','預設額外休息開始'],['break_end','預設額外休息結束']] as const).map(([key,label])=><label key={key}>{label}<input type="time" step={900} disabled={settingsBusy} value={staffSettings[key]??''} onChange={e=>editStaffSettings({...staffSettings,[key]:e.target.value||null})}/></label>)}
     {([['available_hours','預設每日可用工時'],['scheduled_hours','預設已占用工時'],['weekly_hours','每週工時']] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={0} step={.25} disabled={settingsBusy} value={staffSettings[key]} onChange={e=>editStaffSettings({...staffSettings,[key]:Number(e.target.value)})}/></label>)}
-    <button disabled={settingsBusy}>預覽員工設定影響</button><button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消修改</button>
-    {previewSetting.error&&<ErrorView error={previewSetting.error}/>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
+    <div className="employee-editor-actions"><button disabled={settingsBusy}>儲存設定</button><button type="button" className="secondary" disabled={settingsBusy} onClick={cancelSettings}>取消修改</button></div>
+    {(previewSetting.error||saveSetting.error)&&<div className="employee-editor-errors">{previewSetting.error&&<ErrorView error={previewSetting.error}/>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}</div>}
    </form></EmployeeEditorDialog>}
    <h3>每日班表 · {day}</h3><div className="weekly-toolbar">{ranges.filter(s=>s.day===day).map(s=><button key={s.id} type="button" className="secondary" disabled={settingsBusy} onClick={()=>editShiftSettings(s)}>{s.name} · {s.attending?'出勤':'未出勤'} · 可再排 {s.assignable_hours??'—'}h</button>)}</div>
    {shift&&!settingPreview&&<EmployeeEditorDialog title="編輯員工班表" busy={settingsBusy} onCancel={cancelSettings}><form className="weekly-toolbar employee-editor" onSubmit={e=>{e.preventDefault();requestSetting({kind:'shift',value:shift});}}>
@@ -338,7 +435,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
    {leaveEditor&&<LeaveEditor key={leaveEditor.id+':'+leaveEditor.day} shift={leaveEditor} busy={settingsBusy||!!settingPreview} onSave={saveLeaveDirect} error={saveSetting.error?.message} onCancel={cancelSettings}/>}
   </section>}
   {settingsTab==='reschedule'&&<section className="panel space-y-3"><h2>重新排程</h2>{scheduleControls}{preview.isPending&&<p role="status">計算排程中…</p>}{preview.error&&<ErrorView error={preview.error}/>} {apply.error&&<ErrorView error={apply.error}/>} {planPanel}</section>}
-  {settingsTab!=='reschedule'&&<section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
+  {settingsTab!=='reschedule'&&Boolean(settingsFeedback||previewSetting.isPending||previewSetting.error||saveSetting.isPending||saveSetting.error||settingPreview||savedSetting)&&<section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
    {previewSetting.isPending&&<p role="status">正在分析資源變更…</p>}{previewSetting.error&&<ErrorView error={previewSetting.error}/>}
    {saveSetting.isPending&&<p role="status">正在儲存設定…</p>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
    {settingPreview&&<section className="weekly-plan space-y-2" aria-label="設定變更影響預覽">
@@ -359,7 +456,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
 </section>}
  </section>;
  return <section className="space-y-4">
-  <div className="employee-heading"><h1>資源配置</h1><Link className="employee-back" to="/employees">員工設定</Link></div>
+  <div className="employee-heading"><h1>資源配置</h1></div>
   {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
   {careFacts.error&&<ErrorView error={careFacts.error}/>}
   <AmendmentReviews refresh={refresh}/>
@@ -419,7 +516,7 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
       const daily=tasksByShift.get(w.id+':'+day)??[];
       const assigned=daily.reduce((total,t)=>total+t.hours,0);
       const shift=ranges.find(s=>s.id===w.id&&s.day===day);
-      const remaining=shift?.assignable_hours;
+      const remaining=remainingHours(shift,assigned);
       const total=shift?.daily_capacity_hours??(remaining===undefined?undefined:assigned+remaining);
       return <li key={w.id}><div className="ux-heading"><strong>{w.name}</strong><span>{shift?.leave?.full_day?'全日請假':shift?.attending?`${shift.shift_start}–${shift.shift_end}`:'未出勤'} · {daily.length} 件 · 已排 {assigned.toFixed(2)}h · 可再排 {remaining?.toFixed(2)??'—'}h</span></div>{total!==undefined&&total>0&&<progress aria-label={w.name+'工時使用比例'} value={Math.min(assigned,total)} max={total}/>}</li>;
      })}
@@ -437,17 +534,19 @@ export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean
       <button type="button" className="secondary" disabled={resolve.isPending} onClick={()=>resolve.mutate(selected.task_id)}>標記已解決</button>}{selected.issue.resolved_at&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認此問題仍需處理？'))reverse.mutate({id:selected.task_id,action:'reopen_issue'});}}>取消已解決標記</button>}</p>}
       {selected.state==='in_progress'&&<button type="button" className="secondary" disabled={reverse.isPending} onClick={()=>{if(window.confirm('確認任務尚未實際開始，恢復待辦？'))reverse.mutate({id:selected.task_id,action:'reset_start'});}}>恢復待辦</button>}
      {selected.state==='done'&&<TaskPhotos task={selected}/>}
-     {selected.state==='pending'&&(!selected.day||selected.day>=taipeiToday())&&<form className={`weekly-toolbar${mobile?' weekly-assignment-mobile':''}`} onSubmit={e=>{e.preventDefault();if(move.isPending||(mobile&&!mobilePlacementValid))return;submitMove(selected.task_id,destination);}}>
+     {selected.state==='pending'&&(!selected.day||selected.day>=taipeiToday())&&<form className={`weekly-toolbar${mobile?' weekly-assignment-mobile':''}`} onSubmit={e=>{e.preventDefault();if(move.isPending||!mobilePlacementValid)return;submitMove(selected.task_id,destination);}}>
      {mobile&&<p className="weekly-assignment-guide">選擇員工、日期及可用時段，再儲存指派。<br/>任務需 {selected.hours*60} 分鐘。</p>}
-     <select aria-label="指派員工" title="指派員工" value={destination.staff_id} onChange={e=>setDestination({...destination,staff_id:Number(e.target.value),start_time:mobile?'':destination.start_time})}>{workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
+     <select aria-label="指派員工" title="指派員工" required disabled={move.isPending||!eligibleWorkers.length} value={eligibleWorkers.some(w=>w.id===destination.staff_id)?destination.staff_id:''} onChange={e=>setDestination({...destination,staff_id:Number(e.target.value),start_time:mobile?'':destination.start_time})}><option value="">{eligibleWorkers.length?'選擇員工':'沒有符合條件的員工'}</option>{eligibleWorkers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
      {mobile?<><label>指派日期<select aria-label="指派日期" value={mobileDates.includes(destination.day)?destination.day:''} required disabled={!mobileDates.length||move.isPending} onChange={e=>setDestination({...destination,day:e.target.value,start_time:''})}><option value="">選擇日期</option>{mobileDates.map(d=><option key={d} value={d}>{d}</option>)}</select></label>
       <label>可用時段<select aria-label="可用時段" value={mobileSlots.includes(destination.start_time)?destination.start_time:''} required disabled={!mobileSlots.length||move.isPending} onChange={e=>setDestination({...destination,start_time:e.target.value})}>
        <option value="">{mobileSlots.length?'選擇可用時段':'沒有符合條件的時段'}</option>{mobileSlots.map(s=><option key={s} value={s}>{s}–{gridTime(timeGrid(s)+selected.hours*4)}</option>)}</select></label>
       <small role="status">{!mobileDates.length?'本週沒有符合最早日期的日期，請取消選取後切換排程週。':mobileSlots.length?`共有 ${mobileSlots.length} 個可用時段，儲存前仍會由伺服器驗證。`:'沒有符合條件的時段，請選擇其他日期或具備技能且出勤的員工。'}</small></>:<>
-     <input aria-label="指派日期" type="date" value={destination.day} required onChange={e=>setDestination({...destination,day:e.target.value})}/>
-     <input aria-label="開始時間" type="time" step={900} value={destination.start_time} required onChange={e=>setDestination({...destination,start_time:e.target.value})}/></>}
+     <input aria-label="指派日期" type="date" min={[currentDay,selected.earliest].sort()[1]} value={destination.day} required disabled={move.isPending} onChange={e=>setDestination({...destination,day:e.target.value})}/>
+     {outsideWeek&&destinationWeek.isFetching&&<p role="status">正在確認指定日期的員工班表…</p>}{outsideWeek&&destinationWeek.isError&&<ErrorView error={destinationWeek.error}/>}
+     <input aria-label="開始時間" type="time" step={900} value={destination.start_time} required disabled={move.isPending} onChange={e=>setDestination({...destination,start_time:e.target.value})}/>
+     <small role="status">{mobileSlots.length?mobileSlots.includes(destination.start_time)?'可用時段，儲存前仍會由伺服器驗證。':'請選擇可用的開始時間：'+mobileSlots.join('、'):'請選擇有可用時段的員工及日期。'}</small></>}
      <label className="weekly-checkbox"><input type="checkbox" checked={destination.locked} onChange={e=>setDestination({...destination,locked:e.target.checked})}/>鎖定</label>
-     <button disabled={move.isPending||(mobile&&!mobilePlacementValid)}>{move.isPending?'儲存中…':'儲存指派'}</button>
+     <button disabled={move.isPending||!mobilePlacementValid}>{move.isPending?'儲存中…':'儲存指派'}</button>
      {selected.staff_id&&<button type="button" className="secondary" disabled={move.isPending} onClick={()=>{if(window.confirm('取消此任務指派並釋放工時？'))submitMove(selected.task_id,{staff_id:null});}}>取消指派</button>}
      {!selected.locked&&<button type="button" className="secondary" disabled={event.isPending} onClick={()=>event.mutate({id:selected.task_id,date:destination.day})}>延遲至所選日期</button>}
      {selected.staff_id&&selected.day===taipeiToday()&&<button type="button" className="secondary"
@@ -481,39 +580,41 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
  const [reason,setReason]=useState('');
  const [decisions,setDecisions]=useState<Record<string,string>>({});
  const [operation,setOperation]=useState('');
+ const opening=useRef(false);
  const update=async()=>{await qc.invalidateQueries({queryKey:['report-amendments']});await refresh();};
  const preview=useMutation({mutationFn:api.previewAmendment,onSuccess:p=>{setPlan(p);setDecisions({});setOperation(crypto.randomUUID());}});
  const reject=useMutation({mutationFn:()=>api.rejectAmendment(active!.request_id,reason),onSuccess:async()=>{setActive(undefined);setPlan(undefined);await update();}});
  const apply=useMutation({mutationFn:()=>api.applyAmendment(active!.request_id,{impact_version:plan!.impact_version,decisions,reason,idempotency_key:operation,confirm:true}),onSuccess:async()=>{setActive(undefined);setPlan(undefined);await update();}});
  const busy=preview.isPending||reject.isPending||apply.isPending;
- const open=(a:AmendmentRequest)=>{setActive(a);setPlan(undefined);setReason('');setDecisions({});preview.reset();reject.reset();apply.reset();};
+ const open=(a:AmendmentRequest)=>{if(busy||opening.current)return;opening.current=true;setActive(a);setPlan(undefined);setReason('');setDecisions({});preview.reset();reject.reset();apply.reset();preview.mutate(a.request_id,{onSettled:()=>{opening.current=false;}});};
+ const closeReview=()=>{if(busy||opening.current)return;setActive(undefined);setPlan(undefined);};
  const pending=(a:AmendmentRequest)=>['pending','awaiting_impact'].includes(a.status);
  return <details className="panel"><summary>異常回報審核（{requests.data?.filter(pending).length??0} 筆待處理）</summary>
   {requests.isLoading&&<p role="status">載入異常回報中…</p>}{requests.error&&<ErrorView error={requests.error}/>}
   {requests.data?.length===0&&<p className="muted">尚無異常回報</p>}
   <div className="space-y-2">{requests.data?.map(a=><AmendmentCard key={a.request_id} request={a}>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</AmendmentCard>)}</div>
-  {active&&<section aria-label="異常回報審核詳細資料" className="panel space-y-3">
+  {active&&<EmployeeEditorDialog title="異常回報審核詳細資料" busy={busy} onCancel={closeReview}><section className="space-y-3">
    <h3>{active.animal_name??active.animal_id} · {displayTaskLabel(active.label??active.task_id)}</h3>
-   <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{active.reported_at??'未知'}</p>
+   <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{formatTaipeiDateTime(active.reported_at)}</p>
    <p>更正前：{reportText(active.original_result,null,active.label)} {active.original_note}</p>
    <p>希望更正成：{reportText(active.proposed_result,null,active.label)} {active.proposed_note??active.original_note}</p>
    {active.proposed_date&&<p>希望更正日期：{active.proposed_date}</p>}<p>異常原因：{active.reason}</p><p>證據參照：{active.evidence_reference||'無'}</p><AmendmentPhotos request={active}/>
-   <button type="button" className="secondary" disabled={busy} onClick={()=>preview.mutate(active.request_id)}>分析衍生任務</button>
+   <h3>衍生任務</h3>{preview.error&&<button type="button" className="secondary" disabled={busy} onClick={()=>preview.mutate(active.request_id)}>重新分析</button>}
    {preview.isPending&&<p role="status">分析中…</p>}
    {plan&&<><p>規則變更：{plan.impact.old_rule_target?displayTaskLabel(plan.impact.old_rule_target):'無'} → {plan.impact.new_rule_target?displayTaskLabel(plan.impact.new_rule_target):'無'}</p>
-    {plan.impact.tasks.map(t=><div key={t.task_id}><p>{displayTaskLabel(t.label)} · {t.state} · {t.review_action}</p>{plan.impact.application_available&&(t.allowed_decisions.length===1?<label><input type="checkbox" checked={decisions[t.task_id]==='retain'} disabled={busy} onChange={e=>setDecisions(old=>{const next={...old};if(e.target.checked)next[t.task_id]='retain';else delete next[t.task_id];return next;})}/>確認保留 {displayTaskLabel(t.label)}</label>:<label>處理 {displayTaskLabel(t.label)}<select value={decisions[t.task_id]??''} disabled={busy} onChange={e=>setDecisions(old=>({...old,[t.task_id]:e.target.value}))}><option value="">請選擇</option><option value="retain">保留</option><option value="cancel">取消（保留歷史）</option></select></label>)}</div>)}
-    {plan.impact.existing_target_candidates.map(t=><p key={t.task_id}>候選既有任務：{displayTaskLabel(t.label)} · {t.state}</p>)}
+    {plan.impact.tasks.map(t=><div className="weekly-task amendment-task-card" key={t.task_id}><p>{displayTaskLabel(t.label)} · {({pending:"待辦",in_progress:"進行中",done:"已完成",cancelled:"已取消"} as Record<string,string>)[t.state]??"需核對"}</p>{plan.impact.application_available&&(t.allowed_decisions.length===1?<label><input type="checkbox" checked={decisions[t.task_id]==='retain'} disabled={busy} onChange={e=>setDecisions(old=>{const next={...old};if(e.target.checked)next[t.task_id]='retain';else delete next[t.task_id];return next;})}/>確認保留 {displayTaskLabel(t.label)}</label>:<label>處理 {displayTaskLabel(t.label)}<select value={decisions[t.task_id]??''} disabled={busy} onChange={e=>setDecisions(old=>({...old,[t.task_id]:e.target.value}))}><option value="">請選擇</option><option value="retain">保留</option><option value="cancel">取消（保留歷史）</option></select></label>)}</div>)}
+    {plan.impact.existing_target_candidates.map(t=><p key={t.task_id}>候選既有任務：{displayTaskLabel(t.label)} · {({pending:"待辦",in_progress:"進行中",done:"已完成",cancelled:"已取消"} as Record<string,string>)[t.state]??"需核對"}</p>)}
     {plan.impact.target_plan&&<label>新衍生任務：{displayTaskLabel(plan.impact.target_plan.label)}（{plan.impact.target_plan.earliest}）<select value={decisions.new_target??''} onChange={e=>setDecisions(old=>({...old,new_target:e.target.value}))} disabled={busy}><option value="">請選擇</option>{plan.impact.target_plan.allowed_decisions.map(d=><option key={d} value={d}>{d==='add'?'新增必要任務':d==='no_add'?'不新增（已有可信完成紀錄）':'沿用既有任務 '+d.slice(6)}</option>)}</select></label>}
-    {plan.impact.target_plan?.satisfied_by&&<p>已完成的獨立照護：{plan.impact.target_plan.satisfied_by.task_id} · {plan.impact.target_plan.satisfied_by.reported_at}</p>}
-    {plan.impact.field_plan&&<p>有效欄位：{plan.impact.field_plan.old_projection} → {plan.impact.field_plan.projected}</p>}
-    {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{JSON.stringify(plan.impact.clinical_plan.before)} → {JSON.stringify(plan.impact.clinical_plan.after)}</p><p>排程變更：{JSON.stringify(plan.impact.clinical_plan.schedule_changes)}</p></>}
+    {plan.impact.target_plan?.satisfied_by&&<p>已完成的獨立照護：{plan.impact.target_plan.satisfied_by.task_id} · {formatTaipeiDateTime(plan.impact.target_plan.satisfied_by.reported_at)}</p>}
+    {plan.impact.field_plan&&<p>照護狀態：{reportText(plan.impact.field_plan.old_projection)} → {reportText(plan.impact.field_plan.projected)}</p>}
+    {plan.impact.clinical_plan&&<><p>{plan.impact.clinical_plan.kind==='verified_insert'?'已核實醫療紀錄補登':'醫療日期變更'}：{clinicalDateSummary(plan.impact.clinical_plan.before)} → {clinicalDateSummary(plan.impact.clinical_plan.after)}</p><p>排程變更：{plan.impact.clinical_plan.schedule_changes.length?`${plan.impact.clinical_plan.schedule_changes.length} 項，原指派將釋放並待重新安排`:'無'}</p>{plan.impact.clinical_plan.schedule_changes.map((item,i)=><p key={i}>{scheduleChangeSummary(item)}</p>)}</>}
     {plan.impact.clinical_void_plan&&<section aria-label="誤報醫療紀錄作廢"><h4>已核對爭議醫療紀錄（批准時作廢並保存歷史）</h4>{plan.impact.clinical_void_plan.records.map((r,i)=><p key={i}>{r.table==='vaccination_records'?'疫苗施打日期':'驅蟲完成日期'}：{String(r.record.administered_date??r.record.completed_date)}；未施作佐證：{active.evidence_reference||'申請照片'}</p>)}</section>}
     {plan.impact.tasks.length===0&&<p>無已知受影響衍生任務</p>}
     {!plan.impact.application_available&&<p role="alert">{plan.impact.application_blocker}；{plan.impact.blockers.join('、')}</p>}
    </>}
-   <label>審核備註<textarea maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)}/></label>
-   <div className="weekly-toolbar"><button type="button" disabled={busy||!reason.trim()||!plan?.impact.application_available||!plan.impact.tasks.every(t=>t.allowed_decisions.includes(decisions[t.task_id]))||(Boolean(plan.impact.target_plan)&&!plan.impact.target_plan?.allowed_decisions.includes(decisions.new_target))} onClick={()=>apply.mutate()}>批准並套用</button><button type="button" className="secondary" disabled={busy||!reason.trim()} onClick={()=>reject.mutate()}>拒絕申請</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setActive(undefined);setPlan(undefined);}}>關閉審核</button></div>
+   <label>審核備註（選填）<textarea maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)}/></label>
+   <div className="weekly-toolbar"><button type="button" disabled={busy||!plan?.impact.application_available||!plan.impact.tasks.every(t=>t.allowed_decisions.includes(decisions[t.task_id]))||(Boolean(plan.impact.target_plan)&&!plan.impact.target_plan?.allowed_decisions.includes(decisions.new_target))} onClick={()=>apply.mutate()}>批准並套用</button><button type="button" className="secondary" disabled={busy} onClick={()=>reject.mutate()}>拒絕申請</button><button type="button" className="secondary" disabled={busy} onClick={closeReview}>關閉審核</button></div>
    {[preview.error,reject.error,apply.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
-  </section>}
+  </section></EmployeeEditorDialog>}
  </details>;
 }

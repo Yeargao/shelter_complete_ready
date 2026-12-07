@@ -114,6 +114,15 @@ button.weekly-task:hover,.weekly-event:hover,.weekly-event[aria-pressed="true"]{
 /* The dialog is outside normal layout: override Tailwind space-y-3 sibling margins. */
 dialog.panel.ux-exit-dialog.employee-editor-dialog{position:fixed;inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px);width:min(480px,calc(100vw - 32px));height:fit-content;overflow:auto;overscroll-behavior:contain}
 .employee-editor-dialog .weekly-toolbar{align-items:stretch}.employee-editor-dialog .weekly-toolbar>strong{flex:1 0 100%}
+.employee-editor-dialog .employee-editor--staff{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.employee-editor--staff>strong,.employee-editor--staff>.employee-name-field,.employee-editor--staff>.employee-attendance,.employee-editor--staff>.employee-skill-grid,.employee-editor--staff>.employee-editor-actions,.employee-editor--staff>.employee-editor-errors{grid-column:1/-1;min-width:0}
+.employee-editor--staff>label{min-width:0}.employee-editor--staff input:not([type=checkbox]){width:100%;min-width:0}
+.employee-skill-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;border:0;margin:0;padding:0;min-width:0}
+.employee-skill-grid legend{font-size:13px;font-weight:600;color:var(--ds-muted);padding:0;margin-bottom:4px}
+.employee-editor--staff .weekly-checkbox{display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;line-height:1.35}
+.employee-editor--staff .weekly-checkbox>input[type=checkbox]{width:22px;height:22px;min-width:22px;flex:0 0 22px;margin:0;padding:0;accent-color:var(--ds-primary)}
+.employee-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.employee-editor-actions>button{min-width:0;min-height:44px;padding:8px;white-space:normal}
+@media(max-width:360px){.employee-editor-dialog .employee-editor--staff{padding:8px;gap:8px}.employee-editor--staff .weekly-checkbox{gap:5px}}
 .leave-interval{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:8px}.leave-interval input{min-width:0;width:100%}
 .employee-feedback:empty{display:none}.employee-feedback:not(:empty){padding:16px;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:12px;min-width:0}
 .employee-settings :is(button,a,input,select):focus-visible,.employee-back:focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}

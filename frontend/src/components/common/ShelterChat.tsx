@@ -8,6 +8,7 @@ import {CommandPreview,SmartChart} from './SmartPanels';
 import './ShelterChat.css';
 import {readChatPageContext,type PageContext} from './chatPageContext';
 import {displayTaskLabel,taskChoices} from './taskPresentation';
+import {formatTaipeiDateTime} from './scheduleDates';
 
 
 const managerQuestions = [
@@ -20,7 +21,7 @@ const staffQuestions = [
  '某動物生病了之後要怎麼做？', '怎麼回報照護任務？', '如何提出異常回報？', '我今天有哪些任務？', '我的下一項任務是什麼？', '這隻動物最近的健康狀況？',
  '哪些動物需要特別注意？', '這隻動物是否有驅蟲紀錄？', '本週我還有哪些工作未完成？',
 ];
-const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'Gemini AI'};
+const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'AI 輔助回答'};
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
@@ -242,7 +243,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
        <small>{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
-        <p>查詢時間 {new Date(t.answer.queried_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</p>
+        <p>查詢時間 {formatTaipeiDateTime(t.answer.queried_at)}</p>
         {t.answer.sources.length>0&&<ul>{t.answer.sources.map(source=><li key={source}>{source}</li>)}</ul>}
        </details>
       </article>}

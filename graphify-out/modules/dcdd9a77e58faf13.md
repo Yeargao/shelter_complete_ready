@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -87,19 +87,19 @@ Showing 32 of 39 candidate locations. Verify runtime resolution.
 - in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L353`
 - in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L499`
 - in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L887`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3045`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4018`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4056`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4110`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4178`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4246`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4324`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4359`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4405`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4451`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4501`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4554`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4594`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L3094`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4067`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4105`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4159`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4227`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4295`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4373`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4408`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4454`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4500`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4550`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4603`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4643`
 - out: `backend/agent_evaluation.py` — import at `backend/chat_agent.py:L1687`
 - out: `backend/care_dialogue.py` — import at `backend/chat_agent.py:L20`
 - out: `backend/care_workflow.py` — import at `backend/chat_agent.py:L19`

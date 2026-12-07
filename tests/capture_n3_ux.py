@@ -36,10 +36,11 @@ def seed_workbench():
             earliest,due,day,staff_id,start,state)
             VALUES ('n3-visual-fixture',?,'健康狀態待確認','health:observation',1,1,?,?,?,?,36,'pending')""",
             (animal,day,day,day,staff))
+    return day
 
 
 def capture(out, historical_model_page):
-    seed_workbench()
+    fixture_day=seed_workbench()
     out.mkdir(parents=True, exist_ok=True)
     records = []
     with sync_playwright() as pw:
@@ -162,9 +163,16 @@ def capture(out, historical_model_page):
                     page.evaluate('document.fonts.ready')
                     if fonts:
                         raise RuntimeError('Font capture failed: ' + '; '.join(fonts))
-                    elapsed = round((time.perf_counter() - start)*1000, 2)
                     if label=='caregiver-workbench':
+                        # The fixture is intentionally fixed for the paired captures, even across midnight.
+                        if datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat()!=fixture_day:
+                            date_input=page.get_by_label('排程日期',exact=True)
+                            if date_input.input_value()!=fixture_day:
+                                date_input.fill(fixture_day)
+                                page.wait_for_load_state('networkidle',timeout=90000)
+                            expect(date_input).to_have_value(fixture_day)
                         expect(page.get_by_text('N3照護測試動物',exact=False).first).to_be_visible(timeout=30000)
+                    elapsed = round((time.perf_counter() - start)*1000, 2)
                     snapshot(label,elapsed)
                     if label in ('manager-dashboard','caregiver-workbench'):
                         page.get_by_role('button',name='收容所助理').click()

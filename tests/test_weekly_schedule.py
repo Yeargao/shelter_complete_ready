@@ -64,6 +64,29 @@ class WeeklyTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(main.app))
         self.manager, self.staff, self.other = (self.login(x) for x in ('01','02','03'))
 
+    def test_v7_animal_description_crud_search_and_role(self):
+        body=dict(name='V7 description test',species='cat',breed=None,age_months=12,sex='unknown',
+                  health_status='unknown',vaccinated='unknown',sterilized='unknown',dewormed='unknown',
+                  intake_date=MONDAY,photo_url=None,description='左耳缺口，黑白短毛')
+        self.request('POST','/api/animals',body,self.staff,expected=403)
+        created=self.request('POST','/api/animals',body).json()
+        aid=created['id'];url=f'/api/animals/{aid}'
+        self.assertEqual(created['description'],body['description'])
+        self.assertEqual([r['id'] for r in self.request('GET','/api/animals?q=左耳缺口').json()],[aid])
+        self.request('PATCH',url,{**body,'description':'長毛'},self.staff,expected=403)
+        self.request('PATCH',url,{**body,'description':'a'*1001},expected=422)
+        updated=self.request('PATCH',url,{**body,'description':'右耳白斑'}).json()
+        self.assertEqual(updated['description'],'右耳白斑')
+        legacy={k:v for k,v in body.items() if k!='description'}
+        self.assertEqual(self.request('PATCH',url,legacy).json()['description'],'右耳白斑')
+        self.assertEqual(self.request('GET',url).json()['description'],'右耳白斑')
+        self.assertEqual(self.request('GET','/api/animals?q=左耳缺口').json(),[])
+        self.assertEqual(self.request('PATCH',url,{**body,'description':''}).json()['description'],'')
+        self.assertEqual(self.request('GET','/api/animals?q=右耳白斑').json(),[])
+        self.request('PATCH',url,{**body,'description':'離所查詢測試'})
+        self.request('POST',url+'/exit',{'exit_date':MONDAY,'exit_reason':'adoption'})
+        self.assertEqual([r['id'] for r in self.request('GET','/api/animals/exited?q=離所查詢測試').json()],[aid])
+
     def login(self, password):
         token = self.client.post('/api/auth/login',json={'password':password}).json()['token']
         return {'Authorization':'Bearer '+token}
@@ -348,7 +371,7 @@ class WeeklyTests(unittest.TestCase):
             for tid in ('cascade-middle','cascade-leaf'):
                 self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(tid,)).fetchone()[0],'pending')
 
-    def test_amendment_date_reschedules_bound_annual_vaccine(self):
+    def assert_amendment_date_reschedules_bound_annual_vaccine(self,with_note=True):
         # Isolate a dose-owning record update from the generated record-check
         # pool. That unrelated pending check is a deliberate clinical blocker.
         task='isolated-annual-dose'
@@ -373,12 +396,21 @@ class WeeklyTests(unittest.TestCase):
         self.assertEqual(change['after']['due'],'2027-11-19')
         body={'impact_version':p['impact_version'],'decisions':{t['task_id']:'retain' for t in p['impact']['tasks']},
             'reason':'核對日期','idempotency_key':'annual-date','confirm':True}
-        self.request('POST',url+'/apply',body)
+        if not with_note:body.pop('reason')
+        approved=self.request('POST',url+'/apply',body).json()
+        self.assertEqual(approved['review_reason'],'核對日期' if with_note else '')
         with self.main.connect() as db:
+            if not with_note:self.assertEqual(db.execute('SELECT reason FROM weekly_clinical_record_amendments').fetchone()[0],'依申請原因核准：施打日期誤植')
             self.assertEqual(tuple(db.execute('SELECT administered_date,next_due_date FROM vaccination_records WHERE animal_id=1').fetchone()),('2026-11-19','2027-11-19'))
             self.assertEqual(tuple(db.execute('SELECT state,due FROM weekly_tasks WHERE task_id=?',(change['before']['task_id'],)).fetchone()),('pending','2027-11-19'))
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
         self.assertEqual(self.request('GET',path+'/amendment-options',headers=self.staff).json()['effective_date'],'2026-11-19')
+
+    def test_amendment_date_reschedules_bound_annual_vaccine(self):
+        self.assert_amendment_date_reschedules_bound_annual_vaccine()
+
+    def test_v7_clinical_date_without_manager_note(self):
+        self.assert_amendment_date_reschedules_bound_annual_vaccine(False)
 
     def test_amendment_photo_and_expired_approval_are_scoped(self):
         task=self.add('健康狀態待確認')
@@ -743,11 +775,12 @@ class WeeklyTests(unittest.TestCase):
             'idempotency_key':req['request_id'],'confirm':True}
         return url,p,body,opts
 
-    def assert_verified_insert(self,label,table,date_col):
+    def assert_verified_insert(self,label,table,date_col,with_note=True):
         task,endpoint,fact_url=self.verified_failed_task(label)
         url,p,body,opts=self.clinical_amendment_request(endpoint,'done',MONDAY)
         self.assertTrue(p['impact']['application_available'],p)
         self.assertEqual(p['impact']['clinical_plan']['kind'],'verified_insert')
+        if not with_note:body.pop('reason')
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],0)
             self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(task,)).fetchone()[0],'failed')
@@ -767,7 +800,9 @@ class WeeklyTests(unittest.TestCase):
             with self.main.connect() as db:db.execute('DROP TRIGGER fail_verified_insert')
         approved=self.request('POST',url+'/apply',body).json()
         self.assertEqual(approved,self.request('POST',url+'/apply',body).json())
+        self.assertEqual(approved['review_reason'],'核對原始醫療佐證' if with_note else '')
         with self.main.connect() as db:
+            if not with_note:self.assertEqual(db.execute('SELECT reason FROM weekly_clinical_record_amendments').fetchone()[0],'依申請原因核准：核對原報')
             self.assertEqual(db.execute('SELECT '+date_col+' FROM '+table+' WHERE animal_id=1').fetchone()[0],MONDAY)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],1)
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(task,)).fetchone()[0],'done')
@@ -794,6 +829,12 @@ class WeeklyTests(unittest.TestCase):
     def test_verified_failed_deworm_amendment_creates_exact_record_once(self):
         self.assert_verified_insert('基礎驅蟲','deworming_events','completed_date')
 
+    def test_v7_verified_vaccine_insert_without_manager_note(self):
+        self.assert_verified_insert('疫苗施打','vaccination_records','administered_date',False)
+
+    def test_v7_verified_deworm_insert_without_manager_note(self):
+        self.assert_verified_insert('基礎驅蟲','deworming_events','completed_date',False)
+
     def test_verified_occurrence_without_date_or_evidence_stays_blocked(self):
         task,endpoint,_=self.verified_failed_task('疫苗施打')
         for day,evidence in ((None,'proof'),(MONDAY,''),('2026-11-24','proof')):
@@ -803,7 +844,7 @@ class WeeklyTests(unittest.TestCase):
             self.request('POST',url+'/reject',{'reason':'缺少日期或佐證'})
         with self.main.connect() as db:self.assertEqual(db.execute('SELECT COUNT(*) FROM vaccination_records').fetchone()[0],0)
 
-    def assert_integrated_clinical_void(self,label,table,choice):
+    def assert_integrated_clinical_void(self,label,table,choice,with_note=True):
         task='isolated-void-'+label
         with self.main.connect() as db:
             db.execute("UPDATE animals SET vaccinated='no',dewormed='no' WHERE id=1")
@@ -822,6 +863,7 @@ class WeeklyTests(unittest.TestCase):
         self.assertIsNotNone(p['impact']['clinical_void_plan'])
         child=p['impact']['clinical_void_plan']['cancellations'][0]['task']['task_id']
         body['decisions'][child]=choice
+        if not with_note:body.pop('reason')
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],1)
             self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(child,)).fetchone()[0],'pending')
@@ -843,6 +885,7 @@ class WeeklyTests(unittest.TestCase):
             with self.main.connect() as db:db.execute('DROP TRIGGER fail_integrated_void')
         approved=self.request('POST',url+'/apply',body).json()
         self.assertEqual(approved,self.request('POST',url+'/apply',body).json())
+        self.assertEqual(approved['review_reason'],'核對原始醫療佐證' if with_note else '')
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone()[0],0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM weekly_clinical_voids').fetchone()[0],1)
@@ -860,6 +903,12 @@ class WeeklyTests(unittest.TestCase):
 
     def test_disputed_deworm_void_and_amendment_retain_are_atomic(self):
         self.assert_integrated_clinical_void('基礎驅蟲','deworming_events','retain')
+
+    def test_v7_vaccine_void_without_manager_note(self):
+        self.assert_integrated_clinical_void('疫苗施打','vaccination_records','cancel',False)
+
+    def test_v7_deworm_void_without_manager_note(self):
+        self.assert_integrated_clinical_void('基礎驅蟲','deworming_events','retain',False)
 
     def test_vaccine_unverified_result_amendment_preserves_records(self):
         task=self.add('疫苗施打')

@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `432ec1278dfacaa11fa6e8ddb3042faf2b52f07f`
+Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
 
 Matched 8 nodes; showing 8 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -8,7 +8,7 @@ Static extraction only; verify all edges against source.
 ## Nodes
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
-- ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L37`
+- ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L38`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
 - Regularized Fisher-style diagonal feature weighting using training labels. — `tests/clip_independent_dogfacenet.py:L101`
@@ -63,12 +63,12 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
 - frontend/src/index.css — L3, L5, L16, L20 (23 matches)
 - frontend/src/mobile.css — L9, L10, L12, L13 (18 matches)
-- frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (50 matches)
+- frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (52 matches)
 - frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (25 matches)
 - frontend/src/services/api.ts — L80 (1 matches)
-- frontend/src/components/common/CameraCapture.tsx — L108, L112 (2 matches)
+- frontend/src/components/common/CameraCapture.tsx — L109, L113 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L29 (1 matches)
-- frontend/src/pages/AnimalList.tsx — L17 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L18 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L137 (1 matches)

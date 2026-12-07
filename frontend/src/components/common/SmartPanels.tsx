@@ -4,7 +4,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {api,type PhotoMatch} from '../../services/api';
-import {taipeiToday} from './scheduleDates';
+import {formatTaipeiDateTime,taipeiToday} from './scheduleDates';
 import {useStored,smartRequest,executeCommand,type Command,type Report} from './smartState';
 import './SmartPanels.css';
 
@@ -74,7 +74,7 @@ export function QualityPanel({scope='all',animalId}:{scope?:'all'|'health'|'reso
  return <Fold id={id} title="資料一致性核對" defaultOpen={true}>
   {query.error&&<ErrorText text={message(query.error)}/>}
   {!query.data&&query.isPending&&<p>核對中…</p>}
-  {query.data&&<><p>待核對 {all.length} 筆</p>{query.data.checked_at&&<small>最後核對：{new Date(query.data.checked_at).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})}</small>}
+  {query.data&&<><p>待核對 {all.length} 筆</p>{query.data.checked_at&&<small>最後核對：{formatTaipeiDateTime(query.data.checked_at)}</small>}
    {all.length>0&&<label>類型<select value={kind} onChange={e=>setKind(e.target.value)}><option value="">全部</option>{Array.from(new Set(all.map(r=>r.kind))).map(k=><option key={k}>{k}</option>)}</select></label>}
    {findings.length===0?<p>無符合項目</p>:<div className="ai-results">{findings.map((r,i)=><Result key={r.animal_id+':'+i}><div className="ai-result-heading"><Link to={'/animals/'+r.animal_id}>#{r.animal_id} {r.name}</Link><span className="status">{r.kind}</span></div><p>{r.detail}</p><small className="muted">{r.source}</small></Result>)}</div>}
   </>}
@@ -119,7 +119,7 @@ export function PhotoComparison({cacheId,currentPhoto,animalId,embedded=false}:{
    {a.button('compare',result?'重新比對':'比對既有照片',async()=>{if(!file&&!dataPhoto)return;if(file&&file.size>15*1024*1024)throw Error('原始圖片最多 15 MB');const r=await api.comparePhotos(file?await encodePhoto(file):dataPhoto!);setResult(r);setFilename(file?.name??'目前動物照片')},!file&&!dataPhoto)}
    <button type="button" className="secondary" disabled={a.busy.compare||(!file&&!result)} onClick={()=>{setFile(undefined);setResult(null);setFilename('')}}>清除</button>
   </div>{a.error('compare')}
-  {result&&<><p>{filename} · {result.mode==='clip_embedding'?'CLIP':'影像特徵'} · 比對 {result.processed} 張</p>{result.warning&&<p className="muted">{result.warning}</p>}{(result.skipped>0||result.remote_skipped>0)&&<small>無法讀取 {result.skipped} 張；外部網址略過 {result.remote_skipped} 張</small>}
+  {result&&<><p>{filename} · 已比對 {result.processed} 張</p>{result.warning&&<p className="muted">{result.warning}</p>}{(result.skipped>0||result.remote_skipped>0)&&<small>無法讀取 {result.skipped} 張；外部網址略過 {result.remote_skipped} 張</small>}
    {matches.length===0?<p>無可比對結果</p>:<div className="ai-results">{matches.map(r=><Result key={r.animal_id}><div className="ai-photo-result"><Thumb item={r}/><div><Link to={'/animals/'+r.animal_id}>#{r.animal_id} {r.name}</Link><p>{r.is_active?'目前在所':'已離所'}</p><p>相似分數 {r.score.toFixed(3)}（非身分確認）</p></div></div></Result>)}</div>}
   </>}
  </details>

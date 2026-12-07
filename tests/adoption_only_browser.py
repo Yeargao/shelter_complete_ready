@@ -60,7 +60,7 @@ class AdoptionOnlyBrowser(ab.AdoptionSpeedBrowser):
             page.get_by_role('button',name='儲存動物',exact=True).click()
         self.assertEqual(response.value.status,200,response.value.text())
         ident=response.value.json()['id'];expect(page).to_have_url(ORIGIN+'/animals/'+str(ident))
-        self.assertEqual(page.get_by_role('region',name='犬隻重複建檔檢查（隔離研究）').count(),0)
+        self.assertEqual(page.get_by_role('region',name='犬隻重複建檔檢查').count(),0)
         after=self.snapshot()
         self.assertEqual(len(after[0]),81);self.assertEqual(after[0][:80],before[0]);self.assertEqual(after[1:],before[1:])
         with closing(sqlite3.connect(self.db)) as db:

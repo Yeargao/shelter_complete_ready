@@ -38,7 +38,7 @@ function cameraError(e:unknown):string{
  if(name==='NotReadableError'||name==='AbortError')return '相機無法啟動，可能被其他 App 使用，請關閉後重試。';
  return '無法開啟相機，請重試或使用備用拍照方式。';
 }
-export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,label='手機拍照',albumLimit=1,preserveOriginal=false}:{onPhoto:(photo:string)=>void;disabled?:boolean;cameraOnly?:boolean;label?:string;albumLimit?:number;preserveOriginal?:boolean}){
+export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,label='手機拍照',albumLimit=1,preserveOriginal=false,actions}:{onPhoto:(photo:string)=>void;disabled?:boolean;cameraOnly?:boolean;label?:string;albumLimit?:number;preserveOriginal?:boolean;actions?:import('react').ReactNode}){
  const camera=useRef<HTMLInputElement>(null),album=useRef<HTMLInputElement>(null),video=useRef<HTMLVideoElement>(null);
  const cameraDialog=useRef<HTMLElement>(null),cameraTrigger=useRef<HTMLElement|null>(null);
  const cameraOverlay=useRef<HTMLDivElement>(null);
@@ -100,9 +100,10 @@ export default function CameraCapture({onPhoto,disabled=false,cameraOnly=false,l
  return <div className="space-y-1">
   <input hidden style={{display:'none'}} ref={camera} type="file" accept="image/*" capture="environment" onChange={e=>void select(e.currentTarget)}/>
   {!cameraOnly&&<input hidden style={{display:'none'}} ref={album} type="file" accept="image/*" multiple={albumLimit>1} onChange={e=>void select(e.currentTarget)}/>}
-  <div className="flex flex-wrap gap-2">
+  <div className={actions?"animal-photo-actions":"flex flex-wrap gap-2"}>
    <button type="button" className="secondary" disabled={disabled||busy||open} onClick={e=>{cameraTrigger.current=e.currentTarget;void startCamera()}}>{busy?'處理照片…':label}</button>
    {!cameraOnly&&<button type="button" className="secondary" disabled={disabled||busy||open} onClick={()=>album.current?.click()}>選擇相簿</button>}
+   {actions}
   </div>
   {error&&<p role="alert" className="text-red-700">{error}</p>}
   {open&&createPortal(<div ref={cameraOverlay} role="presentation" style={{position:'fixed',inset:0,zIndex:2000,background:'rgba(0,0,0,.72)',display:'flex',alignItems:'center',justifyContent:'center',padding:12}}>

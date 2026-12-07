@@ -103,12 +103,12 @@ export type BiforCandidate={animal_id:number;image_id:number;photo_sha256:string
 export type BiforCheck={check_id:string;state:'NEEDS_REVIEW';candidates:BiforCandidate[];model_version:string;changed:false;warning:string;can_confirm_active_existing?:boolean};
 export type BiforConfirmInput=BiforCheckInput&{check_id:string;decision:'new'|'existing';existing_id:number|null;reason:string};
 export type BiforConfirmation={animal_id:number;state:'CONFIRMED_NEW'|'CONFIRMED_EXISTING';animal:Animal;warning:string};
-export type ClipCandidate={animal_id:number;name:string;is_active:boolean;score:number|null;exact_sha256_match:boolean;source:string;source_key:string;photo_preview:string};
+export type ClipCandidate={animal_id:number;name:string;description?:string;description_score?:number|null;is_active:boolean;score:number|null;exact_sha256_match:boolean;source:string;source_key:string;photo_preview:string};
 export type ClipCheck={mode:'clip_embedding'|'sha256';check_id:string;model_version:string;preprocess_version:string;gallery_photos:number;gallery_animals:number;candidates:ClipCandidate[];confirmation_required:true;threshold_validated:boolean;warning:string};
 export type ClipDecision='new'|'existing'|'readmit';
 export const api = {
   clipStatus:()=>request<{enabled:boolean;required:boolean;model_version:string|null;reason:string}>('/api/animals/clip/status'),
-  clipCheck:(photo_url:string)=>request<ClipCheck>('/api/animals/clip/check-preview',{method:'POST',body:JSON.stringify({photo_url})}),
+  clipCheck:(photo_url:string,description="")=>request<ClipCheck>('/api/animals/clip/check-preview',{method:'POST',body:JSON.stringify({photo_url,description})}),
   clipConfirm:(body:{check_id:string;animal:AnimalInput;decision:ClipDecision;existing_id:number|null;reason:string})=>request<{animal_id:number;animal:Animal;changed:boolean}>('/api/animals/clip/confirm',{method:'POST',body:JSON.stringify(body)}),
   downloadClipPhoto:async(source:string,key:string)=>{
     const response=await fetch(base+'/api/animals/clip/original/'+encodeURIComponent(source)+'/'+encodeURIComponent(key),{headers:{Authorization:'Bearer '+(sessionStorage.getItem('shelter_token')||'')}});

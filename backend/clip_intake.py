@@ -17,6 +17,7 @@ from pathlib import Path
 import re
 import sqlite3
 import time
+import unicodedata
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
@@ -55,6 +56,44 @@ def canonical(obj):
     return json.dumps(obj, sort_keys=True, ensure_ascii=False, separators=(",",":"), allow_nan=False)
 
 
+def description_text(value):
+    return (value or "").strip()
+
+
+def description_snapshot(db):
+    # Old source-only seed files have no description column; never mutate them here.
+    columns = {row[1] for row in db.execute("PRAGMA table_info(animals)")}
+    sql = "SELECT id,description FROM animals ORDER BY id" if "description" in columns else "SELECT id,'' FROM animals ORDER BY id"
+    texts = {aid: description_text(value) for aid, value in db.execute(sql)}
+    return texts, sha(canonical(list(texts.items())).encode())
+
+
+def description_tokens(value):
+    # Unicode character bigrams handle Chinese and Latin without a tokenizer/model call.
+    normalized = unicodedata.normalize("NFKC", description_text(value)).casefold()
+    # Keep individual words and character pairs; ignore punctuation and whitespace.
+    words = re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+    compact = "".join(words)
+    return set(words) | {compact[i:i+2] for i in range(len(compact)-1)}
+
+
+def description_similarity(left, right):
+    a, b = description_tokens(left), description_tokens(right)
+    return 2 * len(a & b) / (len(a) + len(b)) if a and b else None
+
+
+def add_description_evidence(ranked, query, descriptions, *, exact):
+    # Evidence boost only; no identity threshold, automatic merge, or replacement of image score.
+    # Exact-byte match candidates and ordering stay authoritative as before.
+    for row in ranked:
+        text = descriptions.get(row["animal_id"], "")
+        row["description"] = text
+        row["description_score"] = description_similarity(query, text)
+    if not exact and description_text(query):
+        ranked.sort(key=lambda row: (-(row["score"] + 0.15 * (row["description_score"] or 0)), row["animal_id"]))
+    return ranked
+
+
 def validate_raw(raw):
     if not isinstance(raw, bytes) or not 0 < len(raw) <= MAX_BYTES:
         raise ValueError("Invalid photo size")
@@ -90,7 +129,7 @@ def initialize(db):
         decision TEXT, reason TEXT, confirmed_at REAL
     )""")
     cols={r[1] for r in db.execute("PRAGMA table_info(clip_intake_checks)")}
-    for name,kind in (("decision","TEXT"),("reason","TEXT"),("confirmed_at","REAL"),("check_mode","TEXT NOT NULL DEFAULT 'clip_embedding'")):
+    for name,kind in (("decision","TEXT"),("reason","TEXT"),("confirmed_at","REAL"),("check_mode","TEXT NOT NULL DEFAULT 'clip_embedding'"),("description_sha","TEXT"),("description_revision","TEXT")):
         if name not in cols:db.execute(f"ALTER TABLE clip_intake_checks ADD COLUMN {name} {kind}")
 
 
@@ -259,6 +298,7 @@ def unavailable(exc):
 
 class CheckInput(BaseModel):
     photo_url:str=Field(min_length=1,max_length=MAX_DATA_URL)
+    description:str=Field(default="",max_length=1000)
 
 
 def mount(legacy):
@@ -309,12 +349,15 @@ def mount(legacy):
                     refs, revision = snapshot(db,refresh=True)
                     ranked = rank(db,refs,SPEC,vector,digest)
                     photo_count, animal_count = len(refs), len(ranked)
+                descriptions, description_revision = description_snapshot(db)
+                ranked = add_description_evidence(ranked, body.description, descriptions, exact=bool(matches))
                 candidates=[dict(row,photo_preview=preview_photo(raw_for(db,row["source"],row["source_key"]))) for row in ranked[:TOP]]
                 cid=uuid4().hex
                 db.execute("""INSERT INTO clip_intake_checks(check_id,actor,session_sha,expires,photo_sha,gallery_sha,
-                    model_version,preprocess_version,vector_json,candidates_json,check_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                    model_version,preprocess_version,vector_json,candidates_json,check_mode,description_sha,description_revision) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                     (cid,1,sha(request.headers.get("Authorization","").encode()),time.time()+TTL,digest,revision,
-                     SPEC.model_version,SPEC.preprocess_version,canonical(vector),canonical([x["animal_id"] for x in candidates]),mode))
+                     SPEC.model_version,SPEC.preprocess_version,canonical(vector),canonical([x["animal_id"] for x in candidates]),mode,
+                     sha(description_text(body.description).encode()),description_revision))
             return {"mode":mode,"check_id":cid,"model_version":SPEC.model_version,
                 "preprocess_version":SPEC.preprocess_version,"gallery_photos":photo_count,
                 "gallery_animals":animal_count,"candidates":candidates,
@@ -331,7 +374,10 @@ def mount(legacy):
         if body.animal.intake_date>datetime.now(ZoneInfo("Asia/Taipei")).date():raise HTTPException(422,"入所日期不能晚於今日")
         try:raw=decode_data_url(body.animal.photo_url)
         except (ValueError,OSError,Error) as exc:raise HTTPException(422,"確認的照片無效") from exc
-        receipt=sha(canonical(body.model_dump(mode="json")).encode())
+        payload=body.model_dump(mode="json")
+        # Preserve completed receipts created by old clients without the optional field.
+        if payload["animal"].get("description") is None:payload["animal"].pop("description",None)
+        receipt=sha(canonical(payload).encode())
         session=sha(request.headers.get("Authorization","").encode())
         try:
             with legacy.lock,legacy.connect() as db:
@@ -344,6 +390,10 @@ def mount(legacy):
                 else:
                     if row["expires"]<time.time() or row["photo_sha"]!=sha(raw) or row["model_version"]!=SPEC.model_version or row["preprocess_version"]!=SPEC.preprocess_version:
                         raise HTTPException(409,"照片、模型或檢查已變更，請重新檢查")
+                    _, current_description_revision = description_snapshot(db)
+                    if (row["description_sha"] != sha(description_text(getattr(body.animal,"description",None)).encode())
+                            or row["description_revision"] != current_description_revision):
+                        raise HTTPException(409,"文字描述或候選資料已變更，請重新檢查")
                     vector = json.loads(row["vector_json"])
                     if row["check_mode"] == "sha256":
                         revision, _, _, matches = hash_gallery(db, row["photo_sha"])

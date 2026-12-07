@@ -227,6 +227,8 @@ def browser_test(initial):
                 expect(page.get_by_role("heading",name="搜尋領養動物")).to_be_visible()
                 expect(page.locator("#main-content article")).to_have_count(80,timeout=60000)
                 expect(page.get_by_role("heading",name="領養媒合問卷")).to_have_count(0)
+                expect(page.get_by_label("必要照護條件（可留空）")).to_have_count(0)
+                expect(page.locator("#adoption-criteria-help")).to_have_count(0)
                 requests=[]
                 page.on("request",lambda req:requests.append(req.url) if req.url.endswith(B) else None)
                 for _,label,_ in FILTERS:page.get_by_label(label,exact=True).check()
@@ -244,7 +246,7 @@ def browser_test(initial):
                     assert result.value.status==200,result.value.text()[:300]
                     body=result.value.json()
                     assert body["search_mode"]=="clip_text"
-                    expect(page.get_by_text("CLIP 相似度：",exact=False).first).to_be_visible()
+                    expect(page.get_by_text("外觀相似度：",exact=False).first).to_be_visible()
                     expect(page.locator("#main-content article").first.get_by_role("link")).to_have_attribute("href","/animals/"+str(body["recommendations"][0]["animal_id"]))
                     page.get_by_label("驅蟲已完成",exact=True).check()
                     expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in body["recommendations"]))
@@ -252,24 +254,16 @@ def browser_test(initial):
                         page.get_by_role("button",name="清除搜尋").click()
                     expect(page.locator("#main-content article")).to_have_count(sum(r["dewormed"]=="yes" for r in initial["recommendations"]))
                     page.get_by_role("button",name="清除篩選").click()
-                    page.get_by_label("必要照護條件（可留空）").fill("打過針且狗")
-                    with page.expect_response(lambda r:r.url.endswith(B),timeout=180000) as invalid:
-                        page.get_by_role("button",name="搜尋",exact=True).click()
-                    assert invalid.value.status==422
-                    expect(page.get_by_role("button",name="檢查並修正照護條件")).to_be_visible()
-                    with page.expect_response(lambda r:r.url.endswith("/api/adoption/criteria-preview")) as preview:
-                        page.get_by_role("button",name="檢查並修正照護條件").click()
-                    assert preview.value.status==200 and preview.value.json()["llm_fallback_count"]==0
-                    expect(page.get_by_label("確認條件 2")).to_have_value("狗")
-                    expect(page.get_by_role("button",name="確認條件並搜尋")).to_be_disabled()
-                    page.get_by_label("確認條件 1").fill("已接種疫苗")
-                    with page.expect_response(lambda r:r.url.endswith(B),timeout=180000) as confirmed:
-                        page.get_by_role("button",name="確認條件並搜尋").click()
-                    assert confirmed.value.status==200
-                    reviewed=confirmed.value.json()
-                    assert reviewed["required_filters"]=={"vaccinated":"yes","species":"dog"}
-                    expect(page.locator("#main-content article")).to_have_count(sum(r["vaccinated"]=="yes" and r["species"]=="dog" for r in initial["recommendations"]))
-                    expect(page.get_by_text("必要條件：已接種疫苗且狗")).to_be_visible()
+                    # The free-text criteria path remains covered by the API contract above.
+                    # The normal GUI has only the existing deterministic checkbox filters.
+                    requests.clear()
+                    page.get_by_label("疫苗已接種",exact=True).check()
+                    page.get_by_label("已絕育",exact=True).check()
+                    expect(page.locator("#main-content article")).to_have_count(sum(r["vaccinated"]=="yes" and r["sterilized"]=="yes" for r in initial["recommendations"]))
+                    assert not requests,"Checkbox filtering must not call the model"
+                    page.get_by_role("button",name="清除篩選").click()
+                    expect(page.locator("#main-content article")).to_have_count(80)
+                    expect(page.get_by_role("button",name="檢查並修正照護條件")).to_have_count(0)
                 tester.fit(page)
                 page.context.close()
                 print("Adoption search/filter viewport",width,flush=True)

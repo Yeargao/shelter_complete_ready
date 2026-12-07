@@ -229,8 +229,6 @@ def reject(db,request_id,uid,manager,reason):
     if not manager:
         raise PermissionError('只有管理者可審核')
     reason=reason.strip()
-    if not reason:
-        raise ValueError('請填寫拒絕原因')
     q=_row(db,request_id)
     if q['status']=='rejected' and q['reviewer_id']==uid and q['review_reason']==reason:
         return q
@@ -671,8 +669,8 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
         raise PermissionError('只有管理者可正式更正')
     if not db.in_transaction:
         raise ValueError('正式更正必須位於寫入交易')
-    if not confirm or not reason.strip() or not idempotency_key:
-        raise ValueError('須明確確認、填寫審核原因及冪等識別')
+    if not confirm or not idempotency_key:
+        raise ValueError('須明確確認及提供冪等識別')
     q=_row(db,request_id)
     operation_hash=hashlib.sha256(recovery.dump({'request_id':request_id,'impact_version':impact_version,
         'decisions':decisions,'reason':reason.strip(),'confirm':confirm}).encode()).hexdigest()
@@ -699,22 +697,30 @@ def _apply(db,request_id,uid,manager,today,impact_version,decisions,reason,idemp
     before=_snapshot(db,q)
     effective_note=q['original_note'] if q['proposed_note'] is None else q['proposed_note']
     version_id=uuid4().hex
+    # Optional manager remarks are distinct from the mandatory clinical reason.
+    # Approval explicitly adopts the applicant's recorded reason when no extra
+    # remark is supplied; preserve its provenance, never fabricate an observation.
+    clinical_reason=reason.strip()
+    if (impact['clinical_void_plan'] or impact['clinical_plan']) and not clinical_reason:
+        applicant_reason=q['reason'].strip()
+        if not applicant_reason:raise ValueError('缺少原申請的更正原因')
+        clinical_reason='依申請原因核准：'+applicant_reason
     if impact['clinical_void_plan']:
         vp=impact['clinical_void_plan']
         def reconcile(cancellations):
             if cancellations!=vp['cancellations']:raise ValueError('醫療作廢的任務預覽已失效')
             _apply_tasks(db,q,impact,decisions,today,uid,reason,catalog)
-        recovery.clinical_void.apply(db,vp['fact_id'],True,uid,reason,
+        recovery.clinical_void.apply(db,vp['fact_id'],True,uid,clinical_reason,
             q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids']),vp['fingerprint'],
             'report-amendment-void:'+idempotency_key,recovery,amendment_reconciler=reconcile)
     if impact['clinical_plan']:
         cp=impact['clinical_plan']
         evidence=q['evidence_reference'] or '異常申請照片:'+','.join(q['photo_ids'])
         if cp.get('kind')=='verified_insert':
-            recovery.clinical_record_correction.verified_insert(db,cp,uid,reason,evidence,version_id,recovery)
+            recovery.clinical_record_correction.verified_insert(db,cp,uid,clinical_reason,evidence,version_id,recovery)
         else:
             recovery.clinical_record_correction.amend(db,cp['fact_id'],True,uid,cp['table'],cp['key'],cp['new_date'],
-                reason,evidence,cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
+                clinical_reason,evidence,cp['fingerprint'],'report-amendment:'+idempotency_key,recovery)
     now=recovery.stamp()
     db.execute("""INSERT INTO weekly_report_amendment_versions
         (version_id,request_id,report_id,prior_version_id,old_result,new_result,old_note,new_note,

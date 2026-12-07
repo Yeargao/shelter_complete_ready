@@ -35,7 +35,7 @@ class BiforBrowser(unittest.TestCase):
     def review(self,page,name):
         page.get_by_label('名稱（必填）').fill(name)
         page.get_by_role('button',name='儲存動物',exact=True).click()
-        section=page.get_by_role('region',name='犬隻重複建檔檢查（隔離研究）')
+        section=page.get_by_role('region',name='犬隻重複建檔檢查')
         expect(section).to_be_visible(timeout=60000)
         submit=section.get_by_role('button',name='執行重複建檔檢查')
         expect(submit).to_be_disabled()
