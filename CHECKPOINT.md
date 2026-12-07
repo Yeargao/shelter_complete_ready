@@ -23,6 +23,8 @@
 
 - Exact source b522e1aac49530020f2b29e06c19bb5105016c9f, run 47893889109 completed success (2/2 jobs). Actual logs: 8 priority, 5 revision, 8 translation, 6 low-memory, 12 animal paging, 145 native weekly HTTP (including test_resource_animal_page_real_http), 7 adoption = 191/191. npm ci/build passed. No actual browser, worker parity, or constrained memory acceptance. Subsequent docs-only 9b5b1ce2 retains tested runtime, no new runtime code. Current remote source slices integrated: exact Phase 7 low_memory_runtime replacements indices 0–3, weekly_schedule index 0, adoption_routes translation anchor, adoption_showcase/bifor_showcase_seed projection, main.py and AnimalList all replacements, api.ts animalPage replacement only. New exact blobs: resource_priority, resource_revision, resource_translation_cache, animal_paging and corresponding four unit tests. All other Phase 7 candidate paths/anchors remain to sync. Supplemental workflow and actual weekly test added beyond archive; keep them. No direct Codex invocation per owner. Do not rerun full exact-base installer against branch. No merge/PR yet.
 
+- Slice 4: synchronize adoption page/snapshot (4 exact tested blobs), API and bounded low-memory browse gate; preserve legacy unpaged client contract and original manager scope. Remove duplicate resource controls and expose same personal day calendar on mobile, retain quick-report list. All old anchors checked; translation cache already integrated. New source CI pending. Native CLIP and seven-width browser tests not yet verified; existing E2E selectors will need migration to traverse pages rather than assume 80 visible cards. No release.
+
 ---
 
 # Active checkpoint — approved image layout and login scheduling

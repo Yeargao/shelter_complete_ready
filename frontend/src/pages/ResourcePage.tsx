@@ -531,7 +531,6 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
      <select className="shelter-calendar-view" aria-label="日曆檢視" value={view} onChange={e=>{const next=e.target.value==='day'?'day':'week';setView(next);if(next==='day')setEligibleOnly(false);}}><option value="day">日檢視</option><option value="week">週檢視</option></select>
      <select className="shelter-calendar-worker" aria-label="員工" value={view==='day'?'all':sid??''} disabled={view==='day'} onChange={e=>setWorker(Number(e.target.value))}>{view==='day'?<option value="all">全部</option>:workers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select>
      </div>
-    {scheduleControls}
     {week.isLoading&&<p role="status">正在載入排程…</p>}
     {preview.isPending&&<p role="status">正在計算七天排程…</p>}
     {historical&&<p>歷史週只供查閱</p>}

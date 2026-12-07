@@ -258,14 +258,18 @@ class BudgetMiddleware:
             clip_photo_write=(os.getenv('SHELTER_CLIP_ENABLED')=='1' and (
                 (method=='PATCH' and path.startswith('/api/animals/')) or
                 (method=='POST' and (path=='/api/animals' or (path.startswith('/api/schedule/tasks/') and path.endswith(('/report','/amendments')))))))
-            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write or path=='/api/adoption/browse':
-                body_limit=4096 if path=='/api/adoption/browse' else MAX_BODY
+            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write or path in ('/api/adoption/browse','/api/adoption/browse-page'):
+                body_limit=4096 if path in ('/api/adoption/browse','/api/adoption/browse-page') else MAX_BODY
                 try:
                     if int(headers.get(b'content-length',b'0'))>body_limit:
                         return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
                     if '/bifor/' in path:admit('bifor')
                     elif path.endswith('/check-preview'):admit('clip')
-                    elif path=='/api/adoption/browse':admit('adoption')
+                    elif path in ('/api/adoption/browse','/api/adoption/browse-page'):
+                        # Actual model misses still pass the worker admission.
+                        m=memory_sample()
+                        if m.limit-m.used<RESERVE:
+                            raise MemoryUnavailable('Insufficient browse headroom')
                 except (ValueError,MemoryUnavailable):
                     return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
                 # Count streamed bytes, including chunked requests. Limit the
