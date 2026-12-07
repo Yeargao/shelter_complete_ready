@@ -1,6 +1,9 @@
 """Test the actual tracked source-only seed and bootstrap protections."""
 from contextlib import closing
 import hashlib
+import json
+import os
+import subprocess
 import sqlite3
 import sys
 import tempfile
@@ -61,5 +64,60 @@ class AdoptionOnly(unittest.TestCase):
             provision(dest,enrich_demo=True)
             self.assertEqual(dest.read_bytes(),live_before)
             self.assertEqual(hashlib.sha256(SEED.read_bytes()).hexdigest(),source_before)
+
+    def test_v8_real_seed_and_description_round_trip(self):
+        backend=Path(__file__).resolve().parents[1]/'backend'
+        source_hash=hashlib.sha256(SEED.read_bytes()).hexdigest()
+        with tempfile.TemporaryDirectory() as td:
+            directory=Path(td)
+            dest=directory/'adoption-only-demo-v8-test.sqlite3'
+            export_path=directory/'exchange'
+            env={**os.environ,'PYTHONPATH':str(backend),'ADOPTION_ONLY_MODE':'1',
+                 'ADOPTION_SHOWCASE_ISOLATED_ACK':'1','SHELTER_V8_DEMO_ENRICH':'1',
+                 'SHELTER_CLIP_ENABLED':'0','SHELTER_BIFOR_ENABLED':'0','LLM_ENABLED':'0',
+                 'SHELTER_DB_PATH':str(dest)}
+            run=lambda *args, **kw:subprocess.run([sys.executable,*args],env=env,capture_output=True,text=True,**kw)
+            exercise="""from datetime import date,timedelta
+from fastapi.testclient import TestClient
+from main import app,connect
+with TestClient(app) as client:
+    headers={'Authorization':'Bearer '+client.post('/api/auth/login',json={'password':'01'}).json()['token']}
+    for _ in range(2):
+        response=client.get('/api/schedule/week',params={'week':str(date.today()+timedelta(days=7))},headers=headers)
+        assert response.status_code==200, response.status_code
+    with connect() as db:
+        rows=db.execute('SELECT animal_id,label FROM weekly_tasks').fetchall()
+        assert len(rows)==len({tuple(row) for row in rows})==250, len(rows)
+        assert not db.execute('PRAGMA foreign_key_check').fetchall()
+"""
+            for _ in range(2):
+                result=run('-c',exercise)
+                self.assertEqual(result.returncode,0,result.stderr)
+            cli=str(backend/'tools'/'animal_descriptions.py')
+            result=run(cli,'export',str(dest),str(export_path))
+            self.assertEqual(result.returncode,0,result.stderr)
+            roster=json.loads((export_path/'animals.json').read_text())
+            self.assertEqual(len(roster),80)
+            self.assertTrue(all('展示犬' not in a['name'] and '（合成）' not in a['name'] for a in roster))
+            self.assertEqual(sum(len(a['photos']) for a in roster),240)
+            self.assertTrue(all(hashlib.sha256((export_path/p['path']).read_bytes()).hexdigest()==p['sha256']
+                                for a in roster for p in a['photos']))
+            first,second=roster[:2]
+            csv_path=directory/'descriptions.csv'
+            csv_path.write_text(f"animal_id,description\n{first['animal_id']},黑白短毛\n",encoding='utf-8')
+            self.assertIn('import: 1 animals',run(cli,'import',str(dest),str(csv_path)).stdout)
+            self.assertIn('import: 0 animals',run(cli,'import',str(dest),str(csv_path)).stdout)
+            json_path=directory/'descriptions.json'
+            valid={'animal_id':second['animal_id'],'name':second['name'],'description':'左耳有白斑'}
+            for invalid in (valid, {**valid,'animal_id':9999},{**valid,'name':'incorrect'},
+                            {**valid,'description':' '},{**valid,'description':'x'*1001}):
+                json_path.write_text(json.dumps([valid,invalid]))
+                self.assertEqual(run(cli,'import',str(dest),str(json_path)).returncode,1)
+                with closing(sqlite3.connect(dest)) as db:
+                    self.assertEqual(db.execute('SELECT description FROM animals WHERE id=?',
+                                                (second['animal_id'],)).fetchone()[0],'')
+            json_path.write_text(json.dumps([valid]))
+            self.assertIn('import: 1 animals',run(cli,'import',str(dest),str(json_path)).stdout)
+        self.assertEqual(hashlib.sha256(SEED.read_bytes()).hexdigest(),source_hash)
 
 if __name__=='__main__':unittest.main()

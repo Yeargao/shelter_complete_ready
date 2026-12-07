@@ -26,8 +26,8 @@ if adoption_only_enabled():
  if os.getenv('SHELTER_BIFOR_ENABLED')=='1':raise RuntimeError('BIFOR cannot be enabled in adoption-only mode')
  if os.getenv("SHELTER_CLIP_ENABLED")=="1" and not DB.exists():
   from clip_release import provision_prepared
-  provision_prepared(DB,enrich_demo=os.getenv('SHELTER_V7_DEMO_ENRICH')=='1')
- else:provision_adoption_only(DB,enrich_demo=os.getenv('SHELTER_V7_DEMO_ENRICH')=='1')
+  provision_prepared(DB,enrich_demo=os.getenv('SHELTER_V7_DEMO_ENRICH')=='1',v8=os.getenv('SHELTER_V8_DEMO_ENRICH')=='1')
+ else:provision_adoption_only(DB,enrich_demo=os.getenv('SHELTER_V7_DEMO_ENRICH')=='1',v8=os.getenv('SHELTER_V8_DEMO_ENRICH')=='1')
 elif adoption_only_path(DB):
  raise RuntimeError('Adoption-only DB requires explicit opt-in')
 if DB.name.startswith('bifor-demo-showcase-') and not DB.is_file():
@@ -816,6 +816,9 @@ def build_tasks(animals,overrides=None,include_done=False):
   generated_by_animal={}
   for r in c.execute('SELECT animal_id,label FROM generated_tasks'):
    generated_by_animal.setdefault(r['animal_id'],[]).append(r['label'])
+  demo_followups=set()
+  if adoption_only_enabled() and c.execute("SELECT 1 FROM sqlite_master WHERE name='demo_health_followups'").fetchone():
+   demo_followups={r[0] for r in c.execute('SELECT animal_id FROM demo_health_followups')}
   deworm_events={}
   for r in c.execute('SELECT animal_id,intake_date FROM deworming_events'):
    deworm_events.setdefault(r['animal_id'],set()).add(r['intake_date'])
@@ -824,6 +827,7 @@ def build_tasks(animals,overrides=None,include_done=False):
   defaults=[]
   if a['health_status'] in ('serious','sick','injured'):defaults.append('優先確認健康狀況')
   elif a['health_status']!='healthy':defaults.append('健康狀態待確認')
+  elif a['id'] in demo_followups:defaults.append('健康問題追蹤')
   vac=vaccinations.get(a['id'])
   if vac:defaults.append('疫苗施打')
   else:defaults.append('疫苗紀錄待確認')
