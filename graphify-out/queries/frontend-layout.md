@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `b3d9ee3078eb067d2689e4456fceff0eb6752cd8`
+Source SHA: `b8eb9aba659b7a0a54f680df6ad86d11b3d10091`
 
-Matched 131 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 139 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -39,8 +39,8 @@ Static extraction only; verify all edges against source.
 - Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
 - reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
 - AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
-- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L40`
-- examples — `frontend/src/pages/AgentEvaluation.tsx:L5`
+- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L140`
+- CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L108`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -73,7 +73,7 @@ Static extraction only; verify all edges against source.
 - AdoptionPage() → Questionnaire() (calls; EXTRACTED)
 - Questionnaire() → reset() (contains; EXTRACTED)
 - AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
-- AgentEvaluation.tsx → examples (contains; EXTRACTED)
+- AgentEvaluation.tsx → CapabilityCard() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -90,6 +90,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
 - frontend/src/index.css — L3, L5, L29, L30 (14 matches)
 - frontend/src/mobile.css — L5, L7, L11, L12 (14 matches)
+- frontend/src/pages/AgentEvaluation.css — L2, L3, L33, L35 (28 matches)
 - frontend/src/pages/HealthPage.css — L2 (1 matches)
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
@@ -102,4 +103,3 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L100, L103, L104, L105 (10 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L12, L21, L24, L25 (7 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L59, L60, L61, L62 (15 matches)
-- frontend/src/components/common/LeaveEditor.tsx — L8, L18, L19, L21 (11 matches)

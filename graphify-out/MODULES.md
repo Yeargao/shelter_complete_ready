@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `b3d9ee3078eb067d2689e4456fceff0eb6752cd8`
+Source SHA: `b8eb9aba659b7a0a54f680df6ad86d11b3d10091`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -154,6 +154,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/main.tsx](modules/f687de21d327881c.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/mobile.css](modules/6f69e526c5874b5d.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/pages/AdoptionPage.tsx](modules/4c40844332fb7cdd.md) — Page-level UI and user journeys.
+- [frontend/src/pages/AgentEvaluation.css](modules/67edb7623a45bdf7.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AgentEvaluation.tsx](modules/5ca9215c4413666a.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalCreate.tsx](modules/48dd7d9bd3be870f.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AnimalDetail.tsx](modules/ff78635eef491fe9.md) — Page-level UI and user journeys.
