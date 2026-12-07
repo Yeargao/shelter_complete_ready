@@ -156,3 +156,9 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
  .app-shell .shelter-adoption-heading{padding:18px}
  .app-shell .shelter-page-heading .shelter-heading-action{width:auto}
 }
+
+.app-shell .shelter-section-hero{background:linear-gradient(118deg,#17443b,#276c58);box-shadow:0 6px 20px #17443b18}
+.app-shell .shelter-section-hero .eyebrow{color:#c0e8d1;letter-spacing:.13em}
+.app-shell .shelter-section-hero p{color:#e0f0e5}
+.app-shell .shelter-guide-heading{background:#e5eee3;border:1px solid #d4e1d3;border-radius:19px;padding:20px}
+.app-shell .employee-heading:has(h1){color:var(--ds-text)}
