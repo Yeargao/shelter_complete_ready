@@ -15,9 +15,15 @@ def export(db, directory):
     directory.mkdir()
     photos = directory / 'photos'
     photos.mkdir()
-    animals = [dict(row) for row in db.execute(
-        'SELECT id AS animal_id,name,species,description FROM animals ORDER BY id')]
+    animals = [dict(row) for row in db.execute('''SELECT a.id AS animal_id,a.name,a.species,
+        a.description,a.photo_url,s.source_json FROM animals a
+        LEFT JOIN bifor_showcase_source s ON a.id=s.animal_id ORDER BY a.id''')]
     for animal in animals:
+        raw_source = animal.pop('source_json')
+        if raw_source:
+            provenance = json.loads(raw_source)
+            fields = ('dataset','dataset_version','license','license_url','attribution','source_id','source_url')
+            animal['photo_source'] = {key:provenance[key] for key in fields if key in provenance}
         rows = db.execute('''SELECT id,content,sha256 FROM bifor_showcase_photos
             WHERE animal_id=? ORDER BY id''', (animal['animal_id'],))
         paths = []
@@ -28,6 +34,8 @@ def export(db, directory):
             path.write_bytes(content)
             paths.append({'path':path.relative_to(directory).as_posix(), 'sha256':photo['sha256']})
         animal['photos'] = paths
+        if paths or not animal['photo_url']:
+            animal.pop('photo_url')
     (directory / 'animals.json').write_text(json.dumps(animals, ensure_ascii=False, indent=2)+'\n',
                                              encoding='utf-8')
     return len(animals)
