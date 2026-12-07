@@ -1,6 +1,6 @@
 # .github/workflows/chatbot-isolated-browser.yml
 
-Source SHA: `43ef9021c20130a9dab798c0d99e6351ab0ae18e`
+Source SHA: `951e06ce17d4e116ae77a0d1465b09c2738c100f`
 
 ## Purpose
 CI workflow.
