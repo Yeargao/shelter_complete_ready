@@ -100,3 +100,59 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 
 .adoption-search-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .adoption-search-actions button {padding-inline:3px;white-space:normal;min-height:44px}
+
+
+/* Shelter visual refresh: logged-in presentation only. Preserve login baseline,
+   weekly calendar geometry, workflow-specific colours, controls and permissions. */
+.app-shell{--ds-text:#213932;--ds-muted:#536860;--ds-primary:#247965;--ds-primary-hover:#17443b;--ds-focus:#16705c;--ds-border:#dce5dd;--ds-surface:#fff;--ds-canvas:#f5f6f2;--ds-radius-panel:19px;--ds-radius-control:10px;background:var(--ds-canvas);color:var(--ds-text)}
+.app-shell .sidebar{background:#17443b;color:#e2eee7}
+.app-shell .brand-icon{background:#326b58;color:#fff;border:1px solid #55947c}
+.app-shell .brand small{color:#c5dacf}
+.app-shell .sidebar-label{color:#b7d0c4}
+.app-shell .nav-item{color:#dcece3}
+.app-shell .nav-item span{display:grid;place-items:center;flex:none}
+.app-shell .nav-item:hover,.app-shell .nav-item.active{background:#326b58;color:#fff}
+.app-shell .nav-item.active{box-shadow:inset 3px 0 #a7e4bf}
+.app-shell .sidebar-footer{border-color:#477563;color:#dcece3}
+.app-shell .sidebar-collapse-toggle{background:#326b58!important;border-color:#659883;color:#fff!important}
+.app-shell .sidebar-footer button.secondary{background:#326b58;color:#fff}
+.app-shell .topbar{background:#fff;border-color:var(--ds-border);color:var(--ds-muted)}
+.app-shell .top-pill{background:#e2eee7;color:#17443b;letter-spacing:.06em}
+.app-shell .panel,.app-shell .metric,.app-shell .quick{border-color:var(--ds-border);box-shadow:0 3px 14px #244b340b}
+.app-shell .metric,.app-shell .quick{border-radius:17px}
+.app-shell .metric strong,.app-shell .quick{color:var(--ds-text)}
+.app-shell .quick span{color:#216d59}
+.app-shell .quick:focus-visible,.app-shell .quick:hover{border-color:#60947d}
+.app-shell .data-table th{background:#eef3ed;color:#465e52}
+.app-shell .data-table td{border-bottom-color:#e6ece5;color:#354c43}
+.app-shell .data-table tr:hover td{background:#f6f8f4}
+.app-shell .status{background:#e2eee7;color:#17443b}
+.app-shell button.secondary{background:#e2eee7;color:#17443b}
+.app-shell .ux-progress-panel,.app-shell .ux-comparison,.app-shell .ux-animal-card{border-color:var(--ds-border)}
+.app-shell .ux-animal-card{background:#fff;border-radius:15px}
+.app-shell .ux-animal-card>a{color:var(--ds-text)}
+.app-shell .ux-animal-id img,.app-shell .ux-animal-card img{background:#edf3ed}
+.app-shell .ux-animal-placeholder{background:#e2eee7;color:#17443b}
+.app-shell .ux-progress-panel progress,.app-shell .ux-workload progress{accent-color:#247965}
+.app-shell .shelter-kicker{display:block;font-size:11px;font-weight:800;letter-spacing:.14em;color:#536860;margin-bottom:5px}
+.app-shell .shelter-page-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.app-shell .shelter-heading-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px}
+.app-shell .shelter-dashboard-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(118deg,#17443b,#276c58);border-radius:22px;box-shadow:0 6px 20px #17443b18;overflow:hidden}
+.app-shell .shelter-dashboard-hero h2{font-size:clamp(22px,3vw,30px);margin:10px 0;color:#fff;line-height:1.4}
+.app-shell .shelter-dashboard-hero p{color:#e0f0e5;max-width:520px}
+.app-shell .shelter-dashboard-hero .eyebrow{color:#c0e8d1;letter-spacing:.13em}
+.app-shell .shelter-hero-art{width:112px;height:112px;flex:none;color:#b6e5ca;opacity:.8}
+.app-shell .shelter-resource-overview .metric{background:#fafbf8}
+.app-shell .shelter-adoption-heading{background:#e5eee3;border:1px solid #d4e1d3;border-radius:22px;padding:22px 26px}
+.app-shell .shelter-adoption-intro{font-size:17px;font-weight:700;color:#214c3b;margin-top:10px}
+.app-shell .shelter-adoption-search{background:#fff}
+.app-shell .shelter-adoption-card img{background:#eef3ed;border-radius:14px}
+.app-shell .shelter-adoption-card h3 a{color:#17443b;text-decoration:underline;text-underline-offset:3px}
+.app-shell .staff-progress-panel{background:#f5faf4}
+.app-shell .weekly-board-panel{border-color:var(--ds-border)}
+@media(max-width:680px){
+ .app-shell .shelter-dashboard-hero{gap:10px;padding:20px}
+ .app-shell .shelter-hero-art{width:58px;height:58px}
+ .app-shell .shelter-adoption-heading{padding:18px}
+ .app-shell .shelter-page-heading .shelter-heading-action{width:auto}
+}
