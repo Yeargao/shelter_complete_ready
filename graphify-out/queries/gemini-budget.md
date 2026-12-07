@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `97f868c576ca484b5175974d9da363ee2bb2feac`
 
 Matched 97 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -33,7 +33,7 @@ Static extraction only; verify all edges against source.
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
-- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5278`
+- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5367`
 - asserted_execution() — `backend/care_dialogue.py:L121`
 - Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 - choices() — `backend/care_dialogue.py:L45`

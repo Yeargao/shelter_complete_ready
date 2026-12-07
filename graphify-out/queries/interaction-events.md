@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `97f868c576ca484b5175974d9da363ee2bb2feac`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -27,10 +27,10 @@ Static extraction only; verify all edges against source.
 - submit() — `backend/report_amendment.py:L161`
 - confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L171`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L296`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L312`
 - submitMove() — `frontend/src/pages/ResourcePage.tsx:L235`
-- BiforConfirmation — `frontend/src/services/api.ts:L105`
-- BiforConfirmInput — `frontend/src/services/api.ts:L104`
+- BiforConfirmation — `frontend/src/services/api.ts:L106`
+- BiforConfirmInput — `frontend/src/services/api.ts:L105`
 - HTTPRedirectHandler — `:`
 - .submit() — `tests/adoption_speed_browser.py:L33`
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
@@ -91,15 +91,15 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L101, L102, L104, L105 (7 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L26, L27, L28 (3 matches)
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
-- frontend/src/components/common/LeaveEditor.tsx — L18, L20, L22, L23 (7 matches)
+- frontend/src/components/common/LeaveEditor.tsx — L21, L23, L25, L27 (8 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L35, L36, L39, L44 (7 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L83, L90, L108, L109 (4 matches)
 - frontend/src/components/common/ShelterChat.tsx — L70, L72, L73, L220 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (12 matches)
+- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (11 matches)
 - frontend/src/pages/AnimalCreate.tsx — L5 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L32, L36 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L18 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L114, L124, L388, L389 (69 matches)
+- frontend/src/pages/ResourcePage.tsx — L114, L124, L404, L405 (69 matches)

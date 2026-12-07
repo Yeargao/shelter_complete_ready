@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `4f2d0f9cee7031309eea89c6dba59d7dafb73c68`
+Source SHA: `97f868c576ca484b5175974d9da363ee2bb2feac`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -109,6 +109,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/task_journal.py](modules/5d0a90c9ea025746.md) — Backend source; inspect actual entry points before editing.
 - [backend/test_chat_agent.py](modules/cf4864c3ef6221b9.md) — Backend source; inspect actual entry points before editing.
 - [backend/test_smart_tools.py](modules/08577ae6a1c6c699.md) — Backend source; inspect actual entry points before editing.
+- [backend/tools/animal_descriptions.py](modules/07a0264f5060a63f.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/audit_injury_task_duplicates.py](modules/b2892a90abb03e5b.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/import_austin_162.py](modules/b79ece9a2711159b.md) — Backend source; inspect actual entry points before editing.
 - [backend/tools/inspect_consistency_findings.py](modules/c41f96c575fed8d6.md) — Backend source; inspect actual entry points before editing.
