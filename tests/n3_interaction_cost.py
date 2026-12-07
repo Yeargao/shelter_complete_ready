@@ -29,7 +29,7 @@ def collect(out):
                             action()
                             actions.append({'action':name,'ms':round((time.perf_counter()-start)*1000,2)})
                         def animals():
-                            page.locator('nav a[href="/animals"]').click()
+                            page.locator('nav a[href="/animals"]:visible').click()
                             expect(page.get_by_role('heading',name='動物列表')).to_be_visible()
                         step('open animal list',animals)
                         def search():
