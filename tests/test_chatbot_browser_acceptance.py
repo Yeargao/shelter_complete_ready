@@ -1305,15 +1305,27 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_premerge_desktop_read_only_controls(self):
         manager = self.page('01')
         manager.goto(ORIGIN, wait_until='networkidle')
-        overview = manager.locator('.shelter-resource-overview')
-        expect(overview.locator('.overview-grid .metric')).to_have_count(6)
-        self.assertEqual(overview.locator('.overview-grid').evaluate(
-            "el => getComputedStyle(el).gridTemplateColumns.split(' ').length"), 3)
-        expect(overview.get_by_text('規則式資源估算', exact=True)).to_have_count(0)
+        overview = self.api(manager, 'GET', '/api/schedule/overview')
+        cards = manager.locator('.shelter-stat-grid .shelter-stat-card')
+        occupancy = manager.get_by_role('progressbar', name='收容容量使用率')
+        expect(cards).to_have_count(4)
+        expect(cards.first.locator(':scope > strong')).to_have_text(str(overview['current_count']))
+        if overview['capacity'] > 0:
+            expect(occupancy).to_have_attribute('max', str(overview['capacity']))
+            expect(occupancy).to_have_attribute('value', str(min(overview['current_count'], overview['capacity'])))
+        expect(manager.locator('.shelter-resource-overview')).to_have_count(0)
+        expect(manager.get_by_text('規則式資源估算', exact=True)).to_have_count(0)
+        self.assertEqual(manager.locator('.shelter-stat-grid').evaluate(
+            "el => getComputedStyle(el).gridTemplateColumns.split(' ').length"), 4)
         desktop = manager.viewport_size
         manager.set_viewport_size({'width':390,'height':844})
-        expect(overview.locator('.overview-grid .metric')).to_have_count(6)
-        expect(overview.get_by_text('規則式資源估算', exact=True)).to_have_count(0)
+        expect(cards).to_have_count(4)
+        self.assertEqual(manager.locator('.shelter-stat-grid').evaluate(
+            "el => getComputedStyle(el).gridTemplateColumns.split(' ').length"), 2)
+        if overview['capacity'] > 0:
+            expect(occupancy).to_be_visible()
+            expect(occupancy).to_have_attribute('max', str(overview['capacity']))
+        expect(manager.get_by_text('規則式資源估算', exact=True)).to_have_count(0)
         manager.set_viewport_size(desktop)
         manager.goto(ORIGIN + '/animals')
         heading = manager.locator('.ux-animal-list-heading')
@@ -1321,7 +1333,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         sort = heading.get_by_label('排序')
         sort.select_option('stay')
         expect(sort).to_have_value('stay')
-        heading.get_by_role('button', name=re.compile('清除篩選')).click()
+        manager.locator('.shelter-animal-filters').get_by_role('button', name=re.compile('清除篩選')).click()
         expect(sort).to_have_value('')
         nav = manager.get_by_role('navigation', name='主要導覽')
         if nav.get_by_role('button', name='更多').is_visible():

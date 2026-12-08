@@ -1,5 +1,5 @@
 # Active blockers — PR35 integrated frontend recovery
-- Exact integrated build, browser tests, screenshot comparison and Graphify/doc gates pending; local Git checkout DNS blocked. Prior CI incomplete; generated-only action_required is not a pass.
+- Integrated source 3163dc74: 11/15 workflow passes, 4 failed (CLIP duplicate link, ambiguous alert, old homepage layout assertion, historical questionnaire route). Corrective candidate preserves research UI on separate guarded route and tests updated for explicitly changed layout. New build/browser/screenshot gates pending. Graphify published 3dd07970 (15 action_required, no jobs available); no proof of reason or acceptance. Local Git checkout DNS blocked; do not repeat blocked runs or bypass cost limits.
 - Independent human-balance objective and server cancellation not verified; two real policies and preview discard preserved. No backend change.
 - Remaining account artifact/cache allowance unavailable; public standard free runners and zero-dollar hard stop only. Strict research gates separate. Main and production unchanged pending release acceptance.
 

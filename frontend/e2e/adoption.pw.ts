@@ -128,7 +128,8 @@ for (const width of widths) {
         const hero=page.locator('.shelter-adoption-hero');
         await expect(hero).toBeVisible();
         await expect(hero.getByRole('button')).toHaveCount(0);
-        await expect(page.getByRole('link',{name:'查看詳情：測試犬'})).toBeVisible();
+        await expect(page.getByRole('article').getByRole('link')).toHaveCount(1);
+        await expect(page.getByRole('link',{name:'查看詳情：測試犬'})).toHaveAttribute('href','/animals/1');
         expect(await hero.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
       }
       await capture(page, width, 'rank');
@@ -166,7 +167,7 @@ for (const width of widths) {
         expect(browseCalls).toBe(beforeFilter);
         failNextBrowse=true;
         await page.getByRole('button',{name:'搜尋',exact:true}).click();
-        await expect(page.getByRole('alert')).toContainText('搜尋暫時失敗');
+        await expect(page.getByRole('alert').filter({hasText:'搜尋暫時失敗'})).toBeVisible();
         await capture(page,width,'browse-error');
         await page.getByRole('button',{name:'重試',exact:true}).click();
         await expect(page.getByRole('article')).toContainText('測試犬');
@@ -177,7 +178,8 @@ for (const width of widths) {
         visualBrowse=false;
         const beforeDisabled=browseCalls;
         await page.reload();
-        await expect(page.getByRole('alert')).toContainText('領養搜尋暫時無法使用');
+        await expect(page.getByRole('alert').filter({hasText:'領養搜尋暫時無法使用'})).toHaveCount(1);
+        await expect(page.getByRole('alert').filter({hasText:'領養搜尋暫時無法使用'})).toBeVisible();
         await expect(page.getByRole('heading',{name:'領養媒合問卷'})).toHaveCount(0);
         await expect(page.getByRole('button',{name:'搜尋',exact:true})).toHaveCount(0);
         expect(browseCalls).toBe(beforeDisabled);

@@ -51,7 +51,7 @@ class AdoptionSpeedBrowser(unittest.TestCase):
             for r in rec:self.assertEqual((r['dewormed'],r['vaccinated'],r['sterilized'],r['health']),('yes','yes','yes','healthy'))
         expect(page.get_by_role('heading',name='領養優先推薦',exact=True)).to_be_visible()
         expect(page.locator('#main-content article')).to_have_count(len(rec))
-        if not rec:expect(page.get_by_text('目前沒有符合條件的研究展示動物。')).to_be_visible()
+        if not rec:expect(page.get_by_text('目前沒有符合條件的動物。',exact=True)).to_be_visible()
         self.fit(page)
         return rec
     def test_enabled_reflow_and_real_auth(self):
@@ -62,6 +62,10 @@ class AdoptionSpeedBrowser(unittest.TestCase):
                 # Direct route exercises actual manager gate at every viewport; desktop nav checked separately.
                 if width==1280:page.get_by_role('navigation',name='主要導覽').get_by_role('link',name='領養',exact=True).click()
                 else:page.goto(ORIGIN+'/adoption')
+                expect(page.get_by_text('領養搜尋暫時無法使用',exact=True)).to_be_visible(timeout=60000)
+                expect(page.get_by_role('heading',name='領養媒合問卷')).to_have_count(0)
+                self.fit(page)
+                page.goto(ORIGIN+'/ai-tools/adoption-questionnaire')
                 expect(page.get_by_role('heading',name='領養媒合問卷')).to_be_visible(timeout=60000)
                 self.fit(page)
                 strict=self.submit(page,1)
@@ -81,6 +85,10 @@ class AdoptionSpeedBrowser(unittest.TestCase):
         self.assertEqual(employee.request.get(ORIGIN+'/api/adoption/questionnaire',headers=headers).status,403)
         self.assertEqual(employee.request.post(ORIGIN+'/api/adoption/recommendations',headers=headers,data={'questionnaire_version':'adoption-priority-v1','answers':dict.fromkeys(QUESTIONS,2)}).status,403)
         self.assertEqual(employee.request.get(ORIGIN+'/api/adoption/questionnaire').status,401)
+        employee.goto(ORIGIN+'/ai-tools/adoption-questionnaire')
+        expect(employee.get_by_role('heading',name='領養研究驗證')).to_have_count(0)
+        expect(employee.get_by_role('heading',name='領養媒合問卷')).to_have_count(0)
+        self.assertTrue(employee.url.rstrip('/') == ORIGIN)
         self.assertEqual(self.snapshot(),before)
 
 if __name__=='__main__':unittest.main(verbosity=2)
