@@ -640,6 +640,21 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for card, value in zip(cards.all(), (overview['current_count'], len(today), pending, overview['open_issues'])):
             expect(card.locator(':scope > strong')).to_have_text(str(value))
         expect(manager.get_by_role('progressbar', name='今日照護任務完成進度')).to_have_attribute('value', str(done))
+        expect(cards.locator('.shelter-stat-arrow')).to_have_count(4)
+        expect(manager.get_by_role('heading', name='即時資源概況', exact=True)).to_have_count(0)
+        expect(manager.get_by_role('heading', name='待處理事項', exact=True)).to_have_count(0)
+        expect(manager.get_by_role('heading', name='最近建檔', exact=True)).to_be_visible()
+        if overview['capacity'] > 0:
+            occupancy = manager.get_by_role('progressbar', name='收容容量使用率')
+            expect(occupancy).to_have_attribute('max', str(overview['capacity']))
+            expect(occupancy).to_have_attribute('value', str(min(overview['current_count'], overview['capacity'])))
+            self.assertTrue(manager.evaluate("""() => {
+                const banners = [...document.querySelectorAll('.shelter-progress-banner')];
+                const stats = document.querySelector('.shelter-stat-grid');
+                return banners.length === 2 &&
+                    Boolean(banners[0].compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+                    Boolean(stats.compareDocumentPosition(banners[1]) & Node.DOCUMENT_POSITION_FOLLOWING);
+            }"""))
         expect(manager.get_by_role('heading', name='本週照護任務', exact=True)).to_be_visible()
         expect(manager.get_by_role('heading', name='最近建檔', exact=True)).to_be_visible()
         chart = manager.get_by_role('group', name='七天照護任務數')
@@ -684,6 +699,25 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_role('navigation', name='主要導覽').get_by_role('link', name='資源配置').click()
         expect(manager.get_by_role('heading', name='資源配置', exact=True)).to_be_visible()
         expect(manager.locator('.weekly-calendar')).to_be_visible(timeout=60000)
+        expect(manager.locator('.shelter-resource-metric')).to_have_count(4)
+        manager.get_by_role('navigation', name='主要導覽').get_by_role('link', name='動物列表', exact=True).click()
+        expect(manager.get_by_role('heading', name='動物列表', exact=True)).to_be_visible()
+        for width in (320, 360, 390, 768, 1024, 1280, 1440):
+            with self.subTest(filter_width=width):
+                manager.set_viewport_size({'width': width, 'height': 844})
+                self.assertTrue(manager.evaluate("""() => {
+                    const labels = [...document.querySelectorAll('.shelter-animal-filters > label:not(.shelter-animal-search)')];
+                    if (labels.length !== 4) return false;
+                    const boxes = labels.map(e => e.getBoundingClientRect());
+                    const near = (a,b) => Math.abs(a-b) <= 2;
+                    const equalWidths = boxes.every(b => near(b.width,boxes[0].width));
+                    const equalHeights = boxes.every(b => near(b.height,boxes[0].height));
+                    return equalWidths && equalHeights &&
+                        (innerWidth <= 680 ? near(boxes[0].top,boxes[1].top) && near(boxes[2].top,boxes[3].top) &&
+                            boxes[2].top > boxes[0].top && near(boxes[0].left,boxes[2].left) && near(boxes[1].left,boxes[3].left) :
+                            boxes.every(b => near(b.top,boxes[0].top))) &&
+                        document.documentElement.scrollWidth <= innerWidth + 1;
+                }"""))
         staff = self.page('02', mobile=True)
         staff.keyboard.press('Escape')
         staff.get_by_role('navigation', name='主要導覽').get_by_role('button', name='更多').click()
@@ -1372,8 +1406,10 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for width in (320, 360, 390, 768, 1024, 1280, 1440):
             with self.subTest(width=width):
                 manager.set_viewport_size({'width': width, 'height': 900})
-                for label in ('員工資料', '請假管理', '重新排程'):
+                expect(tabs.get_by_role('button')).to_have_count(2)
+                for label in ('員工資料', '請假管理'):
                     expect(tabs.get_by_role('button', name=label, exact=True)).to_be_visible()
+                expect(manager.get_by_role('button', name='重新排程', exact=True)).to_be_visible()
         manager.set_viewport_size({'width': 390, 'height': 844})
         leave_tab = tabs.get_by_role('button', name='請假管理', exact=True)
         leave_tab.click()

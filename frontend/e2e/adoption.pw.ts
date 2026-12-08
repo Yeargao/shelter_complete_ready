@@ -124,6 +124,13 @@ for (const width of widths) {
       });
       await page.goto('/adoption');
       await expect(page.getByRole('article')).toContainText('測試犬');
+      if (!process.env.SHELTER_VISUAL_FRONTEND) {
+        const hero=page.locator('.shelter-adoption-hero');
+        await expect(hero).toBeVisible();
+        await expect(hero.getByRole('button')).toHaveCount(0);
+        await expect(page.getByRole('link',{name:'查看詳情：測試犬'})).toBeVisible();
+        expect(await hero.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+      }
       await capture(page, width, 'rank');
       await page.getByLabel('描述想找的動物').fill(description);
       await page.getByRole('button', {name: '搜尋', exact: true}).click();

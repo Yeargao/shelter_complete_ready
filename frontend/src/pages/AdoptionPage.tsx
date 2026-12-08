@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {api} from '../services/api';
-import {PawPrint} from 'lucide-react';
+import {ArrowRight,PawPrint} from 'lucide-react';
 const FILTERS=[
  ['dewormed','驅蟲已完成','yes'],['vaccinated','疫苗已接種','yes'],
  ['sterilized','已絕育','yes'],['health','健康（不需傷病照護）','healthy']
@@ -54,7 +54,7 @@ function Browse(){
    <p role="status">符合篩選：{total} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
-   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
+   <div className="shelter-adoption-grid">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
     <h3>{currentOffset+i+1}. <Link to={'/animals/'+a.animal_id}>{a.name}</Link></h3>
     <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · {a.breed??'品種未知'} · {a.age_months===null?'年齡未知':a.age_months+' 個月'}</p>
@@ -62,6 +62,7 @@ function Browse(){
     <p>健康：{a.health==='healthy'?'健康（合成）':'傷病照護（合成）'}</p>
     {a.visual_score!==undefined&&<p>外觀相似度：{a.visual_score.toFixed(3)}</p>}
     <p className="muted">領養難度：{a.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（非天數或成功率）</p>
+    <Link className="shelter-adoption-detail" to={'/animals/'+a.animal_id} aria-label={'查看詳情：'+a.name}><ArrowRight size={16} aria-hidden="true"/> 查看詳情</Link>
    </article>)}</div>
    {total>0&&<nav className="flex flex-wrap items-center gap-2" aria-label="領養結果分頁"><button type="button" className="secondary" disabled={busy||currentOffset===0} onClick={()=>{setPageRequested(true);setOffset(Math.max(0,currentOffset-12))}}>上一頁</button><span role="status">第 {Math.floor(currentOffset/12)+1} / {Math.ceil(total/12)} 頁</span><button type="button" className="secondary" disabled={busy||currentOffset+12>=total} onClick={()=>{setPageRequested(true);setOffset(currentOffset+12)}}>下一頁</button></nav>}
   </div>}

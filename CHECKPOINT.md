@@ -1,3 +1,21 @@
+# Active checkpoint — PR35 integrated frontend recovery (2026-12-08)
+- Active branch: improve/shelter-prototype-completion
+- Active PR: 35
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: e400cd1e539bd669c957429b0c9f98a4a2a1869b (PR34; backend retained).
+- Owner requests remaining frontend integration, CI, visual review and release. USD 0 hard stop; no paid calls, provider env/plan/DB mutation, force push or duplicate deployment. Release only after required gates.
+- Verified PR35 tip 9d3b6aa254916243907aac5b3aa617c6a644e29d, recovery tip 4ede53605f8a25293fa3d7daef80a80e21496ab8; original HTML, requirements and six references recovered in handoff. App/AnimalList/ResourcePage blobs match main before integration. Shared Dashboard combines occupancy-first banner, four arrows, matching care progress, bounded real recent intake, removes redundant ResourceOverview/pending panel, retains PR35 weekly chart and real today tasks in collapsible section. Adoption retains explicit disabled/retry, adds detail CTA and grid. StaffHome remains PR35. No backend edits.
+- FE-01..06 candidate: mobile 2x2 and desktop 4 filters, remove specified preview UI, separate replan button beside two employee tabs, green mobile brand and paw, shared 15-minute calendar and compact toolbar retained, automatic initial dispatch retained. FE-07 two supported policies preserved; third disabled, no fake policy/cancellation claim. Browser tests cover geometry, occupancy/order/arrows, removed headings, chart/recent, standalone replan, adoption hero/link and disabled state.
+- Prior 9b88688b: 9 successful workflows, 5 cancelled, Document consistency failure (operational active PR mismatch; stale review advisories distinct). Generated tip 9d3b6aa2: 15 action_required, not acceptance. Exact integrated CI, Graphify regeneration and actual screenshots pending. Local checkout DNS failure confirmed. No candidate build/visual pass claimed.
+- Graphify-first: existing AGENTS, GRAPHIFY, metadata, frontend-layout and browser-acceptance consulted in preceding handoff, current actual branch files rechecked. Retrieval totals unavailable. Single integration writer; remote recovery branch preserved. 
+- Remaining: check exact SHA/CI, actual affected screenshots at seven widths, strict research evidence, free allowance, merge and native provider deployment after gates. Third solver objective and genuine cancellation require backend scope.
+
+---
+
 # Active checkpoint — restore approved Shelter prototype (2026-12-08)
 - Active branch: improve/shelter-prototype-completion
 - Active PR: 35
