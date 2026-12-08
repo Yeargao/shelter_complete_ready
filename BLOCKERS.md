@@ -1,7 +1,7 @@
 # Active blockers — resource optimization follow-up
 - CPU-only package and isolated lean benchmark passed at 3ba06c5c7f94d483f32d506ce29272d6bac1787b; 80 scores exact, 16 rankings exact, no NCCL. Full-app serial pair 512MiB/no swap/0.1CPU passed with 98/98 tasks, zero OOM/kill, transaction/RBAC/CAS preserved. Post memory.current 170442752 -> 68096000 bytes. Queued foreground ~44s -> ~51s; still no overlap/p99.
-- New lean worker build and selection candidate must pass actual constrained real-model worker test, all regressions and disk cost review. No frontend changes. Current reserve unchanged; no guessed production sizing. 
-- Previous Graphify jobs failed checkpoint required-field parsing (our formatting error); restored canonical fields. Fresh publication and operational audit pending. Strict research diagnostic remains separate. 
+- New lean worker build and selection candidate must pass actual constrained real-model worker test, all regressions and disk cost review. No frontend changes. Current reserve unchanged; no guessed production sizing. Latest CI status is in CHECKPOINT.md. 
+- Previous Graphify jobs failed checkpoint required-field parsing (our formatting error); restored canonical fields. Fresh Graphify published and operational audit passed at source c228284d, derived 3530342c. Strict research diagnostic remains separate. 
 - Remaining: safe bounded foreground concurrency, repeated/alternating full app workload and p50/p95/p99, solver thread/workload matrix, full formal gates, and verified free artifact/cache allowance. No PR/main/deploy until necessary gates and cost proven; N2/N3 IN_PROGRESS, NF NOT_STARTED. Local Git DNS unavailable; ChatGPT only, no Codex invocation.
 
 
