@@ -1,3 +1,13 @@
+# Active blockers — frontend recovery and PR35 integration
+- Parallel Draft PR35 appeared while independent frontend changes were being committed. No competing PR or duplicate CI initiated; source and selective handoff in CHECKPOINT.md. Do not overwrite concurrent work; one integrator must verify both actual branch tips.
+- Actual full Git checkout unavailable (DNS). No candidate build, Playwright, actual screenshot or CI acceptance yet. Existing PR35 exact-source CI is separate and must not be credited to these commits. Re-run necessary tests only on the eventual combined source under USD 0 hard-stop and confirmed free allowance.
+- User's written FE-03 retains employee-setting replan despite earlier request to remove replan tab; candidate uses two tabs and a separate guarded button. Keep existing API and preview/apply semantics. User's later dashboard reference requires occupancy above cards; do not retain old ResourceOverview or duplicate pending section.
+- Backend only supports coverage_first / urgent_first; independent human-balance solver objective and actual in-flight worker cancellation not implemented, require dedicated backend scope and regression. No fake policy and no new backend changes in this frontend branch.
+- FE-02 written spec preserves necessary fallback logic; PR35 hides fallback UI, verify explicit unavailable mode and underlying API/feature flags before declaring acceptance. Model interpretation and actual data remain mandatory.
+- Production unchanged, no merge or deployment; numerical free artifact/storage headroom and strict research gates remain unverified.
+
+---
+
 # Active blockers — resource optimization follow-up
 - Draft PR #34 opened; original PR CI not yet complete. Supplemental exact 93e9fc53 11/11 jobs pass. Owner SKU screenshot shows all billed amounts USD 0, including storage; proceed with necessary public standard runners only under previous zero-dollar hard stop unchanged, stop on quota/budget block. Numerical remaining storage and post-run billed amount not verified; no paid operation authorized. Initial opened-event checkpoint may not yet contain assigned PR; synchronized head must pass original checks.
 - New solver/foreground flags remain off in production; calibrated fixture settings not universal. Production activation/authorization and exact main deploy verification remain. Strict research diagnostic 1 and original formal N2/N3/NF gates separate; no frontend source changes, production data/env/plan/budget changes or merge.
