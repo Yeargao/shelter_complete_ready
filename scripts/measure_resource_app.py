@@ -79,7 +79,7 @@ def main():
         if MODE=='supervised':
             deadline=time.monotonic()+30
             while time.monotonic()<deadline and not preview.done():
-                processes=subprocess.check_output(['docker','top',CONTAINER,'-eo','args'],text=True)
+                processes=subprocess.check_output(['docker','top',CONTAINER,'-eo','pid,args'],text=True)
                 if 'low_memory_worker.py schedule' in processes:break
                 time.sleep(.1)
             else:raise AssertionError('Native schedule child not observed')

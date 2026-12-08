@@ -1,3 +1,10 @@
+# Active blockers — resource optimization follow-up
+- Latest targeted run 47961352251 browser/graph passed; app failure confirmed Docker top requires PID field; only inprocess results valid. Candidate benchmark repair not yet verified. Actual queue delay ~44s, no foreground overlap or p99 evidence.
+- CPU-only migration candidate pending actual installation, same pinned model scores/16 ranking combinations, wheel/disk/RSS/inference measurements and full regression; separate lean venv is benchmark only until safe actual worker integration validated. Keep full research dependency separate. No production flags changed.
+- Original runtime 285/285 backend and 49/49 browser, standalone solver constrained pass, synthetic photo projection and actual browser pair evidence retained. Fixture reserve 146 MiB is not production sizing. Need full 512MiB constrained app, repeated/alternating model and solver, actual safe foreground concurrency, current graph, full CI and free storage allowance. No PR/main/deploy until necessary gates and budget proven; N2/N3 IN_PROGRESS, NF NOT_STARTED.
+
+---
+
 # Active blockers — resource admission
 - Standalone native solver benchmark and 285/285 backend / 49/49 browser original runtime regressions passed. Latest Graphify committed at fe27d8b712176b12afbabc75bb91caecf493a5e9, indexed 6361a0a87b6ff964525be352693fc3bfb03b1b36. No release/research final claim.
 - Full app and paired browser benchmark first run 47960302207 failed at isolated fixture mapping and DevTools response-body eviction, respectively. Test-only fixes 6361a0a8, retry 47960892546: graphify-build 147122698837: completed/success; app-constrained 147122699381: in_progress/pending; paired-browser 147122699476: completed/failure. Actual paired data still requires confirmed logs; no use of fixture reserve as production sizing. Current runtime serializes foreground with active solver; safe overlap remains to implement/verify, no p99 or broad concurrent-write evidence.

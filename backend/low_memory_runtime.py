@@ -207,10 +207,9 @@ class SegmentedBifor:
 
 class EvictingAdoptionPredictor:
     def __init__(self,archive,digest):
-        from adoption_speed import read_model_archive
-        from importlib.metadata import version
+        from adoption_speed import read_model_archive, installed_xgboost_version
         self.archive=str(Path(archive).resolve());self.digest=digest
-        self.manifest,data=read_model_archive(self.archive,digest,version('xgboost'))
+        self.manifest,data=read_model_archive(self.archive,digest,installed_xgboost_version())
         self.encoder=json.loads(data['encoder.json'])
 
     def predict(self,profiles):

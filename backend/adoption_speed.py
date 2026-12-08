@@ -34,6 +34,34 @@ def project(f, breed):
                 dewormed=FLAGS[f['Dewormed']], sterilized=FLAGS[f['Sterilized']],
                 health_status={1:'healthy',2:'needs_review',3:'serious'}[f['Health']])
 
+def installed_xgboost_version():
+    """Resolve distribution metadata without importing the native runtime.
+
+    Both packages provide the same Python module; installing both is unsafe.
+    The parent must keep checking the manifest without loading the model.
+    """
+    from importlib.metadata import PackageNotFoundError, version
+    installed = []
+    for name in ('xgboost', 'xgboost-cpu'):
+        try:
+            installed.append((name, version(name)))
+        except PackageNotFoundError:
+            pass
+    if not installed:
+        raise PackageNotFoundError('xgboost or xgboost-cpu')
+    if len(installed) != 1:
+        raise ValueError('Conflicting XGBoost distributions')
+    return installed[0][1]
+
+
+def native_xgboost():
+    expected = installed_xgboost_version()
+    import xgboost as xgb
+    if xgb.__version__ != expected:
+        raise ValueError('XGBoost distribution/module version mismatch')
+    return xgb
+
+
 def read_model_archive(archive,expected_sha,installed_version):
     raw = Path(archive).read_bytes()
     if not expected_sha or hashlib.sha256(raw).hexdigest()!=expected_sha:
@@ -58,7 +86,7 @@ class AdoptionSpeedPredictor:
     """Model-only inference from a pinned archive, without listings or labels."""
 
     def __init__(self, archive, expected_sha):
-        import xgboost as xgb
+        xgb=native_xgboost()
         m,data=read_model_archive(archive,expected_sha,xgb.__version__)
         self._load_native(data['encoder.json'],data['model.ubj'])
         self.manifest=m
@@ -92,7 +120,7 @@ class AdoptionSpeedPredictor:
 
 class AdoptionSpeedModel(AdoptionSpeedPredictor):
     def __init__(self, directory, expected_sha, model_archive=None, archive_sha=None):
-        import xgboost as xgb
+        xgb=native_xgboost()
         d=Path(directory)
         if not expected_sha or sha(d/'manifest.json') != expected_sha:
             raise ValueError('Untrusted manifest')
