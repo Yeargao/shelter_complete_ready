@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `80b35128f81b2db1b1da34379d0f1edac97333ed`
+Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
 
-Matched 102 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -33,6 +33,7 @@ Static extraction only; verify all edges against source.
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/resource-admission-integration.yml:L23`
 - GEMINI_API_KEY — `.github/workflows/resource-admission-integration.yml:L22`
 - GEMINI_API_KEY — `.github/workflows/resource-browser-native-acceptance.yml:L22`
+- GEMINI_API_KEY — `.github/workflows/resource-mixed-load.yml:L17`
 - GEMINI_API_KEY — `.github/workflows/resource-targeted-performance.yml:L18`
 - GEMINI_API_KEY — `.github/workflows/resource-xgboost-parity.yml:L25`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
@@ -40,11 +41,9 @@ Static extraction only; verify all edges against source.
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
 - .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5476`
 - asserted_execution() — `backend/care_dialogue.py:L121`
-- Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
 
 ## Edges
 - care_dialogue.py → asserted_execution() (contains; EXTRACTED)
-- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - llm_service.py → gemini_call() (indirect_call; INFERRED)
 - llm_service.py → GeminiTransportDisabled (contains; EXTRACTED)
 - gemini_call() → GeminiTransportDisabled (calls; EXTRACTED)
@@ -66,6 +65,7 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → re (imports; EXTRACTED)
 - care_dialogue.py → typing (imports_from; EXTRACTED)
 - asserted_execution() → re (calls; EXTRACTED)
+- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
 - care_summary.py → llm_service.py (imports; EXTRACTED)
 - chat_agent.py → care_dialogue.py (imports; EXTRACTED)

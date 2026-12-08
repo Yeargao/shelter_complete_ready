@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `80b35128f81b2db1b1da34379d0f1edac97333ed`
+Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -30,6 +30,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/n3-ux.yml](modules/288853b6fb35a272.md) — CI workflow.
 - [.github/workflows/resource-admission-integration.yml](modules/64f2f765e2e36d63.md) — CI workflow.
 - [.github/workflows/resource-browser-native-acceptance.yml](modules/f743f39bf83c5cb6.md) — CI workflow.
+- [.github/workflows/resource-mixed-load.yml](modules/e82069a032396c97.md) — CI workflow.
 - [.github/workflows/resource-solver-measurement.yml](modules/ebf434e75239bd40.md) — CI workflow.
 - [.github/workflows/resource-targeted-performance.yml](modules/47273282c4492e29.md) — CI workflow.
 - [.github/workflows/resource-xgboost-parity.yml](modules/8928e33ed06a0116.md) — CI workflow.
@@ -203,6 +204,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/measure_resource_adoption_worker.py](modules/62502ba8b09fe8d0.md) — Development and research tooling.
 - [scripts/measure_resource_app.py](modules/9f795dd162756dc3.md) — Development and research tooling.
 - [scripts/measure_resource_browser.py](modules/96db8c665725c868.md) — Development and research tooling.
+- [scripts/measure_resource_mixed_load.py](modules/8ac8087ac4201508.md) — Development and research tooling.
 - [scripts/measure_resource_reads.py](modules/0a57bfbcd822c826.md) — Development and research tooling.
 - [scripts/measure_resource_solver.py](modules/c789c8bec0fecbf8.md) — Development and research tooling.
 - [scripts/measure_resource_xgboost.py](modules/1580329079698167.md) — Development and research tooling.

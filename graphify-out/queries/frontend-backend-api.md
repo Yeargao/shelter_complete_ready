@@ -1,8 +1,8 @@
 # frontend-backend-api
 
-Source SHA: `80b35128f81b2db1b1da34379d0f1edac97333ed`
+Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
 
-Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -18,6 +18,7 @@ Static extraction only; verify all edges against source.
 - fetch-depth — `.github/workflows/document-consistency.yml:L33`
 - fetch-depth — `.github/workflows/graphify-index.yml:L31`
 - fetch-depth — `.github/workflows/resource-browser-native-acceptance.yml:L361`
+- fetch-depth — `.github/workflows/resource-mixed-load.yml:L25`
 - fetch-depth — `.github/workflows/resource-targeted-performance.yml:L128`
 - react-router-dom — `frontend/package.json:L16`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - AnimalReadmitInput — `backend/main.py:L252`
 - animals() — `backend/main.py:L320`
 - animals_page() — `backend/main.py:L326`
-- auth_guard() — `backend/main.py:L80`
 
 ## Edges
 - main.py → add_staff() (contains; EXTRACTED)
@@ -57,7 +57,6 @@ Static extraction only; verify all edges against source.
 - main.py → AnimalReadmitInput (contains; EXTRACTED)
 - main.py → animals() (contains; EXTRACTED)
 - main.py → animals_page() (contains; EXTRACTED)
-- main.py → auth_guard() (contains; EXTRACTED)
 - animals() → adoption_source_ids() (calls; EXTRACTED)
 - animals() → animal_display_row() (calls; EXTRACTED)
 - animals_page() → adoption_source_ids() (calls; EXTRACTED)
@@ -83,6 +82,7 @@ Static extraction only; verify all edges against source.
 - main.py → isolated_enabled() (imports; EXTRACTED)
 - main.py → mount() (imports; EXTRACTED)
 - main.py → is_showcase_path() (imports; EXTRACTED)
+- main.py → preview() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/services/api.ts — L8, L116, L145, L183 (4 matches)
