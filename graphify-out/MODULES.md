@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `c228284dd56aaddcdb2649eb651b6340a138d0db`
+Source SHA: `80b35128f81b2db1b1da34379d0f1edac97333ed`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -310,6 +310,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_research_gemini_budget.py](modules/5e98b4754e4d6c0d.md) — Regression or research test code.
 - [tests/test_resource_admission.py](modules/38a9f7d49b12a3ca.md) — Regression or research test code.
 - [tests/test_resource_dispatch_ledger.py](modules/97f78311a5a3978f.md) — Regression or research test code.
+- [tests/test_resource_foreground_overlap.py](modules/3dd3f78f9c9e4394.md) — Regression or research test code.
 - [tests/test_resource_initial_dispatch.py](modules/57fa51bcf485a102.md) — Regression or research test code.
 - [tests/test_resource_priority.py](modules/832c71147271acd1.md) — Regression or research test code.
 - [tests/test_resource_revision.py](modules/e1f4d40313c4279c.md) — Regression or research test code.

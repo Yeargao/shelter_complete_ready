@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `c228284dd56aaddcdb2649eb651b6340a138d0db`
+Source SHA: `80b35128f81b2db1b1da34379d0f1edac97333ed`
 
 Matched 123 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -19,7 +19,7 @@ Static extraction only; verify all edges against source.
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - unavailable() — `backend/clip_intake.py:L295`
-- MemoryUnavailable — `backend/low_memory_runtime.py:L34`
+- MemoryUnavailable — `backend/low_memory_runtime.py:L35`
 - login() — `backend/main.py:L72`
 - LoginInput — `backend/main.py:L54`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
