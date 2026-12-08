@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `3163dc748da4c48225226644959d9195ad441205`
+Source SHA: `1f892ad24f5651deb7605a41133186a890d26401`
 
-Matched 143 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 146 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -34,13 +34,13 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L71`
-- Browse() — `frontend/src/pages/AdoptionPage.tsx:L10`
-- changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L27`
-- restart() — `frontend/src/pages/AdoptionPage.tsx:L26`
-- FILTERS — `frontend/src/pages/AdoptionPage.tsx:L6`
-- AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
-- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L140`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L123`
+- AdoptionResearchQuestionnaire() — `frontend/src/pages/AdoptionPage.tsx:L137`
+- Browse() — `frontend/src/pages/AdoptionPage.tsx:L62`
+- changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L79`
+- restart() — `frontend/src/pages/AdoptionPage.tsx:L78`
+- FILTERS — `frontend/src/pages/AdoptionPage.tsx:L58`
+- Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L7`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -66,12 +66,14 @@ Static extraction only; verify all edges against source.
 - timelineLayout.ts → timelineColumns() (contains; EXTRACTED)
 - timelineColumns() → flush() (contains; EXTRACTED)
 - AdoptionPage.tsx → AdoptionPage() (contains; EXTRACTED)
+- AdoptionPage.tsx → AdoptionResearchQuestionnaire() (contains; EXTRACTED)
 - AdoptionPage.tsx → Browse() (contains; EXTRACTED)
 - AdoptionPage.tsx → FILTERS (contains; EXTRACTED)
+- AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
 - AdoptionPage() → Browse() (calls; EXTRACTED)
+- AdoptionResearchQuestionnaire() → Questionnaire() (calls; EXTRACTED)
 - Browse() → changeFilters() (contains; EXTRACTED)
 - Browse() → restart() (contains; EXTRACTED)
-- AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -80,9 +82,7 @@ Static extraction only; verify all edges against source.
 - main.py → calendar (imports; EXTRACTED)
 - App.tsx → AdoptionPage.tsx (imports_from; EXTRACTED)
 - App.tsx → AdoptionPage() (imports; EXTRACTED)
-- App.tsx → AgentEvaluation.tsx (imports_from; EXTRACTED)
-- App.tsx → AgentEvaluation() (imports; EXTRACTED)
-- App() → AdoptionPage() (calls; EXTRACTED)
+- App.tsx → AdoptionResearchQuestionnaire() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/approved-layout.css — L4, L8, L12, L13 (59 matches)
