@@ -1,0 +1,96 @@
+name: Resource XGBoost distribution parity
+on:
+  push:
+    branches: [feature/resource-admission-v1]
+    paths:
+      - 'backend/requirements-adoption-speed.txt'
+      - 'backend/adoption_speed.py'
+      - 'backend/low_memory_runtime.py'
+      - 'backend/adoption_worker_env.py'
+      - 'backend/Dockerfile.low-memory'
+      - 'scripts/measure_resource_adoption_worker.py'
+      - 'research/adoption/requirements-speed-native.txt'
+      - 'scripts/measure_resource_xgboost.py'
+      - 'tests/test_resource_xgboost_distribution.py'
+      - '.github/workflows/resource-xgboost-parity.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      OMP_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      PIP_NO_CACHE_DIR: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Metadata contract
+        run: python -m unittest discover -s tests -p test_resource_xgboost_distribution.py -v
+      - name: Paired wheels and real shelter model
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/xgb-comparison"
+          mkdir -p "$work/full-wheels" "$work/cpu-wheels"
+          python -m pip download --only-binary=:all: -d "$work/full-wheels" -r research/adoption/requirements-speed-native.txt
+          python -m pip download --only-binary=:all: --no-deps -d "$work/cpu-wheels" xgboost-cpu==3.1.3
+          for wheel in "$work"/{full,cpu}-wheels/*.whl; do stat -c '%n %s' "$wheel"; done
+          for mode in full cpu lean; do
+            python -m venv "$work/$mode"
+            py="$work/$mode/bin/python"
+            if [ "$mode" = full ]; then
+              "$py" -m pip install --no-index --find-links "$work/full-wheels" -r research/adoption/requirements-speed-native.txt
+              "$py" -m pip install 'pandas>=2.2,<3' 'scikit-learn>=1.9.1,<2' 'Pillow>=10,<14'
+              "$py" -m pip freeze | grep -viE '^(xgboost|nvidia-nccl)' > "$work/common.txt"
+            else
+              "$py" -m pip install -c "$work/common.txt" --find-links "$work/full-wheels" --find-links "$work/cpu-wheels" -r backend/requirements-adoption-speed.txt 'Pillow>=10,<14'
+              if [ "$mode" = cpu ]; then "$py" -m pip install -c "$work/common.txt" 'pandas>=2.2,<3' 'scikit-learn>=1.9.1,<2'; fi
+            fi
+            "$py" -m pip check
+            du -sb "$work/$mode"
+            "$py" scripts/measure_resource_xgboost.py "$mode" "$work/$mode.json"
+          done
+          python scripts/measure_resource_xgboost.py compare "$work/full.json" "$work/cpu.json" "$work/lean.json"
+  actual-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build candidate runtime and measure real workers
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build -f backend/Dockerfile.low-memory -t shelter-resource-adoption .
+          docker image inspect shelter-resource-adoption --format '{{.Size}}'
+          docker run --rm --entrypoint du shelter-resource-adoption -sb /app/backend/.adoption-inference-venv
+          for mode in shared lean; do
+            docker run --rm --network none --memory 512m --memory-swap 512m --cpus 0.1 \
+              -e LLM_ENABLED=0 -e SHELTER_MEMORY_LIMIT_MIB=512 \
+              -v "$PWD/scripts/measure_resource_adoption_worker.py:/app/measure_worker.py:ro" \
+              shelter-resource-adoption python /app/measure_worker.py "$mode" | tee "$RUNNER_TEMP/adoption-$mode.json"
+          done
+          python - "$RUNNER_TEMP" <<'PY'
+          import json, pathlib, sys
+          root=pathlib.Path(sys.argv[1])
+          a,b=[json.loads((root/f'adoption-{m}.json').read_text().splitlines()[-1]) for m in ('shared','lean')]
+          assert a['trials'][0]['score_sha']==b['trials'][0]['score_sha']
+          assert max(t['child_peak_rss_kib'] for t in b['trials'])<max(t['child_peak_rss_kib'] for t in a['trials'])
+          print('Real supervised worker scores exact; lean peak child RSS lower.')
+          PY

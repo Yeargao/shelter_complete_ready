@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
 
-Matched 97 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -30,26 +30,20 @@ Static extraction only; verify all edges against source.
 - GEMINI_API_KEY — `.github/workflows/chatbot-semantic-pilot.yml:L68`
 - GEMINI_API_KEY — `.github/workflows/historical-retired-model-replay.yml:L12`
 - GEMINI_API_KEY — `.github/workflows/n3-ux.yml:L20`
+- CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/resource-admission-integration.yml:L23`
+- GEMINI_API_KEY — `.github/workflows/resource-admission-integration.yml:L22`
+- GEMINI_API_KEY — `.github/workflows/resource-browser-native-acceptance.yml:L22`
+- GEMINI_API_KEY — `.github/workflows/resource-mixed-load.yml:L18`
+- GEMINI_API_KEY — `.github/workflows/resource-targeted-performance.yml:L18`
+- GEMINI_API_KEY — `.github/workflows/resource-xgboost-parity.yml:L25`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`
 - Guarded real-Gemini experiment. Ordinary PR checks never run this entrypoint. — `tests/run_real_chatbot_experiment.py:L1`
 - SQLite persistence and mocked Gemini coverage. No test calls the external API. — `tests/test_care_summary.py:L1`
-- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5434`
+- .test_chat_mocked_gemini_is_deidentified_and_degrades() — `tests/test_weekly_schedule.py:L5476`
 - asserted_execution() — `backend/care_dialogue.py:L121`
-- Held-out authored conversations; not imported by runtime intent recognition.… — `backend/care_dialogue_cases.py:L1`
-- choices() — `backend/care_dialogue.py:L45`
-- injury_observation() — `backend/care_dialogue.py:L108`
-- matching_labels() — `backend/care_dialogue.py:L37`
-- model_choice() — `backend/care_dialogue.py:L83`
-- next_text() — `backend/care_dialogue.py:L92`
 
 ## Edges
 - care_dialogue.py → asserted_execution() (contains; EXTRACTED)
-- care_dialogue.py → choices() (contains; EXTRACTED)
-- care_dialogue.py → injury_observation() (contains; EXTRACTED)
-- care_dialogue.py → matching_labels() (contains; EXTRACTED)
-- care_dialogue.py → model_choice() (contains; EXTRACTED)
-- care_dialogue.py → next_text() (contains; EXTRACTED)
-- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - llm_service.py → gemini_call() (indirect_call; INFERRED)
 - llm_service.py → GeminiTransportDisabled (contains; EXTRACTED)
 - gemini_call() → GeminiTransportDisabled (calls; EXTRACTED)
@@ -57,6 +51,11 @@ Static extraction only; verify all edges against source.
 - test_research_gemini_budget.py → research_gemini_budget.py (imports_from; EXTRACTED)
 - test_research_gemini_budget.py → GeminiBudgetTests (contains; EXTRACTED)
 - ai_tools.py → llm_service.py (imports; EXTRACTED)
+- care_dialogue.py → choices() (contains; EXTRACTED)
+- care_dialogue.py → injury_observation() (contains; EXTRACTED)
+- care_dialogue.py → matching_labels() (contains; EXTRACTED)
+- care_dialogue.py → model_choice() (contains; EXTRACTED)
+- care_dialogue.py → next_text() (contains; EXTRACTED)
 - care_dialogue.py → SemanticClassification (contains; EXTRACTED)
 - care_dialogue.py → validate_classification() (contains; EXTRACTED)
 - care_dialogue.py → care_workflow.py (imports; EXTRACTED)
@@ -66,20 +65,21 @@ Static extraction only; verify all edges against source.
 - care_dialogue.py → re (imports; EXTRACTED)
 - care_dialogue.py → typing (imports_from; EXTRACTED)
 - asserted_execution() → re (calls; EXTRACTED)
-- choices() → display_label() (calls; EXTRACTED)
-- choices() → result_code() (calls; EXTRACTED)
-- choices() → re (calls; EXTRACTED)
-- injury_observation() → re (calls; EXTRACTED)
-- matching_labels() → display_label() (calls; EXTRACTED)
-- matching_labels() → re (calls; EXTRACTED)
-- model_choice() → validate_classification() (calls; EXTRACTED)
-- model_choice() → display_label() (calls; EXTRACTED)
-- model_choice() → result_title() (calls; EXTRACTED)
-- model_choice() → agent_mode() (calls; EXTRACTED)
-- model_choice() → generate_tool() (calls; EXTRACTED)
-- next_text() → display_label() (calls; EXTRACTED)
-- next_text() → next_task() (calls; EXTRACTED)
-- next_text() → result_title() (calls; EXTRACTED)
+- Held-out authored conversations; not imported by runtime intent recognition.… → care_dialogue_cases.py (rationale_for; EXTRACTED)
 - Local-first care intent routing. The model may classify, never select a task or… → care_dialogue.py (rationale_for; EXTRACTED)
-- Return all plausible (task label, outcome) pairs; never choose by list order. → choices() (rationale_for; EXTRACTED)
 - care_summary.py → llm_service.py (imports; EXTRACTED)
+- chat_agent.py → care_dialogue.py (imports; EXTRACTED)
+- chat_agent.py → chat_telemetry.py (imports; EXTRACTED)
+- chat() → asserted_execution() (calls; EXTRACTED)
+- chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
+- chat_telemetry.py → decision_trace() (contains; EXTRACTED)
+- chat_telemetry.py → measured() (contains; EXTRACTED)
+- chat_telemetry.py → observation() (contains; EXTRACTED)
+- chat_telemetry.py → receipt_ref() (contains; EXTRACTED)
+- chat_telemetry.py → contextvars (imports_from; EXTRACTED)
+- chat_telemetry.py → functools (imports_from; EXTRACTED)
+- chat_telemetry.py → hashlib (imports; EXTRACTED)
+- chat_telemetry.py → inspect (imports_from; EXTRACTED)
+- chat_telemetry.py → json (imports; EXTRACTED)
+- chat_telemetry.py → logging (imports; EXTRACTED)
+- chat_telemetry.py → re (imports; EXTRACTED)

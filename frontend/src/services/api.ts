@@ -97,7 +97,8 @@ export type CareGuide={groups:{group:string;nodes:{id:string;label:string;priori
 export type AdoptionQuestionnaire={visual_browse?:boolean;criteria_proposal_available?:boolean;data_scope?:string;questionnaire_version:string;model_version:string;language:string;limitations:string[];items:{id:string;text:string;options:{value:number;label:string}[]}[];options:{value:number;label:string}[]};
 export type AdoptionCriteriaFilters={dewormed?:'yes'|'no';vaccinated?:'yes'|'no';sterilized?:'yes'|'no';health?:'healthy'|'injured';species?:'dog'|'cat'};
 export type AdoptionCriteriaReview={status:'resolved'|'needs_manual'|'needs_confirmation';clauses:{text:string;canonical:string|null;locked:boolean}[];required_filters:AdoptionCriteriaFilters|null;llm_fallback_count:number;changed:false};
-export type AdoptionResult={query?:string;search_mode?:'clip_text'|'xgboost';text_model_version?:string|null;data_scope?:string;not_applicable_count?:number;model_version:string;candidate_count:number;excluded_count:number;needs_review_count?:number;limitations:string[];recommendations:{visual_score?:number;photo_preview?:string|null;animal_id:number;rank:number;name:string;breed:string|null;age_months:number|null;age_class?:string;size_class?:string;trait_label?:string;similarity?:number;reason?:string;limitations?:string[];predicted_adoption_speed?:number;species?:string;dewormed?:string;vaccinated?:string;sterilized?:string;health?:string}[]};
+export type AdoptionBrowsePage={offset:number;limit:number;display_filters?:{dewormed?:'yes';vaccinated?:'yes';sterilized?:'yes';health?:'healthy'}};
+export type AdoptionResult={snapshot_id?:string;page?:{offset:number;limit:number;total:number};query?:string;search_mode?:'clip_text'|'xgboost';text_model_version?:string|null;data_scope?:string;not_applicable_count?:number;model_version:string;candidate_count:number;excluded_count:number;needs_review_count?:number;limitations:string[];recommendations:{visual_score?:number;photo_preview?:string|null;animal_id:number;rank:number;name:string;breed:string|null;age_months:number|null;age_class?:string;size_class?:string;trait_label?:string;similarity?:number;reason?:string;limitations?:string[];predicted_adoption_speed?:number;species?:string;dewormed?:string;vaccinated?:string;sterilized?:string;health?:string}[]};
 export type BiforStatus={enabled:boolean;required:boolean;reason:string;research_only?:boolean};
 export type BiforCheckInput={request_key:string;animal:AnimalInput;photos:string[];verified_single_dog:boolean;source_and_permission:string};
 export type BiforCandidate={animal_id:number;image_id:number;photo_sha256:string;similarity:number;name:string;is_active:boolean;photo_preview?:string;photo_source?:string;photo_license?:string};
@@ -120,7 +121,9 @@ export const api = {
   biforStatus:()=>request<BiforStatus>('/api/animals/bifor/status'),
   biforCheck:(body:BiforCheckInput)=>request<BiforCheck>('/api/animals/bifor/check-preview',{method:'POST',body:JSON.stringify(body)}),
   biforConfirm:(body:BiforConfirmInput)=>request<BiforConfirmation>('/api/animals/bifor/confirm',{method:'POST',body:JSON.stringify(body)}),
-  adoptionBrowse:(query:string,required_filters?:AdoptionCriteriaFilters,criteria_text?:string,criteria_rewrite?:string[])=>request<AdoptionResult>('/api/adoption/browse',{method:'POST',body:JSON.stringify({query,required_filters,criteria_text,criteria_rewrite})}),
+  adoptionBrowse:(query:string,required_filters?:AdoptionCriteriaFilters,criteria_text?:string,criteria_rewrite?:string[],page?:AdoptionBrowsePage,signal?:AbortSignal)=>request<AdoptionResult>('/api/adoption/browse',{method:'POST',body:JSON.stringify({query,required_filters,criteria_text,criteria_rewrite,page}),signal}),
+  adoptionSnapshot:(query:string,signal?:AbortSignal)=>request<AdoptionResult>('/api/adoption/browse',{method:'POST',body:JSON.stringify({query,snapshot:true,page:{offset:0,limit:12}}),signal}),
+  adoptionSnapshotPage:(snapshot_id:string,page:AdoptionBrowsePage,signal?:AbortSignal)=>request<AdoptionResult>('/api/adoption/browse-page',{method:'POST',body:JSON.stringify({snapshot_id,page}),signal}),
   adoptionCriteriaPreview:(body:{criteria_text:string;allow_external_proposal?:boolean})=>request<AdoptionCriteriaReview>('/api/adoption/criteria-preview',{method:'POST',body:JSON.stringify(body)}),
   adoptionQuestionnaire:()=>request<AdoptionQuestionnaire>('/api/adoption/questionnaire'),
   adoptionRecommend:(body:{questionnaire_version:string;answers:Record<string,number>})=>request<AdoptionResult>('/api/adoption/recommendations',{method:'POST',body:JSON.stringify(body)}),
@@ -158,7 +161,9 @@ export const api = {
   llmUsage:()=>request<LlmUsage>('/api/llm/usage'),
   taskSummary:(id:string)=>request<CareSummary>(`/api/schedule/tasks/${encodeURIComponent(id)}/summary`,{method:'POST'}),
   week:(week:string)=>request<Week>(`/api/schedule/week?week=${week}&rolling=true`),
-  previewWeek:(week:string,options:{strategy?:ScheduleStrategy;priorityPolicy?:SchedulePriorityPolicy}={})=>request<Plan>('/api/schedule/preview?'+new URLSearchParams({week,rolling:'true',strategy:options.strategy??'global',priority_policy:options.priorityPolicy??'coverage_first'}),{method:'POST'}),
+  previewWeek:(week:string,options:{strategy?:ScheduleStrategy;priorityPolicy?:SchedulePriorityPolicy;background?:boolean}={})=>request<Plan>('/api/schedule/preview?'+new URLSearchParams({week,rolling:'true',strategy:options.strategy??'global',priority_policy:options.priorityPolicy??'coverage_first'}),{method:'POST',...(options.background?{headers:{'X-Shelter-Background':'login-schedule'}}:{})}),
+  initialPreview:()=>request<{initial_status:'completed'}|{initial_status:'ready';plan:{plan_id:string;solver_status:string;change_count:number}}>('/api/schedule/initial-preview',{method:'POST'}),
+  initialApply:(id:string)=>request<{ok:boolean;changed:boolean}>('/api/schedule/initial-apply/'+encodeURIComponent(id),{method:'POST'}),
   applyWeek:(id:string)=>request<object>(`/api/schedule/apply/${id}`,{method:'POST'}),
   cancelChatPreview:(id:string)=>request<{ok:boolean;status:'cancelled'|'no_op'}>(`/api/schedule/cancel-preview/${encodeURIComponent(id)}`,{method:'POST'}),
   previewPlacement:(id:string,body:{staff_id:number|null;day?:string;start_time?:string;locked?:boolean})=>request<{preview_version:string;blockers:{reason:string}[];application_available:boolean}>(`/api/schedule/tasks/${encodeURIComponent(id)}/placement-preview`,{method:'POST',body:JSON.stringify(body)}),
@@ -204,6 +209,7 @@ export const api = {
   tasks:()=>request<Task[]>("/api/tasks"),
   updateStaff:(id:number,body:Omit<Staff,"id">,expectedPreview?:string)=>request<Staff>(`/api/resources/staff/${id}`+(expectedPreview?'?expected_preview='+encodeURIComponent(expectedPreview):''),{method:"PUT",body:JSON.stringify(body)}),
   addStaff:(body:Omit<Staff,"id">,expectedPreview:string)=>request<Staff>('/api/resources/staff?expected_preview='+encodeURIComponent(expectedPreview),{method:"POST",body:JSON.stringify(body)}),
+  animalPage:(filters:{q:string;species:string;health:string;stay:string;sort:string;task:string;skip:string;page_size:string},signal?:AbortSignal)=>request<{items:(Pick<Animal,'id'|'name'|'species'|'breed'|'age_months'|'health_status'|'vaccinated'|'sterilized'|'dewormed'|'intake_date'|'stay_days'|'photo_url'>&{photo_preview_unavailable:boolean})[];total:number;offset:number;limit:number}>('/api/animals/page?'+new URLSearchParams(filters),{signal}),
   animals: (q = "", species = "", dataset = "user", skip = 0, limit = 50) => request<Animal[]>(`/api/animals?q=${encodeURIComponent(q)}&species=${encodeURIComponent(species)}&dataset=${encodeURIComponent(dataset)}&skip=${skip}&limit=${limit}`),
   animal: (id: number) => request<Animal>(`/api/animals/${id}`),
   create: (animal: AnimalInput) => request<Animal>("/api/animals", { method: "POST", body: JSON.stringify(animal) }),

@@ -1,6 +1,6 @@
 # backend/clip_translate.py
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -27,6 +27,8 @@ Verify permissions, database effects, compatibility and existing tests.
 - in: `backend/clip_text.py` (imports)
 - in: `backend/low_memory_worker.py` (calls)
 - in: `backend/low_memory_worker.py` (imports)
+- in: `backend/resource_translation_cache.py` (calls)
+- in: `backend/resource_translation_cache.py` (imports)
 - in: `tests/clip_text_browse_e2e.py` (calls)
 - out: `backend/clip_onnx.py` (calls)
 - out: `backend/clip_onnx.py` (imports)
@@ -35,12 +37,13 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/clip_text.py` (imports)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 8 of 8 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L180`
+Showing 9 of 9 candidate locations. Verify runtime resolution.
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L188`
 - in: `backend/clip_release.py` — import at `backend/clip_release.py:L30`
 - in: `backend/clip_release.py` — import at `backend/clip_release.py:L74`
 - in: `backend/clip_text.py` — import at `backend/clip_text.py:L32`
 - in: `backend/low_memory_worker.py` — import at `backend/low_memory_worker.py:L101`
+- in: `backend/resource_translation_cache.py` — import at `backend/resource_translation_cache.py:L66`
 - in: `tests/clip_text_browse_e2e.py` — import at `tests/clip_text_browse_e2e.py:L74`
 - out: `backend/clip_onnx.py` — import at `backend/clip_translate.py:L15`
 - out: `backend/clip_text.py` — import at `backend/clip_translate.py:L95`

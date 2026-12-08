@@ -1,0 +1,52 @@
+# Branch-only synthetic calibration; no persistent artifact or provider spend.
+name: Resource solver cgroup measurement
+on:
+  push:
+    branches: [feature/resource-admission-v1]
+    paths:
+      - '.github/workflows/resource-solver-measurement.yml'
+      - 'scripts/measure_resource_solver.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Runner and exact-source preflight
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "Resource measurement runner started at $GITHUB_SHA"
+          docker version --format '{{.Server.Version}}'
+      - name: Build the existing low-memory image
+        run: docker build -f backend/Dockerfile.low-memory -t resource-cgroup .
+      - name: Measure identical solver payload in constrained containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_mode() {
+            docker run --rm --memory=512m --memory-swap=512m --cpus=0.1 \
+              -e LLM_ENABLED=0 -e SHELTER_MEMORY_LIMIT_MIB=512 \
+              -e SHELTER_SOLVER_RESERVE_MIB="${RESERVE:-}" -e SHELTER_SOLVER_THREADS="$THREADS" -e RESOURCE_FIXTURE_TASKS="$TASKS" -e RESOURCE_FIXTURE_WORKERS="$WORKERS" -e RESOURCE_FIXTURE_TRIALS=1 \
+              -v "$GITHUB_WORKSPACE/scripts/measure_resource_solver.py:/measure.py:ro" \
+              resource-cgroup python /measure.py "$1"
+          }
+          for spec in 42:2 84:4 168:8; do
+            TASKS=${spec%:*}; WORKERS=${spec#*:}
+            for THREADS in 1 4; do
+              RESERVE=''
+              run_mode pilot | tee "$RUNNER_TEMP/pilot.log"
+              RESERVE="$(sed -n 's/^FIXTURE_RESERVE_MIB=//p' "$RUNNER_TEMP/pilot.log")"
+              [[ "$RESERVE" =~ ^[1-9][0-9]*$ ]]
+              run_mode supervised
+            done
+          done
+          echo "Fixture reserve only; production configuration unchanged."

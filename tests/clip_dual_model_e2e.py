@@ -249,7 +249,8 @@ def pressure():
     with httpx.Client(base_url=API,timeout=60) as c:
         h=login(c)
         for path,body in ((P+"/check-preview",{"photo_url":data(raw)}),
-            ("/api/adoption/browse",{"query":"a dog"}),
+            # Cache hits need only base reserve; use a fresh text vector to test native miss rejection.
+            ("/api/adoption/browse",{"query":"a purple striped dog with tiny orange ears"}),
             ("/api/adoption/recommendations",{"questionnaire_version":"adoption-priority-v1","answers":dict.fromkeys(QUESTIONS,2)})):
             r=c.post(path,headers=h,json=body)
             assert r.status_code==503 and r.headers.get("Retry-After")=="5",(path,r.status_code,r.text[:300])

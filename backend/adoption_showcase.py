@@ -76,7 +76,7 @@ class ShowcaseAdoptionService:
     def recommendations(self,db,answers):
         if set(answers)!=set(QUESTIONS) or any(type(v) is not int or v not in (1,2) for v in answers.values()):raise ValueError('Invalid questionnaire')
         a={k:v==2 for k,v in answers.items()};validate_answers(a)
-        rows=db.execute('SELECT * FROM animals WHERE is_active=1 ORDER BY id').fetchall()
+        rows=db.execute('SELECT '+','.join(FIELDS)+' FROM animals WHERE is_active=1 ORDER BY id').fetchall()
         candidates=[];features=[];valid=[];details={};na=0
         for row in rows:
             review=verified_review(row,self.reviews)

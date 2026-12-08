@@ -1,0 +1,77 @@
+name: Resource admission integration checks
+on:
+  push:
+    branches: [feature/resource-admission-v1]
+    paths:
+      - 'backend/**'
+      - 'tests/**'
+      - 'frontend/src/**'
+      - '.github/workflows/resource-admission-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: resource-admission-integration-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      CHATBOT_TEST_GEMINI_API_KEY: ''
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_PHOTO_BUCKET: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Exact source and targeted resource regressions
+        run: |
+          git rev-parse HEAD
+          python -m compileall -q backend tests
+          python tests/test_resource_priority.py
+          python tests/test_resource_revision.py
+          python tests/test_resource_translation_cache.py
+          python tests/test_bifor_low_memory.py
+      - name: Install existing pinned offline test dependencies
+        run: python -m pip install --no-cache-dir -c backend/constraints.txt 'fastapi>=0.115,<1' 'pydantic>=2,<3' 'httpx>=0.28,<1' 'ortools>=9.10,<10' 'Pillow>=10,<14' 'google-genai>=2.34,<3' time-machine==2.19.0 tzdata
+      - run: python -m pip install --no-cache-dir -r backend/requirements-adoption-speed.txt
+      - run: python tests/test_animal_paging.py
+      - run: python tests/test_resource_admission.py
+      - run: python tests/test_resource_foreground_overlap.py
+      - run: python tests/test_resource_schedule_reads.py
+      - run: python tests/test_adoption_paging.py
+      - run: python tests/test_adoption_snapshot.py
+      - run: python tests/test_resource_initial_dispatch.py
+      - run: python tests/test_resource_dispatch_ledger.py
+      - run: python tests/test_resource_solver_transport.py
+      - run: python tests/test_resource_solver_bridge.py
+      - run: python tests/test_resource_worker_lifecycle.py
+      - run: python tests/test_resource_schedule_coalesce.py
+      - name: Actual native parent-child solver parity
+        run: python tests/resource_solver_native_acceptance.py
+      - name: Actual native CP-SAT and temporary SQLite HTTP regressions
+        run: python -m unittest discover -s tests -p test_weekly_schedule.py -v
+      - name: Existing adoption service contract
+        run: python -m unittest discover -s tests -p test_adoption_showcase.py -v
+  frontend-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend

@@ -15,7 +15,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from bifor_dataset import build_manifest, archive_digest, digest, SEED, TARGET
-from adoption_showcase import ARCHIVE, MODEL_SHA, profile, fingerprint, ShowcaseAdoptionService
+from adoption_showcase import ARCHIVE, MODEL_SHA, FIELDS, profile, fingerprint, ShowcaseAdoptionService
 from adoption_speed import AdoptionSpeedPredictor
 
 SCHEMA = 'bifor-synthetic-showcase-v1'
@@ -131,7 +131,7 @@ class SyntheticShowcaseAdoptionService:
         if not db.in_transaction:db.execute('BEGIN')
         validate_showcase(db)
         reviews={}
-        for row in db.execute('SELECT a.*,s.breed_code,s.synthetic_rule FROM animals a JOIN bifor_showcase_source s ON s.animal_id=a.id WHERE a.is_active=1'):
+        for row in db.execute('SELECT '+','.join('a.'+f for f in FIELDS)+',s.breed_code,s.synthetic_rule FROM animals a JOIN bifor_showcase_source s ON s.animal_id=a.id WHERE a.is_active=1'):
             if row['breed']!=BREED or row['breed_code']!=BREED_CODE or row['synthetic_rule']!=SCHEMA or row['species']!='dog':
                 continue
             if row['health_status'] not in ('healthy','injured'):continue

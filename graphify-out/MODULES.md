@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -28,20 +28,30 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [.github/workflows/graphify-index.yml](modules/fd850d1cad19d0e5.md) — CI workflow.
 - [.github/workflows/historical-retired-model-replay.yml](modules/3868bde90a44ed5f.md) — CI workflow.
 - [.github/workflows/n3-ux.yml](modules/288853b6fb35a272.md) — CI workflow.
+- [.github/workflows/resource-admission-integration.yml](modules/64f2f765e2e36d63.md) — CI workflow.
+- [.github/workflows/resource-browser-native-acceptance.yml](modules/f743f39bf83c5cb6.md) — CI workflow.
+- [.github/workflows/resource-mixed-load.yml](modules/e82069a032396c97.md) — CI workflow.
+- [.github/workflows/resource-solver-measurement.yml](modules/ebf434e75239bd40.md) — CI workflow.
+- [.github/workflows/resource-targeted-performance.yml](modules/47273282c4492e29.md) — CI workflow.
+- [.github/workflows/resource-xgboost-parity.yml](modules/8928e33ed06a0116.md) — CI workflow.
 - [.github/workflows/reversible-care-regression.yml](modules/e4cdc4528ff5baab.md) — CI workflow.
 - [backend/adoption_features.py](modules/a7d81950af22474e.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_human.py](modules/6c652861736c7267.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_model.py](modules/51671042a17755a4.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_only_runtime.py](modules/f63fb258ce8395f9.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_paging.py](modules/60cbb76feefcbb93.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_priority_policy.py](modules/d495277dfe446023.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_return_risk_features.py](modules/c61a7da681542efb.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_routes.py](modules/5a311b05583c4442.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_score_cache.py](modules/bb97691da19a5177.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_service.py](modules/7b3807aab692d3b9.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_showcase.py](modules/a52403cf3cacaa0b.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_snapshot.py](modules/7d392f18eacbdba9.md) — Backend source; inspect actual entry points before editing.
 - [backend/adoption_speed.py](modules/54610cab4af6d16b.md) — Backend source; inspect actual entry points before editing.
+- [backend/adoption_worker_env.py](modules/667621ecf52f0b22.md) — Backend source; inspect actual entry points before editing.
 - [backend/agent_evaluation.py](modules/3b68f62eeb22db59.md) — Backend source; inspect actual entry points before editing.
 - [backend/ai_tools.py](modules/1185ad5138c8f1dd.md) — Backend source; inspect actual entry points before editing.
+- [backend/animal_paging.py](modules/8c18e7b2fdc6efe2.md) — Backend source; inspect actual entry points before editing.
 - [backend/annual_vaccine_schedule.py](modules/d689fc2b397255b3.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_dataset.py](modules/efe41d91646ba520.md) — Backend source; inspect actual entry points before editing.
 - [backend/bifor_gallery.py](modules/8f7c43704fde783d.md) — Backend source; inspect actual entry points before editing.
@@ -100,6 +110,16 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/report_notes.py](modules/8968f187eb6317f3.md) — Reversal and reporting services.
 - [backend/report_reversal.py](modules/518ec17f7b8354bb.md) — Reversal and reporting services.
 - [backend/requirements.txt](modules/a780f027052bed3b.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_dispatch_ledger.py](modules/3ae00c65cf18217f.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_initial_dispatch.py](modules/79003d39d59ed3be.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_priority.py](modules/021f366e7f49188f.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_revision.py](modules/dda9b0b03ad18d8e.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_schedule_coalesce.py](modules/53038dee0ef52d7c.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_schedule_reads.py](modules/8bb2827fe99bc6b9.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_solver_bridge.py](modules/ac87aa44e48b6f1d.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_solver_core.py](modules/47339f9cfb6fad1f.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_solver_transport.py](modules/902b1d3105727ed8.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_translation_cache.py](modules/f5f85f9e605c9518.md) — Backend source; inspect actual entry points before editing.
 - [backend/shelter_chat.py](modules/d99303bd226c2185.md) — Authenticated read-only query entry.
 - [backend/smart_monitor.py](modules/4904374e05ed7359.md) — Backend source; inspect actual entry points before editing.
 - [backend/smart_tools.py](modules/ad5ca0e6388a5f35.md) — Backend source; inspect actual entry points before editing.
@@ -181,6 +201,14 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/document_sync.py](modules/0204794aa3fe50e2.md) — Development and research tooling.
 - [scripts/graphify_retrieval.py](modules/42225e2cfd76e3e2.md) — Development and research tooling.
 - [scripts/inspect_shelter_snapshot.py](modules/46678daf32cd2c1b.md) — Development and research tooling.
+- [scripts/measure_resource_adoption_worker.py](modules/62502ba8b09fe8d0.md) — Development and research tooling.
+- [scripts/measure_resource_app.py](modules/9f795dd162756dc3.md) — Development and research tooling.
+- [scripts/measure_resource_browser.py](modules/96db8c665725c868.md) — Development and research tooling.
+- [scripts/measure_resource_care_overlap.py](modules/b6c34cbadee164d4.md) — Development and research tooling.
+- [scripts/measure_resource_mixed_load.py](modules/8ac8087ac4201508.md) — Development and research tooling.
+- [scripts/measure_resource_reads.py](modules/0a57bfbcd822c826.md) — Development and research tooling.
+- [scripts/measure_resource_solver.py](modules/c789c8bec0fecbf8.md) — Development and research tooling.
+- [scripts/measure_resource_xgboost.py](modules/1580329079698167.md) — Development and research tooling.
 - [scripts/reconcile_showcase_roster.py](modules/2eebe70692e0f3dd.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
 - [tests/adoption_only_browser.py](modules/f07a024495351461.md) — Regression or research test code.
@@ -207,6 +235,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/natural_language_corpus.py](modules/5c339bc0e7cbbe36.md) — Regression or research test code.
 - [tests/nl_development_metrics.py](modules/805e99139627dfdd.md) — Regression or research test code.
 - [tests/research_gemini_budget.py](modules/4c96ef7b25810c76.md) — Regression or research test code.
+- [tests/resource_solver_native_acceptance.py](modules/0759453320ccb19b.md) — Regression or research test code.
 - [tests/run_amendment_workflows.py](modules/d3cedd1426be2afb.md) — Regression or research test code.
 - [tests/run_chatbot_semantic_pilot.py](modules/fd6e49604b736499.md) — Regression or research test code.
 - [tests/run_hybrid_scenarios.py](modules/63fd83853ee61b4a.md) — Regression or research test code.
@@ -220,6 +249,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_model_contract.py](modules/e9d9f6b436f18e1d.md) — Regression or research test code.
 - [tests/test_adoption_native_smoke.py](modules/a986ffc5e5496f63.md) — Regression or research test code.
 - [tests/test_adoption_only.py](modules/a4ccd894d4912b15.md) — Regression or research test code.
+- [tests/test_adoption_paging.py](modules/d7bdb99f5e73d5e3.md) — Regression or research test code.
 - [tests/test_adoption_petmatch.py](modules/38badab3c718bda3.md) — Regression or research test code.
 - [tests/test_adoption_priority_policy.py](modules/a72f7ebebd142642.md) — Regression or research test code.
 - [tests/test_adoption_readiness.py](modules/2496519056082251.md) — Regression or research test code.
@@ -227,11 +257,13 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_adoption_score_cache.py](modules/23e77d2002b8b064.md) — Regression or research test code.
 - [tests/test_adoption_semantic_safety.py](modules/04dcf30a9ef21c92.md) — Regression or research test code.
 - [tests/test_adoption_showcase.py](modules/854346a136fc578d.md) — Regression or research test code.
+- [tests/test_adoption_snapshot.py](modules/a75f425efef1579d.md) — Regression or research test code.
 - [tests/test_adoption_speed_integration.py](modules/7567e560fb53fd85.md) — Regression or research test code.
 - [tests/test_adoption_synthetic_return_risk.py](modules/e58cda3a94c72927.md) — Regression or research test code.
 - [tests/test_agent_live_api.py](modules/b566f935747fca54.md) — Regression or research test code.
 - [tests/test_ai_tools.py](modules/9eb902cc0b5d9a0c.md) — Regression or research test code.
 - [tests/test_amendment_acceptance.py](modules/8d7ac4466e727bbf.md) — Regression or research test code.
+- [tests/test_animal_paging.py](modules/aad8801d4a73270a.md) — Regression or research test code.
 - [tests/test_assignment_connection_scope.py](modules/63dfd03f98e2adef.md) — Regression or research test code.
 - [tests/test_bifor_dataset.py](modules/04fb33227734ec95.md) — Regression or research test code.
 - [tests/test_bifor_http.py](modules/9409ae0496f6e47e.md) — Regression or research test code.
@@ -279,6 +311,19 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_recovery_v9.py](modules/9169a90d191913f7.md) — Regression or research test code.
 - [tests/test_report_history.py](modules/358501fd4f2c5423.md) — Regression or research test code.
 - [tests/test_research_gemini_budget.py](modules/5e98b4754e4d6c0d.md) — Regression or research test code.
+- [tests/test_resource_admission.py](modules/38a9f7d49b12a3ca.md) — Regression or research test code.
+- [tests/test_resource_dispatch_ledger.py](modules/97f78311a5a3978f.md) — Regression or research test code.
+- [tests/test_resource_foreground_overlap.py](modules/3dd3f78f9c9e4394.md) — Regression or research test code.
+- [tests/test_resource_initial_dispatch.py](modules/57fa51bcf485a102.md) — Regression or research test code.
+- [tests/test_resource_priority.py](modules/832c71147271acd1.md) — Regression or research test code.
+- [tests/test_resource_revision.py](modules/e1f4d40313c4279c.md) — Regression or research test code.
+- [tests/test_resource_schedule_coalesce.py](modules/0ebcde134ed0ecd6.md) — Regression or research test code.
+- [tests/test_resource_schedule_reads.py](modules/073946e755593b07.md) — Regression or research test code.
+- [tests/test_resource_solver_bridge.py](modules/2f5b3bb2aedf2962.md) — Regression or research test code.
+- [tests/test_resource_solver_transport.py](modules/007ad61b5169dea0.md) — Regression or research test code.
+- [tests/test_resource_translation_cache.py](modules/65ec9f2ac4f33eff.md) — Regression or research test code.
+- [tests/test_resource_worker_lifecycle.py](modules/eccac8b91952d270.md) — Regression or research test code.
+- [tests/test_resource_xgboost_distribution.py](modules/0617493cd1432449.md) — Regression or research test code.
 - [tests/test_schedule.py](modules/a8711f3e8985fa8d.md) — Regression or research test code.
 - [tests/test_v4_regressions.py](modules/fee97af53c65c410.md) — Regression or research test code.
 - [tests/test_weekly_schedule.py](modules/9c60684e5e66076d.md) — Regression or research test code.

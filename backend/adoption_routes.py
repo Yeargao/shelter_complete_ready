@@ -30,7 +30,7 @@ def load_showcase_predictor(archive,digest):
     from adoption_speed import AdoptionSpeedPredictor
     return AdoptionSpeedPredictor(archive,digest)
 
-def service(request):
+def service(request,*,metadata_only=False):
     if getattr(request.state,"user_id",None)!=1:
         raise HTTPException(403,"僅管理者可使用領養推薦")
     path=os.environ.get("ADOPTION_MODEL_DIR")
@@ -43,13 +43,15 @@ def service(request):
             if (not adoption_only_enabled() or os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1'
                     or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH')
                     or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
-            from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SyntheticShowcaseAdoptionService, validate_showcase
+            from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SCOPE, SyntheticShowcaseAdoptionService, validate_showcase
             with connect() as db:validate_showcase(db)
+            if metadata_only:return {"data_scope":SCOPE},connect
             predictor=EvictingAdoptionPredictor(ARCHIVE,MODEL_SHA) if low_memory_enabled() else load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
             if low_memory_enabled():
                 from adoption_score_cache import CachedAdoptionPredictor
                 predictor=CachedAdoptionPredictor(predictor,db_path)
             return SyntheticShowcaseAdoptionService(predictor),connect
+        if metadata_only:unavailable()
         if Path(db_path).name.startswith("bifor-demo-showcase-"):
             if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'
                     or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1' or Path(db_path).suffix!='.sqlite3'
@@ -127,9 +129,15 @@ class BrowseFilters(BaseModel):
     health:Literal["healthy","injured"]|None=None
     species:Literal["dog","cat"]|None=None
 
+from adoption_paging import BrowsePage, present_ranked
+
+from adoption_snapshot import STORE, RevisionWatch, SnapshotExpired, SnapshotCapacity, session_key
+
 class BrowseInput(BaseModel):
     model_config=ConfigDict(extra="forbid")
     query:str=Field(default="",max_length=180)
+    page:BrowsePage|None=None
+    snapshot:StrictBool=False
     required_filters:BrowseFilters=Field(default_factory=BrowseFilters)
     criteria_text:str=Field(default="",max_length=180)
     criteria_rewrite:list[Annotated[StrictStr,Field(min_length=1,max_length=180)]]|None=Field(default=None,max_length=16)
@@ -191,16 +199,18 @@ def browse(body:BrowseInput,request:Request):
         required=BrowseFilters.model_validate(verified).model_dump(exclude_none=True)
         original=validate_chinese_query(body.query.strip())
     except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+    if body.snapshot and body.page is None:raise HTTPException(422,"排名快照需要分頁參數")
     translated=bool(original and needs_translation(original))
     if original and not translated:
         try:q=prompt(original)
         except ValueError as exc:raise HTTPException(422,str(exc)) from exc
     else:q=""
+    watch=None
     try:
+        if body.snapshot:watch=RevisionWatch(request.app.state.adoption_db_path)
         if translated:
-            values=run_worker("translate",{"assets":str(assets_dir()),"query":original})
-            if len(values)!=1 or not isinstance(values[0],str):raise ValueError("Incomplete translation")
-            q=prompt(values[0])
+            from resource_translation_cache import translated_prompt
+            q=translated_prompt(assets_dir(),original,run_worker)
         with connect() as db:
             # Existing service verifies active status, eligibility, clinical facts and
             # model features; permissive care settings are subsequently filterable.
@@ -233,12 +243,53 @@ def browse(body:BrowseInput,request:Request):
                     match=scores[aid];row["visual_score"]=match["score"]
                     primary[aid]=PhotoRef(match["source"],match["source_key"],aid,match["photo_sha256"])
                 result["recommendations"].sort(key=lambda x:(-x["visual_score"],-x["predicted_adoption_speed"],x["animal_id"]))
-            for i,row in enumerate(result["recommendations"],1):
-                row["rank"]=i
-                photo=primary.get(row["animal_id"])
-                row["photo_preview"]=preview_photo(raw_for(db,photo.source,photo.key)) if photo else None
-        result.update(changed=False,query=q,translation_model_version=TRANSLATION_VERSION if translated else None,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
+            result.update(changed=False,query=q,translation_model_version=TRANSLATION_VERSION if translated else None,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
+            if watch is not None:
+                owner=session_key(request.headers.get("Authorization",""))
+                token=STORE.publish(owner,watch,result,primary)
+                try:return STORE.page(token,owner,request.app.state.adoption_db_path,body.page,lambda p:snapshot_photo(db,p))
+                except BaseException:
+                    STORE.discard(token,owner)
+                    raise
+            def photo_for(aid):
+                photo=primary.get(aid)
+                return preview_photo(raw_for(db,photo.source,photo.key)) if photo else None
+            present_ranked(result,body.page,photo_for)
         return result
+    except SnapshotExpired as exc:
+        raise HTTPException(409,"資料已更新，請重新搜尋") from exc
+    except SnapshotCapacity as exc:
+        raise HTTPException(503,"排名資料超出暫存容量，請縮小搜尋範圍") from exc
     except (MemoryUnavailable,IndexIncomplete,ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
         logger.warning("Adoption browse unavailable: %s",type(exc).__name__)
         raise HTTPException(503,"搜尋模型或索引未完成，請稍後重試；未使用替代搜尋",headers={"Retry-After":"5"}) from exc
+    finally:
+        if watch is not None and not watch.retained:watch.close()
+
+class SnapshotPageInput(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    snapshot_id:str=Field(pattern=r"^[a-f0-9]{48}$")
+    page:BrowsePage
+
+
+def snapshot_photo(db,photo):
+    from clip_intake import raw_for,sha,preview_photo
+    if photo.source not in ("animal","showcase"):
+        raise SnapshotExpired("Invalid photo source")
+    raw=raw_for(db,photo.source,photo.key)
+    if sha(raw)!=photo.sha256:raise SnapshotExpired("Photo changed")
+    return preview_photo(raw)
+
+@router.post("/browse-page")
+def browse_page(body:SnapshotPageInput,request:Request):
+    config,connect=service(request,metadata_only=True)
+    if not visual_enabled(request,config):
+        raise HTTPException(503,"CLIP 領養搜尋未啟用")
+    try:
+        with connect() as db:
+            db.execute('BEGIN')
+            return STORE.page(body.snapshot_id,session_key(request.headers.get("Authorization","")),request.app.state.adoption_db_path,body.page,lambda p:snapshot_photo(db,p))
+    except SnapshotExpired as exc:
+        raise HTTPException(409,"搜尋結果已失效，請重新搜尋") from exc
+    except (ValueError,OSError,RuntimeError,sqlite3.Error) as exc:
+        raise HTTPException(503,"縮圖暫時無法載入，請稍後重試",headers={"Retry-After":"5"}) from exc

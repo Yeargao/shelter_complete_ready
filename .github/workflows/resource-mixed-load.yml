@@ -1,0 +1,95 @@
+name: Resource mixed workload and deployment filesystem
+on:
+  push:
+    branches: [feature/resource-admission-v1]
+    paths:
+      - '.github/workflows/resource-mixed-load.yml'
+      - 'scripts/measure_resource_mixed_load.py'
+      - 'scripts/measure_resource_care_overlap.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      PIP_NO_CACHE_DIR: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --no-cache-dir -c backend/constraints.txt 'httpx>=0.28,<1' 'Pillow>=10,<14'
+      - name: Paired application filesystem measurement
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/resource-full" 6b40343268b651867971de0c16192ba30915b45e
+          docker build -f "$RUNNER_TEMP/resource-full/backend/Dockerfile.low-memory" -t resource-full "$RUNNER_TEMP/resource-full"
+          docker build -f backend/Dockerfile.low-memory -t resource-mixed .
+          for image in resource-full resource-mixed; do
+            echo "IMAGE $image"
+            docker image inspect "$image" --format '{{.Size}}'
+            docker run --rm --network none --entrypoint sh "$image" -c 'du -sb /usr/local/lib/python3.11/site-packages /app/backend; du -sk /usr/local/lib/python3.11/site-packages /app/backend; python -m pip freeze'
+          done
+      - name: Prepare existing verified CLIP assets once
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/resource-models"
+          python -m pip install --no-cache-dir -r backend/requirements.txt -r backend/requirements-adoption-speed.txt -r backend/requirements-low-memory.txt
+          python backend/clip_release.py --build --assets "$RUNNER_TEMP/resource-models/prepared"
+          du -sb "$RUNNER_TEMP/resource-models/prepared"
+      - name: Two repeated schedule and model cycles under real 512 MiB
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in supervised overlap; do
+            work="$RUNNER_TEMP/mixed-$mode"
+            mkdir -p "$work"
+            export SHELTER_DB_PATH="$work/adoption-only-demo-resource-$mode.sqlite3"
+            test ! -e "$SHELTER_DB_PATH"
+            overlap=0; if [ "$mode" = overlap ]; then overlap=1; fi
+            name="resource-app-$mode"
+            docker run -d --name "$name" --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=0.1 -p 127.0.0.1:8001:8001 -v "$work:/demo" -v "$RUNNER_TEMP/resource-models/prepared:/models:ro" -e SHELTER_DB_PATH="/demo/adoption-only-demo-resource-$mode.sqlite3" -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_CLIP_ENABLED=1 -e SHELTER_CLIP_ASSETS_DIR=/models -e SHELTER_BIFOR_ENABLED=0 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e SHELTER_SOLVER_WORKER_ENABLED=1 -e SHELTER_SOLVER_RESERVE_MIB=146 -e SHELTER_FOREGROUND_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_CARE_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_RESERVE_MIB=48 -e SHELTER_SCHEDULE_COALESCE_ENABLED=0 -e LLM_ENABLED=0 resource-mixed
+            trap 'docker logs "$name" 2>&1 | tail -60; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+            ready=0
+            for i in $(seq 1 180); do if curl --fail --silent --max-time 2 http://127.0.0.1:8001/healthz >/dev/null; then ready=1; break; fi; sleep 1; done
+            test "$ready" = 1
+            docker exec "$name" sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && test "$(cat /sys/fs/cgroup/cpu.max)" = "10000 100000"'
+            python scripts/measure_resource_mixed_load.py "$mode" "$RUNNER_TEMP/mixed-$mode.json"
+            if [ "$mode" = overlap ]; then python scripts/measure_resource_care_overlap.py "$mode"; fi
+            docker exec "$name" sh -c 'grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
+            test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+            docker logs "$name" > "$RUNNER_TEMP/mixed-$mode.log" 2>&1
+            for kind in schedule adoption clip clip_text translate; do
+              grep "model_evicted kind=$kind " "$RUNNER_TEMP/mixed-$mode.log"
+            done
+            docker rm -f "$name"
+            trap - EXIT
+          done
+          python - "$RUNNER_TEMP" <<'PY'
+          import json,sys
+          from pathlib import Path
+          p=Path(sys.argv[1])
+          a,b=[json.loads((p/f'mixed-{m}.json').read_text()) for m in ('supervised','overlap')]
+          assert a['business_unchanged'] and b['business_unchanged']
+          for name in a['reads']:
+              x,y=a['reads'][name],b['reads'][name]
+              print(name, json.dumps({'before':x,'after':y}))
+              assert y['status'].get('200',0)>=x['status'].get('200',0)
+              assert y['completed_while_preview_pending']>0
+              # Compare successful responses separately; fast 503s cannot improve this metric.
+              assert y['success_e2e_ms']['p95']<=x['success_e2e_ms']['p95']
+          for x,y in zip(a['rounds'],b['rounds']):
+              for k in ('assigned_count','assigned_quarters','late_assigned_count','observable_primary_vector'):
+                  assert x['quality'][k]==y['quality'][k],k
+          print('Paired load: quality and business rows preserved; successful read p95 non-regression.')
+          PY

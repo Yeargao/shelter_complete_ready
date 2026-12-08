@@ -1,0 +1,232 @@
+name: Resource final targeted performance and graph
+on:
+  push:
+    branches: [feature/resource-admission-v1]
+    paths:
+      - '.github/workflows/resource-targeted-performance.yml'
+      - 'scripts/measure_resource_app.py'
+      - 'scripts/measure_resource_browser.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app-constrained:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --no-cache-dir -c backend/constraints.txt 'httpx>=0.28,<1'
+      - run: docker build -f backend/Dockerfile.low-memory -t resource-app .
+      - name: Real app paired constrained schedule and foreground acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in supervised overlap; do
+            work="$RUNNER_TEMP/resource-$mode"
+            mkdir -p "$work"
+            export SHELTER_DB_PATH="$work/adoption-only-demo-resource-$mode.sqlite3"
+            test ! -e "$SHELTER_DB_PATH"
+            worker=1; overlap=0; if [ "$mode" = overlap ]; then overlap=1; fi
+            name="resource-app-$mode"
+            docker run -d --name "$name" --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=0.1 -p 127.0.0.1:8001:8001 -v "$work:/demo" -e SHELTER_DB_PATH="/demo/adoption-only-demo-resource-$mode.sqlite3" -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e SHELTER_SOLVER_WORKER_ENABLED="$worker" -e SHELTER_SOLVER_RESERVE_MIB=146 -e SHELTER_FOREGROUND_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_RESERVE_MIB=48 -e SHELTER_INITIAL_DISPATCH_DURABLE=1 -e SHELTER_SCHEDULE_COALESCE_ENABLED=1 -e SHELTER_CLIP_ENABLED=0 -e SHELTER_BIFOR_ENABLED=0 -e LLM_ENABLED=0 resource-app
+            trap 'docker logs "$name" 2>&1 | tail -80; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+            ready=0
+            for i in $(seq 1 180); do
+              if curl --fail --silent --max-time 2 http://127.0.0.1:8001/healthz >/dev/null; then ready=1; break; fi
+              sleep 1
+            done
+            test "$ready" = 1
+            docker exec "$name" sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && test "$(cat /sys/fs/cgroup/cpu.max)" = "10000 100000"'
+            python scripts/measure_resource_app.py "$mode"
+            docker exec "$name" cat /sys/fs/cgroup/memory.events
+            docker exec "$name" sh -c 'grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
+            test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
+            if [ "$worker" = 1 ]; then docker logs "$name" 2>&1 | grep 'model_evicted kind=schedule '; fi
+            docker rm -f "$name"
+            trap - EXIT
+          done
+  paired-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      LLM_ENABLED: '0'
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      SHELTER_MODEL_MODE: demo
+      SHELTER_REQUIRE_OBJECT_STORAGE: '0'
+      SHELTER_PHOTO_BUCKET: ''
+      VITE_API_URL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2682d6a53037b0a3021f3a65f77486453702d256
+          path: .comparison
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          python -m pip install --no-cache-dir -r backend/requirements.txt 'playwright>=1.50,<2'
+          python -m playwright install --with-deps chromium
+          npm --prefix .comparison/frontend ci --no-audit --no-fund
+          npm --prefix frontend ci --no-audit --no-fund
+      - name: Actual paired React catalog network and V8 heap
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pair in "before:.comparison" "after:."; do
+            mode="${pair%%:*}"
+            root="${pair#*:}"
+            export SHELTER_DB_PATH="$RUNNER_TEMP/resource-browser-$mode.sqlite3"
+            test ! -e "$SHELTER_DB_PATH"
+            touch "$SHELTER_DB_PATH"
+            (cd "$root/backend" && exec python -m uvicorn main:app --host 127.0.0.1 --port 8001) >"$RUNNER_TEMP/resource-$mode-backend.log" 2>&1 &
+            backend=$!
+            (cd "$root/frontend" && exec ./node_modules/.bin/vite) >"$RUNNER_TEMP/resource-$mode-frontend.log" 2>&1 &
+            frontend=$!
+            trap 'tail -30 "$RUNNER_TEMP/resource-$mode-backend.log"; kill "$backend" "$frontend" 2>/dev/null || true' EXIT
+            for url in http://127.0.0.1:8001/healthz http://127.0.0.1:8000/; do
+              ready=0
+              for i in $(seq 1 90); do if curl --fail --silent --max-time 2 "$url" >/dev/null; then ready=1; break; fi; sleep 1; done
+              test "$ready" = 1
+            done
+            python scripts/measure_resource_browser.py "$mode"
+            kill "$backend" "$frontend"
+            wait "$backend" "$frontend" || true
+            trap - EXIT
+          done
+  graphify-build:
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GRAPHIFY_BACKEND: none
+      GRAPHIFY_QUERY_LOG_DISABLE: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify retrieval contract
+        run: python -m unittest discover -s tests -p test_graphify_retrieval.py -v
+      - name: Install pinned upstream Graphify
+        run: python -m pip install "git+https://github.com/Graphify-Labs/graphify.git@5d962d2da8a9d8f50d632aaa8686d63dcf2450ff"
+      - name: Build isolated source graph
+        run: python scripts/build_graphify_index.py --output "$RUNNER_TEMP/graphify-out"
+      - name: Validate generated index and bounded query
+        id: validated_graph
+        run: |
+          python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/graphify-out" verify
+          python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/graphify-out" query chat_agent --depth 1 --limit 10
+          test -s "$RUNNER_TEMP/graphify-out/INDEX.md"
+          test -s "$RUNNER_TEMP/graphify-out/MODULES.md"
+      - name: Audit documentation against this freshly built graph
+        env:
+          PR_BASE_SHA: 2682d6a53037b0a3021f3a65f77486453702d256
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f stages/DOCUMENT_SYNC.json ]; then exit 0; fi
+          base="${PR_BASE_SHA:-$(git rev-parse origin/main)}"
+          mkdir -p "$RUNNER_TEMP/document-fresh"
+          check_rc=0
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/registry.json" --summary "$RUNNER_TEMP/document-fresh/impact.md" --operational-check || check_rc=$?
+          # Preserve strict research findings separately from operational integrity.
+          rc=0
+          python scripts/document_sync.py --base "$base" --index "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/final-registry.json" --summary "$RUNNER_TEMP/document-fresh/final-impact.md" --final || rc=$?
+          echo "Operational documentation gate exit: $check_rc"
+          echo "Strict documentation gate diagnostic exit: $rc"
+          if [ "$check_rc" -ne 0 ]; then exit "$check_rc"; fi
+          if [ "$rc" -gt 1 ]; then exit "$rc"; fi
+      - name: Compare 32 fixed static Graphify retrieval cases
+        if: ${{ !cancelled() && steps.validated_graph.outcome == 'success' }}
+        env:
+          BASE_SHA: 2682d6a53037b0a3021f3a65f77486453702d256
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/base-graph" "$RUNNER_TEMP/document-fresh"
+          base="${BASE_SHA:-$(git rev-parse origin/main)}"
+          git archive "$base" graphify-out | tar -x -C "$RUNNER_TEMP/base-graph"
+          # Rebuild an exact stale base source with the same pinned extractor.
+          if ! python scripts/graphify_retrieval.py --index "$RUNNER_TEMP/base-graph/graphify-out" --revision "$base" verify; then
+            git worktree add --detach "$RUNNER_TEMP/base-checkout" "$base"
+            (cd "$RUNNER_TEMP/base-checkout" && python scripts/build_graphify_index.py --output "$RUNNER_TEMP/base-rebuilt")
+            git worktree remove "$RUNNER_TEMP/base-checkout"
+            mv "$RUNNER_TEMP/base-graph/graphify-out" "$RUNNER_TEMP/base-graph/committed-stale"
+            mv "$RUNNER_TEMP/base-rebuilt" "$RUNNER_TEMP/base-graph/graphify-out"
+          fi
+          python tests/benchmark_graphify_governance.py --base "$base" --before "$RUNNER_TEMP/base-graph/graphify-out" --after "$RUNNER_TEMP/graphify-out" --output "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
+      - name: Publish verified derived index only on unchanged development head
+        if: github.repository == 'Yeargao/shelter_complete_ready' && github.ref == 'refs/heads/feature/resource-admission-v1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=feature/resource-admission-v1
+          git fetch --no-tags origin "refs/heads/$branch"
+          remote_sha="$(git rev-parse FETCH_HEAD)"
+          index="$RUNNER_TEMP/graphify-out"
+          rc=0
+          python scripts/graphify_retrieval.py --index "$index" --revision "$remote_sha" verify || rc=$?
+          if [ "$rc" = 2 ]; then
+            echo 'Indexed source changed; skip derived index publication.'
+            exit 0
+          elif [ "$rc" != 0 ]; then
+            exit "$rc"
+          fi
+          git checkout --detach "$remote_sha"
+          jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha and .nodes > 0 and .edges > 0 and (.source_fingerprint | length == 64)' "$index/metadata.json"
+          test -s "$RUNNER_TEMP/document-fresh/retrieval-comparison.json"
+          mkdir -p graphify-out/queries graphify-out/modules
+          find graphify-out/queries graphify-out/modules -maxdepth 1 -type f -name '*.md' -delete
+          cp "$index/graph.json" "$index/GRAPH_REPORT.md" "$index/metadata.json" "$index/INDEX.md" "$index/MODULES.md" graphify-out/
+          git rm -f --ignore-unmatch -- graphify-out/graph.html
+          cp "$index/queries/"*.md graphify-out/queries/
+          cp "$index/modules/"*.md graphify-out/modules/
+          git add -f -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/metadata.json graphify-out/INDEX.md graphify-out/MODULES.md graphify-out/queries graphify-out/modules
+          git add -u -- graphify-out
+          git diff --cached --quiet && exit 0
+          test -z "$(git diff --cached --name-only | grep -v '^graphify-out/' || true)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh verified resource branch derived index"
+          gh auth setup-git
+          if ! git push origin "HEAD:refs/heads/$branch"; then
+            # A parallel verified publisher may have won the normal push race.
+            # Never force-push or overwrite another source or derived index.
+            git fetch --no-tags origin "refs/heads/$branch"
+            remote_sha="$(git rev-parse FETCH_HEAD)"
+            published="$RUNNER_TEMP/published-graph"
+            mkdir -p "$published"
+            git archive "$remote_sha" graphify-out | tar -x -C "$published"
+            jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha' "$published/graphify-out/metadata.json"
+            python scripts/graphify_retrieval.py --index "$published/graphify-out" --revision "$remote_sha" verify
+            # Also validate the actual graph digest and bounded retrieval, not just its metadata.
+            git checkout --detach "$remote_sha"
+            python scripts/graphify_retrieval.py --index "$published/graphify-out" query chat_agent --depth 1 --limit 10
+            echo 'Concurrent publisher already published a verified index for this exact source.'
+          fi

@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+from resource_priority import PriorityGate, QueueFull, request_priority
 
 MIB=1024*1024
 LOG=logging.getLogger('uvicorn.error')
@@ -29,6 +30,7 @@ WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB,'clip':210*MIB,'clip_text':21
 MAX_SEGMENT=32*MIB
 MANIFEST_SCHEMA='bifor-onnx-fp32-segments-v1'
 WORKER_LOCK=threading.Lock()
+SCHEDULE_RUNNING=threading.Event()
 
 class MemoryUnavailable(RuntimeError):
     pass
@@ -88,7 +90,12 @@ def choose_batch(remaining,maximum,memory,fixed,per_item,reserve=RESERVE):
 
 def admit(kind, sample=None):
     m=memory_sample() if sample is None else sample
-    if m.limit-m.used < RESERVE+WORKER_RESERVE[kind]:
+    if kind=='schedule':
+        from resource_solver_bridge import reserve_bytes
+        try:required=reserve_bytes(os.getenv('SHELTER_SOLVER_RESERVE_MIB'),MIB)
+        except ValueError as exc:raise MemoryUnavailable('Measured solver reserve required') from exc
+    else:required=WORKER_RESERVE[kind]
+    if m.limit-m.used < RESERVE+required:
         raise MemoryUnavailable('Insufficient container memory to start model')
 
 def manifest(directory,expected_sha,checkpoint_sha):
@@ -144,12 +151,23 @@ def run_worker(kind,request,crops=()):
             env={k:os.environ[k] for k in ('PATH','SYSTEMROOT','LANG','LC_ALL','TMPDIR','SHELTER_MEMORY_LIMIT_MIB') if k in os.environ}
             env.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',
                        NUMEXPR_NUM_THREADS='1',PYTHONUNBUFFERED='1')
+            if kind=='schedule':
+                # Preserve solver budgets, never forward credentials.
+                env.update({k:os.environ[k] for k in ('SHELTER_SOLVER_PHASE_SECONDS','SHELTER_SOLVER_TOTAL_SECONDS','SHELTER_SOLVER_THREADS') if k in os.environ})
+            executable=sys.executable
+            if kind=='adoption':
+                from adoption_worker_env import interpreter
+                try:
+                    executable=interpreter()
+                except (OSError, ValueError) as exc:
+                    raise MemoryUnavailable('Invalid isolated adoption worker environment') from exc
             started=time.monotonic()
-            proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
+            proc=subprocess.Popen([executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
                                   stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL,env=env,cwd=ROOT,pass_fds=(lock_file.fileno(),))
             peak=0
             try:
+                if kind=='schedule':SCHEDULE_RUNNING.set()
                 while proc.poll() is None:
                     m=memory_sample();peak=max(peak,m.used)
                     if m.used>=m.limit-STOP_MARGIN:
@@ -172,7 +190,9 @@ def run_worker(kind,request,crops=()):
                 return result['values']
             finally:
                 if proc.poll() is None:proc.kill()
-                proc.wait()
+                try:proc.wait()
+                finally:
+                    if kind=='schedule':SCHEDULE_RUNNING.clear()
     finally:
         if lock_file is not None:
             lock_file.close()
@@ -198,10 +218,9 @@ class SegmentedBifor:
 
 class EvictingAdoptionPredictor:
     def __init__(self,archive,digest):
-        from adoption_speed import read_model_archive
-        from importlib.metadata import version
+        from adoption_speed import read_model_archive, installed_xgboost_version
         self.archive=str(Path(archive).resolve());self.digest=digest
-        self.manifest,data=read_model_archive(self.archive,digest,version('xgboost'))
+        self.manifest,data=read_model_archive(self.archive,digest,installed_xgboost_version())
         self.encoder=json.loads(data['encoder.json'])
 
     def predict(self,profiles):
@@ -215,14 +234,108 @@ class EvictingAdoptionPredictor:
             raise ValueError('Invalid worker predictions')
         return values
 
+def foreground_read_eligible(scope, path, headers):
+    """Narrow read-only overlap; no model, write, unbounded catalog or photo upload."""
+    if scope.get('method')!='GET' or headers.get(b'content-length',b'0')!=b'0' or b'transfer-encoding' in headers:
+        return False
+    query=scope.get('query_string',b'')
+    if path=='/api/stats/summary':
+        return not query
+    if path!='/api/animals/page' or len(query)>256:
+        return False
+    from urllib.parse import parse_qs
+    try:
+        args=parse_qs(query.decode('ascii'),keep_blank_values=True,max_num_fields=8)
+        if set(args)-{'q','species','health','stay','sort','skip','page_size','task'} or any(len(v)!=1 for v in args.values()):
+            return False
+        return not args.get('task',[''])[0] and 1<=int(args.get('page_size',['12'])[0])<=12
+    except (UnicodeError,ValueError):
+        return False
+
+
+def foreground_care_length(scope,path,headers):
+    """Only small JSON requests to the existing staff report route."""
+    parts=path.split('/')
+    if (scope.get('method')!='POST' or len(parts)!=6 or parts[:4]!=['','api','schedule','tasks']
+            or not 1<=len(parts[4])<=128 or parts[5]!='report' or scope.get('query_string',b'')
+            or headers.get(b'content-type',b'').split(b';',1)[0].strip().lower()!=b'application/json'
+            or b'transfer-encoding' in headers):
+        return None
+    raw=headers.get(b'content-length',b'')
+    if not raw.isdigit() or len(raw)>4:return None
+    length=int(raw)
+    return length if 1<=length<=8192 else None
+
+
+async def bounded_care_body(receive,length):
+    body=bytearray()
+    async with asyncio.timeout(15):
+        while True:
+            msg=await receive()
+            if msg['type']=='http.disconnect':return None
+            if msg['type']!='http.request':raise ValueError('Unexpected body event')
+            chunk=msg.get('body',b'')
+            if len(body)+len(chunk)>length:raise ValueError('Content length mismatch')
+            body.extend(chunk)
+            if not msg.get('more_body',False):break
+    if len(body)!=length:raise ValueError('Content length mismatch')
+    return bytes(body)
+
+
+def photo_free_care_body(raw):
+    def unique(pairs):
+        result={}
+        for k,v in pairs:
+            if k in result:raise ValueError('Duplicate key')
+            result[k]=v
+        return result
+    try:
+        value=json.loads(raw,object_pairs_hook=unique)
+        return (type(value) is dict and not set(value)-{'result','note','administered_date','photos','expected_day','expected_preview'}
+                and value.get('photos',[])==[])
+    except (ValueError,UnicodeError,RecursionError):
+        return False
+
+
+def replay_body(raw,original):
+    async def receive():
+        nonlocal raw
+        if raw is not None:
+            data=raw;raw=None
+            return {'type':'http.request','body':data,'more_body':False}
+        return await original()
+    return receive
+
+
+def foreground_headroom():
+    """Require explicit calibrated reserve; include full solver reserve conservatively."""
+    from resource_solver_bridge import reserve_bytes
+    try:
+        foreground=reserve_bytes(os.getenv('SHELTER_FOREGROUND_RESERVE_MIB'),MIB)
+        solver=reserve_bytes(os.getenv('SHELTER_SOLVER_RESERVE_MIB'),MIB)
+        m=memory_sample()
+        return m.limit-m.used>=RESERVE+STOP_MARGIN+solver+foreground
+    except (ValueError,MemoryUnavailable):
+        return False
+
+
 class BudgetMiddleware:
-    """Bounded FIFO admission before FastAPI parses JSON / loads models.
-    All API requests serialize in this opt-in demo mode, including care/solver
-    requests, so a solver cannot start while a native model worker is resident.
+    """Serial by default; optional single foreground lane during supervised
+    preview. Photo-free staff reports require separate opt-in. Native calls
+    remain serial. Keep primary token until both active operations finish.
     """
     def __init__(self,app,verify_token):
         self.app=app;self.verify_token=verify_token
-        self.lock=asyncio.Lock();self.waiters=0
+        self.lock=PriorityGate()
+        self._preview_active=False
+        self._read_active=False
+        self._release_pending=False
+        self._read_lane=asyncio.Lock()
+        self._read_waiters=0
+
+    @property
+    def waiters(self):
+        return self.lock.waiters
 
     async def reject(self,scope,receive,send,status,detail):
         body=json.dumps({'detail':detail},ensure_ascii=False).encode('utf-8')
@@ -236,31 +349,83 @@ class BudgetMiddleware:
         if scope['type']!='http' or not path.startswith('/api/') or scope.get('method')=='OPTIONS':
             return await self.app(scope,receive,send)
         headers=dict(scope.get('headers',[]))
+        uid=None
         if path!='/api/auth/login':
             token=headers.get(b'authorization',b'').decode('latin1').removeprefix('Bearer ').strip()
             uid=self.verify_token(token)
-            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/'))):
+            if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/','/api/schedule/initial-'))):
                 return await self.app(scope,receive,send) # existing RBAC rejects before model work
-        if self.waiters>=MAX_QUEUE:
-            return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
-        self.waiters+=1
+        care_length=None
+        if (uid and uid!=1 and self._preview_active and SCHEDULE_RUNNING.is_set()
+                and os.getenv('SHELTER_FOREGROUND_CARE_OVERLAP_ENABLED')=='1'):
+            care_length=foreground_care_length(scope,path,headers)
+        read_allowed=foreground_read_eligible(scope,path,headers)
+        if (uid and self._preview_active and SCHEDULE_RUNNING.is_set()
+                and (read_allowed or care_length is not None)
+                and self._read_waiters<2):
+            self._read_waiters+=1
+            acquired=False
+            try:
+                try:
+                    async with asyncio.timeout(QUEUE_SECONDS):
+                        await self._read_lane.acquire()
+                        acquired=True
+                except TimeoutError:
+                    return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
+                if self._preview_active and SCHEDULE_RUNNING.is_set() and foreground_headroom():
+                    self._read_active=True
+                    try:
+                        if read_allowed:
+                            return await self.app(scope,receive,send)
+                        try:
+                            raw=await bounded_care_body(receive,care_length)
+                        except TimeoutError:
+                            return await self.reject(scope,receive,send,408,'回報上傳逾時，請重新送出。')
+                        except ValueError:
+                            return await self.reject(scope,receive,send,400,'回報請求長度不符。')
+                        if raw is None:return
+                        receive=replay_body(raw,receive)
+                        if photo_free_care_body(raw):
+                            scope.setdefault('state',{})['resource_overlap_care']=True
+                            return await self.app(scope,receive,send)
+                        # Photo-bearing or ambiguous requests keep serial admission
+                        # and the same original body and framework validation.
+                    finally:
+                        self._read_active=False
+                        if self._release_pending:
+                            self._release_pending=False
+                            self.lock.release()
+            finally:
+                if acquired:self._read_lane.release()
+                self._read_waiters-=1
+        priority=request_priority(path,scope.get('method'),headers)
         try:
-            try:await asyncio.wait_for(self.lock.acquire(),QUEUE_SECONDS)
-            except TimeoutError:return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
-        finally:self.waiters-=1
+            await self.lock.acquire(priority,max_waiters=MAX_QUEUE,timeout=QUEUE_SECONDS)
+        except QueueFull:
+            return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
+        except TimeoutError:
+            return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
+        self._preview_active=(uid==1 and scope.get('method')=='POST'
+            and path in ('/api/schedule/initial-preview','/api/schedule/preview')
+            and os.getenv('SHELTER_SOLVER_WORKER_ENABLED')=='1'
+            and os.getenv('SHELTER_FOREGROUND_OVERLAP_ENABLED')=='1')
         try:
             method=scope.get('method')
             clip_photo_write=(os.getenv('SHELTER_CLIP_ENABLED')=='1' and (
                 (method=='PATCH' and path.startswith('/api/animals/')) or
                 (method=='POST' and (path=='/api/animals' or (path.startswith('/api/schedule/tasks/') and path.endswith(('/report','/amendments')))))))
-            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write or path=='/api/adoption/browse':
-                body_limit=4096 if path=='/api/adoption/browse' else MAX_BODY
+            if path in ('/api/animals/bifor/check-preview','/api/animals/bifor/confirm','/api/animals/clip/check-preview','/api/animals/clip/confirm') or clip_photo_write or path in ('/api/adoption/browse','/api/adoption/browse-page'):
+                body_limit=4096 if path in ('/api/adoption/browse','/api/adoption/browse-page') else MAX_BODY
                 try:
                     if int(headers.get(b'content-length',b'0'))>body_limit:
                         return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
                     if '/bifor/' in path:admit('bifor')
                     elif path.endswith('/check-preview'):admit('clip')
-                    elif path=='/api/adoption/browse':admit('adoption')
+                    elif path in ('/api/adoption/browse','/api/adoption/browse-page'):
+                        # Actual model misses still pass the worker admission.
+                        m=memory_sample()
+                        if m.limit-m.used<RESERVE:
+                            raise MemoryUnavailable('Insufficient browse headroom')
                 except (ValueError,MemoryUnavailable):
                     return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
                 # Count streamed bytes, including chunked requests. Limit the
@@ -291,4 +456,7 @@ class BudgetMiddleware:
                 try:admit('adoption')
                 except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
             await self.app(scope,receive,send)
-        finally:self.lock.release()
+        finally:
+            self._preview_active=False
+            if self._read_active:self._release_pending=True
+            else:self.lock.release()

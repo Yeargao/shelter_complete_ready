@@ -110,4 +110,6 @@ if __name__=="__main__":
     parser.add_argument("--build",action="store_true",required=True)
     parser.add_argument("--assets",type=Path,default=assets_dir())
     args=parser.parse_args()
+    from adoption_worker_env import build as build_adoption_worker
+    build_adoption_worker()
     build(args.assets)
