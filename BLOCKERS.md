@@ -1,4 +1,11 @@
 # Active blockers — resource optimization follow-up
+- Latest exact source 93e9fc5329323c97881e7103e2b0b5315bd25c74. CI: 47968099841: paired 147146897748 in_progress | 47968099812: isolated-integration 147146898108 success; frontend-build 147146898601 success | 47968100156: graphify-build 147148392888 success; schedule-drag-paired 147148393184 success; native-e2e 147148393265 in_progress; responsive-baseline 147148393292 in_progress; browser 147148393328 in_progress; adoption-visual 147148393504 success | 47968099823: actual-worker 147146897935 success; model-parity 147146898428 success. Need mixed p50/p95/p99/503, actual photo-free care CAS/current ranking/idempotency/replan and remaining broad tests. Graphify source metadata published and verified. No unobserved results claimed.
+- Earlier missing curl fixed via host asset prep; earlier contract fixture and simultaneous graph publication race corrected. Preserve all original gates. No production reserve calibrated, all new opt-ins off by default. Pure solver/IPC photo-free but revision digest streams whole animal rows to preserve CAS.
+- Original PR artifact/cache free allowance not independently visible; no PR/main/deploy until all necessary gates and zero incremental spend confirmed. Strict research diagnostic unresolved. No frontend source changes or production DB/env/budget/plan/LLM changes. N2/N3 IN_PROGRESS, NF NOT_STARTED.
+
+---
+
+# Active blockers — resource optimization follow-up
 - CPU-only package and isolated lean benchmark passed at 3ba06c5c7f94d483f32d506ce29272d6bac1787b; 80 scores exact, 16 rankings exact, no NCCL. Full-app serial pair 512MiB/no swap/0.1CPU passed with 98/98 tasks, zero OOM/kill, transaction/RBAC/CAS preserved. Post memory.current 170442752 -> 68096000 bytes. Queued foreground ~44s -> ~51s; still no overlap/p99.
 - New lean worker build and selection candidate must pass actual constrained real-model worker test, all regressions and disk cost review. No frontend changes. Current reserve unchanged; no guessed production sizing. Latest CI status is in CHECKPOINT.md. 
 - Previous Graphify jobs failed checkpoint required-field parsing (our formatting error); restored canonical fields. Fresh Graphify published and operational audit passed at source c228284d, derived 3530342c. Strict research diagnostic remains separate. 
