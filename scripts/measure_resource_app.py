@@ -21,7 +21,7 @@ DB=Path(os.environ['SHELTER_DB_PATH'])
 MODE=sys.argv[1]
 CONTAINER='resource-app-'+MODE
 DAY=datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat()
-assert MODE in ('inprocess','supervised')
+assert MODE in ('inprocess','supervised','overlap')
 assert DB.name==f'adoption-only-demo-resource-{MODE}.sqlite3'
 
 def call(method,path,headers=None,body=None,expected=200):
@@ -76,7 +76,7 @@ def main():
     with ThreadPoolExecutor(max_workers=4) as pool:
         preview=pool.submit(call,'POST','/api/schedule/initial-preview',manager)
         time.sleep(.3)
-        if MODE=='supervised':
+        if MODE in ('supervised','overlap'):
             deadline=time.monotonic()+30
             while time.monotonic()<deadline and not preview.done():
                 processes=subprocess.check_output(['docker','top',CONTAINER,'-eo','pid,args'],text=True)
@@ -87,9 +87,10 @@ def main():
         read=pool.submit(call,'GET',summary,staff)
         catalog=pool.submit(call,'GET',page,staff)
         report=pool.submit(call,'POST',care,staff,{'result':'healthy','expected_day':DAY})
-        plan,solve_ms=preview.result()
         data,summary_ms=read.result()
         rows,page_ms=catalog.result()
+        if MODE=='overlap':assert not preview.done(),'Read lane did not complete during active solve'
+        plan,solve_ms=preview.result()
         receipt,report_ms=report.result()
     assert data['in_care_count']==80
     assert rows['total']==80 and len(rows['items'])==12
@@ -113,7 +114,7 @@ def main():
         assert db.execute("SELECT state FROM weekly_tasks WHERE task_id='resource-load-care'").fetchone()[0]=='done'
     after=sample()
     assert after['events']['oom']==0 and after['events']['oom_kill']==0
-    print(json.dumps({'mode':MODE,'scope':'actual app isolated 80-animal seed, serial admission; one active preview per mode; descriptive latency not p99',
+    print(json.dumps({'mode':MODE,'scope':'actual isolated 80-animal app; one active preview; descriptive latency not p99; care writes serialized',
         'idle_ms':{k:statistics.median(v) for k,v in idle.items()},
         'active_preview_ms':solve_ms,'queued_summary_ms':summary_ms,'queued_catalog_ms':page_ms,
         'queued_care_report_ms':report_ms,'manual_preview_ms':manual_ms,'quality':quality,

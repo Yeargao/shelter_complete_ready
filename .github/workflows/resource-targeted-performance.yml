@@ -31,14 +31,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for mode in inprocess supervised; do
+          for mode in supervised overlap; do
             work="$RUNNER_TEMP/resource-$mode"
             mkdir -p "$work"
             export SHELTER_DB_PATH="$work/adoption-only-demo-resource-$mode.sqlite3"
             test ! -e "$SHELTER_DB_PATH"
-            worker=0; if [ "$mode" = supervised ]; then worker=1; fi
+            worker=1; overlap=0; if [ "$mode" = overlap ]; then overlap=1; fi
             name="resource-app-$mode"
-            docker run -d --name "$name" --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=0.1 -p 127.0.0.1:8001:8001 -v "$work:/demo" -e SHELTER_DB_PATH="/demo/adoption-only-demo-resource-$mode.sqlite3" -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e SHELTER_SOLVER_WORKER_ENABLED="$worker" -e SHELTER_SOLVER_RESERVE_MIB=146 -e SHELTER_INITIAL_DISPATCH_DURABLE=1 -e SHELTER_SCHEDULE_COALESCE_ENABLED=1 -e SHELTER_CLIP_ENABLED=0 -e SHELTER_BIFOR_ENABLED=0 -e LLM_ENABLED=0 resource-app
+            docker run -d --name "$name" --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=0.1 -p 127.0.0.1:8001:8001 -v "$work:/demo" -e SHELTER_DB_PATH="/demo/adoption-only-demo-resource-$mode.sqlite3" -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e SHELTER_SOLVER_WORKER_ENABLED="$worker" -e SHELTER_SOLVER_RESERVE_MIB=146 -e SHELTER_FOREGROUND_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_RESERVE_MIB=48 -e SHELTER_INITIAL_DISPATCH_DURABLE=1 -e SHELTER_SCHEDULE_COALESCE_ENABLED=1 -e SHELTER_CLIP_ENABLED=0 -e SHELTER_BIFOR_ENABLED=0 -e LLM_ENABLED=0 resource-app
             trap 'docker logs "$name" 2>&1 | tail -80; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
             ready=0
             for i in $(seq 1 180); do

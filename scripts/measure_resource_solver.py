@@ -26,11 +26,11 @@ def rss():
     return int(next(l.split()[1] for l in Path('/proc/self/status').read_text().splitlines() if l.startswith('VmRSS:')))*1024
 def events():
     return {k:int(v) for k,v in (l.split() for l in (CG/'memory.events').read_text().splitlines())}
-def fixture():
+def fixture(task_count=84,worker_count=4):
     today=date(2026,12,8)
     days=[(today+timedelta(days=i)).isoformat() for i in range(7)]
-    tasks=[dict(task_id=str(i),animal_id=i//3+1,quarters=1+i%3,state='pending',locked=0,staff_id=None,day=None,start=None,is_active=1,earliest=days[i%7],skill='care',due=days[min(i%7+1,6)],priority=i%4,reason=None,animal_name='fixture',label='care') for i in range(84)]
-    workers=dict.fromkeys(range(1,5))
+    tasks=[dict(task_id=str(i),animal_id=i//3+1,quarters=1+i%3,state='pending',locked=0,staff_id=None,day=None,start=None,is_active=1,earliest=days[i%7],skill='care',due=days[min(i%7+1,6)],priority=i%4,reason=None,animal_name='fixture',label='care') for i in range(task_count)]
+    workers=dict.fromkeys(range(1,worker_count+1))
     shifts={(sid,day):{'attending':True,'skills':['care']} for sid in workers for day in days}
     return encode_inputs(tasks,workers,shifts,days,'coverage_first',None,{},today=today,windows=lambda _: [(32,46),(52,68)],daily_limit=lambda _:30)
 def verify(p,raw):
@@ -68,7 +68,7 @@ def pilot(p):
         path=Path(td)
         (path/'request.json').write_text(json.dumps(p,allow_nan=False))
         env={k:os.environ[k] for k in ('PATH','SYSTEMROOT','LANG','LC_ALL','TMPDIR') if k in os.environ}
-        env.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1')
+        env.update(OMP_NUM_THREADS='1',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='1',NUMEXPR_NUM_THREADS='1',SHELTER_SOLVER_THREADS=os.getenv('SHELTER_SOLVER_THREADS','4'))
         start=time.monotonic()
         proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),'schedule',td],env=env,cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
@@ -88,10 +88,14 @@ def main():
     quota,period=(CG/'cpu.max').read_text().split()
     assert int(quota)*10==int(period)
     assert os.environ.get('LLM_ENABLED')=='0'
-    p=fixture()
+    task_count=int(os.getenv('RESOURCE_FIXTURE_TASKS','84'))
+    worker_count=int(os.getenv('RESOURCE_FIXTURE_WORKERS','4'))
+    trials=int(os.getenv('RESOURCE_FIXTURE_TRIALS','3'))
+    assert task_count in (42,84,168) and worker_count in (2,4,8) and 1<=trials<=3
+    p=fixture(task_count,worker_count)
     digest=hashlib.sha256(json.dumps(p,sort_keys=True).encode()).hexdigest()
     result=[]
-    for trial in range(1 if mode=='pilot' else 3):
+    for trial in range(1 if mode=='pilot' else trials):
         baseline=rt.memory_sample().used
         start_rss=rss()
         peak=[baseline]
@@ -121,7 +125,7 @@ def main():
         event=events()
         assert event.get('oom',0)==0 and event.get('oom_kill',0)==0
         result.append(dict(trial=trial+1,status=status,placed=placed,quality=quality,seconds=round(elapsed,3),baseline_mib=round(baseline/rt.MIB,2),peak_working_mib=round(peak[0]/rt.MIB,2),post_working_mib=round(m.used/rt.MIB,2),parent_start_rss_mib=round(start_rss/rt.MIB,2),parent_peak_rss_mib=round(peak_rss[0]/rt.MIB,2),parent_post_rss_mib=round(rss()/rt.MIB,2),kernel_peak_mib=round(read_int('memory.peak')/rt.MIB,2),memory_events=event))
-        print(json.dumps(dict(mode=mode,payload_sha256=digest,**result[-1])),flush=True)
+        print(json.dumps(dict(mode=mode,tasks=task_count,workers=worker_count,threads=int(os.getenv('SHELTER_SOLVER_THREADS','4')),payload_sha256=digest,**result[-1])),flush=True)
     if mode=='pilot':
         # Existing stop margin as a calibration guard; not a production default.
         reserve=math.ceil((peak[0]-baseline+rt.STOP_MARGIN)/rt.MIB)

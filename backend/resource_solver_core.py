@@ -323,7 +323,9 @@ def solve(tasks, workers, shifts, days, priority_policy='coverage_first', time_l
 
     solver = cp_model.CpSolver()
     phase_seconds = max(0.01, float(os.environ.get('SHELTER_SOLVER_PHASE_SECONDS','6')))
-    solver.parameters.num_search_workers = 4
+    threads=os.getenv('SHELTER_SOLVER_THREADS','4')
+    if threads not in ('1','4'):raise ValueError('Solver threads must be 1 or 4')
+    solver.parameters.num_search_workers = int(threads)
     best = seed.copy()
     status_name = 'FEASIBLE'
     proved_optimal = True

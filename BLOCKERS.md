@@ -5,6 +5,8 @@
 - Remaining: safe bounded foreground concurrency, repeated/alternating full app workload and p50/p95/p99, solver thread/workload matrix, full formal gates, and verified free artifact/cache allowance. No PR/main/deploy until necessary gates and cost proven; N2/N3 IN_PROGRESS, NF NOT_STARTED. Local Git DNS unavailable; ChatGPT only, no Codex invocation.
 
 
+- Latest lean worker and all 10 prior CI jobs passed. New read-only overlap and solver matrix candidate pending; care writes still serialized due derived cache refresh. No production reserve set. Full mixed load/p99/503, formal gates/free storage allowance pending.
+
 ---
 
 # Active blockers — resource admission
