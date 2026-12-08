@@ -1,4 +1,10 @@
 # Active blockers — resource optimization follow-up
+- Exact 93e9fc5329323c97881e7103e2b0b5315bd25c74 supplemental 11/11 jobs complete success, including actual mixed load and photo-free concurrent care (47968099841). No remaining failed supplemental job. Actual 200/200 overlap reads HTTP200 vs 25/200 baseline; 175->0 HTTP503; p95 successful summary 47.195->1.196 s, catalog 47.403->14.004 s; OOM/kill 0; care 368.92 ms, stale preview/RBAC/idempotency/current ranking/replan/apply passed. Evidence in TEST_EVIDENCE.md. Finite synthetic tests, not production SLA.
+- Original PR CI artifact/cache free allowance not independently accessible. Public standard runner compute free, but do not infer account storage availability. Strict research diagnostic exit 1; original operational/research gates remain separate. No PR/main/deploy until applicable gates and zero incremental spend verified. Existing Render Free build compatible; both providers serve old main 2682d6a5. All new opt-ins off by default; no production reserve established. N2/N3 IN_PROGRESS, NF NOT_STARTED. No frontend source/production settings/data changes.
+
+---
+
+# Active blockers — resource optimization follow-up
 - Latest exact source 93e9fc5329323c97881e7103e2b0b5315bd25c74: all 10 integration/model/broad jobs pass, 290 backend,49 browser,98 responsive captures, Graphify fresh. Mixed run 47968099841: 147146897748 in_progress ; filesystem and asset preparation passed, actual 512 MiB mixed workload and care acceptance not yet observed. Logs unavailable while running. Need p50/p95/p99, HTTP503, CAS/current ranking/idempotency/replan results.
 - Original PR artifact/cache free allowance not independently accessible; public standard runner compute free. Strict research diagnostic exit 1 with eight critical document review advisories; original formal gates intact. Render Free existing build compatible; both providers still serve old main 2682d6a5. No PR/main/deploy or production changes. All new opt-ins remain off by default; no production reserve established. N2/N3 IN_PROGRESS, NF NOT_STARTED.
 

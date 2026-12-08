@@ -10,6 +10,24 @@
 - Latest code source 93e9fc5329323c97881e7103e2b0b5315bd25c74; Graphify published c9f3ea1129ce5d79a8563c0ed955a6874fdc66f9 with matching source metadata, 324 files/5827 nodes/14290 edges. See TEST_EVIDENCE.md.
 - Owner constraints: no frontend edits; USD 0; LLM disabled; no production DB/env/plan/budget change, no main/deploy before acceptance. ChatGPT single writer, no Codex invocation.
 - VERIFIED: exact CPU-XGB parity, actual lean worker, net Docker filesystem reduction 380837177 B, actual read overlap summary 47.494->0.801 s and catalog 47.489->0.699 s, unchanged 98/98/119 quarters, zero OOM; 12/12 solver thread/workload matrix; 11/11 a1fa4091 supplemental jobs. Latest integration 290 tests/build and actual worker/model parity success.
+- Latest CI: exact 93e9fc53 supplemental 11/11 jobs passed, including real mixed 47968099841/job 147146897748. 290 backend,49 browser,98 responsive captures,0 automated axe nodes/overflow/page errors. See TEST_EVIDENCE.md.
+- VERIFIED actual mixed and photo-free care: 512MiB/0.1CPU/no swap, two cycles per mode; 200 offered reads/mode. HTTP200 25->200, 503 175->0; successful p95 summary 47.195->1.196 s, catalog 47.403->14.004 s; 189 reads finished during preview. 99/99 tasks, 120 quarters, zero late, unchanged business digest and OOM/kill 0; peak overlap 207437824 B. Actual care 368.92 ms during solve; stale preview 409, RBAC, current score/ranking, exactly-once report and manual replan/apply pass. Mean solve 47.752->52.598 s. New opt-ins remain off by default; 4 threads unchanged. No production SLA or reserve inferred.
+- Remaining release gates: original PR CI/operational checks, independently verified account free storage allowance, final production readiness/authorization and native deployment verification. Current Render Free/main live and Vercel READY still match 2682d6a5. Strict research diagnostic exit 1 separate. Full CAS revision streams animal rows; pure solver excludes photos. No PR/merge/deploy until required free allowance and gates verified.
+
+---
+
+# Active checkpoint — resource optimization follow-up (2026-12-08)
+- Active branch: feature/resource-admission-v1
+- Active PR: pending (not opened)
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 2682d6a53037b0a3021f3a65f77486453702d256 (verified unchanged).
+- Latest code source 93e9fc5329323c97881e7103e2b0b5315bd25c74; Graphify published c9f3ea1129ce5d79a8563c0ed955a6874fdc66f9 with matching source metadata, 324 files/5827 nodes/14290 edges. See TEST_EVIDENCE.md.
+- Owner constraints: no frontend edits; USD 0; LLM disabled; no production DB/env/plan/budget change, no main/deploy before acceptance. ChatGPT single writer, no Codex invocation.
+- VERIFIED: exact CPU-XGB parity, actual lean worker, net Docker filesystem reduction 380837177 B, actual read overlap summary 47.494->0.801 s and catalog 47.489->0.699 s, unchanged 98/98/119 quarters, zero OOM; 12/12 solver thread/workload matrix; 11/11 a1fa4091 supplemental jobs. Latest integration 290 tests/build and actual worker/model parity success.
 - Latest CI: exact 93e9fc53 integration/model/broad 10/10 jobs pass (290 backend,49 browser,98 responsive captures,0 automated axe nodes/overflow/page errors); mixed 47968099841 job 147146897748 in_progress ; filesystem and asset prep passed, load step pending final logs.
 - IMPLEMENTED but actual acceptance outstanding: separately opt-in bounded photo-free care overlap and stale preview rejection, repeated mixed workload including OR-Tools/adoption/CLIP/text/translation and p50/p95/p99/503; inspect run 47968099841/job 147146897748 logs on completion. Missing curl in prior mixed run fixed using host asset prep. No production reserve inferred; opt-ins default off and 4 solver threads remain default.
 - Remaining: verify mixed/real care results, original formal operational gates and account free storage allowance. Production preflight: Render Free main live and Vercel main READY on 2682d6a5; existing build command compatible with lean worker; no candidate deployment. Strict research diagnostic exit 1 remains separate. Full CAS revision streams animal rows; pure solver excludes photos. Do not open PR or merge/deploy until required free allowance and gates verified.
