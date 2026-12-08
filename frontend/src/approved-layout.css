@@ -103,3 +103,38 @@
 .app-shell .shelter-resource-page .weekly-board-panel>h2{margin-bottom:4px}
 .app-shell .shelter-resource-page .weekly-board-panel>p.muted{font-size:12px}
 @media(max-width:680px){.app-shell .shelter-resource-metric{padding:10px;gap:7px}.shelter-resource-metric>strong{font-size:22px}}
+
+/* Match the original green workspace shell and compact control rows. */
+.shelter-mobile-brand{display:none}
+.app-shell .shelter-mobile-demo{color:#dceee7;font-size:12px;margin:0}
+.app-shell .sidebar .brand-icon{background:transparent;border:0;color:#fff}
+.app-shell .shelter-animal-searchbar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;min-width:0}
+.app-shell .shelter-animal-searchbar button{min-height:44px;white-space:normal}
+.app-shell .shelter-animal-results .ux-animal-card>a{position:relative}
+.app-shell .shelter-animal-results .ux-animal-card>a>div>span:is(.ux-success,.ux-danger,.ux-warning){position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);overflow-wrap:anywhere;padding:3px 8px;border-radius:20px;background:#fff;font-size:11px;font-weight:700;box-shadow:0 1px 5px #172b4030}
+.app-shell .shelter-animal-results .ux-animal-card>a>div>span.ux-success{color:#18583f}
+.app-shell .shelter-animal-results .ux-animal-card>a>div>span.ux-warning{color:#854c0f}
+.app-shell .shelter-animal-results .ux-animal-card>a>div>span.ux-danger{color:#a23d43}
+.app-shell .shelter-animal-card-title{min-width:0;overflow-wrap:anywhere}
+.shelter-employee-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;flex-wrap:wrap}
+.app-shell .shelter-employee-navigation .employee-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;max-width:540px;min-width:0}
+.app-shell .shelter-employee-replan{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;white-space:normal}
+.app-shell .shelter-employee-replan[aria-pressed=true]{outline:2px solid #17443b;outline-offset:2px}
+@media(min-width:681px) and (max-width:899px){.shelter-adoption-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px) and (max-width:1279px){.shelter-adoption-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1280px){.shelter-adoption-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.app-shell .shelter-animal-results[data-display=cards] .ux-animal-cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:680px){
+ .app-shell .topbar{background:#17443b;color:#fff;border-color:#17443b}
+ .app-shell .shelter-topbar-leading{gap:5px}
+ .app-shell .shelter-mobile-brand{display:flex;align-items:center;gap:5px;color:#fff;white-space:nowrap;font-size:20px}
+ .app-shell .shelter-mobile-brand svg{flex:none}
+ .app-shell .shelter-topbar-leading .current-page,.app-shell .topbar-actions .top-pill{display:none}
+ .app-shell .shelter-mobile-menu{background:transparent;color:#fff;border-color:#ffffff55}
+ .app-shell .shelter-avatar{background:#e2eee7;color:#17443b}
+ .app-shell .shelter-animal-searchbar{gap:6px}
+ .app-shell .shelter-animal-searchbar button{padding-inline:8px;font-size:12px}
+ .app-shell .shelter-employee-navigation{gap:8px}
+ .app-shell .shelter-employee-navigation .employee-tabs{flex:1 1 100%;max-width:none}
+ .app-shell .shelter-employee-replan{margin-left:auto}
+}
+@media(max-width:360px){.app-shell .shelter-mobile-brand{font-size:18px}.app-shell .shelter-mobile-brand svg{display:none}}
