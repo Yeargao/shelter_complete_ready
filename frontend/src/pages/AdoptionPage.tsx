@@ -1,59 +1,8 @@
-import {useEffect,useRef,useState} from 'react';
-import {useQuery,useMutation} from '@tanstack/react-query';
+import {useEffect,useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
-import {api,type AdoptionResult,type AdoptionQuestionnaire} from '../services/api';
-const PAGE_SIZE=6;
-function Questionnaire({data}:{data:AdoptionQuestionnaire}){
- const speed=data.questionnaire_version==='adoption-priority-v1';
- const synthetic=data.data_scope==='bifor_synthetic_showcase';
- const showcase=data.data_scope==='showcase_current_review';
- const [answers,setAnswers]=useState<Record<string,number>>({});
- const [page,setPage]=useState(0),[consent,setConsent]=useState(false);
- const [result,setResult]=useState<AdoptionResult|null>(null);
- const heading=useRef<HTMLHeadingElement>(null);
- const mutation=useMutation({mutationFn:api.adoptionRecommend,onSuccess:setResult,gcTime:0});
- const pages=Math.ceil(data.items.length/PAGE_SIZE),items=data.items.slice(page*PAGE_SIZE,(page+1)*PAGE_SIZE);
- const count=Object.keys(answers).length,complete=items.every(i=>answers[i.id]!==undefined);
- useEffect(()=>{heading.current?.focus()},[page,result]);
- function reset(){setAnswers({});setPage(0);setResult(null);setConsent(false);mutation.reset()}
- if(result)return <div className="space-y-4">
-   <div className="panel space-y-2">
-    <h2 ref={heading} tabIndex={-1}>{speed?'領養優先推薦':'媒合結果'}</h2>
-    <p>候選動物：{result.candidate_count}，不符合條件：{result.excluded_count}{speed?'，待確認：'+(result.needs_review_count??0):''}{showcase?'（不適用物種：'+(result.not_applicable_count??0)+'，已計入不符合條件）':''}</p>
-    {result.limitations.map(t=><p key={t} className="muted">{t}</p>)}
-    <button type="button" className="secondary" onClick={reset}>重新填寫</button>
-   </div>
-   {!result.recommendations.length&&<div role="status" className="panel">目前沒有符合條件的動物。</div>}
-   {result.recommendations.map(d=><article className="panel space-y-2" key={d.animal_id}>
-    <h3>第 {d.rank} 名 · <Link to={'/animals/'+d.animal_id}>{d.name}</Link></h3>
-    {speed?<><p>{d.species==='dog'?'狗':d.species==='cat'?'貓':'物種未知'} · {d.breed??'品種未知'} · {d.age_months===null?'年齡未知':d.age_months+' 個月'}</p>
-    <p>驅蟲：{d.dewormed==='yes'?'已完成':'尚未完成'} · 疫苗：{d.vaccinated==='yes'?'已接種':'尚未接種'} · 絕育：{d.sterilized==='yes'?'已絕育':'尚未絕育'} · 健康：{synthetic?(d.health==='healthy'?'健康（合成）':'傷病照護（合成）'):showcase?(d.health==='healthy'?'健康（已核對）':'傷病照護（已核對）'):(d.health==='healthy'?'歷史健康':'歷史輕微健康問題')}</p>
-    <p className="muted">領養難度：{d.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（越高越優先，非天數）</p></>:<>
-    <p>{d.breed??'品種未知'} · {({baby:'幼犬',young:'年輕犬',adult:'成犬',senior:'高齡犬'} as Record<string,string>)[d.age_class??'']??'年齡未知'} · {({small:'小型',medium:'中型',large:'大型','extra large':'超大型'} as Record<string,string>)[d.size_class??'']??'體型未知'}</p>
-    <p>{d.trait_label}</p><p>{d.reason}</p>
-    <p className="muted">媒合相似度：{d.similarity?.toFixed(3)??'不可用'}（非成功率）</p></>}
-   </article>)}
-  </div>;
- return <div className="panel space-y-4">
-  <h2 ref={heading} tabIndex={-1}>領養媒合問卷</h2>
-  <p>{speed?'請選擇能接受的照護條件，先篩選符合的動物，再依預測領養難度排序。':'歷史 PetMatch 問卷：依照家庭條件與犬隻偏好回答。'}</p>
-  <label className="flex items-start gap-2"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)} disabled={mutation.isPending}/>我了解這是研究展示，不會自動核准領養，答案不會儲存到收容所資料庫。</label>
-  <p role="status">已完成 {count} / {data.items.length} 題 · 第 {page+1} / {pages} 頁</p>
-  {consent&&<form className="space-y-4" onSubmit={e=>{e.preventDefault();if(mutation.isPending||!complete)return;if(page+1<pages){setPage(page+1);return}if(count===data.items.length)mutation.mutate({questionnaire_version:data.questionnaire_version,answers})}}>
-   {items.map((item,i)=><fieldset className="space-y-2 min-w-0" key={item.id} disabled={mutation.isPending}>
-    <legend className="font-medium break-words">{page*PAGE_SIZE+i+1}. {item.text}</legend>
-    <div className="flex flex-wrap gap-2">{item.options.map(option=><label className="flex items-center gap-1" key={option.value}>
-     <input required type="radio" name={'item-'+item.id} value={option.value} checked={answers[item.id]===option.value} onChange={()=>setAnswers(a=>({...a,[item.id]:option.value}))}/>{option.label}
-    </label>)}</div>
-   </fieldset>)}
-   {mutation.error&&<p role="alert">{mutation.error instanceof Error?mutation.error.message:'媒合失敗'}</p>}
-   <div className="flex flex-wrap gap-2">
-    <button type="button" className="secondary" disabled={page===0||mutation.isPending} onClick={()=>setPage(p=>p-1)}>上一頁</button>
-    <button type="submit" disabled={!complete||mutation.isPending||(page+1===pages&&count!==data.items.length)}>{mutation.isPending?'計算中…':page+1===pages?'取得推薦':'下一頁'}</button>
-   </div>
-  </form>}
- </div>
-}
+import {api} from '../services/api';
+import {PawPrint} from 'lucide-react';
 const FILTERS=[
  ['dewormed','驅蟲已完成','yes'],['vaccinated','疫苗已接種','yes'],
  ['sterilized','已絕育','yes'],['health','健康（不需傷病照護）','healthy']
@@ -81,7 +30,12 @@ function Browse(){
  const chineseLength=Array.from(normalized.replace(/\s/gu,'')).length;
  const tooLong=isChinese&&chineseLength>25;
  const results=result?.recommendations??[];const total=result?.page?.total??0;const currentOffset=result?.page?.offset??0;
+ const heroAnimal=results.find(a=>a.photo_preview);
  return <div className="space-y-4">
+  <section className="hero shelter-adoption-hero">
+   <div><span className="eyebrow">FIND A HOME</span><h2>認識每一隻動物，<br/>找到適合彼此的家。</h2><p>依文字描述、照護條件及領養優先推薦認識牠們。</p></div>
+   {heroAnimal?.photo_preview?<img className="shelter-hero-photo" src={heroAnimal.photo_preview} alt={heroAnimal.name+' 的照片'}/>:<div className="shelter-adoption-emblem" aria-hidden="true"><PawPrint size={48}/></div>}
+  </section>
   <form className="panel space-y-3 shelter-adoption-search" onSubmit={e=>{e.preventDefault();if(busy||tooLong)return;const q=input.trim();restart(q)}}>
    <h2>搜尋領養動物</h2>
    <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
@@ -121,6 +75,6 @@ export default function AdoptionPage(){
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}
   </div>}
-  {query.data&&(query.data.visual_browse?<Browse/>:<Questionnaire key={query.data.questionnaire_version+':'+query.data.model_version} data={query.data}/>)}
+  {query.data&&(query.data.visual_browse?<Browse/>:<div className="panel space-y-3"><p role="alert">領養搜尋暫時無法使用</p><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>重新檢查</button></div>)}
  </section>
 }

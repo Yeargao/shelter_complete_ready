@@ -640,6 +640,17 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         for card, value in zip(cards.all(), (overview['current_count'], len(today), pending, overview['open_issues'])):
             expect(card.locator(':scope > strong')).to_have_text(str(value))
         expect(manager.get_by_role('progressbar', name='今日照護任務完成進度')).to_have_attribute('value', str(done))
+        expect(manager.get_by_role('heading', name='本週照護任務', exact=True)).to_be_visible()
+        expect(manager.get_by_role('heading', name='最近建檔', exact=True)).to_be_visible()
+        chart = manager.get_by_role('group', name='七天照護任務數')
+        expect(chart.locator('[data-day]')).to_have_count(len(week['days']))
+        for day in week['days']:
+            expected_count = sum(t['day'] == day and t['state'] != 'cancelled' and t['staff_id'] is not None for t in week['tasks'])
+            expect(chart.locator('[data-day="'+day+'"]')).to_have_attribute('data-count', str(expected_count))
+        recent = self.api(manager, 'GET', '/api/animals/page?sort=intake&page_size=3')
+        expect(manager.locator('.shelter-recent-row')).to_have_count(len(recent['items']))
+        for row, animal in zip(manager.locator('.shelter-recent-row').all(), recent['items']):
+            expect(row).to_have_attribute('href', '/animals/'+str(animal['id']))
         for width in (320, 360, 390):
             with self.subTest(width=width):
                 manager.set_viewport_size({'width':width,'height':844})

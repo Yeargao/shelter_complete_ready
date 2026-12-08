@@ -39,3 +39,55 @@
  .app-shell .shelter-calendar-toolbar>button,.app-shell .shelter-calendar-toolbar>select{font-size:12px;padding:5px 2px}
  .app-shell .shelter-drawer-inner .brand strong{font-size:25px}
 }
+
+/* Restore the approved HTML prototype's actual layout without copying its mock data or event handlers. */
+.app-shell .shelter-dashboard{max-width:1420px}
+.app-shell .shelter-dashboard-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.app-shell .shelter-dashboard-columns .panel{min-width:0;padding:21px;box-shadow:0 3px 14px #244b3410}
+.app-shell .shelter-dashboard .shelter-dashboard-hero{min-height:190px}
+.app-shell .shelter-hero-photo{display:block;width:210px;height:170px;max-width:33%;object-fit:cover;border-radius:18px;flex:none}
+.app-shell .shelter-week-chart,.app-shell .shelter-recent{display:grid;gap:12px}
+.app-shell .shelter-chart-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.app-shell .shelter-chart-day{min-width:0;display:grid;justify-items:center;gap:6px}
+.app-shell .shelter-chart-track{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;width:100%;height:122px;border-bottom:1px solid #dce5dd}
+.app-shell .shelter-chart-track>span{font-size:11px;font-variant-numeric:tabular-nums}
+.app-shell .shelter-chart-bar{background:#b8d7c3;border-radius:7px 7px 0 0;width:100%;max-width:48px;max-height:100px;flex-shrink:1}
+.app-shell .shelter-chart-bar.current{background:#247965}
+.app-shell .shelter-chart-day small{font-size:10px;color:#536860;white-space:nowrap}
+.app-shell .shelter-recent-row{display:grid;grid-template-columns:40px minmax(0,1fr) 18px;align-items:center;gap:12px;min-height:54px;border-top:1px solid #e2e8e1;padding:8px 0;color:#213932}
+.app-shell .shelter-recent-row img{width:40px;height:40px;border-radius:10px;object-fit:cover}
+.app-shell .shelter-recent-row strong,.app-shell .shelter-recent-row small{display:block;overflow-wrap:anywhere}
+.app-shell .shelter-recent-row small{font-size:12px;color:#536860}
+.app-shell .shelter-adoption-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:190px;padding:30px;background:#e5ece0;color:#17443b;box-shadow:none}
+.app-shell .shelter-adoption-hero .eyebrow,.app-shell .shelter-adoption-hero p{color:#465e52}
+.app-shell .shelter-adoption-hero h2{font-size:clamp(23px,3vw,32px);line-height:1.3;margin:8px 0 12px}
+.app-shell .shelter-adoption-emblem{width:100px;height:100px;max-width:30%;display:grid;place-items:center;flex:none;border-radius:50%;background:#d3e4d6;color:#17443b}
+.app-shell .sidebar .brand-icon{background:#dceee0;color:#17443b;border-color:#dceee0}
+.app-shell .sidebar .nav-item.active,.app-shell .shelter-drawer-inner .nav-item.active{background:#dceee0;color:#17443b;box-shadow:none}
+.app-shell .shelter-animal-results[data-display=cards] .ux-animal-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.app-shell .shelter-animal-results .ux-animal-card{padding:0;overflow:hidden;border-radius:19px}
+.app-shell .shelter-animal-results .ux-animal-card>a{gap:12px}
+.app-shell .shelter-animal-results .ux-animal-card img,.app-shell .shelter-animal-results .ux-animal-placeholder{height:166px;border-radius:0}
+.app-shell .shelter-animal-results .ux-animal-card>a>div{padding:0 16px}
+.app-shell .shelter-animal-results .shelter-card-view{margin:0 10px 8px;min-height:44px}
+.app-shell .shelter-animal-results .ux-card-exit{margin:0 10px 8px}
+@media(max-width:1050px){
+ .app-shell .shelter-animal-results[data-display=cards] .ux-animal-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:920px){
+ .app-shell .shelter-dashboard-columns{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:680px){
+ .app-shell .shelter-dashboard-columns{gap:12px}
+ .app-shell .shelter-dashboard-columns .panel{padding:15px}
+ .app-shell .shelter-dashboard .shelter-dashboard-hero,.app-shell .shelter-adoption-hero{min-height:170px;padding:18px 16px}
+ .app-shell .shelter-hero-photo{width:110px;height:112px;max-width:30%;border-radius:13px}
+ .app-shell .shelter-animal-results[data-display=cards] .ux-animal-cards{gap:8px}
+ .app-shell .shelter-animal-results .ux-animal-card img,.app-shell .shelter-animal-results .ux-animal-placeholder{height:112px}
+ .app-shell .shelter-animal-results .ux-animal-card>a>div{padding:0 9px}
+ .app-shell .shelter-chart-bars{gap:4px}
+ .app-shell .shelter-chart-day small{font-size:10px}
+ .app-shell .shelter-adoption-emblem{width:62px;height:62px}
+ .app-shell .shelter-adoption-emblem svg{width:32px;height:32px}
+}
+.app-shell .shelter-staff-hero progress{display:block;width:min(420px,100%);height:9px;margin-top:12px;accent-color:#b9e1bf}
