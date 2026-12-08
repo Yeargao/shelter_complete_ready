@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
+Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
 
 Matched 12 nodes; showing 12 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -62,7 +62,7 @@ Static extraction only; verify all edges against source.
 - TaskCard() → reportText() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L2, L3, L13, L15 (14 matches)
+- frontend/src/approved-layout.css — L2, L3, L13, L15 (34 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (25 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)

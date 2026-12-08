@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
+Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
 
 Matched 26 nodes; showing 26 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -14,10 +14,10 @@ Static extraction only; verify all edges against source.
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - responsive-baseline — `.github/workflows/resource-browser-native-acceptance.yml:L76`
 - Independent, diagnostic UI baseline at seven viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1168`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L751`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1179`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L762`
 - .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L513`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1197`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1208`
 - .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L628`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
@@ -76,7 +76,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() → displayTaskLabel() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L5, L6, L13, L14 (9 matches)
+- frontend/src/approved-layout.css — L5, L6, L13, L14 (20 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (11 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
@@ -89,6 +89,6 @@ Static extraction only; verify all edges against source.
 - frontend/src/App.tsx — L84 (1 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L114 (5 matches)
 - frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L103 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L57 (1 matches)
 - frontend/src/pages/ResourcePage.tsx — L169, L170, L171 (3 matches)
 - frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)

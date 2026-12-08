@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
+Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
 
-Matched 144 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 142 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -14,8 +14,8 @@ Static extraction only; verify all edges against source.
 - calendar — `:?`
 - frontend_src_approved_layout — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1168`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1197`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1179`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1208`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -34,13 +34,13 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L116`
-- Browse() — `frontend/src/pages/AdoptionPage.tsx:L61`
-- changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L78`
-- restart() — `frontend/src/pages/AdoptionPage.tsx:L77`
-- FILTERS — `frontend/src/pages/AdoptionPage.tsx:L57`
-- Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L6`
-- reset() — `frontend/src/pages/AdoptionPage.tsx:L18`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L70`
+- Browse() — `frontend/src/pages/AdoptionPage.tsx:L10`
+- changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L27`
+- restart() — `frontend/src/pages/AdoptionPage.tsx:L26`
+- FILTERS — `frontend/src/pages/AdoptionPage.tsx:L6`
+- AgentEvaluation.tsx — `frontend/src/pages/AgentEvaluation.tsx:L1`
+- AgentEvaluation() — `frontend/src/pages/AgentEvaluation.tsx:L140`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -68,12 +68,10 @@ Static extraction only; verify all edges against source.
 - AdoptionPage.tsx → AdoptionPage() (contains; EXTRACTED)
 - AdoptionPage.tsx → Browse() (contains; EXTRACTED)
 - AdoptionPage.tsx → FILTERS (contains; EXTRACTED)
-- AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
 - AdoptionPage() → Browse() (calls; EXTRACTED)
-- AdoptionPage() → Questionnaire() (calls; EXTRACTED)
 - Browse() → changeFilters() (contains; EXTRACTED)
 - Browse() → restart() (contains; EXTRACTED)
-- Questionnaire() → reset() (contains; EXTRACTED)
+- AgentEvaluation.tsx → AgentEvaluation() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
@@ -82,10 +80,12 @@ Static extraction only; verify all edges against source.
 - main.py → calendar (imports; EXTRACTED)
 - App.tsx → AdoptionPage.tsx (imports_from; EXTRACTED)
 - App.tsx → AdoptionPage() (imports; EXTRACTED)
+- App.tsx → AgentEvaluation.tsx (imports_from; EXTRACTED)
+- App.tsx → AgentEvaluation() (imports; EXTRACTED)
 - App() → AdoptionPage() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L4, L8, L12, L13 (10 matches)
+- frontend/src/approved-layout.css — L4, L8, L12, L13 (25 matches)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
