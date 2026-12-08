@@ -1,5 +1,28 @@
 # Active checkpoint — resource optimization follow-up (2026-12-08)
 - Active branch: feature/resource-admission-v1
+- Active PR: 34
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 2682d6a53037b0a3021f3a65f77486453702d256 (verified unchanged).
+- Latest code source 93e9fc5329323c97881e7103e2b0b5315bd25c74; Graphify published c9f3ea1129ce5d79a8563c0ed955a6874fdc66f9 with matching source metadata, 324 files/5827 nodes/14290 edges. See TEST_EVIDENCE.md.
+- Owner constraints: no frontend edits; USD 0; LLM disabled; no production DB/env/plan/budget change, no main/deploy before acceptance. ChatGPT single writer, no Codex invocation.
+- VERIFIED: exact CPU-XGB parity, actual lean worker, net Docker filesystem reduction 380837177 B, actual read overlap summary 47.494->0.801 s and catalog 47.489->0.699 s, unchanged 98/98/119 quarters, zero OOM; 12/12 solver thread/workload matrix; 11/11 a1fa4091 supplemental jobs. Latest integration 290 tests/build and actual worker/model parity success.
+- Latest CI: exact 93e9fc53 supplemental 11/11 jobs passed, including real mixed 47968099841/job 147146897748. 290 backend,49 browser,98 responsive captures,0 automated axe nodes/overflow/page errors. See TEST_EVIDENCE.md.
+- VERIFIED actual mixed and photo-free care: 512MiB/0.1CPU/no swap, two cycles per mode; 200 offered reads/mode. HTTP200 25->200, 503 175->0; successful p95 summary 47.195->1.196 s, catalog 47.403->14.004 s; 189 reads finished during preview. 99/99 tasks, 120 quarters, zero late, unchanged business digest and OOM/kill 0; peak overlap 207437824 B. Actual care 368.92 ms during solve; stale preview 409, RBAC, current score/ranking, exactly-once report and manual replan/apply pass. Mean solve 47.752->52.598 s. New opt-ins remain off by default; 4 threads unchanged. No production SLA or reserve inferred.
+- Remaining release gates: original PR #34 CI and operational checks, review actual billing after CI, production readiness/authorization and native deployment verification. Strict research diagnostic exit 1 separate. Full CAS revision streams animal rows; pure solver excludes photos. No merge/deploy before applicable conditions verified.
+
+- 2026-12-08 release preflight completed: exact tested runtime/frontend trees confirmed; no new frontend changes since 6b403432. Production telemetry verifies 512 MiB and 0.15 CPU, sparse old-main memory samples 74.04–278.85 MiB (600-second resolution; no matched workload/instantaneous peak). No direct production solver/foreground opt-in keys listed; group keys/values not visible. Fixture 146/48 MiB reserve and 4 threads remain experimental only. See TEST_EVIDENCE.md for thresholds and rollout constraints.
+- Storage blocker now quantified: previous 15 PR workflows generated 55864281 B; 12 main workflows 54480615 B; analogous combined 110344896 B, plus possible doc checks/cache. First 600 unique current unexpired repo artifacts already total 554014815 B, partial inventory not account accrued billable storage. Account actual remaining artifact/cache allowance unavailable. User needs to verify current GitHub billing usage/available allowance without changing zero-dollar budget. No original PR or main update until verified. No new tests repeated or production mutations. Local git DNS failed; remote docs/evidence sync only.
+
+- Owner SKU screenshot 2026-12-08 confirms Linux 20,317 min billed 0, storage 1,367.52 GB-hours billed 0, Codespaces 0.01 GB-month billed 0. Continue necessary public standard-runner original PR CI with previously specified USD 0 hard-stop budget unchanged; storage headroom not numerically known, no future-cost guarantee; stop on quota block. Draft PR #34 opened, synchronize its assigned number in this commit; no merge or production changes. Review exact synchronized SHA original CI and billing before release.
+
+---
+
+# Active checkpoint — resource optimization follow-up (2026-12-08)
+- Active branch: feature/resource-admission-v1
 - Active PR: pending (not opened)
 - Active phase: N3
 - N2 gate: IN_PROGRESS

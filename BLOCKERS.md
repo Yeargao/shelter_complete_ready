@@ -1,4 +1,10 @@
 # Active blockers — resource optimization follow-up
+- Draft PR #34 opened; original PR CI not yet complete. Supplemental exact 93e9fc53 11/11 jobs pass. Owner SKU screenshot shows all billed amounts USD 0, including storage; proceed with necessary public standard runners only under previous zero-dollar hard stop unchanged, stop on quota/budget block. Numerical remaining storage and post-run billed amount not verified; no paid operation authorized. Initial opened-event checkpoint may not yet contain assigned PR; synchronized head must pass original checks.
+- New solver/foreground flags remain off in production; calibrated fixture settings not universal. Production activation/authorization and exact main deploy verification remain. Strict research diagnostic 1 and original formal N2/N3/NF gates separate; no frontend source changes, production data/env/plan/budget changes or merge.
+
+---
+
+# Active blockers — resource optimization follow-up
 - Exact 93e9fc5329323c97881e7103e2b0b5315bd25c74 supplemental 11/11 jobs complete success, including actual mixed load and photo-free concurrent care (47968099841). No remaining failed supplemental job. Actual 200/200 overlap reads HTTP200 vs 25/200 baseline; 175->0 HTTP503; p95 successful summary 47.195->1.196 s, catalog 47.403->14.004 s; OOM/kill 0; care 368.92 ms, stale preview/RBAC/idempotency/current ranking/replan/apply passed. Evidence in TEST_EVIDENCE.md. Finite synthetic tests, not production SLA.
 - Original PR CI artifact/cache free allowance not independently accessible. Public standard runner compute free, but do not infer account storage availability. Strict research diagnostic exit 1; original operational/research gates remain separate. No PR/main/deploy until applicable gates and zero incremental spend verified. Existing Render Free build compatible; both providers serve old main 2682d6a5. All new opt-ins off by default; no production reserve established. N2/N3 IN_PROGRESS, NF NOT_STARTED. No frontend source/production settings/data changes.
 
