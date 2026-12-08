@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
+Source SHA: `3163dc748da4c48225226644959d9195ad441205`
 
 Matched 124 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -96,10 +96,10 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L70, L73, L242 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L15, L17 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L59 (1 matches)
+- frontend/src/pages/AdoptionPage.tsx — L59, L65 (2 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L12, L13 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L3, L5 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L33, L40 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L20 (1 matches)
-- frontend/src/pages/Dashboard.tsx — L10, L34, L35, L37 (18 matches)
+- frontend/src/pages/Dashboard.tsx — L9, L37, L39, L42 (16 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)

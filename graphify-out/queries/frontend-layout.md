@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
+Source SHA: `3163dc748da4c48225226644959d9195ad441205`
 
-Matched 142 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 143 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -14,8 +14,8 @@ Static extraction only; verify all edges against source.
 - calendar — `:?`
 - frontend_src_approved_layout — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1179`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1208`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1213`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1242`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -34,7 +34,7 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L70`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L71`
 - Browse() — `frontend/src/pages/AdoptionPage.tsx:L10`
 - changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L27`
 - restart() — `frontend/src/pages/AdoptionPage.tsx:L26`
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - App() → AdoptionPage() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L4, L8, L12, L13 (25 matches)
+- frontend/src/approved-layout.css — L4, L8, L12, L13 (59 matches)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)

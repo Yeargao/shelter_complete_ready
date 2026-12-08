@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
+Source SHA: `3163dc748da4c48225226644959d9195ad441205`
 
 Matched 12 nodes; showing 12 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -12,7 +12,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L38`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L108`
-- OverviewCard() — `frontend/src/pages/Dashboard.tsx:L9`
+- OverviewCard() — `frontend/src/pages/Dashboard.tsx:L8`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
 - Regularized Fisher-style diagonal feature weighting using training labels. — `tests/clip_independent_dogfacenet.py:L101`
 - .test_discard_only_owner() — `tests/test_adoption_snapshot.py:L64`
@@ -62,7 +62,7 @@ Static extraction only; verify all edges against source.
 - TaskCard() → reportText() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L2, L3, L13, L15 (34 matches)
+- frontend/src/approved-layout.css — L2, L3, L13, L15 (73 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (25 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)

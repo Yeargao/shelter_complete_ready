@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
+Source SHA: `3163dc748da4c48225226644959d9195ad441205`
 
-Matched 305 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 306 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes

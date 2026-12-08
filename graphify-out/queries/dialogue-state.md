@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `9b88688bf863bfe20265ad831907b02c664a744e`
+Source SHA: `3163dc748da4c48225226644959d9195ad441205`
 
 Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -26,7 +26,7 @@ Static extraction only; verify all edges against source.
 - validate_chat_session_version() — `backend/weekly_schedule.py:L1487`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
-- placementSlots() — `frontend/src/pages/ResourcePage.tsx:L84`
+- placementSlots() — `frontend/src/pages/ResourcePage.tsx:L85`
 - .test_session_isolation() — `tests/test_adoption_snapshot.py:L43`
 - .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1622`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1105`
