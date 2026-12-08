@@ -51,4 +51,43 @@ class Overlap(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(rt.foreground_headroom())
         with patch.dict(os.environ,{'SHELTER_SOLVER_RESERVE_MIB':'146','SHELTER_FOREGROUND_RESERVE_MIB':'48'}),patch.object(rt,'memory_sample',return_value=rt.Memory(300*rt.MIB,512*rt.MIB)):
             self.assertFalse(rt.foreground_headroom())
+    def test_care_body(self):
+        for raw in (b'{"result":"healthy"}',b'{"result":"healthy","photos":[]}'):
+            self.assertTrue(rt.photo_free_care_body(raw))
+        for raw in (b'{"photos":["x"]}',b'{"photos":null}',b'{"photos":["x"],"photos":[]}',b'{"other":1}',b'[]'):
+            self.assertFalse(rt.photo_free_care_body(raw))
+        s=scope('/api/schedule/tasks/x/report','POST',token='staff')
+        self.assertEqual(rt.foreground_care_length(s,s['path'],{b'content-type':b'application/json',b'content-length':b'20'}),20)
+        self.assertIsNone(rt.foreground_care_length(s,s['path'],{b'content-type':b'application/json',b'content-length':b'8193'}))
+
+    async def test_care_marker_and_photo_fallback(self):
+        entered=asyncio.Event();release=asyncio.Event();received=[]
+        async def app(s,receive,send):
+            if s['path']=='/api/schedule/preview':
+                rt.SCHEDULE_RUNNING.set();entered.set()
+                try:await release.wait()
+                finally:rt.SCHEDULE_RUNNING.clear()
+            else:received.append((s.get('state',{}).get('resource_overlap_care',False),(await receive())['body']))
+        async def empty():return {'type':'http.request','body':b''}
+        async def send(msg):pass
+        def req(raw):
+            s=scope('/api/schedule/tasks/x/report','POST',token='staff')
+            s['headers'] += [(b'content-type',b'application/json'),(b'content-length',str(len(raw)).encode())]
+            async def receive():return {'type':'http.request','body':raw,'more_body':False}
+            return s,receive
+        gate=rt.BudgetMiddleware(app,lambda t:{'manager':1,'staff':2}.get(t))
+        env={'SHELTER_SOLVER_WORKER_ENABLED':'1','SHELTER_FOREGROUND_OVERLAP_ENABLED':'1','SHELTER_FOREGROUND_CARE_OVERLAP_ENABLED':'1','SHELTER_CLIP_ENABLED':'0'}
+        with patch.dict(os.environ,env),patch.object(rt,'foreground_headroom',return_value=True):
+            p=asyncio.create_task(gate(scope('/api/schedule/preview','POST'),empty,send))
+            await asyncio.wait_for(entered.wait(),1)
+            raw=b'{"result":"healthy"}';s,recv=req(raw)
+            await gate(s,recv,send)
+            self.assertEqual(received,[(True,raw)])
+            photo=b'{"result":"healthy","photos":["x"]}';s,recv=req(photo)
+            q=asyncio.create_task(gate(s,recv,send))
+            await asyncio.sleep(.01)
+            self.assertEqual(len(received),1)
+            release.set();await asyncio.gather(p,q)
+            self.assertEqual(received,[(True,raw),(False,photo)])
+            self.assertFalse(gate.lock.locked())
 if __name__=='__main__':unittest.main()

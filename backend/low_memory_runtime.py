@@ -253,6 +253,60 @@ def foreground_read_eligible(scope, path, headers):
         return False
 
 
+def foreground_care_length(scope,path,headers):
+    """Only small JSON requests to the existing staff report route."""
+    parts=path.split('/')
+    if (scope.get('method')!='POST' or len(parts)!=6 or parts[:4]!=['','api','schedule','tasks']
+            or not 1<=len(parts[4])<=128 or parts[5]!='report' or scope.get('query_string',b'')
+            or headers.get(b'content-type',b'').split(b';',1)[0].strip().lower()!=b'application/json'
+            or b'transfer-encoding' in headers):
+        return None
+    raw=headers.get(b'content-length',b'')
+    if not raw.isdigit() or len(raw)>4:return None
+    length=int(raw)
+    return length if 1<=length<=8192 else None
+
+
+async def bounded_care_body(receive,length):
+    body=bytearray()
+    async with asyncio.timeout(15):
+        while True:
+            msg=await receive()
+            if msg['type']=='http.disconnect':return None
+            if msg['type']!='http.request':raise ValueError('Unexpected body event')
+            chunk=msg.get('body',b'')
+            if len(body)+len(chunk)>length:raise ValueError('Content length mismatch')
+            body.extend(chunk)
+            if not msg.get('more_body',False):break
+    if len(body)!=length:raise ValueError('Content length mismatch')
+    return bytes(body)
+
+
+def photo_free_care_body(raw):
+    def unique(pairs):
+        result={}
+        for k,v in pairs:
+            if k in result:raise ValueError('Duplicate key')
+            result[k]=v
+        return result
+    try:
+        value=json.loads(raw,object_pairs_hook=unique)
+        return (type(value) is dict and not set(value)-{'result','note','administered_date','photos','expected_day','expected_preview'}
+                and value.get('photos',[])==[])
+    except (ValueError,UnicodeError,RecursionError):
+        return False
+
+
+def replay_body(raw,original):
+    async def receive():
+        nonlocal raw
+        if raw is not None:
+            data=raw;raw=None
+            return {'type':'http.request','body':data,'more_body':False}
+        return await original()
+    return receive
+
+
 def foreground_headroom():
     """Require explicit calibrated reserve; include full solver reserve conservatively."""
     from resource_solver_bridge import reserve_bytes
@@ -266,9 +320,9 @@ def foreground_headroom():
 
 
 class BudgetMiddleware:
-    """Serial admission by default; optional single bounded read lane during a
-    supervised schedule preview. Writes and all native model calls stay serial.
-    The primary token is retained until both active operations finish.
+    """Serial by default; optional single foreground lane during supervised
+    preview. Photo-free staff reports require separate opt-in. Native calls
+    remain serial. Keep primary token until both active operations finish.
     """
     def __init__(self,app,verify_token):
         self.app=app;self.verify_token=verify_token
@@ -301,8 +355,13 @@ class BudgetMiddleware:
             uid=self.verify_token(token)
             if not uid or (uid!=1 and path.startswith(('/api/animals/bifor/','/api/animals/clip/','/api/adoption/','/api/schedule/initial-'))):
                 return await self.app(scope,receive,send) # existing RBAC rejects before model work
+        care_length=None
+        if (uid and uid!=1 and self._preview_active and SCHEDULE_RUNNING.is_set()
+                and os.getenv('SHELTER_FOREGROUND_CARE_OVERLAP_ENABLED')=='1'):
+            care_length=foreground_care_length(scope,path,headers)
+        read_allowed=foreground_read_eligible(scope,path,headers)
         if (uid and self._preview_active and SCHEDULE_RUNNING.is_set()
-                and foreground_read_eligible(scope,path,headers)
+                and (read_allowed or care_length is not None)
                 and self._read_waiters<2):
             self._read_waiters+=1
             acquired=False
@@ -316,7 +375,21 @@ class BudgetMiddleware:
                 if self._preview_active and SCHEDULE_RUNNING.is_set() and foreground_headroom():
                     self._read_active=True
                     try:
-                        return await self.app(scope,receive,send)
+                        if read_allowed:
+                            return await self.app(scope,receive,send)
+                        try:
+                            raw=await bounded_care_body(receive,care_length)
+                        except TimeoutError:
+                            return await self.reject(scope,receive,send,408,'回報上傳逾時，請重新送出。')
+                        except ValueError:
+                            return await self.reject(scope,receive,send,400,'回報請求長度不符。')
+                        if raw is None:return
+                        receive=replay_body(raw,receive)
+                        if photo_free_care_body(raw):
+                            scope.setdefault('state',{})['resource_overlap_care']=True
+                            return await self.app(scope,receive,send)
+                        # Photo-bearing or ambiguous requests keep serial admission
+                        # and the same original body and framework validation.
                     finally:
                         self._read_active=False
                         if self._release_pending:

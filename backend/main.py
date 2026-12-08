@@ -106,7 +106,11 @@ async def auth_guard(request:Request,call_next):
  if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments','-preview')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
   if adoption_only_enabled() and low_memory_enabled():
-   await run_in_threadpool(refresh_adoption_scores_safely)
+   if getattr(request.state,'resource_overlap_care',False):
+    # Derived warming is best-effort; current-feature read-through is authoritative.
+    # Never start a second native model while a schedule worker is active.
+    logging.getLogger(__name__).info('resource_overlap_care_score_warm_deferred')
+   else:await run_in_threadpool(refresh_adoption_scores_safely)
  return response
 
 def refresh_photo_inventory_safely():

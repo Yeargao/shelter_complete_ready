@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/resource-mixed-load.yml'
       - 'scripts/measure_resource_mixed_load.py'
+      - 'scripts/measure_resource_care_overlap.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -43,7 +44,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/resource-models"
-          docker run --rm --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/resource-models:/assets" resource-mixed python backend/clip_release.py --build --assets /assets/prepared
+          python -m pip install --no-cache-dir -r backend/requirements.txt -r backend/requirements-adoption-speed.txt -r backend/requirements-low-memory.txt
+          python backend/clip_release.py --build --assets "$RUNNER_TEMP/resource-models/prepared"
           du -sb "$RUNNER_TEMP/resource-models/prepared"
       - name: Two repeated schedule and model cycles under real 512 MiB
         shell: bash
@@ -56,13 +58,14 @@ jobs:
             test ! -e "$SHELTER_DB_PATH"
             overlap=0; if [ "$mode" = overlap ]; then overlap=1; fi
             name="resource-app-$mode"
-            docker run -d --name "$name" --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=0.1 -p 127.0.0.1:8001:8001 -v "$work:/demo" -v "$RUNNER_TEMP/resource-models/prepared:/models:ro" -e SHELTER_DB_PATH="/demo/adoption-only-demo-resource-$mode.sqlite3" -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_CLIP_ENABLED=1 -e SHELTER_CLIP_ASSETS_DIR=/models -e SHELTER_BIFOR_ENABLED=0 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e SHELTER_SOLVER_WORKER_ENABLED=1 -e SHELTER_SOLVER_RESERVE_MIB=146 -e SHELTER_FOREGROUND_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_RESERVE_MIB=48 -e SHELTER_SCHEDULE_COALESCE_ENABLED=0 -e LLM_ENABLED=0 resource-mixed
+            docker run -d --name "$name" --user "$(id -u):$(id -g)" --memory=512m --memory-swap=512m --cpus=0.1 -p 127.0.0.1:8001:8001 -v "$work:/demo" -v "$RUNNER_TEMP/resource-models/prepared:/models:ro" -e SHELTER_DB_PATH="/demo/adoption-only-demo-resource-$mode.sqlite3" -e SHELTER_UPLOAD_DIR=/demo/uploads -e ADOPTION_ONLY_MODE=1 -e ADOPTION_EXPERIMENTAL_ENABLED=1 -e ADOPTION_SHOWCASE_ENABLED=1 -e ADOPTION_SHOWCASE_ISOLATED_ACK=1 -e SHELTER_CLIP_ENABLED=1 -e SHELTER_CLIP_ASSETS_DIR=/models -e SHELTER_BIFOR_ENABLED=0 -e SHELTER_LOW_MEMORY_MODE=1 -e SHELTER_MEMORY_LIMIT_MIB=512 -e SHELTER_SOLVER_WORKER_ENABLED=1 -e SHELTER_SOLVER_RESERVE_MIB=146 -e SHELTER_FOREGROUND_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_CARE_OVERLAP_ENABLED="$overlap" -e SHELTER_FOREGROUND_RESERVE_MIB=48 -e SHELTER_SCHEDULE_COALESCE_ENABLED=0 -e LLM_ENABLED=0 resource-mixed
             trap 'docker logs "$name" 2>&1 | tail -60; docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
             ready=0
             for i in $(seq 1 180); do if curl --fail --silent --max-time 2 http://127.0.0.1:8001/healthz >/dev/null; then ready=1; break; fi; sleep 1; done
             test "$ready" = 1
             docker exec "$name" sh -c 'test "$(cat /sys/fs/cgroup/memory.max)" = 536870912 && test "$(cat /sys/fs/cgroup/memory.swap.max)" = 0 && test "$(cat /sys/fs/cgroup/cpu.max)" = "10000 100000"'
             python scripts/measure_resource_mixed_load.py "$mode" "$RUNNER_TEMP/mixed-$mode.json"
+            if [ "$mode" = overlap ]; then python scripts/measure_resource_care_overlap.py "$mode"; fi
             docker exec "$name" sh -c 'grep -qx "oom 0" /sys/fs/cgroup/memory.events && grep -qx "oom_kill 0" /sys/fs/cgroup/memory.events'
             test "$(docker inspect -f '{{.State.OOMKilled}}' "$name")" = false
             docker logs "$name" > "$RUNNER_TEMP/mixed-$mode.log" 2>&1

@@ -1443,6 +1443,13 @@ def mount(legacy):
                 check_event_baseline(db,days[0],local_event_baseline,local_baseline_digest)
             if automatic_login and revision(db)!=version:
                 raise HTTPException(409,'初始排程資料已變更，請手動重新排程')
+            if (not automatic_login and chat_origin is None and strategy=='global'
+                    and os.getenv('SHELTER_LOW_MEMORY_MODE')=='1'
+                    and os.getenv('SHELTER_SOLVER_WORKER_ENABLED')=='1'
+                    and os.getenv('SHELTER_FOREGROUND_OVERLAP_ENABLED')=='1'
+                    and os.getenv('SHELTER_FOREGROUND_CARE_OVERLAP_ENABLED')=='1'
+                    and revision(db)!=version):
+                raise HTTPException(409,'排程資料已變更，請重新預覽')
             if strategy=='local' and revision(db) not in ({version,read_revision} if chat_origin is not None else {version}):
                 raise HTTPException(409,'班表事件或排程資料已變更，請重新預覽')
             if exact_shift_counts is not None and revision(db) not in (version,read_revision):
