@@ -60,14 +60,25 @@ def run():
                     baseline=cdp.send('Runtime.getHeapUsage')['usedSize']
                     requests={}
                     sizes=[]
+                    failed=[]
+                    received={}
                     def req(event):
                         url=urlparse(event['request']['url'])
                         if url.path in ('/api/animals','/api/animals/page') and parse_qs(url.query).get('q')==[QUERY]:
                             requests[event['requestId']]=url.path
+                    def data_received(event):
+                        rid=event['requestId']
+                        if rid in requests:received[rid]=received.get(rid,0)+event.get('encodedDataLength',0)
                     def finish(event):
                         if event['requestId'] in requests:sizes.append(event['encodedDataLength'])
+                    def failure(event):
+                        rid=event['requestId']
+                        if rid in requests:
+                            failed.append({'canceled':bool(event.get('canceled')),'encoded_body_bytes':received.get(rid,0)})
                     cdp.on('Network.requestWillBeSent',req)
+                    cdp.on('Network.dataReceived',data_received)
                     cdp.on('Network.loadingFinished',finish)
+                    cdp.on('Network.loadingFailed',failure)
                     path='/api/animals/page' if MODE=='after' else '/api/animals'
                     def is_catalog(r):
                         return urlparse(r.url).path==path and QUERY in r.url
@@ -86,10 +97,21 @@ def run():
                     def timing():
                         return page.evaluate("""({path,q})=>performance.getEntriesByType('resource').filter(e=>{
                            const url=new URL(e.name);return url.pathname===path&&url.searchParams.get('q')===q
-                        }).map(e=>({decoded:e.decodedBodySize,encoded:e.encodedBodySize,transfer:e.transferSize}))""",{'path':path,'q':QUERY})
+                        }).map(e=>({offset:Number(new URL(e.name).searchParams.get('skip')||0),decoded:e.decodedBodySize,encoded:e.encodedBodySize,transfer:e.transferSize}))""",{'path':path,'q':QUERY})
+                    def successful(entries,offsets):
+                        done=[e for e in entries if e['decoded']>0 and e['transfer']>0]
+                        assert sorted(e['offset'] for e in done)==offsets,entries
+                        # StrictMode may cancel the first fetch. Preserve those attempts
+                        # in the diagnostic counters rather than treating them as pages.
+                        incomplete=[e for e in entries if e not in done]
+                        assert len(incomplete)<=len(failed), (entries,failed)
+                        assert all(f['canceled'] for f in failed),failed
+                        return done
                     first=timing()
-                    assert len(first)==1 and first[0]['decoded']>0 and first[0]['transfer']>0,first
-                    first_bytes=first[0]['decoded']
+                    first_ok=successful(first,[0])
+                    first_bytes=first_ok[0]['decoded']
+                    first_failed=len(failed)
+                    first_partial=sum(f['encoded_body_bytes'] for f in failed)
                     cdp.send('HeapProfiler.collectGarbage')
                     first_heap=cdp.send('Runtime.getHeapUsage')['usedSize']
                     first_encoded=sum(sizes)
@@ -105,15 +127,16 @@ def run():
                             all_ids.extend(dom_ids())
                     assert all_ids==ids,(len(all_ids),len(ids))
                     all_timing=timing()
-                    assert len(all_timing)==(7 if MODE=='after' else 1),all_timing
-                    assert all(t['decoded']>0 and t['transfer']>0 for t in all_timing)
-                    all_bytes=sum(t['decoded'] for t in all_timing)
+                    all_ok=successful(all_timing,list(range(0,80,12)) if MODE=='after' else [0])
+                    all_bytes=sum(t['decoded'] for t in all_ok)
                     cdp.send('HeapProfiler.collectGarbage')
                     final_heap=cdp.send('Runtime.getHeapUsage')['usedSize']
                     records.append(dict(mode=MODE,width=width,trial=trial+1,baseline_heap_bytes=baseline,first_heap_bytes=first_heap,
                        final_heap_bytes=final_heap,first_api_json_bytes=first_bytes,all_api_json_bytes=all_bytes,
                        first_cdp_encoded_bytes=first_encoded,all_cdp_encoded_bytes=sum(sizes),
-                       first_transfer_bytes=first[0]['transfer'],all_transfer_bytes=sum(t['transfer'] for t in all_timing),
+                       first_transfer_bytes=sum(t['transfer'] for t in first),all_transfer_bytes=sum(t['transfer'] for t in all_timing),
+                       first_cancelled=first_failed,all_cancelled=len(failed),
+                       first_cancelled_encoded_body_bytes=first_partial,all_cancelled_encoded_body_bytes=sum(f['encoded_body_bytes'] for f in failed),
                        first_render_ms=first_ms,ids_equal=True))
                     print(json.dumps(records[-1]),flush=True)
                 finally:context.close()
