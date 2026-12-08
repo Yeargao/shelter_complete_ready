@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {useQuery,useMutation} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {api,type AdoptionResult,type AdoptionQuestionnaire} from '../services/api';
+import {ArrowRight,PawPrint} from 'lucide-react';
 const PAGE_SIZE=6;
 function Questionnaire({data}:{data:AdoptionQuestionnaire}){
  const speed=data.questionnaire_version==='adoption-priority-v1';
@@ -81,7 +82,12 @@ function Browse(){
  const chineseLength=Array.from(normalized.replace(/\s/gu,'')).length;
  const tooLong=isChinese&&chineseLength>25;
  const results=result?.recommendations??[];const total=result?.page?.total??0;const currentOffset=result?.page?.offset??0;
+ const heroAnimal=results.find(a=>a.photo_preview);
  return <div className="space-y-4">
+  <section className="hero shelter-adoption-hero">
+   <div><span className="eyebrow">FIND A HOME</span><h2>認識每一隻動物，<br/>找到適合彼此的家。</h2><p>依文字描述、照護條件及領養優先推薦認識牠們。</p></div>
+   {heroAnimal?.photo_preview?<img className="shelter-hero-photo" src={heroAnimal.photo_preview} alt={heroAnimal.name+' 的照片'}/>:<div className="shelter-adoption-emblem" aria-hidden="true"><PawPrint size={48}/></div>}
+  </section>
   <form className="panel space-y-3 shelter-adoption-search" onSubmit={e=>{e.preventDefault();if(busy||tooLong)return;const q=input.trim();restart(q)}}>
    <h2>搜尋領養動物</h2>
    <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
@@ -100,14 +106,15 @@ function Browse(){
    <p role="status">符合篩選：{total} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
-   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
+   <div className="shelter-adoption-grid">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
-    <h3>{currentOffset+i+1}. <Link to={'/animals/'+a.animal_id}>{a.name}</Link></h3>
+    <h3>{currentOffset+i+1}. {a.name}</h3>
     <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · {a.breed??'品種未知'} · {a.age_months===null?'年齡未知':a.age_months+' 個月'}</p>
     <p>驅蟲：{a.dewormed==='yes'?'已完成':'未完成'} · 疫苗：{a.vaccinated==='yes'?'已接種':'未接種'} · 絕育：{a.sterilized==='yes'?'已絕育':'未絕育'}</p>
     <p>健康：{a.health==='healthy'?'健康（合成）':'傷病照護（合成）'}</p>
     {a.visual_score!==undefined&&<p>外觀相似度：{a.visual_score.toFixed(3)}</p>}
     <p className="muted">領養難度：{a.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（非天數或成功率）</p>
+    <Link className="shelter-adoption-detail" to={'/animals/'+a.animal_id} aria-label={'查看詳情：'+a.name}><ArrowRight size={16} aria-hidden="true"/> 查看詳情</Link>
    </article>)}</div>
    {total>0&&<nav className="flex flex-wrap items-center gap-2" aria-label="領養結果分頁"><button type="button" className="secondary" disabled={busy||currentOffset===0} onClick={()=>{setPageRequested(true);setOffset(Math.max(0,currentOffset-12))}}>上一頁</button><span role="status">第 {Math.floor(currentOffset/12)+1} / {Math.ceil(total/12)} 頁</span><button type="button" className="secondary" disabled={busy||currentOffset+12>=total} onClick={()=>{setPageRequested(true);setOffset(currentOffset+12)}}>下一頁</button></nav>}
   </div>}
@@ -121,6 +128,16 @@ export default function AdoptionPage(){
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}
   </div>}
-  {query.data&&(query.data.visual_browse?<Browse/>:<Questionnaire key={query.data.questionnaire_version+':'+query.data.model_version} data={query.data}/>)}
+  {query.data&&(query.data.visual_browse?<Browse/>:<div className="panel space-y-3"><p role="alert">領養搜尋暫時無法使用</p><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>重新檢查</button></div>)}
  </section>
+}
+
+// The historical non-visual questionnaire is available only through the
+// separate manager research route, never as an entry on normal adoption.
+export function AdoptionResearchQuestionnaire(){
+ const query=useQuery({queryKey:['adoption-questionnaire'],queryFn:api.adoptionQuestionnaire,retry:false,refetchOnWindowFocus:false});
+ return <section className="space-y-4">
+  <h1>領養研究驗證</h1>
+  {query.isPending?<p role="status">正在載入領養研究設定…</p>:query.isError?<div className="panel space-y-2"><p role="alert">{query.error instanceof Error?query.error.message:'研究設定無法載入'}</p><button type="button" onClick={()=>void query.refetch()} disabled={query.isFetching}>重新檢查</button></div>:query.data.visual_browse?<p role="alert">目前為外觀搜尋模式，不提供歷史問卷。</p>:<Questionnaire data={query.data}/>}
+ </section>;
 }

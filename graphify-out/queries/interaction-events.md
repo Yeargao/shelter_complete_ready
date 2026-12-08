@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `8fd3a1430708ed376acf8f1b7091fe1f4341389e`
+Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
 
 Matched 81 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -27,8 +27,8 @@ Static extraction only; verify all edges against source.
 - submit() — `backend/report_amendment.py:L161`
 - confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L171`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L323`
-- submitMove() — `frontend/src/pages/ResourcePage.tsx:L246`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L327`
+- submitMove() — `frontend/src/pages/ResourcePage.tsx:L250`
 - BiforConfirmation — `frontend/src/services/api.ts:L107`
 - BiforConfirmInput — `frontend/src/services/api.ts:L106`
 - HTTPRedirectHandler — `:`
@@ -97,9 +97,9 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L70, L72, L73, L220 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L24, L40, L42, L46 (12 matches)
+- frontend/src/pages/AdoptionPage.tsx — L25, L41, L43, L47 (14 matches)
 - frontend/src/pages/AnimalCreate.tsx — L5 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L32, L36 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L20 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)
-- frontend/src/pages/ResourcePage.tsx — L114, L124, L415, L424 (68 matches)
+- frontend/src/pages/ResourcePage.tsx — L115, L125, L419, L428 (69 matches)

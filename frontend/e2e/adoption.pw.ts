@@ -82,6 +82,7 @@ for (const width of widths) {
         dewormed: 'yes', vaccinated: 'yes', sterilized: 'no', health: 'healthy', predicted_adoption_speed: 2};
       let previewCalls=0,confirmedCalls=0,browseCalls=0;
       let failNextBrowse=false;
+      let visualBrowse=true;
       const snapshots=new Map<string,Array<typeof dog & {visual_score?:number}>>();
       await page.route('**/api/**', route => {
         const url = new URL(route.request().url());
@@ -91,7 +92,7 @@ for (const width of widths) {
           return route.fulfill({json:{status:'needs_manual',clauses:[{text:'打過針',canonical:null,locked:false},{text:'狗',canonical:'狗',locked:true}],required_filters:null,llm_fallback_count:0,changed:false}});
         }
         if (url.pathname === '/api/adoption/questionnaire')
-          return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: true}});
+          return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: visualBrowse}});
         if (url.pathname === '/api/adoption/browse-page') {
           const {snapshot_id,page} = route.request().postDataJSON();
           const source=snapshots.get(snapshot_id);
@@ -123,6 +124,14 @@ for (const width of widths) {
       });
       await page.goto('/adoption');
       await expect(page.getByRole('article')).toContainText('測試犬');
+      if (!process.env.SHELTER_VISUAL_FRONTEND) {
+        const hero=page.locator('.shelter-adoption-hero');
+        await expect(hero).toBeVisible();
+        await expect(hero.getByRole('button')).toHaveCount(0);
+        await expect(page.getByRole('article').getByRole('link')).toHaveCount(1);
+        await expect(page.getByRole('link',{name:'查看詳情：測試犬'})).toHaveAttribute('href','/animals/1');
+        expect(await hero.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+      }
       await capture(page, width, 'rank');
       await page.getByLabel('描述想找的動物').fill(description);
       await page.getByRole('button', {name: '搜尋', exact: true}).click();
@@ -158,12 +167,22 @@ for (const width of widths) {
         expect(browseCalls).toBe(beforeFilter);
         failNextBrowse=true;
         await page.getByRole('button',{name:'搜尋',exact:true}).click();
-        await expect(page.getByRole('alert')).toContainText('搜尋暫時失敗');
+        await expect(page.getByRole('alert').filter({hasText:'搜尋暫時失敗'})).toBeVisible();
         await capture(page,width,'browse-error');
         await page.getByRole('button',{name:'重試',exact:true}).click();
         await expect(page.getByRole('article')).toContainText('測試犬');
         expect(previewCalls).toBe(0);
         expect(confirmedCalls).toBe(0);
+        await expect(page.getByRole('heading',{name:/認識每一隻動物，\s*找到適合彼此的家。/})).toBeVisible();
+        await expect(page.getByRole('heading',{name:'領養媒合問卷'})).toHaveCount(0);
+        visualBrowse=false;
+        const beforeDisabled=browseCalls;
+        await page.reload();
+        await expect(page.getByRole('alert').filter({hasText:'領養搜尋暫時無法使用'})).toHaveCount(1);
+        await expect(page.getByRole('alert').filter({hasText:'領養搜尋暫時無法使用'})).toBeVisible();
+        await expect(page.getByRole('heading',{name:'領養媒合問卷'})).toHaveCount(0);
+        await expect(page.getByRole('button',{name:'搜尋',exact:true})).toHaveCount(0);
+        expect(browseCalls).toBe(beforeDisabled);
       }
     });
   });

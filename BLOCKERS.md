@@ -1,3 +1,19 @@
+# Active blockers — PR35 integrated frontend recovery
+- Integrated source 3163dc74: 11/15 workflow passes, 4 failed (CLIP duplicate link, ambiguous alert, old homepage layout assertion, historical questionnaire route). Corrective candidate preserves research UI on separate guarded route and tests updated for explicitly changed layout. New build/browser/screenshot gates pending. Graphify published 3dd07970 (15 action_required, no jobs available); no proof of reason or acceptance. Local Git checkout DNS blocked; do not repeat blocked runs or bypass cost limits.
+- Actual prior screenshot review identified search/clear nested-grid defect and early dashboard capture; corrective candidate adds locally verified 7-width rule, real resource pending-review count via existing query and explicit readiness assertions. Full application revalidation pending. Prior corrective source 1f892ad2 observed 13/15 workflow successes; responsive and browser not yet complete. Generated-only tip 71d74f6f action_required, cause unconfirmed.
+- Independent human-balance objective and server cancellation not verified; two real policies and preview discard preserved. No backend change.
+- Remaining account artifact/cache allowance unavailable; public standard free runners and zero-dollar hard stop only. Strict research gates separate. Main and production unchanged pending release acceptance.
+
+---
+
+# Active blockers — approved Shelter prototype completion
+- Original HTML recovered; full named requirements document not retrieved. Verify all original page/interaction requirements, compare actual screenshots to approved HTML, and keep unverified items explicit.
+- Real build/browser execution blocked locally by GitHub DNS; existing exact-source CI and Graphify/document gates required. No candidate acceptance yet.
+- Independent human-balance scheduling objective and in-flight server solver cancellation require a genuine backend contract (currently two supported policies; GUI discard prevents applying late results). Do not mislabel a different policy or abort a request and claim worker cancellation. Preserve PR34 admission/memory constraints, CAS/RBAC and previous tests; no backend modification in current visual increment.
+- Account numerical remaining artifact/cache allowance not independently accessible. Public standard runner and existing zero-dollar hard-stop policy only; stop on budget/quota block. No new formal merge/deployment authorization. Strict research N2/N3/NF gates remain separate.
+
+---
+
 # Active blockers — resource optimization follow-up
 - Draft PR #34 opened; original PR CI not yet complete. Supplemental exact 93e9fc53 11/11 jobs pass. Owner SKU screenshot shows all billed amounts USD 0, including storage; proceed with necessary public standard runners only under previous zero-dollar hard stop unchanged, stop on quota/budget block. Numerical remaining storage and post-run billed amount not verified; no paid operation authorized. Initial opened-event checkpoint may not yet contain assigned PR; synchronized head must pass original checks.
 - New solver/foreground flags remain off in production; calibrated fixture settings not universal. Production activation/authorization and exact main deploy verification remain. Strict research diagnostic 1 and original formal N2/N3/NF gates separate; no frontend source changes, production data/env/plan/budget changes or merge.

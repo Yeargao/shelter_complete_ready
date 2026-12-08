@@ -185,6 +185,13 @@ def capture(out, historical_model_page):
                             expect(date_input).to_have_value(fixture_day)
                         expect(page.get_by_text('N3照護測試動物',exact=False).first).to_be_visible(timeout=30000)
                     elapsed = round((time.perf_counter() - start)*1000, 2)
+                    # Capture the recovered dashboard after its chained real-data queries,
+                    # rather than accepting a screenshot of a loading placeholder.
+                    # The existing navigation timing remains measured before this readiness wait.
+                    if label=='manager-dashboard' and page.locator('.shelter-dashboard-recovered').count():
+                        expect(page.get_by_role('progressbar',name='今日照護任務完成進度')).to_be_visible(timeout=90000)
+                        expect(page.locator('.shelter-stat-card').get_by_text('載入中',exact=True)).to_have_count(0,timeout=90000)
+                        expect(page.locator('.shelter-recent-card').get_by_text('載入中',exact=True)).to_have_count(0,timeout=90000)
                     snapshot(label,elapsed)
                     if label in ('manager-dashboard','caregiver-workbench'):
                         page.get_by_role('button',name='收容所助理').click()
