@@ -1,6 +1,6 @@
 # backend/adoption_showcase.py
 
-Source SHA: `ba6483748fe734a34676ddd23afebfca6a1a9606`
+Source SHA: `c228284dd56aaddcdb2649eb651b6340a138d0db`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -27,6 +27,9 @@ Verify permissions, database effects, compatibility and existing tests.
 - in: `backend/bifor_showcase_seed.py` (imports)
 - in: `backend/bifor_showcase_seed.py` (imports_from)
 - in: `backend/bifor_showcase_seed.py` (uses)
+- in: `scripts/measure_resource_adoption_worker.py` (calls)
+- in: `scripts/measure_resource_adoption_worker.py` (imports_from)
+- in: `scripts/measure_resource_xgboost.py` (calls)
 - in: `tests/bifor_low_memory_parity.py` (calls)
 - in: `tests/test_adoption_score_cache.py` (imports_from)
 - in: `tests/test_adoption_showcase.py` (calls)
@@ -40,11 +43,13 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/adoption_speed.py` (imports_from)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 9 of 9 candidate locations. Verify runtime resolution.
+Showing 11 of 11 candidate locations. Verify runtime resolution.
 - in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L68`
 - in: `backend/adoption_score_cache.py` — import at `backend/adoption_score_cache.py:L117`
 - in: `backend/adoption_score_cache.py` — import at `backend/adoption_score_cache.py:L141`
 - in: `backend/bifor_showcase_seed.py` — import at `backend/bifor_showcase_seed.py:L18`
+- in: `scripts/measure_resource_adoption_worker.py` — import at `scripts/measure_resource_adoption_worker.py:L15`
+- in: `scripts/measure_resource_xgboost.py` — import at `scripts/measure_resource_xgboost.py:L33`
 - in: `tests/bifor_low_memory_parity.py` — import at `tests/bifor_low_memory_parity.py:L42`
 - in: `tests/test_adoption_score_cache.py` — import at `tests/test_adoption_score_cache.py:L17`
 - in: `tests/test_adoption_showcase.py` — import at `tests/test_adoption_showcase.py:L11`
