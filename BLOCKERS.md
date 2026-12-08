@@ -1,7 +1,9 @@
 # Active blockers — resource optimization follow-up
-- Latest targeted run 47961352251 browser/graph passed; app failure confirmed Docker top requires PID field; only inprocess results valid. Candidate benchmark repair not yet verified. Actual queue delay ~44s, no foreground overlap or p99 evidence.
-- CPU-only migration candidate pending actual installation, same pinned model scores/16 ranking combinations, wheel/disk/RSS/inference measurements and full regression; separate lean venv is benchmark only until safe actual worker integration validated. Keep full research dependency separate. No production flags changed.
-- Original runtime 285/285 backend and 49/49 browser, standalone solver constrained pass, synthetic photo projection and actual browser pair evidence retained. Fixture reserve 146 MiB is not production sizing. Need full 512MiB constrained app, repeated/alternating model and solver, actual safe foreground concurrency, current graph, full CI and free storage allowance. No PR/main/deploy until necessary gates and budget proven; N2/N3 IN_PROGRESS, NF NOT_STARTED.
+- CPU-only package and isolated lean benchmark passed at 3ba06c5c7f94d483f32d506ce29272d6bac1787b; 80 scores exact, 16 rankings exact, no NCCL. Full-app serial pair 512MiB/no swap/0.1CPU passed with 98/98 tasks, zero OOM/kill, transaction/RBAC/CAS preserved. Post memory.current 170442752 -> 68096000 bytes. Queued foreground ~44s -> ~51s; still no overlap/p99.
+- New lean worker build and selection candidate must pass actual constrained real-model worker test, all regressions and disk cost review. No frontend changes. Current reserve unchanged; no guessed production sizing. 
+- Previous Graphify jobs failed checkpoint required-field parsing (our formatting error); restored canonical fields. Fresh publication and operational audit pending. Strict research diagnostic remains separate. 
+- Remaining: safe bounded foreground concurrency, repeated/alternating full app workload and p50/p95/p99, solver thread/workload matrix, full formal gates, and verified free artifact/cache allowance. No PR/main/deploy until necessary gates and cost proven; N2/N3 IN_PROGRESS, NF NOT_STARTED. Local Git DNS unavailable; ChatGPT only, no Codex invocation.
+
 
 ---
 

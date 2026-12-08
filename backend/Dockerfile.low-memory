@@ -5,4 +5,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 && rm 
 COPY backend/requirements.txt backend/requirements-adoption-speed.txt backend/requirements-low-memory.txt backend/constraints.txt /app/backend/
 RUN python -m pip install --no-cache-dir -r backend/requirements.txt -r backend/requirements-adoption-speed.txt -r backend/requirements-low-memory.txt
 COPY backend/ /app/backend/
+RUN python backend/adoption_worker_env.py
 CMD ["python","-m","uvicorn","main:app","--app-dir","backend","--host","0.0.0.0","--port","8001","--workers","1"]

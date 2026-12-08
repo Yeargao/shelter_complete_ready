@@ -72,3 +72,6 @@ frontend/e2e/reference/
 *.adoption-scores.sqlite3.lock
 *.clip-text.sqlite3
 *.clip-text.sqlite3-*
+
+# Generated build-time isolated adoption inference environment
+/backend/.adoption-inference-venv/

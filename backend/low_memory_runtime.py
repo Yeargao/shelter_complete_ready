@@ -153,8 +153,15 @@ def run_worker(kind,request,crops=()):
             if kind=='schedule':
                 # Preserve solver budgets, never forward credentials.
                 env.update({k:os.environ[k] for k in ('SHELTER_SOLVER_PHASE_SECONDS','SHELTER_SOLVER_TOTAL_SECONDS') if k in os.environ})
+            executable=sys.executable
+            if kind=='adoption':
+                from adoption_worker_env import interpreter
+                try:
+                    executable=interpreter()
+                except (OSError, ValueError) as exc:
+                    raise MemoryUnavailable('Invalid isolated adoption worker environment') from exc
             started=time.monotonic()
-            proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
+            proc=subprocess.Popen([executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
                                   stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL,env=env,cwd=ROOT,pass_fds=(lock_file.fileno(),))
             peak=0

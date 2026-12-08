@@ -159,7 +159,7 @@ class AdoptionSpeedModel(AdoptionSpeedPredictor):
         a={k:v==2 for k,v in answers.items()};validate_answers(a)
         marker=db.execute('SELECT manifest_sha256 FROM adoption_speed_import').fetchone()
         if marker is None or marker[0]!=self.demo_digest:raise ValueError('Demo/model mismatch')
-        rows=db.execute('SELECT a.*,p.source_id,p.features_json,p.projection_json FROM animals a JOIN adoption_speed_profiles p ON p.animal_id=a.id ORDER BY a.id').fetchall()
+        rows=db.execute('SELECT a.id,a.name,a.is_active,a.species,a.age_months,a.breed,a.sex,a.vaccinated,a.dewormed,a.sterilized,a.health_status,p.source_id,p.features_json,p.projection_json FROM animals a JOIN adoption_speed_profiles p ON p.animal_id=a.id ORDER BY a.id').fetchall()
         if len(rows)!=80:raise ValueError('Expected 80 isolated profiles')
         candidates=[];profiles=[];valid=[];details={}
         for row in rows:
