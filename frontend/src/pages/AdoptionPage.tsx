@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {useQuery,useMutation} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
+import {ArrowRight,PawPrint} from 'lucide-react';
 import {api,type AdoptionResult,type AdoptionQuestionnaire} from '../services/api';
 const PAGE_SIZE=6;
 function Questionnaire({data}:{data:AdoptionQuestionnaire}){
@@ -82,6 +83,10 @@ function Browse(){
  const tooLong=isChinese&&chineseLength>25;
  const results=result?.recommendations??[];const total=result?.page?.total??0;const currentOffset=result?.page?.offset??0;
  return <div className="space-y-4">
+  <section className="shelter-adoption-hero" aria-labelledby="shelter-adoption-hero-title">
+   <div><span className="shelter-kicker">FIND A HOME</span><h2 id="shelter-adoption-hero-title">認識每一隻動物，<br/>找到適合彼此的家。</h2><p>依文字描述、照護條件及領養優先推薦認識牠們。</p></div>
+   <div className="shelter-adoption-hero-art" aria-hidden="true">{results.find(a=>a.photo_preview)?.photo_preview?<img src={results.find(a=>a.photo_preview)?.photo_preview} alt="" loading="lazy"/>:<PawPrint size={64} strokeWidth={1.2}/>}</div>
+  </section>
   <form className="panel space-y-3 shelter-adoption-search" onSubmit={e=>{e.preventDefault();if(busy||tooLong)return;const q=input.trim();restart(q)}}>
    <h2>搜尋領養動物</h2>
    <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
@@ -100,7 +105,7 @@ function Browse(){
    <p role="status">符合篩選：{total} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
-   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
+   <div className="shelter-adoption-grid">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
     {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
     <h3>{currentOffset+i+1}. <Link to={'/animals/'+a.animal_id}>{a.name}</Link></h3>
     <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · {a.breed??'品種未知'} · {a.age_months===null?'年齡未知':a.age_months+' 個月'}</p>
@@ -108,6 +113,7 @@ function Browse(){
     <p>健康：{a.health==='healthy'?'健康（合成）':'傷病照護（合成）'}</p>
     {a.visual_score!==undefined&&<p>外觀相似度：{a.visual_score.toFixed(3)}</p>}
     <p className="muted">領養難度：{a.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（非天數或成功率）</p>
+    <Link className="shelter-adoption-detail" to={'/animals/'+a.animal_id} aria-label={'查看詳情：'+a.name}><ArrowRight size={16} aria-hidden="true"/> 查看詳情</Link>
    </article>)}</div>
    {total>0&&<nav className="flex flex-wrap items-center gap-2" aria-label="領養結果分頁"><button type="button" className="secondary" disabled={busy||currentOffset===0} onClick={()=>{setPageRequested(true);setOffset(Math.max(0,currentOffset-12))}}>上一頁</button><span role="status">第 {Math.floor(currentOffset/12)+1} / {Math.ceil(total/12)} 頁</span><button type="button" className="secondary" disabled={busy||currentOffset+12>=total} onClick={()=>{setPageRequested(true);setOffset(currentOffset+12)}}>下一頁</button></nav>}
   </div>}
