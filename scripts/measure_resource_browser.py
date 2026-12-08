@@ -14,7 +14,7 @@ import sqlite3
 import statistics
 import sys
 import time
-from urllib.parse import urlparse
+from urllib.parse import urlparse,parse_qs
 from PIL import Image
 from playwright.sync_api import sync_playwright,expect
 
@@ -61,8 +61,9 @@ def run():
                     requests={}
                     sizes=[]
                     def req(event):
-                        path=urlparse(event['request']['url']).path
-                        if path in ('/api/animals','/api/animals/page'):requests[event['requestId']]=path
+                        url=urlparse(event['request']['url'])
+                        if url.path in ('/api/animals','/api/animals/page') and parse_qs(url.query).get('q')==[QUERY]:
+                            requests[event['requestId']]=url.path
                     def finish(event):
                         if event['requestId'] in requests:sizes.append(event['encodedDataLength'])
                     cdp.on('Network.requestWillBeSent',req)
@@ -75,35 +76,47 @@ def run():
                         page.goto(ORIGIN+'/animals?q='+QUERY)
                     res=response.value
                     assert res.ok
-                    payload=res.json()
                     expected=12 if MODE=='after' else 80
-                    assert len(payload['items'] if MODE=='after' else payload)==expected
                     cards=page.locator('.ux-animal-card')
                     expect(cards).to_have_count(expected,timeout=60000)
                     first_ms=round((time.monotonic()-start)*1000,2)
-                    first_bytes=len(res.body())
+                    def dom_ids():
+                        hrefs=cards.locator('a[href^="/animals/"]').evaluate_all("els=>els.map(el=>el.getAttribute('href'))")
+                        return [int(urlparse(x).path.rsplit('/',1)[1]) for x in hrefs]
+                    def timing():
+                        return page.evaluate("""({path,q})=>performance.getEntriesByType('resource').filter(e=>{
+                           const url=new URL(e.name);return url.pathname===path&&url.searchParams.get('q')===q
+                        }).map(e=>({decoded:e.decodedBodySize,encoded:e.encodedBodySize,transfer:e.transferSize}))""",{'path':path,'q':QUERY})
+                    first=timing()
+                    assert len(first)==1 and first[0]['decoded']>0 and first[0]['transfer']>0,first
+                    first_bytes=first[0]['decoded']
                     cdp.send('HeapProfiler.collectGarbage')
                     first_heap=cdp.send('Runtime.getHeapUsage')['usedSize']
                     first_encoded=sum(sizes)
-                    all_ids=[x['id'] for x in (payload['items'] if MODE=='after' else payload)]
-                    all_bytes=first_bytes
+                    all_ids=dom_ids()
                     if MODE=='after':
                         pager=page.get_by_role('navigation',name='動物列表分頁')
                         for n in range(1,7):
                             with page.expect_response(is_catalog,timeout=60000) as next_response:
                                 pager.get_by_role('button',name='下一頁').click()
                             rr=next_response.value;assert rr.ok
-                            data=rr.json();all_ids.extend(x['id'] for x in data['items']);all_bytes+=len(rr.body())
+                            expect(pager.get_by_role('status')).to_have_text(f'第 {n+1} / 7 頁',timeout=60000)
                             expect(cards).to_have_count(12 if n<6 else 8,timeout=60000)
-                            expect(pager.get_by_role('status')).to_have_text(f'第 {n+1} / 7 頁')
+                            all_ids.extend(dom_ids())
                     assert all_ids==ids,(len(all_ids),len(ids))
+                    all_timing=timing()
+                    assert len(all_timing)==(7 if MODE=='after' else 1),all_timing
+                    assert all(t['decoded']>0 and t['transfer']>0 for t in all_timing)
+                    all_bytes=sum(t['decoded'] for t in all_timing)
                     cdp.send('HeapProfiler.collectGarbage')
                     final_heap=cdp.send('Runtime.getHeapUsage')['usedSize']
                     records.append(dict(mode=MODE,width=width,trial=trial+1,baseline_heap_bytes=baseline,first_heap_bytes=first_heap,
                        final_heap_bytes=final_heap,first_api_json_bytes=first_bytes,all_api_json_bytes=all_bytes,
-                       first_cdp_encoded_bytes=first_encoded,all_cdp_encoded_bytes=sum(sizes),first_render_ms=first_ms,ids_equal=True))
+                       first_cdp_encoded_bytes=first_encoded,all_cdp_encoded_bytes=sum(sizes),
+                       first_transfer_bytes=first[0]['transfer'],all_transfer_bytes=sum(t['transfer'] for t in all_timing),
+                       first_render_ms=first_ms,ids_equal=True))
                     print(json.dumps(records[-1]),flush=True)
                 finally:context.close()
         browser.close()
-    print(json.dumps({'mode':MODE,'summary':{str(w):{k:statistics.median(x[k] for x in records if x['width']==w) for k in ('first_heap_bytes','final_heap_bytes','first_api_json_bytes','all_api_json_bytes','first_cdp_encoded_bytes','all_cdp_encoded_bytes','first_render_ms')} for w in (390,1280)}}),flush=True)
+    print(json.dumps({'mode':MODE,'summary':{str(w):{k:statistics.median(x[k] for x in records if x['width']==w) for k in ('first_heap_bytes','final_heap_bytes','first_api_json_bytes','all_api_json_bytes','first_cdp_encoded_bytes','all_cdp_encoded_bytes','first_transfer_bytes','all_transfer_bytes','first_render_ms')} for w in (390,1280)}}),flush=True)
 if __name__=='__main__':run()

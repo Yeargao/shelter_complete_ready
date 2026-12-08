@@ -44,7 +44,14 @@ def sample():
 
 def fixture():
     with closing(sqlite3.connect(DB,timeout=15)) as db,db:
-        sid=db.execute('SELECT staff_id FROM weekly_staff_accounts WHERE user_id=2').fetchone()[0]
+        staff_rows=db.execute('SELECT id,skills FROM staff WHERE profile_id=1 ORDER BY id').fetchall()
+        observers=[i for i,skills in staff_rows if 'health:observation' in json.loads(skills)]
+        assert observers and len(staff_rows)>=2
+        sid=observers[0]
+        other=next(i for i,_ in staff_rows if i!=sid)
+        # This is an isolated, freshly provisioned fixture, never a real account.
+        db.execute('INSERT OR REPLACE INTO weekly_staff_accounts VALUES (2,?)',(sid,))
+        db.execute('INSERT OR REPLACE INTO weekly_staff_accounts VALUES (3,?)',(other,))
         aid=db.execute('SELECT id FROM animals WHERE is_active=1 ORDER BY id LIMIT 1').fetchone()[0]
         assert db.execute('SELECT COUNT(*) FROM animals WHERE is_active=1').fetchone()[0]==80
         db.execute("""INSERT INTO weekly_tasks(task_id,animal_id,label,skill,priority,quarters,
