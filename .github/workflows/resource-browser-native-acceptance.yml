@@ -448,4 +448,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "Refresh verified resource branch derived index"
           gh auth setup-git
-          git push origin "HEAD:refs/heads/$branch"
+          if ! git push origin "HEAD:refs/heads/$branch"; then
+            # A parallel verified publisher may have won the normal push race.
+            # Never force-push or overwrite another source or derived index.
+            git fetch --no-tags origin "refs/heads/$branch"
+            remote_sha="$(git rev-parse FETCH_HEAD)"
+            published="$RUNNER_TEMP/published-graph"
+            mkdir -p "$published"
+            git archive "$remote_sha" graphify-out | tar -x -C "$published"
+            jq -e --arg sha "$GITHUB_SHA" '.source_sha == $sha' "$published/graphify-out/metadata.json"
+            python scripts/graphify_retrieval.py --index "$published/graphify-out" --revision "$remote_sha" verify
+            # Also validate the actual graph digest and bounded retrieval, not just its metadata.
+            git checkout --detach "$remote_sha"
+            python scripts/graphify_retrieval.py --index "$published/graphify-out" query chat_agent --depth 1 --limit 10
+            echo 'Concurrent publisher already published a verified index for this exact source.'
+          fi

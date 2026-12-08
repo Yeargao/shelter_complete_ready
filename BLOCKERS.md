@@ -7,6 +7,9 @@
 
 - Latest lean worker and all 10 prior CI jobs passed. New read-only overlap and solver matrix candidate pending; care writes still serialized due derived cache refresh. No production reserve set. Full mixed load/p99/503, formal gates/free storage allowance pending.
 
+- 80b35128 first overlap/matrix candidate pushed. First new contract test failed because the synthetic adoption route used unmocked runner cgroup rather than deterministic fixture; fixed by injecting 80MiB sample, no runtime gate weakening. Targeted Graphify job 147141480020 published derived dfab2991; parallel graph publisher 147141481716 failed normal non-fast-forward push, corrected by accepting only a freshly verified remote index with exact source SHA and bounded query. No force push.
+- New mixed-load workflow uses two fresh 80-animal app instances, 512MiB/no swap/0.1CPU, two cycles with 100 reads per route (two roles, fixed offered rate), p50/p95/p99 success-only and all end-to-end plus HTTP timing/status counts, actual repeated OR-Tools, adoption, CLIP image, text, OPUS-MT and source business digest. Candidate gate: successful read p95 no regression, success count no decline, observed overlap and unchanged solver primary quality. 503 counts remain explicit; no claim this is representative production traffic. Candidate and historical full-XGB Docker filesystem comparisons, same verified assets measured separately. Test fixture reserves 146/48 MiB not production sizing. No front-end source, main, provider env/database, or paid API modifications.
+
 ---
 
 # Active blockers — resource admission

@@ -27,7 +27,7 @@ class Overlap(unittest.IsolatedAsyncioTestCase):
         async def receive():return {'type':'http.request','body':b''}
         async def send(msg):pass
         gate=rt.BudgetMiddleware(app,lambda t:1 if t=='manager' else None)
-        with patch.dict(os.environ,{'SHELTER_SOLVER_WORKER_ENABLED':'1','SHELTER_FOREGROUND_OVERLAP_ENABLED':'1'}),patch.object(rt,'foreground_headroom',return_value=True):
+        with patch.dict(os.environ,{'SHELTER_SOLVER_WORKER_ENABLED':'1','SHELTER_FOREGROUND_OVERLAP_ENABLED':'1'}),patch.object(rt,'foreground_headroom',return_value=True),patch.object(rt,'memory_sample',return_value=rt.Memory(80*rt.MIB,512*rt.MIB)):
             a=asyncio.create_task(gate(scope('/api/schedule/preview','POST'),receive,send))
             await asyncio.wait_for(preview_enter.wait(),1)
             b=asyncio.create_task(gate(scope('/api/stats/summary'),receive,send))
