@@ -1,3 +1,21 @@
+# Active checkpoint — resource admission and measured solver lifecycle
+- Active branch: feature/resource-admission-v1
+- Active PR: pending (not opened)
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 2682d6a53037b0a3021f3a65f77486453702d256 (PR #33 merged).
+- Latest owner authorization 2026-12-08: complete remaining development/branch/commit/push/PR and necessary free CI; merge and verify Render/Vercel only after verified necessary acceptance/free allowance. USD 0; LLM_ENABLED=0, no real LLM, no purchases, production DB/env/plan/budget changes, or lower thresholds. ChatGPT only, do not restart already integrated work.
+- Exact runtime 60fcaafb383a333377a70a6b5ac5239f1d848f78: 47903380695 2/2 jobs pass, actual 285/285 backend and native CP-SAT parent/child, frontend build; 47903380077 6/6 jobs pass including 49/49 browser, native dual model, seven widths/drag/visual, graph contract and operational docs. Prior startup failures resolved. Later 777bce14 and 46ce78a7 change only benchmark scripts/workflows/docs, not tested runtime. Preserve earlier actual synthetic SQL projection evidence (71.280 to 0.229 MiB tracemalloc, not full app).
+- Solver benchmark exact source 777bce14c773b25ff312844ce8d7bc0e8be7d52c, run 47906388428/job 146931905402 completed SUCCESS. Actual Docker 512 MiB/no swap/0.1 CPU; 84 tasks/168 quarters, same payload a971d449933e9e8f9e4fc7428976a65d3f4a3080a3fc81b2338bd8d898259ec5; 1 pilot +3 in-process +3 supervised, all FEASIBLE, 84 assigned, priorities [21,21,21,21,0], no late assignments, no OOM/kill. Pilot fixture reserve 146 MiB, not production sizing. In-process post working MiB [125.48,142.98,156.67] vs worker [32.33,32.56,32.79], third -79.07%; peak maxima 156.93 vs 159.18, elapsed median 38.301 vs 46.199 seconds. Worker trades extra solve time and similar peak for sustained release. Do not claim faster solver or final deployment approval.
+- New benchmark-only commit 46ce78a77047ecbc76b8fcd55075ee89834b66aa: scripts/measure_resource_app.py and scripts/measure_resource_browser.py, workflow resource-targeted-performance.yml. Run 47960302207: graph completed success, app-constrained 147120647182 and paired-browser 147120647091 in progress at last check. Actual isolated full app uses same existing seed for both modes, 512 MiB/no swap/0.1 CPU, reserve 146 only in test, real auto/manual schedule and concurrent submitted read/care requests, authorization and stale CAS checks. This is serial-admission baseline, not evidence of simultaneous safe operations or p99. Actual browser pairs main and candidate, deterministic synthetic 80 photos, 390/1280, 3 trials, full ordered IDs, CDP encoded bytes, V8 heap after GC (not browser RSS), no artifact upload. Test implementation and run pending, not claimed pass.
+- Graphify fresh and actually published: exact indexed source 46ce78a77047ecbc76b8fcd55075ee89834b66aa, run 47960302207 graph job 147120646679 SUCCESS, fresh fingerprint 5f61ca4e89c611dd9a33b347abf96497246a81db3f0fdf319148da369c6fd8bc, 315 source files/5692 nodes/13986 edges, normal guarded push f8449af9ee7e022f967a8dd7e1f1573a7ce6cc4e, metadata confirmed remote. 11 contract tests, fixed 32/32 retrieval before/after and 7/10 related both, zero regressions, operational docs 0, strict research diagnostic 1. Do not claim final research gate. Subsequent docs-only evidence commit preserves indexed fingerprint; any source change requires new graph.
+- Remaining: check actual jobs by original IDs and fix root cause if needed. Full foreground overlap is not implemented; measure current serial delay and choose bounded safe route-specific read/write approach only with actual memory/transaction/role evidence; no guessed production reserve, keep opt-in worker/coalescer/durable default. Need genuine app memory/foreground latency and paired React test results; formal original CI and free artifact/cache allowance, PR/merge, deployment verification only after all necessary gates. Public standard runner compute free; no artifact/cache uploads in supplementary jobs. No main/production changes.
+
+---
+
 # Active checkpoint — resource admission, Phase 7 integration and read projection
 - Active branch: feature/resource-admission-v1
 - Active PR: pending (not opened)

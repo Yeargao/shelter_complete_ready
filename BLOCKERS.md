@@ -1,4 +1,11 @@
 # Active blockers — resource admission
+- Latest runtime integrated pass: 285/285 backend and 49/49 browser, two supplemental workflows success. Native 84-task standalone constrained solver benchmark passed (146 MiB synthetic pilot reserve only). Graphify regenerated and pushed f8449af9; fresh indexed 46ce78a7, 315 files; 32/32 fixed, operational 0, strict research diagnostic 1. These are not production or final research approval.
+- Actual full-app serial foreground and paired React heap/network run 47960302207 still running for two jobs at last observation. No actual result yet; do not substitute standalone native benchmark. Concurrent foreground safe execution not implemented; existing bounded priority serial gate remains. Need measure before changing security/memory policy and verify all applicable transaction/role regressions.
+- Release blocked until actual full-app/foreground/browser acceptance and all original required CI, free artifact/cache allowance and deployment environment evidence. Do not enable worker reserve on production or modify env/plan/budget/DB. No PR or merge yet, main unchanged. N2/N3 IN_PROGRESS, NF NOT_STARTED.
+
+---
+
+# Active blockers — resource admission
 - Actions recovered: exact runtime source 60fcaafb383a333377a70a6b5ac5239f1d848f78 runs 47903380695 (2/2) and 47903380077 (6/6) success; 285/285 backend and 49/49 browser. Historical startup failures remain recorded, but no longer block runner startup. One targeted new solver measurement requested, no redundant full-suite retries.
 - Graphify fresh for tested source, 11/11 contract tests and 32/32 retrieval, no regressions, operational audit exit 0. Strict research diagnostic exit 1 remains unchanged. Guard correctly skipped publishing because script source changed after tested SHA. Current committed graph stale; regenerate on final indexed source and verify publication.
 - Remaining: actual 84-task solver constrained cgroup calibration, full-app worker-enabled memory/foreground p99 and safety, React heap/network comparison. Serial gate limitation remains; no unmeasured reserve activation. Verify free artifact/cache allowance and all original release gates before PR/merge/main deployment. No paid calls/plan changes/production database changes. N2/N3 IN_PROGRESS, NF NOT_STARTED.
