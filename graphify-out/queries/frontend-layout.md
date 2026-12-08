@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `1f892ad24f5651deb7605a41133186a890d26401`
+Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
 
 Matched 146 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -14,8 +14,8 @@ Static extraction only; verify all edges against source.
 - calendar — `:?`
 - frontend_src_approved_layout — `:?`
 - seed_workbench() — `tests/capture_n3_ux.py:L21`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1213`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1242`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1218`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1247`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
