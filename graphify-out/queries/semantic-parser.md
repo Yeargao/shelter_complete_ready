@@ -1,6 +1,6 @@
 # semantic-parser
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `46ce78a77047ecbc76b8fcd55075ee89834b66aa`
 
 Matched 64 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.

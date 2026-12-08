@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `46ce78a77047ecbc76b8fcd55075ee89834b66aa`
 
-Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 123 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -15,17 +15,19 @@ Static extraction only; verify all edges against source.
 - unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
-- login() — `frontend/src/App.tsx:L115`
+- login() — `frontend/src/App.tsx:L114`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - unavailable() — `backend/clip_intake.py:L295`
-- MemoryUnavailable — `backend/low_memory_runtime.py:L33`
+- MemoryUnavailable — `backend/low_memory_runtime.py:L34`
 - login() — `backend/main.py:L72`
 - LoginInput — `backend/main.py:L54`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
+- Bounded per-process dedup for the already authorized manager login dispatch.… — `backend/resource_initial_dispatch.py:L1`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
+- login() — `scripts/measure_resource_app.py:L35`
 - .login() — `tests/adoption_speed_browser.py:L24`
 - .login() — `tests/bifor_browser.py:L25`
 - login() — `tests/clip_dual_model_e2e.py:L44`
@@ -39,8 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 - login() — `tests/test_chatbot_browser_acceptance.py:L59`
-- .test_e2e_01_manager_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L356`
-- .test_e2e_02_caregiver_login_and_authorization() — `tests/test_chatbot_browser_acceptance.py:L361`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
@@ -53,10 +53,14 @@ Static extraction only; verify all edges against source.
 - test_recovery_routes.py → RouteTests (contains; EXTRACTED)
 - adoption_routes.py → enabled() (imports; EXTRACTED)
 - adoption_routes.py → is_path() (imports; EXTRACTED)
+- adoption_routes.py → adoption_paging.py (imports_from; EXTRACTED)
+- adoption_routes.py → BrowsePage (imports; EXTRACTED)
+- adoption_routes.py → present_ranked() (imports; EXTRACTED)
 - adoption_routes.py → parse_required_criteria() (imports; EXTRACTED)
 - adoption_routes.py → preview_required_criteria() (imports; EXTRACTED)
 - adoption_routes.py → validate_required_rewrite() (imports; EXTRACTED)
 - adoption_routes.py → browse() (contains; EXTRACTED)
+- adoption_routes.py → browse_page() (contains; EXTRACTED)
 - adoption_routes.py → BrowseFilters (contains; EXTRACTED)
 - adoption_routes.py → BrowseInput (contains; EXTRACTED)
 - adoption_routes.py → criteria_preview() (contains; EXTRACTED)
@@ -69,24 +73,20 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → RecommendationInput (contains; EXTRACTED)
 - adoption_routes.py → recommendations() (contains; EXTRACTED)
 - adoption_routes.py → service() (contains; EXTRACTED)
+- adoption_routes.py → snapshot_photo() (contains; EXTRACTED)
+- adoption_routes.py → SnapshotPageInput (contains; EXTRACTED)
 - adoption_routes.py → visual_enabled() (contains; EXTRACTED)
 - adoption_routes.py → CachedAdoptionPredictor (imports; EXTRACTED)
 - adoption_routes.py → load_reviews() (imports; EXTRACTED)
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
-- adoption_routes.py → AdoptionSpeedModel (imports; EXTRACTED)
-- adoption_routes.py → AdoptionSpeedPredictor (imports; EXTRACTED)
-- adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
-- adoption_routes.py → validate_showcase() (imports; EXTRACTED)
-- adoption_routes.py → IndexIncomplete (imports; EXTRACTED)
-- adoption_routes.py → PhotoRef (imports; EXTRACTED)
-- adoption_routes.py → rank() (imports; EXTRACTED)
-- adoption_routes.py → source_photos() (imports; EXTRACTED)
-- adoption_routes.py → decode_data_url() (imports; EXTRACTED)
-- adoption_routes.py → preview_photo() (imports; EXTRACTED)
+- adoption_routes.py → adoption_snapshot.py (imports_from; EXTRACTED)
+- adoption_routes.py → RevisionWatch (imports; EXTRACTED)
+- adoption_routes.py → session_key() (imports; EXTRACTED)
+- adoption_routes.py → SnapshotCapacity (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L82, L183 (2 matches)
-- frontend/src/App.tsx — L12, L17, L19, L20 (8 matches)
+- frontend/src/services/api.ts — L82, L188 (2 matches)
+- frontend/src/App.tsx — L11, L16, L18, L19 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L31, L32, L99, L113 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L19, L33 (2 matches)
@@ -96,10 +96,10 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L70, L73, L242 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L15, L17 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L28, L92 (2 matches)
+- frontend/src/pages/AdoptionPage.tsx — L28, L105 (2 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L12, L13 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L3, L5 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L33, L40 (3 matches)
-- frontend/src/pages/AnimalList.tsx — L19 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L20 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L10, L26, L27, L29 (13 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)

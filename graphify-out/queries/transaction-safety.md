@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `46ce78a77047ecbc76b8fcd55075ee89834b66aa`
 
-Matched 189 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 192 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -40,7 +40,7 @@ Static extraction only; verify all edges against source.
 - Opt-in CLIP intake review on the isolated showcase. No identity verdict,… — `backend/clip_intake.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
 - Opt-in, Linux cgroup-aware execution of the two showcase models. The web… — `backend/low_memory_runtime.py:L1`
-- SharedMigrationTests — `backend/test_chat_agent.py:L46`
+- Stream the exact legacy json.dumps(list_of_dicts) bytes into the CAS digest. — `backend/resource_revision.py:L1`
 
 ## Edges
 - refresh_showcase_scores() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)

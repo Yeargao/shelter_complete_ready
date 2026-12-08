@@ -1,24 +1,28 @@
 # design-system
 
-Source SHA: `8630c8cd930257cc8f85e373cf4006151492bfc0`
+Source SHA: `46ce78a77047ecbc76b8fcd55075ee89834b66aa`
 
-Matched 10 nodes; showing 10 nodes and up to 40 adjacent edges.
+Matched 12 nodes; showing 12 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
+- .discard() — `backend/adoption_snapshot.py:L140`
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L38`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L108`
 - OverviewCard() — `frontend/src/pages/Dashboard.tsx:L9`
 - TaskCard() — `frontend/src/pages/StaffHome.tsx:L31`
 - Regularized Fisher-style diagonal feature weighting using training labels. — `tests/clip_independent_dogfacenet.py:L101`
+- .test_discard_only_owner() — `tests/test_adoption_snapshot.py:L64`
 - .test_novice_exact_buttons_and_followup() — `tests/test_care_workflow_dialogue.py:L195`
 - .test_t02_safety_style_or_new_consumer_invalidates_proof() — `tests/test_document_governance.py:L121`
 
 ## Edges
 - AmendmentCard.tsx → AmendmentCard() (contains; EXTRACTED)
+- SnapshotStore → .discard() (method; EXTRACTED)
+- .discard() → ._drop() (calls; EXTRACTED)
 - AmendmentCard.tsx → taskPresentation.ts (imports_from; EXTRACTED)
 - AmendmentCard.tsx → displayTaskLabel() (imports; EXTRACTED)
 - AmendmentCard.tsx → reportText() (imports; EXTRACTED)
@@ -56,8 +60,6 @@ Static extraction only; verify all edges against source.
 - TaskCard() → TaskPhotos() (calls; EXTRACTED)
 - TaskCard() → displayTaskLabel() (calls; EXTRACTED)
 - TaskCard() → reportText() (calls; EXTRACTED)
-- TaskCard() → encodePhoto() (indirect_call; INFERRED)
-- TaskCard() → PhotoPreview() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
 - frontend/src/approved-layout.css — L2, L3, L13, L15 (14 matches)
@@ -74,5 +76,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/CameraCapture.tsx — L109, L113 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
 - frontend/src/pages/AnimalDetail.tsx — L29 (1 matches)
-- frontend/src/pages/AnimalList.tsx — L19 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L20 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L137 (1 matches)
