@@ -91,3 +91,4 @@
  .app-shell .shelter-adoption-emblem svg{width:32px;height:32px}
 }
 .app-shell .shelter-staff-hero progress{display:block;width:min(420px,100%);height:9px;margin-top:12px;accent-color:#b9e1bf}
+.app-shell .shelter-today-task-list{max-height:324px;overflow-y:auto;min-width:0;overscroll-behavior:contain}

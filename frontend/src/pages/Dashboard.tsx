@@ -25,7 +25,8 @@ export default function Dashboard() {
  const recent=useQuery({queryKey:['animals','dashboard-recent',3],queryFn:({signal})=>api.animalPage({q:'',species:'',health:'',stay:'0',sort:'intake',task:'',skip:'0',page_size:'3'},signal),staleTime:60000,refetchOnWindowFocus:false,retry:false});
  const recentAnimals=recent.data?.items??[];
  const heroAnimal=recentAnimals.find(a=>a.photo_url);
- const weeklyCounts=week.data?.days.map(day=>({day,count:week.data.tasks.filter(t=>t.day===day&&t.state!=='cancelled'&&t.staff_id!==null).length}))??[];
+ const weekData=week.data;
+ const weeklyCounts=weekData?weekData.days.map(day=>({day,count:weekData.tasks.filter(t=>t.day===day&&t.state!=='cancelled'&&t.staff_id!==null).length})):[];
  const maxCount=Math.max(1,...weeklyCounts.map(d=>d.count));
  const pool=week.data?.tasks.filter(t=>t.state==='pending'&&t.staff_id===null).length;
  const status=(error:unknown)=>error?'查詢失敗':'載入中';
@@ -41,7 +42,7 @@ export default function Dashboard() {
   <div className="shelter-dashboard-columns">
   <section className="panel shelter-progress-card"><div className="shelter-progress-title"><h2>今日照護進度</h2>{progress!==undefined&&<span className="status">{progress}% 已完成</span>}</div>
    {progress===undefined?<p role={week.error||overview.error?'alert':'status'} className="muted">{status(week.error||overview.error)}，可前往週派工查看任務。</p>:<><progress aria-label="今日照護任務完成進度" value={done} max={total||1}/><div className="shelter-progress-meta"><span>已完成 {done} / {total} 項</span><span>待完成 {total!-done!} 項</span></div>{total===0&&<p className="muted">今日尚無已排定任務，未排定任務請至任務池查看。</p>}</>}
-   {today?.slice().sort((a,b)=>(a.start_time??'99:99').localeCompare(b.start_time??'99:99')).map(t=><Link className="shelter-pending-row" key={t.task_id} to="/resources"><span className="shelter-stat-icon"><ClipboardCheck size={20} aria-hidden="true"/></span><span><strong>{displayTaskLabel(t.label)}</strong><small>{t.animal_name} · {t.start_time??'尚未設定時間'} · {t.state==='done'?'已完成':'待完成'}</small></span><ArrowRight size={17} aria-hidden="true"/></Link>)}
+   <div className="shelter-today-task-list" role="region" aria-label="今日任務清單" tabIndex={0}>{today?.slice().sort((a,b)=>(a.start_time??'99:99').localeCompare(b.start_time??'99:99')).map(t=><Link className="shelter-pending-row" key={t.task_id} to="/resources"><span className="shelter-stat-icon"><ClipboardCheck size={20} aria-hidden="true"/></span><span><strong>{displayTaskLabel(t.label)}</strong><small>{t.animal_name} · {t.start_time??'尚未設定時間'} · {t.state==='done'?'已完成':'待完成'}</small></span><ArrowRight size={17} aria-hidden="true"/></Link>)}</div>
    <Link to="/resources" className="shelter-text-link">查看完整週派工 <ArrowRight size={17} aria-hidden="true"/></Link>
   </section>
   <section className="panel shelter-pending-card"><div className="shelter-progress-title"><h2>待處理事項</h2><Link className="shelter-text-link" to="/resources">查看全部 <ArrowRight size={16} aria-hidden="true"/></Link></div>
@@ -53,7 +54,7 @@ export default function Dashboard() {
   </div>
   <div className="shelter-dashboard-columns">
    <section className="panel shelter-week-chart"><div className="shelter-progress-title"><h2>本週照護任務</h2><Link className="shelter-text-link" to="/resources">查看派工 <ArrowRight size={16} aria-hidden="true"/></Link></div><p className="muted">未來七天已指派、未取消的任務</p>
-    {week.data?<div className="shelter-chart-bars" role="group" aria-label="七天照護任務數">{weeklyCounts.map(({day,count})=><div key={day} className="shelter-chart-day" aria-label={day+' '+count+' 項'} data-day={day} data-count={count}><div className="shelter-chart-track"><span>{count}</span><div className={day===date?'shelter-chart-bar current':'shelter-chart-bar'} style={{height:(count/maxCount*100)+'%'}} aria-hidden="true"/></div><small>{day.slice(5).replace('-','/')}</small></div>)}</div>:<p role={week.error?'alert':'status'} className="muted">{status(week.error||overview.error)}</p>}
+    {week.data?<div className="shelter-chart-bars" role="group" aria-label="七天照護任務數">{weeklyCounts.map(({day,count})=><div key={day} className="shelter-chart-day" data-day={day} data-count={count}><div className="shelter-chart-track"><span>{count}</span><div className={day===date?'shelter-chart-bar current':'shelter-chart-bar'} style={{height:(count/maxCount*100)+'%'}} aria-hidden="true"/></div><small>{day.slice(5).replace('-','/')}</small></div>)}</div>:<p role={week.error?'alert':'status'} className="muted">{status(week.error||overview.error)}</p>}
    </section>
    <section className="panel shelter-recent"><div className="shelter-progress-title"><h2>最近建檔</h2><Link className="shelter-text-link" to="/animals?sort=intake">全部 <ArrowRight size={16} aria-hidden="true"/></Link></div>
     {recent.isPending?<p role="status">載入中</p>:recent.isError?<p role="alert">暫時無法載入最近建檔</p>:recentAnimals.length===0?<p className="muted">目前沒有在養動物</p>:recentAnimals.map(a=><Link key={a.id} className="shelter-recent-row" to={'/animals/'+a.id}>{a.photo_url?<img src={a.photo_url} alt="" loading="lazy"/>:<span className="shelter-stat-icon"><PawPrint size={20} aria-hidden="true"/></span>}<span><strong>{a.name}</strong><small>{a.intake_date} · #{a.id}</small></span><ArrowRight size={16} aria-hidden="true"/></Link>)}

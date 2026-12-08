@@ -165,7 +165,7 @@ for (const width of widths) {
         await expect(page.getByRole('article')).toContainText('測試犬');
         expect(previewCalls).toBe(0);
         expect(confirmedCalls).toBe(0);
-        await expect(page.getByRole('heading',{name:'認識每一隻動物，找到適合彼此的家。'})).toBeVisible();
+        await expect(page.getByRole('heading',{name:/認識每一隻動物，\s*找到適合彼此的家。/})).toBeVisible();
         await expect(page.getByRole('heading',{name:'領養媒合問卷'})).toHaveCount(0);
         visualBrowse=false;
         const beforeDisabled=browseCalls;
