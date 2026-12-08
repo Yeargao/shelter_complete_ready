@@ -152,6 +152,7 @@
 .app-shell .shelter-mobile-demo{color:#dceee7;font-size:12px;margin:0}
 .app-shell .sidebar .brand-icon{background:transparent;border:0;color:#fff}
 .app-shell .shelter-animal-searchbar{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;min-width:0}
+.app-shell .shelter-animal-searchbar>.shelter-animal-search{grid-column:auto;min-width:0}
 .app-shell .shelter-animal-searchbar button{min-height:44px;white-space:normal}
 .app-shell .shelter-animal-results .ux-animal-card>a{position:relative}
 .app-shell .shelter-animal-results .ux-animal-card>a>div>span:is(.ux-success,.ux-danger,.ux-warning){position:absolute;top:8px;left:8px;max-width:calc(100% - 16px);overflow-wrap:anywhere;padding:3px 8px;border-radius:20px;background:#fff;font-size:11px;font-weight:700;box-shadow:0 1px 5px #172b4030}

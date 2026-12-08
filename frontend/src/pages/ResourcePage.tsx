@@ -4,7 +4,7 @@ import {Users,ClipboardCheck,Clock3,TriangleAlert} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import {useSearchParams} from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type LeaveDispositionTask, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
 import TouchDragHandle,{type TouchSlot} from '../components/common/TouchDragHandle';
@@ -136,8 +136,11 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
  </div>
 }
 
+const isPendingAmendment=(a:AmendmentRequest)=>['pending','awaiting_impact'].includes(a.status);
+
 export default function ResourcePage({settingsOnly=false,initialScheduleBusy=false}:{settingsOnly?:boolean;initialScheduleBusy?:boolean}) {
  const qc = useQueryClient();
+ const requests=useQuery({queryKey:['report-amendments','admin'],queryFn:api.amendments,refetchInterval:15000,enabled:!settingsOnly});
  const [params]=useSearchParams();
  const initialAnimal=params.get('animal')??'';
  const [animalSearch,setAnimalSearch]=useState('');
@@ -488,13 +491,13 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
   <div className="employee-heading"><div><span className="shelter-kicker">RESOURCE PLANNING</span><h1>資源配置</h1><p className="muted">週派工、任務池、員工日曆及排程影響集中管理。</p></div></div>
   {week.data&&<div className="shelter-stat-grid shelter-resource-metrics" aria-label="資源配置概況">
    <div className="panel shelter-resource-metric"><div className="shelter-stat-top"><span>出勤員工</span><span className="shelter-stat-icon"><Users size={22} aria-hidden="true"/></span></div><strong>{dayShifts.filter(s=>s?.attending&&!s.leave?.full_day).length} / {workers.length}</strong><small>檢視日期 {day}</small></div>
-   <div className="panel shelter-resource-metric"><div className="shelter-stat-top"><span>未指派</span><span className="shelter-stat-icon amber"><ClipboardCheck size={22} aria-hidden="true"/></span></div><strong>{activeUnassigned.length}</strong><small>待分配任務</small></div>
+   <div className="panel shelter-resource-metric"><div className="shelter-stat-top"><span>未指派</span><span className="shelter-stat-icon amber"><ClipboardCheck size={22} aria-hidden="true"/></span></div><strong>{activeUnassigned.length}</strong><small>優先處理 {activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length} 件</small></div>
    <div className="panel shelter-resource-metric"><div className="shelter-stat-top"><span>已排工時</span><span className="shelter-stat-icon"><Clock3 size={22} aria-hidden="true"/></span></div><strong>{assignedHours.toFixed(2)} h</strong><small>所選日期全員合計</small></div>
-   <div className="panel shelter-resource-metric"><div className="shelter-stat-top"><span>優先處理未指派</span><span className="shelter-stat-icon rose"><TriangleAlert size={22} aria-hidden="true"/></span></div><strong>{activeUnassigned.filter(t=>(t.display_priority??t.priority)===0).length}</strong><small>需要優先照護</small></div>
+   <div className="panel shelter-resource-metric"><div className="shelter-stat-top"><span>待審核</span><span className="shelter-stat-icon rose"><TriangleAlert size={22} aria-hidden="true"/></span></div><strong>{requests.data?requests.data.filter(isPendingAmendment).length:requests.error?'查詢失敗':'載入中'}</strong><small>異常回報</small></div>
   </div>}
   {(careFacts.data?.length??0)>0&&<details className="panel"><summary>照護事實核對</summary>{careFacts.data?.map(f=><div key={f.fact_id}><p>{f.kind} · 動物 #{f.animal_id} · {f.status}</p><div className="weekly-toolbar">{([['verified_performed','確認已發生'],['verified_not_performed','確認未發生'],['disputed','標記爭議']] as const).filter(([value])=>value!==f.status).map(([value,label])=><button key={value} type="button" className="secondary" disabled={reviewFact.isPending} onClick={()=>reviewFact.mutate({id:f.fact_id,decision:value})}>{label}</button>)}{f.status==='verified_performed'&&<button type="button" className="secondary" disabled={amendClinical.isPending||reviewFact.isPending} onClick={()=>amendClinical.mutate(f.fact_id)}>更正照護日期</button>}{f.status==='disputed'&&<button type="button" className="secondary" disabled={voidClinical.isPending||reviewFact.isPending||amendClinical.isPending} onClick={()=>voidClinical.mutate(f.fact_id)}>作廢誤報醫療紀錄</button>}</div></div>)}{voidClinical.error&&<ErrorView error={voidClinical.error}/>} {amendClinical.error&&<ErrorView error={amendClinical.error}/>} {reviewFact.error&&<ErrorView error={reviewFact.error}/>}</details>}
   {careFacts.error&&<ErrorView error={careFacts.error}/>}
-  <AmendmentReviews refresh={refresh}/>
+  <AmendmentReviews refresh={refresh} requests={requests}/>
   {[week.error,create.error,resolve.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)} 
   <div className="weekly-board">
    <aside className="panel weekly-board-panel weekly-pool-panel" onDragOver={e=>{if(dragged?.staff_id){e.preventDefault();e.dataTransfer.dropEffect='none';}}} onDrop={e=>{e.preventDefault();e.stopPropagation();if(dragged?.staff_id)setDropIssue('已指派任務只能透過七天最佳化派工重新移回任務池');endDrag();}}>
@@ -605,9 +608,8 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  </section>;
 }
 
-function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
+function AmendmentReviews({refresh,requests}:{refresh:()=>Promise<void>;requests:UseQueryResult<AmendmentRequest[],Error>}) {
  const qc=useQueryClient();
- const requests=useQuery({queryKey:['report-amendments','admin'],queryFn:api.amendments,refetchInterval:15000});
  const [active,setActive]=useState<AmendmentRequest>();
  const [plan,setPlan]=useState<AmendmentPreview>();
  const [reason,setReason]=useState('');
@@ -621,11 +623,10 @@ function AmendmentReviews({refresh}:{refresh:()=>Promise<void>}) {
  const busy=preview.isPending||reject.isPending||apply.isPending;
  const open=(a:AmendmentRequest)=>{if(busy||opening.current)return;opening.current=true;setActive(a);setPlan(undefined);setReason('');setDecisions({});preview.reset();reject.reset();apply.reset();preview.mutate(a.request_id,{onSettled:()=>{opening.current=false;}});};
  const closeReview=()=>{if(busy||opening.current)return;setActive(undefined);setPlan(undefined);};
- const pending=(a:AmendmentRequest)=>['pending','awaiting_impact'].includes(a.status);
- return <details className="panel"><summary>異常回報審核（{requests.data?.filter(pending).length??0} 筆待處理）</summary>
+ return <details className="panel"><summary>異常回報審核（{requests.data?.filter(isPendingAmendment).length??0} 筆待處理）</summary>
   {requests.isLoading&&<p role="status">載入異常回報中…</p>}{requests.error&&<ErrorView error={requests.error}/>}
   {requests.data?.length===0&&<p className="muted">尚無異常回報</p>}
-  <div className="space-y-2">{requests.data?.map(a=><AmendmentCard key={a.request_id} request={a}>{pending(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</AmendmentCard>)}</div>
+  <div className="space-y-2">{requests.data?.map(a=><AmendmentCard key={a.request_id} request={a}>{isPendingAmendment(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</AmendmentCard>)}</div>
   {active&&<EmployeeEditorDialog title="異常回報審核詳細資料" busy={busy} onCancel={closeReview}><section className="space-y-3">
    <h3>{active.animal_name??active.animal_id} · {displayTaskLabel(active.label??active.task_id)}</h3>
    <p>原回報員工：{active.staff_name??'未知'}；申請人 #{active.applicant_id}；回報時間：{formatTaipeiDateTime(active.reported_at)}</p>

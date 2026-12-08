@@ -700,6 +700,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(manager.get_by_role('heading', name='資源配置', exact=True)).to_be_visible()
         expect(manager.locator('.weekly-calendar')).to_be_visible(timeout=60000)
         expect(manager.locator('.shelter-resource-metric')).to_have_count(4)
+        requests = self.api(manager, 'GET', '/api/schedule/amendments')
+        pending_metric = manager.locator('.shelter-resource-metric').filter(has=manager.get_by_text('待審核', exact=True))
+        expect(pending_metric.locator('strong')).to_have_text(str(sum(a['status'] in ('pending', 'awaiting_impact') for a in requests)))
         manager.get_by_role('navigation', name='主要導覽').get_by_role('link', name='動物列表', exact=True).click()
         expect(manager.get_by_role('heading', name='動物列表', exact=True)).to_be_visible()
         for width in (320, 360, 390, 768, 1024, 1280, 1440):
@@ -712,7 +715,9 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                     const near = (a,b) => Math.abs(a-b) <= 2;
                     const equalWidths = boxes.every(b => near(b.width,boxes[0].width));
                     const equalHeights = boxes.every(b => near(b.height,boxes[0].height));
-                    return equalWidths && equalHeights &&
+                    const search = document.querySelector('.shelter-animal-searchbar input').getBoundingClientRect();
+                    const clear = document.querySelector('.shelter-animal-searchbar button').getBoundingClientRect();
+                    return near(search.bottom, clear.bottom) && clear.left >= search.right - 1 && equalWidths && equalHeights &&
                         (innerWidth <= 680 ? near(boxes[0].top,boxes[1].top) && near(boxes[2].top,boxes[3].top) &&
                             boxes[2].top > boxes[0].top && near(boxes[0].left,boxes[2].left) && near(boxes[1].left,boxes[3].left) :
                             boxes.every(b => near(b.top,boxes[0].top))) &&
