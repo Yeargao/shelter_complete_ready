@@ -10,6 +10,24 @@
 - Latest code source 93e9fc5329323c97881e7103e2b0b5315bd25c74; Graphify published c9f3ea1129ce5d79a8563c0ed955a6874fdc66f9 with matching source metadata, 324 files/5827 nodes/14290 edges. See TEST_EVIDENCE.md.
 - Owner constraints: no frontend edits; USD 0; LLM disabled; no production DB/env/plan/budget change, no main/deploy before acceptance. ChatGPT single writer, no Codex invocation.
 - VERIFIED: exact CPU-XGB parity, actual lean worker, net Docker filesystem reduction 380837177 B, actual read overlap summary 47.494->0.801 s and catalog 47.489->0.699 s, unchanged 98/98/119 quarters, zero OOM; 12/12 solver thread/workload matrix; 11/11 a1fa4091 supplemental jobs. Latest integration 290 tests/build and actual worker/model parity success.
+- Latest CI: exact 93e9fc53 integration/model/broad 10/10 jobs pass (290 backend,49 browser,98 responsive captures,0 automated axe nodes/overflow/page errors); mixed 47968099841 job 147146897748 in_progress ; filesystem and asset prep passed, load step pending final logs.
+- IMPLEMENTED but actual acceptance outstanding: separately opt-in bounded photo-free care overlap and stale preview rejection, repeated mixed workload including OR-Tools/adoption/CLIP/text/translation and p50/p95/p99/503; inspect run 47968099841/job 147146897748 logs on completion. Missing curl in prior mixed run fixed using host asset prep. No production reserve inferred; opt-ins default off and 4 solver threads remain default.
+- Remaining: verify mixed/real care results, original formal operational gates and account free storage allowance. Production preflight: Render Free main live and Vercel main READY on 2682d6a5; existing build command compatible with lean worker; no candidate deployment. Strict research diagnostic exit 1 remains separate. Full CAS revision streams animal rows; pure solver excludes photos. Do not open PR or merge/deploy until required free allowance and gates verified.
+
+---
+
+# Active checkpoint — resource optimization follow-up (2026-12-08)
+- Active branch: feature/resource-admission-v1
+- Active PR: pending (not opened)
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 2682d6a53037b0a3021f3a65f77486453702d256 (verified unchanged).
+- Latest code source 93e9fc5329323c97881e7103e2b0b5315bd25c74; Graphify published c9f3ea1129ce5d79a8563c0ed955a6874fdc66f9 with matching source metadata, 324 files/5827 nodes/14290 edges. See TEST_EVIDENCE.md.
+- Owner constraints: no frontend edits; USD 0; LLM disabled; no production DB/env/plan/budget change, no main/deploy before acceptance. ChatGPT single writer, no Codex invocation.
+- VERIFIED: exact CPU-XGB parity, actual lean worker, net Docker filesystem reduction 380837177 B, actual read overlap summary 47.494->0.801 s and catalog 47.489->0.699 s, unchanged 98/98/119 quarters, zero OOM; 12/12 solver thread/workload matrix; 11/11 a1fa4091 supplemental jobs. Latest integration 290 tests/build and actual worker/model parity success.
 - Latest CI: 47968099841: paired 147146897748 in_progress | 47968099812: isolated-integration 147146898108 success; frontend-build 147146898601 success | 47968100156: graphify-build 147148392888 success; schedule-drag-paired 147148393184 success; native-e2e 147148393265 in_progress; responsive-baseline 147148393292 in_progress; browser 147148393328 in_progress; adoption-visual 147148393504 success | 47968099823: actual-worker 147146897935 success; model-parity 147146898428 success.
 - IMPLEMENTED but actual acceptance outstanding: separately opt-in bounded photo-free care overlap and stale preview rejection, repeated mixed workload including OR-Tools/adoption/CLIP/text/translation and p50/p95/p99/503; inspect run 47968099841/job 147146897748 logs on completion. Missing curl in prior mixed run fixed using host asset prep. No production reserve inferred; opt-ins default off and 4 solver threads remain default.
 - Remaining: verify completed mixed/real care and broad CI; original formal gates and free storage allowance, any required startup/constraints tests. Strict research diagnostic remains separate and unresolved. Full CAS revision still streams animal rows; pure solver payload excludes photos. No production measurements claimed. Do not open PR or merge/deploy until required free allowance and gates verified.
