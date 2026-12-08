@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
+Source SHA: `93e9fc5329323c97881e7103e2b0b5315bd25c74`
 
 Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -19,11 +19,11 @@ Static extraction only; verify all edges against source.
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
 - One session scoped to caller/worker; never retains or returns image bytes. — `backend/clip_onnx.py:L50`
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
-- find_slot() — `backend/main.py:L909`
-- eligible_slot() — `backend/main.py:L1096`
-- cancel_chat_session() — `backend/weekly_schedule.py:L1505`
+- find_slot() — `backend/main.py:L913`
+- eligible_slot() — `backend/main.py:L1100`
+- cancel_chat_session() — `backend/weekly_schedule.py:L1512`
 - slot() — `backend/weekly_schedule.py:L183`
-- validate_chat_session_version() — `backend/weekly_schedule.py:L1480`
+- validate_chat_session_version() — `backend/weekly_schedule.py:L1487`
 - slotHeight() — `frontend/src/components/common/ScheduleCalendar.tsx:L46`
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
 - placementSlots() — `frontend/src/pages/ResourcePage.tsx:L84`

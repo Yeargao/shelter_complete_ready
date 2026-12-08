@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
+Source SHA: `93e9fc5329323c97881e7103e2b0b5315bd25c74`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -204,6 +204,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/measure_resource_adoption_worker.py](modules/62502ba8b09fe8d0.md) — Development and research tooling.
 - [scripts/measure_resource_app.py](modules/9f795dd162756dc3.md) — Development and research tooling.
 - [scripts/measure_resource_browser.py](modules/96db8c665725c868.md) — Development and research tooling.
+- [scripts/measure_resource_care_overlap.py](modules/b6c34cbadee164d4.md) — Development and research tooling.
 - [scripts/measure_resource_mixed_load.py](modules/8ac8087ac4201508.md) — Development and research tooling.
 - [scripts/measure_resource_reads.py](modules/0a57bfbcd822c826.md) — Development and research tooling.
 - [scripts/measure_resource_solver.py](modules/c789c8bec0fecbf8.md) — Development and research tooling.

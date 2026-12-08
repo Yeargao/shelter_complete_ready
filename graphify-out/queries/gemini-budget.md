@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
+Source SHA: `93e9fc5329323c97881e7103e2b0b5315bd25c74`
 
 Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -33,7 +33,7 @@ Static extraction only; verify all edges against source.
 - CHATBOT_TEST_GEMINI_API_KEY — `.github/workflows/resource-admission-integration.yml:L23`
 - GEMINI_API_KEY — `.github/workflows/resource-admission-integration.yml:L22`
 - GEMINI_API_KEY — `.github/workflows/resource-browser-native-acceptance.yml:L22`
-- GEMINI_API_KEY — `.github/workflows/resource-mixed-load.yml:L17`
+- GEMINI_API_KEY — `.github/workflows/resource-mixed-load.yml:L18`
 - GEMINI_API_KEY — `.github/workflows/resource-targeted-performance.yml:L18`
 - GEMINI_API_KEY — `.github/workflows/resource-xgboost-parity.yml:L25`
 - Run the frozen workflow matrix with a simulated, abstaining Gemini transport. — `tests/run_mock_chatbot_experiment.py:L1`

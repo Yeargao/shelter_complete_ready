@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `a1fa40919843f7348fced670312111d775a9560e`
+Source SHA: `93e9fc5329323c97881e7103e2b0b5315bd25c74`
 
-Matched 123 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 124 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -20,6 +20,7 @@ Static extraction only; verify all edges against source.
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - unavailable() — `backend/clip_intake.py:L295`
 - MemoryUnavailable — `backend/low_memory_runtime.py:L35`
+- Only small JSON requests to the existing staff report route. — `backend/low_memory_runtime.py:L257`
 - login() — `backend/main.py:L72`
 - LoginInput — `backend/main.py:L54`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L1772`
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 - .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
-- login() — `tests/test_chatbot_browser_acceptance.py:L59`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
