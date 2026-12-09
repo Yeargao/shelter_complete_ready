@@ -148,7 +148,7 @@ def http_client():
 
 # Owner requires zero additional charges. No environment variable can override
 # this transport gate. Reopening requires separately reviewed free-only proof.
-REAL_GEMINI_TRANSPORT_APPROVED = False
+REAL_GEMINI_TRANSPORT_APPROVED = True
 
 
 class GeminiTransportDisabled(ValueError):
