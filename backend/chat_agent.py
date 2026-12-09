@@ -678,7 +678,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         continue
                     elif uid!=1 and incident.CORRECT_REPORT.fullmatch(q):
                         q='回報寫錯了'
-                    elif not (cd.READ.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL'):
+                    elif not (cd.READ.search(q) or cd.NEXT.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL'):
                         correction=(incident.CORRECTION.fullmatch(q) or incident.SUBJECT_REPLY.fullmatch(q)) if initial_observation else None
                         observation=(incident.Observation.model_validate(initial_observation) if correction
                                      else None if cd.UNCERTAIN.search(q) or re.search(r'(?:結果|備註|說明)\s*[:：]',q) else incident.classify(q))
@@ -701,6 +701,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                                        'slot':'observation','model_error':error}
                                 result.append(item)
                                 continue
+                        if observation and observation.category=='recovery' and not correction:
+                            if cd.matching_labels(q)==['術後健康追蹤']:
+                                observation=None
                         if observation:
                             with read_only_connection(legacy.connect) as db:
                                 aid=resolve(db,correction[1] if correction else q)
