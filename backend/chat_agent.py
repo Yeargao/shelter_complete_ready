@@ -695,11 +695,23 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         correction=(incident.CORRECTION.fullmatch(q) or incident.SUBJECT_REPLY.fullmatch(q)) if initial_observation and status=='none' else None
                         explicit_fields=bool(re.search(r'(?:結果|備註|說明)\s*[:：]',q))
                         uncertain=bool(cd.UNCERTAIN.search(q))
-                        model_allowed=(uid!=1 and not uncertain and ci.agent_mode()!='rule_based' and incident.needs_model(q))
+                        # The existing exact care-outcome grammar takes precedence
+                        # over vague-only detection (e.g. 術後發現不對勁). Resolve
+                        # the subject read-only, then defer to the original route.
+                        known_outcome=False
+                        if status=='vague' and not uncertain and not explicit_fields:
+                            with read_only_connection(legacy.connect) as db:
+                                outcome_aid=resolve(db,q)
+                                animal=db.execute('SELECT name FROM animals WHERE id=? AND is_active=1',
+                                    (outcome_aid,)).fetchone() if outcome_aid is not None else None
+                            outcome_text=re.sub(re.escape(animal['name']),'',q,flags=re.I) if animal else q
+                            outcome_text=re.sub(r'(?:動物\s*)?#\s*\d+|動物\s*\d+','',outcome_text).strip(' ，,。')
+                            known_outcome=len(cd.choices(outcome_text,cd.matching_labels(outcome_text)))==1
+                        model_allowed=(uid!=1 and not uncertain and not known_outcome and ci.agent_mode()!='rule_based' and incident.needs_model(q))
                         # A known negative, ambiguous or uncertain symptom must not fall
                         # through to another parser or be reinterpreted by the model.
                         blocked = (status in ('negated','ambiguous') or
-                                   (status=='vague' and not model_allowed) or
+                                   (status=='vague' and not model_allowed and not known_outcome) or
                                    (uncertain and parsed is not None and parsed.category!='recovery'))
                         if blocked and not correction and not explicit_fields:
                             missing=None

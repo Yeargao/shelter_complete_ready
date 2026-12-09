@@ -112,6 +112,23 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],observation)
 
+    def test_cgpt38_preserves_existing_exact_postoperative_outcome(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='術後健康追蹤' WHERE task_id=?",(self.tids[0],))
+        phrase=self.names[0]+' 術後發現不對勁'
+        with patch('llm_service.generate_tool') as model:
+            guide=self.send(phrase+' 下一步',self.staff)
+            self.assertIn('傷病治療',guide['answer']['answer'])
+            self.assertFalse(guide.get('command'))
+            cmd=self.send(phrase,self.staff)['command']
+            self.assertEqual(cmd['type'],'staff_report')
+            self.assertEqual(cmd['task_id'],self.tids[0])
+            self.assertEqual(cmd['result'],'abnormal')
+            self.no_report()
+            self.action(cmd,'cancel')
+            self.no_report()
+            model.assert_not_called()
+
     def test_cdx_incident_model_only_classifies_local_authorized_observations(self):
         from pydantic import ValidationError
 

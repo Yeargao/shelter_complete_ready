@@ -6,6 +6,8 @@
 
 - CGPT-38-02: local Git checkout remains DNS-blocked; classifier sample checks only. Candidate HTTP tests, exact-source CI and refreshed Graphify/operational audit pending. Prior generated-only PR38 head has 13 action_required; cause unconfirmed. Do not bypass CI or trigger paid work; no real Gemini, main merge or deployment. Free-tier eligibility independently pending.
 
+- CGPT-38-02 first runtime exact 51b6fd6: 136 HTTP tests pass; one pre-existing agent regression fails because vague route intercepts defined postoperative outcome. Corrective candidate defers only unique existing exact care outcome, retains all negated/multi guards. New exact CI pending; no acceptance claim or release.
+ 
 ---
 
 # Active blockers — combined V3 candidate
