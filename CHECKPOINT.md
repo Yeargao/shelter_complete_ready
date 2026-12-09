@@ -1,3 +1,27 @@
+# Active checkpoint — CDX shelter operations
+- Active branch: improve/cdx-shelter-operations
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+Repository Yeargao/shelter_complete_ready. Owner Codex. Base d0f1eea01f376eb0413f47fb390f4f517dda2ed6 (PR37 merge recorded by GitHub; Vercel commit status success). Remote main 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 is its ancestor, eight commits behind. Local source milestone prepared. Remote synchronization pending. V8 work preserved independently in local branch and bundle.
+- CDX-00 VERIFIED: compared remote refs, PR metadata and Git ancestry. Scope is branch, provider and source verification. Live Render health request returned proxy CONNECT 403; runtime settings unavailable.
+- CDX-01 IMPLEMENTED: inspect operational Gemini gates and client; preserve privacy, key, approved model and quota. No live calls or production settings changes.
+- CDX-02 IMPLEMENTED: extend existing authorization-bound anomaly understanding and tests. No schema or policy bypass.
+- CDX-03 IMPLEMENTED: PR37 already moved policy controls and preview to calendar; verify retained workflows and navigation.
+- CDX-04..08 IN_PROGRESS: 45 baseline browser views show no unexpected document or main overflow. At 320 px the empty task pool reserved 272 px. Empty pool and calendar access are addressed in ResourcePage.tsx. Long-content, other routes and full visual regression pending.
+- CDX-09 IN_PROGRESS: run isolated API, scheduler, regression and responsive browser tests with evidence.
+- CDX-10 IN_PROGRESS: regular commits, graph/document refresh and normal push of the CDX branch within scope; no main merge or deploy.
+
+Source Graphify at base stale; read actual source until regenerated. Next actions: API default/error handling and anomaly coverage, capture baseline screens.
+
+Local checks: Gemini mock budget 10/10, incident-focused HTTP 5/5, isolated scheduler HTTP 146/146, frontend build passed. Baseline and logs in /tmp/shelter-cdx-evidence. Evidence publication and exact-source browser runs pending.
+
+---
+
 # Active checkpoint — V3 combined frontend/backend candidate (2026-12-10)
 - Active branch: integrate/shelter-v3-frontend-backend
 - Active PR: 37

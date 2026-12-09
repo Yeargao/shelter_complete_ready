@@ -3,7 +3,7 @@ import {Users,ClipboardCheck,Clock3,TriangleAlert} from 'lucide-react';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
-import {Link,useSearchParams} from 'react-router-dom';
+import {Link,useLocation,useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type LeaveDispositionTask, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
@@ -157,6 +157,14 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  const [priorityPolicy,setPriorityPolicy]=useStored<SchedulePriorityPolicy>('resource-priority-policy','coverage_first');
  const previewInFlight=useRef(false);
  const pendingPolicy=useRef<SchedulePriorityPolicy>();
+ const calendarHeading=useRef<HTMLHeadingElement>(null);
+ const {hash}=useLocation();
+ useEffect(()=>{
+  if(!settingsOnly&&hash==='#schedule-calendar'&&calendarHeading.current){
+   calendarHeading.current.focus({preventScroll:true});
+   calendarHeading.current.scrollIntoView({block:'start'});
+  }
+ },[hash,settingsOnly]);
  const cancelledPreview=useRef(false);
  const applyInFlight=useRef(false);
  const [worker,setWorker]=useState<number>();
@@ -480,7 +488,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
     <h3>{savedSetting.message}</h3><p>設定已生效；沒有自動重新派工。以下為最新資料分析。</p>
     {savedImpact.isError?<><p role="status">影響狀態未知，請重新檢查。</p><ErrorView error={savedImpact.error}/></>:savedImpact.isFetching?<p role="status">重新確認影響中…</p>:savedImpact.data?<ImpactSummary impact={savedImpact.data} />:<p>尚未取得最新分析。</p>}
     <div className="weekly-toolbar"><button type="button" className="secondary" disabled={savedImpact.isFetching} onClick={()=>void savedImpact.refetch()}>重新檢查</button>
-    <Link className="action-link" to="/resources">前往週間排程</Link>
+    <Link className="action-link" to="/resources#schedule-calendar">前往週間排程</Link>
     <button type="button" className="secondary" onClick={()=>setSavedSetting(undefined)}>稍後處理</button></div>
    </section>}
 </section>}
@@ -522,16 +530,16 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
      <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}><span>已完成</span><span className="weekly-pool-count">（{completedPool.length} 件）</span></button>
     </div>
     <label className="weekly-checkbox"><input type="checkbox" checked={eligibleOnly} disabled={!focusedWorker} onChange={e=>setEligibleOnly(e.target.checked)}/>只顯示{focusedWorker? ` ${focusedWorker.name} `:'所選員工'}技能符合的任務</label>
-    <div className="weekly-pool" role="region" aria-label="待派工任務列表" tabIndex={0}>{Array.from({length:Math.ceil(visiblePool.length/4)},(_,i)=><div className="weekly-pool-group" key={i}>{visiblePool.slice(i*4,i*4+4).map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={nativeDrag&&t.state==='pending'}
+    {visiblePool.length>0&&<div className="weekly-pool" role="region" aria-label="待派工任務列表" tabIndex={0}>{Array.from({length:Math.ceil(visiblePool.length/4)},(_,i)=><div className="weekly-pool-group" key={i}>{visiblePool.slice(i*4,i*4+4).map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={nativeDrag&&t.state==='pending'}
      onDragStart={nativeDrag&&t.state==='pending'?e=>beginDrag(e,t):undefined} onDragEnd={endDrag} onClick={e=>choose(t,e.currentTarget)}>
      {t.state==='pending'&&<TouchDragHandle drag={touchDrag(t)}/>}<strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)}</strong><span className="weekly-animal">
       {t.photo_url?<img src={t.photo_url} alt=""/>:<span aria-label="尚無照片">🐾</span>}{t.animal_name} #{t.animal_id}</span>
      <small>{t.hours*60} 分鐘 · 期限 {t.due??'未設定'}</small>{t.reason&&<small>{t.reason}</small>}
-    </button>)}</div>)}</div>
+    </button>)}</div>)}</div>}
     {!visiblePool.length&&<p className="muted">沒有相符的{poolTab==='done'?'已完成任務':poolTab==='derived'?'衍生任務':'待指派任務'}</p>}
    </aside>
    <div className="panel weekly-board-panel space-y-3 min-w-0">
-    <h2>週間排程</h2>{scheduleControls}<p className="muted">查看任務安排與工作負載。</p>{mobile&&<p className="muted">按住任務右上角的拖曳手柄移動；也可點選任務，用表單指派。</p>}
+    <h2 id="schedule-calendar" ref={calendarHeading} tabIndex={-1}>週間排程</h2>{scheduleControls}<p className="muted">查看任務安排與工作負載。</p>{mobile&&<p className="muted">按住任務右上角的拖曳手柄移動；也可點選任務，用表單指派。</p>}
     <div className="weekly-toolbar shelter-calendar-toolbar">
      <button className="secondary" disabled={navigating} onClick={()=>go(addDays(day,view==='day'?-1:-7))}>{view==='day'?'前一天':'上一週'}</button>
      <button className="secondary" disabled={navigating} onClick={()=>go(taipeiToday())}>今天</button>

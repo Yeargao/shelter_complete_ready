@@ -651,6 +651,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         initial_collecting=missing.get('staff_report') if missing else None
         initial_choice=missing.get('task_choice') if missing else None
         initial_candidates=missing.get('task_candidates') if missing else None
+        initial_observation=missing.get('incident_observation') if missing else None
         cancel_requested=False
         admin_cancel=False
         admin_proposals=[]
@@ -668,6 +669,73 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                if len(parts)==1:
+                    import chat_incident as incident
+                    if incident.CANCEL_REPORT.fullmatch(q):
+                        q='取消草案'
+                    elif incident.COMPLETED_CANCEL_REPORT.fullmatch(q):
+                        result.append(message(original,'已送出的回報須透過異常回報申請更正，不能以草案取消。'))
+                        continue
+                    elif uid!=1 and incident.CORRECT_REPORT.fullmatch(q):
+                        q='回報寫錯了'
+                    elif not (cd.READ.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL'):
+                        correction=(incident.CORRECTION.fullmatch(q) or incident.SUBJECT_REPLY.fullmatch(q)) if initial_observation else None
+                        observation=(incident.Observation.model_validate(initial_observation) if correction
+                                     else None if cd.UNCERTAIN.search(q) or re.search(r'(?:結果|備註|說明)\s*[:：]',q) else incident.classify(q))
+                        if (observation is None and not correction and uid!=1 and not cd.UNCERTAIN.search(q)
+                                and not re.search(r'(?:結果|備註|說明)\s*[:：]',q)
+                                and ci.agent_mode()!='rule_based' and incident.needs_model(q)):
+                            with read_only_connection(legacy.connect) as db:
+                                proposed_id=resolve(db,q)
+                                eligible=(incident.tasks(db,uid,proposed_id,today(),'health')
+                                          if proposed_id is not None else [])
+                                names=[row[0] for row in db.execute('SELECT name FROM animals UNION SELECT name FROM staff')] if eligible else []
+                            category,error=incident.categorize_with_model(legacy.connect,q,names) if eligible else (None,None)
+                            if category:
+                                observation=incident.Observation(category=category)
+                            else:
+                                top_intent='REPORT'
+                                item=message(original,'請補充實際觀察與動物或任務，尚未送出回報。')
+                                item['clarification']={'code':'INCIDENT_CLASSIFICATION_REQUIRED','source':'incident',
+                                                       'slot':'observation','model_error':error}
+                                result.append(item)
+                                continue
+                        if observation:
+                            with read_only_connection(legacy.connect) as db:
+                                aid=resolve(db,correction[1] if correction else q)
+                                if aid is None and not correction and incident.PRONOUN.match(q):
+                                    aid=active
+                                valid=aid is not None and db.execute(
+                                    'SELECT 1 FROM animals WHERE id=? AND is_active=1',(aid,)).fetchone()
+                                observation=observation.model_copy(update={'animal_id':aid if valid else None})
+                                category=observation.category
+                                title=incident.CATEGORY_NAMES[category]
+                                if not valid:
+                                    detail='請提供在所動物的名稱或編號。'
+                                    candidates=[]
+                                elif uid==1:
+                                    detail='請核對健康管理或請具備資格的照護人員回報。'
+                                    candidates=[]
+                                elif not observation.workflow_supported or category in ('feeding','hydration'):
+                                    detail='目前沒有獨立的餵食或飲水回報流程，請聯絡管理者或核對相關照護任務。'
+                                    candidates=[]
+                                else:
+                                    candidates=incident.tasks(db,uid,aid,today(),category)
+                                    detail=('請選擇實際任務，再核對可回報的結果。' if candidates else
+                                            '今日沒有指派給你的相符任務，請核對工作台或聯絡管理者。')
+                                suggestions=[{'label':care.display_label(t['label'])+' · '+t['task_id'][-6:],
+                                              'question':'回報 '+t['task_id']} for t in candidates]
+                            if valid:
+                                active=aid
+                            if correction or not missing:
+                                missing={'incident_observation':observation.model_dump()}
+                            top_intent='REPORT'
+                            item=turn(original,intent='REPORT',command={'type':'clarify',
+                                'message':title+'。'+detail+' 尚未送出回報。'},suggestions=suggestions)
+                            item['clarification']={'code':'INCIDENT_TASK_OR_DETAILS','slot':'task' if valid else 'animal',
+                                'source':'local_incident','candidate_count':len(suggestions),'category':category}
+                            result.append(handled(item,'report_care_task','suggested') if uid!=1 else item)
+                            continue
                 if uid!=1 and len(parts)==1:
                     from chat_amendment_semantic import collect_with_semantics
                     collection=collect_with_semantics(legacy.connect,read_only_connection,uid,q,active,today(),initial_amendment_collection)
@@ -1472,6 +1540,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         missing=None;result.append(message(raw,str(exc.detail)))
             cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
             collecting=missing.get('staff_report') if missing else None
+            if initial_amendment_collection and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
+                missing={'amendment_collecting':initial_amendment_collection}
+            if initial_observation and not missing and not cmd and not cancel_requested and not admin_cancel and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
+                missing={'incident_observation':initial_observation}
             if uid!=1 and initial_choice and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 try:
                     drafts.selected_task(db,uid,initial_choice,today())

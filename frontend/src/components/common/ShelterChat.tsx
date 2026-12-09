@@ -6,6 +6,7 @@ import {Link,useLocation} from 'react-router-dom';
 import {useStored,executeCommand,type Command,type Report,type Check} from './smartState';
 import {CommandPreview,SmartChart} from './SmartPanels';
 import './ShelterChat.css';
+import {aiGuidance} from './aiStatus';
 import {readChatPageContext,type PageContext} from './chatPageContext';
 import {displayTaskLabel,taskChoices} from './taskPresentation';
 import {formatTaipeiDateTime} from './scheduleDates';
@@ -25,7 +26,7 @@ const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'AI �
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
-type Turn={schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
+type Turn={clarification?:{model_error?:string|null};schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 const scheduleReasons:Record<string,string>={
  missing_applied_baseline:'此起始日尚無已套用的排程基準。',
@@ -252,6 +253,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
        {t.check&&!t.check.ok&&<div className="text-red-700">{t.check.issues.map(x=><p key={x}>{x}</p>)}</div>}
        {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||busy||askClear||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
       </article>}
+      {t.clarification?.model_error&&<p role="status" className="muted">{aiGuidance(t.clarification.model_error)}</p>}
       {t.suggestions?.length?<div className="smart-inline" role="group" aria-label="候選指令（選擇後填入輸入框）">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>fillPrompt(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
       {t.error&&<p role="alert" className="text-red-700">{t.error}</p>}
      </div>)}

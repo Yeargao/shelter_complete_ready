@@ -27,6 +27,88 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_cdx_incident_classifies_and_preserves_authorized_choices_without_writes(self):
+        cases = (('今天沒有吃飯','feeding'),('換藥時傷口出血','medical_care'),
+                 ('一直拉肚子','health'),('今天沒喝水','hydration'),
+                 ('的狀況已恢復正常','recovery'),('剛剛的餵食忘記回報','late_report'))
+        for phrase,category in cases:
+            with self.subTest(category=category):
+                turn=self.send(self.names[0]+phrase,self.staff)
+                self.assertEqual(turn['clarification']['category'],category)
+                self.assertEqual(turn['function_stage'],'suggested')
+                self.assertNotIn('draft_id',turn.get('command',{}))
+                self.assertTrue(all(self.tids[0] in item['question'] for item in turn.get('suggestions',[])))
+                if category in ('feeding','hydration'):
+                    self.assertEqual(turn.get('suggestions',[]),[])
+                self.no_report()
+        denied=self.send(self.names[1]+'精神不好',self.staff)
+        self.assertEqual(denied.get('suggestions',[]),[])
+        manager=self.send(self.names[0]+'腹瀉',self.manager)
+        self.assertEqual(manager.get('suggestions',[]),[])
+
+    def test_cdx_incident_model_only_classifies_local_authorized_observations(self):
+        from pydantic import ValidationError
+
+        def fake(connect,instruction,data,schema,validate,**options):
+            self.assertEqual(options['function_name'],'classify_care_observation')
+            self.assertNotIn(self.names[0],data['observation'])
+            with self.assertRaises(ValidationError):
+                validate({'category':'health','animal_id':99999})
+            with self.assertRaises(ValidationError):
+                validate('malformed JSON')
+            return validate({'category':'health'}),None
+
+        prompt='回報 '+self.names[0]+' 今天很反常'
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}):
+            with patch('llm_service.generate_tool',side_effect=fake) as model:
+                turn=self.send(prompt,self.staff)
+                self.assertEqual(turn['clarification']['category'],'health')
+                self.assertIn(self.tids[0],turn['suggestions'][0]['question'])
+                denied=self.send('回報 '+self.names[1]+' 今天很反常',self.staff)
+                self.assertFalse(denied.get('suggestions'))
+                model.assert_called_once()
+            for reason in ('invalid_response','timeout'):
+                with patch('llm_service.generate_tool',return_value=(None,reason)):
+                    turn=self.send(prompt,self.staff)
+                    self.assertEqual(turn['clarification']['model_error'],reason)
+                    self.assertFalse(turn.get('suggestions'))
+                    self.assertNotIn('draft_id',turn.get('command',{}))
+        self.no_report()
+
+    def test_cdx_incident_missing_feeding_subject_keeps_workflow_restriction(self):
+        initial=self.send('剛剛的餵食忘記回報',self.staff)
+        self.assertEqual(initial['clarification']['slot'],'animal')
+        followup=self.send('動物：'+self.names[0],self.staff)
+        self.assertIn('沒有獨立的餵食或飲水回報流程',followup['command']['message'])
+        self.assertFalse(followup.get('suggestions'))
+        self.no_report()
+
+    def test_cdx_incident_correction_query_and_cancel_preserve_confirmation_boundary(self):
+        missing=self.send('幫我回報精神不好',self.staff)
+        self.assertEqual(missing['clarification']['slot'],'animal')
+        self.send('今天有哪些待完成任務？',self.staff)
+        known=self.send('動物：'+self.names[0],self.staff)
+        self.assertIn(self.tids[0],known['suggestions'][0]['question'])
+        pronoun=self.send('那隻狗今天沒有喝水',self.staff)
+        self.assertEqual(pronoun['clarification']['slot'],'task')
+        corrected=self.send('不是'+self.names[0]+'，是'+self.names[1],self.staff)
+        self.assertEqual(corrected.get('suggestions',[]),[])
+        cmd=self.make()
+        cancelled=self.send('取消剛剛的回報',self.staff)
+        self.assertEqual(cancelled['function_stage'],'cancelled_or_noop')
+        self.assertEqual(self.status(cmd),'cancelled')
+        self.no_report()
+
+    def test_cdx_incident_respects_name_ambiguity_and_candidate_authorization(self):
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET name=? WHERE id=?',(self.names[0],self.ids[1]))
+        ambiguous=self.send(self.names[0]+'腹瀉',self.staff)
+        self.assertNotIn('draft_id',ambiguous.get('command',{}))
+        self.assertIn('多個動物',ambiguous['command']['message'])
+        resolved=self.send('動物 #'+str(self.ids[0])+'腹瀉',self.staff)
+        self.assertIn(self.tids[0],resolved['suggestions'][0]['question'])
+        self.no_report()
+
     def test_n2_development_diagnostics_keep_unknown_values(self):
         from nl_development_metrics import compare_parameters,final_parameters,summarize_diagnostics
         observed=final_parameters([{"values":{"query_intent":"pending_tasks","date_offset":0}},
