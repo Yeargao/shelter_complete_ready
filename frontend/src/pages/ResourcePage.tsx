@@ -160,10 +160,12 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  const calendarHeading=useRef<HTMLHeadingElement>(null);
  const {hash}=useLocation();
  useEffect(()=>{
-  if(!settingsOnly&&hash==='#schedule-calendar'&&calendarHeading.current){
-   calendarHeading.current.focus({preventScroll:true});
-   calendarHeading.current.scrollIntoView({block:'start'});
-  }
+  if(settingsOnly||hash!=='#schedule-calendar')return;
+  const frame=requestAnimationFrame(()=>{
+   calendarHeading.current?.focus({preventScroll:true});
+   calendarHeading.current?.scrollIntoView({block:'start'});
+  });
+  return ()=>cancelAnimationFrame(frame);
  },[hash,settingsOnly]);
  const cancelledPreview=useRef(false);
  const applyInFlight=useRef(false);

@@ -31,6 +31,7 @@ class Observation(BaseModel):
     # Only the authenticated server resolver may populate an ID.
     animal_id: int | None = Field(default=None, gt=0)
     workflow_supported: bool = True
+    note: str = Field(default='', max_length=4000)
 
 
 def classify(text):
@@ -42,7 +43,7 @@ def classify(text):
     category = found[0]
     unsupported = category in ('feeding', 'hydration') or (
         category == 'late_report' and bool(re.search(r'餵食|飲水|喝水|給水', text)))
-    return Observation(category=category, workflow_supported=not unsupported)
+    return Observation(category=category, workflow_supported=not unsupported, note=text[:4000])
 
 
 def tasks(db, uid, animal_id, current, category):

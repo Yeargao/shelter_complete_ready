@@ -83,6 +83,20 @@ class DraftTests(fixture.DialogueTests):
         self.assertFalse(followup.get('suggestions'))
         self.no_report()
 
+    def test_cdx_incident_note_survives_task_and_outcome_selection(self):
+        observation=self.names[0]+'一直拉肚子'
+        turn=self.send(observation,self.staff)
+        options=self.send(turn['suggestions'][0]['question'],self.staff)
+        self.send('今天有哪些待完成任務？',self.staff)
+        selection=next(s['question'] for s in options['suggestions'] if s['label']=='生病')
+        draft=self.send(selection,self.staff)['command']
+        self.assertEqual(draft['note'],observation)
+        self.no_report()
+        self.action(draft)
+        with self.main.connect() as db:
+            report=db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()
+            self.assertEqual(report[0],observation)
+
     def test_cdx_incident_correction_query_and_cancel_preserve_confirmation_boundary(self):
         missing=self.send('幫我回報精神不好',self.staff)
         self.assertEqual(missing['clarification']['slot'],'animal')

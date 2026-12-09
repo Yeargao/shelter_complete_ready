@@ -689,10 +689,11 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 proposed_id=resolve(db,q)
                                 eligible=(incident.tasks(db,uid,proposed_id,today(),'health')
                                           if proposed_id is not None else [])
-                                names=[row[0] for row in db.execute('SELECT name FROM animals UNION SELECT name FROM staff')] if eligible else []
+                                names=[row[0] for row in db.execute(
+                                    'SELECT name FROM animals UNION SELECT name FROM staff') if row[0]] if eligible else []
                             category,error=incident.categorize_with_model(legacy.connect,q,names) if eligible else (None,None)
                             if category:
-                                observation=incident.Observation(category=category)
+                                observation=incident.Observation(category=category,note=q[:4000])
                             else:
                                 top_intent='REPORT'
                                 item=message(original,'請補充實際觀察與動物或任務，尚未送出回報。')
@@ -707,7 +708,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                     aid=active
                                 valid=aid is not None and db.execute(
                                     'SELECT 1 FROM animals WHERE id=? AND is_active=1',(aid,)).fetchone()
-                                observation=observation.model_copy(update={'animal_id':aid if valid else None})
+                                note='' if correction and observation.animal_id and observation.animal_id!=aid else observation.note
+                                observation=observation.model_copy(update={'animal_id':aid if valid else None,'note':note})
                                 category=observation.category
                                 title=incident.CATEGORY_NAMES[category]
                                 if not valid:
@@ -1340,14 +1342,25 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         code=None
                     if not code and explicit and re.search(r'不要|取消|可能|如果|假設|不確定|不是|沒有生病|沒有受傷|無法',txt):
                         item=message(q,'請明確提供本次回報結果');item['clarification']={'code':'OUTCOME_UNCERTAIN','slot':'result','source':'explicit_uncertainty'};result.append(item);continue
+                    related_observation=None
+                    if (initial_observation and initial_observation.get('animal_id')==t['animal_id']
+                            and initial_observation['workflow_supported']
+                            and initial_observation['category'] not in ('feeding','hydration')):
+                        import chat_incident as incident
+                        with read_only_connection(legacy.connect) as db:
+                            options=incident.tasks(db,uid,t['animal_id'],today(),initial_observation['category'])
+                        if any(option['task_id']==t['task_id'] for option in options):
+                            related_observation=initial_observation
                     if not code:
                         active=t['animal_id'];topic=None
                         missing={'task_choice':drafts.selection_ref(t)}
+                        if related_observation:
+                            missing['incident_observation']=related_observation
                         suggestions=[{'label':title,'ordinal':index,'question':f"回報 {t['task_id']} 結果：{title}"}
                                      for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
                         result.append(turn(original,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},clarification={'code':'OUTCOME_REQUIRED','slot':'result','source':'legal_outcomes','candidate_count':len(suggestions)},suggestions=suggestions));continue
                     cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],
-                         'result':code,'note':note[1].strip() if note else '', 'administered_date':dose.isoformat() if dose else None,
+                         'result':code,'note':note[1].strip() if note else (related_observation or {}).get('note',''), 'administered_date':dose.isoformat() if dose else None,
                          'next_step':care.describe_next(t['label'],code),'_selection_ref':drafts.selection_ref(t)}
                     if active!=t['animal_id']:ctx=None;missing=None
                     active=t['animal_id'];topic='care-result:'+t['label']+':'+code
@@ -1542,12 +1555,14 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             collecting=missing.get('staff_report') if missing else None
             if initial_amendment_collection and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 missing={'amendment_collecting':initial_amendment_collection}
-            if initial_observation and not missing and not cmd and not cancel_requested and not admin_cancel and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
+            if initial_observation and not initial_choice and not missing and not cmd and not cancel_requested and not admin_cancel and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 missing={'incident_observation':initial_observation}
             if uid!=1 and initial_choice and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
                 try:
                     drafts.selected_task(db,uid,initial_choice,today())
                     missing={'task_choice':initial_choice}
+                    if initial_observation:
+                        missing['incident_observation']=initial_observation
                     active=initial_choice['animal_id']
                 except HTTPException:
                     pass

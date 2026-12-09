@@ -204,9 +204,9 @@
 .app-shell input:not([type=checkbox]):not([type=radio]),.app-shell select,.app-shell textarea{background:#f9fafb;border-color:#d1d5db;border-radius:8px}
 .app-shell .shelter-policy-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
 .app-shell .weekly-board{grid-template-columns:minmax(0,1fr)}
-.app-shell .weekly-pool{display:block;flex:none;max-height:none;height:272px;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-gutter:stable}
-.app-shell .weekly-pool-group{height:272px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,128px);align-content:start;gap:8px;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:8px}
-.app-shell .weekly-pool-group>.weekly-task{min-width:0;min-height:0;white-space:normal;overflow-wrap:anywhere;overflow:auto;align-content:start;position:relative;gap:3px;line-height:1.4}
+.app-shell .weekly-pool{display:block;flex:none;max-height:none;height:272px;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y proximity;scrollbar-gutter:stable}
+.app-shell .weekly-pool-group{min-height:272px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(128px,auto));align-content:start;gap:8px;scroll-snap-align:start;padding-bottom:8px}
+.app-shell .weekly-pool-group>.weekly-task{min-width:0;min-height:0;white-space:normal;overflow-wrap:anywhere;align-content:start;position:relative;gap:3px;line-height:1.4}
 .app-shell .weekly-pool-group>.weekly-task:has(.touch-drag-handle){padding-right:34px}
 .app-shell .weekly-pool:focus-visible{outline:3px solid #047857;outline-offset:2px}
 .app-shell .weekly-scroll--seven,.app-shell .weekly-scroll--personal-week{overflow-x:scroll;scrollbar-gutter:stable;max-width:100%}
