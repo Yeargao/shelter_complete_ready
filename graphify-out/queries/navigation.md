@@ -1,6 +1,6 @@
 # navigation
 
-Source SHA: `a479c2e34c244ffadaa9aa54f170ae78d3c591e0`
+Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
 
 Matched 125 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -10,7 +10,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 — `frontend/package.json:L16`
 - react-router-dom — `frontend/package.json:L16`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1661`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1675`
 - adoption_routes.py — `backend/adoption_routes.py:L1`
 - unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
@@ -36,10 +36,10 @@ Static extraction only; verify all edges against source.
 - .test_routes_fail_closed() — `tests/test_adoption_readiness.py:L35`
 - .login() — `tests/test_agent_live_api.py:L25`
 - .test_removed_routes() — `tests/test_agent_live_api.py:L144`
-- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1610`
-- .test_chat_amendment_semantic_unavailable_keeps_local_question() — `tests/test_chat_report_drafts.py:L1521`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1617`
-- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L1898`
+- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1624`
+- .test_chat_amendment_semantic_unavailable_keeps_local_question() — `tests/test_chat_report_drafts.py:L1535`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1631`
+- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L1912`
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 
 ## Edges

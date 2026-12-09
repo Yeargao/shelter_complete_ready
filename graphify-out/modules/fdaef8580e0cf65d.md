@@ -1,6 +1,6 @@
 # tests/test_recovery_photo_inventory.py
 
-Source SHA: `a479c2e34c244ffadaa9aa54f170ae78d3c591e0`
+Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
 
 ## Purpose
 Regression or research test code.

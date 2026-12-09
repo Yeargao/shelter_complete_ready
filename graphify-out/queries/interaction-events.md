@@ -1,12 +1,12 @@
 # interaction-events
 
-Source SHA: `a479c2e34c244ffadaa9aa54f170ae78d3c591e0`
+Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
 
 Matched 83 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
-- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1458`
+- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1472`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
 - A user-submitted replacement for EVERY original clause; never drop a known… — `backend/adoption_priority_policy.py:L151`
@@ -27,8 +27,8 @@ Static extraction only; verify all edges against source.
 - submit() — `backend/report_amendment.py:L161`
 - confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L172`
-- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L335`
-- submitMove() — `frontend/src/pages/ResourcePage.tsx:L258`
+- confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L337`
+- submitMove() — `frontend/src/pages/ResourcePage.tsx:L260`
 - BiforConfirmation — `frontend/src/services/api.ts:L107`
 - BiforConfirmInput — `frontend/src/services/api.ts:L106`
 - HTTPRedirectHandler — `:`

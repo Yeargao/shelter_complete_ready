@@ -1,6 +1,6 @@
 # function-registry
 
-Source SHA: `a479c2e34c244ffadaa9aa54f170ae78d3c591e0`
+Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
 
 Matched 113 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.

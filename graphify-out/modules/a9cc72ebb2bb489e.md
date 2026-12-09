@@ -1,6 +1,6 @@
 # backend/chat_workflow_queries.py
 
-Source SHA: `a479c2e34c244ffadaa9aa54f170ae78d3c591e0`
+Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
 
 ## Purpose
 Chatbot routing, parsing, state or draft services.
@@ -31,7 +31,7 @@ Preserve authentication, role scope, CAS, confirmation, budgets and factual resp
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 6 of 6 candidate locations. Verify runtime resolution.
 - in: `backend/chat_agent.py` — import at `backend/chat_agent.py:L18`
-- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L1870`
+- in: `tests/test_chat_report_drafts.py` — import at `tests/test_chat_report_drafts.py:L1884`
 - out: `backend/care_workflow.py` — import at `backend/chat_workflow_queries.py:L7`
 - out: `backend/chat_page_context.py` — import at `backend/chat_workflow_queries.py:L5`
 - out: `backend/report_reversal.py` — import at `backend/chat_workflow_queries.py:L8`
