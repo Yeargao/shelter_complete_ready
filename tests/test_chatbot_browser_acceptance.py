@@ -1250,6 +1250,17 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.get_by_label('搜尋任務').fill(self.name)
         task=manager.locator('.weekly-pool button').filter(has_text=self.name).filter(has_text='健康狀態待確認')
         expect(task).to_be_visible()
+        self.assertTrue(manager.evaluate("""() => {
+            const pool=document.querySelector('.weekly-pool'), panel=pool.closest('.weekly-pool-panel');
+            const calendar=document.querySelector('.weekly-board-panel:not(.weekly-pool-panel)');
+            const style=getComputedStyle(pool);
+            return panel.getBoundingClientRect().bottom<=calendar.getBoundingClientRect().top+1
+              && style.overflowY==='scroll' && [...pool.querySelectorAll('.weekly-pool-group')].every(g=>
+                g.children.length<=4 && getComputedStyle(g).gridTemplateColumns.split(' ').length===2)
+              && calendar.querySelector('[aria-label="最佳化政策"]')!==null;
+        }"""))
+        self.assertTrue(manager.locator('.weekly-scroll--seven').evaluate("""el=>el.scrollWidth>el.clientWidth&&
+            [...el.querySelectorAll('.weekly-column')].every(c=>c.getBoundingClientRect().width>=249)"""))
         transfer=manager.evaluate_handle('new DataTransfer()')
         task.dispatch_event('dragstart',{'dataTransfer':transfer})
         column=manager.locator('.weekly-column[data-date="'+self.day+'"]')
@@ -1271,6 +1282,8 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         employee.get_by_label('日曆檢視').select_option('week')
         personal=employee.locator('.weekly-scroll--personal-week .weekly-event[data-personal-minutes="15"]').filter(has_text=self.name)
         expect(personal).to_be_attached()
+        self.assertTrue(employee.locator('.weekly-scroll--personal-week').evaluate("""el=>el.scrollWidth>el.clientWidth&&
+            [...el.querySelectorAll('.weekly-column')].every(c=>c.getBoundingClientRect().width>=249)"""))
         dimensions=personal.evaluate("""el=>({height:el.getBoundingClientRect().height,
             client:el.clientHeight,scroll:el.scrollHeight,overflow:getComputedStyle(el).overflowY})""")
         self.assertGreaterEqual(dimensions['height'],80)
