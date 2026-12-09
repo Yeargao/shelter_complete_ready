@@ -146,8 +146,9 @@ def http_client():
     return httpx.Client(timeout=20, follow_redirects=False)
 
 
-# Owner requires zero additional charges. No environment variable can override
-# this transport gate. Reopening requires separately reviewed free-only proof.
+# Owner explicitly authorized operational Gemini API activation on 2026-12-10.
+# Keep the environment, privacy, approved model and local quota gates in force.
+# Research experiment transport remains separately governed.
 REAL_GEMINI_TRANSPORT_APPROVED = True
 
 
