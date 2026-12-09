@@ -1,5 +1,15 @@
 # Active blockers — CDX shelter operations
 
+- Exact-head 20c5c6a853ceb8bccfe16ddd54e375c30eb7f093: all 13 CI workflows successful; previous action_required and incident regression are resolved for tested scope. Browser source cancellation superseded by successful exact-head run. New documentation-only checkpoint is not new runtime evidence.
+- Actual Gemini Free Tier eligibility, configured project/model, current limits, billing and LLM_DATA_APPROVED authorization still unverified. Render connector has no selected workspace; owner selection required before further access. No real Gemini calls, paid operations, provider configuration changes or secret disclosure. Prior read-only Render health CONNECT 403 remains recorded; local full Git checkout previously DNS-blocked.
+- Physical mobile keyboard, unsampled open states and broader CDX-06/CDX-07 visual acceptance remain incomplete. 17 exact-head screenshots independently reviewed, no confirmed blocking new layout defect; raw technical fixture IDs and unknown state text are observations, not a confirmed production regression. 261 axe incomplete observations remain. No arbitrary-language or whole-site compliance claim.
+- Existing care workflow has no independent feeding or water report type; preserve existing clarification/amendment/approval rules.
+- PR #38 remains Draft. Main 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 is an ancestor (23 ahead, 0 behind before docs checkpoint); cumulative PR includes earlier PR37 source. No explicit PR38 main merge or deployment authorization. Formal N2/N3/NF gates and review receipts remain unchanged.
+
+---
+
+# Active blockers — CDX shelter operations
+
 - Live Gemini validation requires free-tier project eligibility and a permitted provider route. This cloud's read-only Render health request returned proxy CONNECT 403. Production values, provider response and cost allowance remain unverified. Local tests mock Gemini while keeping external transport off.
 - Existing care workflow has no independent feeding or water report type. The assistant identifies the observation and asks for appropriate follow-up without creating a different clinical record. Completed reports follow the established amendment and review path.
 - Draft PR #38 derives from the recorded PR #37 merge commit. Current GitHub main points to the earlier ancestor, so the cumulative PR view includes prior PR #37 changes. Exact CI, independent review and any release decision remain open.
