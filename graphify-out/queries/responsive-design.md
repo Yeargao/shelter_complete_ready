@@ -1,8 +1,8 @@
 # responsive-design
 
-Source SHA: `6249b0c2aa4bc89e8dd78e5bdcfebbf1443d5fe5`
+Source SHA: `708255be18e2472fea2a2ac585b4efb4a3c686ca`
 
-Matched 26 nodes; showing 26 nodes and up to 40 adjacent edges.
+Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -14,11 +14,12 @@ Static extraction only; verify all edges against source.
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - responsive-baseline — `.github/workflows/resource-browser-native-acceptance.yml:L76`
 - Independent, diagnostic UI baseline at seven viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1212`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L795`
+- .test_cdx_incident_mobile_draft_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1225`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1216`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L799`
 - .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L509`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1241`
-- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L624`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1265`
+- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L628`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`

@@ -1,6 +1,6 @@
 # intent-router
 
-Source SHA: `6249b0c2aa4bc89e8dd78e5bdcfebbf1443d5fe5`
+Source SHA: `708255be18e2472fea2a2ac585b4efb4a3c686ca`
 
 Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
