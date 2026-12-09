@@ -8,6 +8,8 @@
 
 - CGPT-38-02 first runtime exact 51b6fd6: 136 HTTP tests pass; one pre-existing agent regression fails because vague route intercepts defined postoperative outcome. Corrective candidate defers only unique existing exact care outcome, retains all negated/multi guards. New exact CI pending; no acceptance claim or release.
  
+- CGPT-38-02 expanded candidate: previous exact corrective source ea19178 passed Chat agent and 137 HTTP, but additional common negations reproduced locally. Scope grammar expanded and vague workflow fallback restricted; exact new HTTP/CI and Graphify pending. No paid or production action. Arbitrary unknown semantics not certified.
+
 ---
 
 # Active blockers — combined V3 candidate

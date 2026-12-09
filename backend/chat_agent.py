@@ -706,7 +706,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                     (outcome_aid,)).fetchone() if outcome_aid is not None else None
                             outcome_text=re.sub(re.escape(animal['name']),'',q,flags=re.I) if animal else q
                             outcome_text=re.sub(r'(?:動物\s*)?#\s*\d+|動物\s*\d+','',outcome_text).strip(' ，,。')
-                            known_outcome=len(cd.choices(outcome_text,cd.matching_labels(outcome_text)))==1
+                            outcome_labels=cd.matching_labels(outcome_text)
+                            known_outcome=len(outcome_labels)==1 and len(cd.choices(outcome_text,outcome_labels))==1
                         model_allowed=(uid!=1 and not uncertain and not known_outcome and ci.agent_mode()!='rule_based' and incident.needs_model(q))
                         # A known negative, ambiguous or uncertain symptom must not fall
                         # through to another parser or be reinterpreted by the model.

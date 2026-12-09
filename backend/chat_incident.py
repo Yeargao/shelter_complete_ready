@@ -13,7 +13,7 @@ PATTERNS = (
     ('medical_care', re.compile(r'(?:換藥|包紮|清創|拆線|傷口).{0,14}(?:出血|流血|滲血|裂開)')),
     ('feeding', re.compile(r'(?:沒有|沒|不|拒絕|未)\s*(?:吃飯|進食|吃飼料|吃東西)|食慾(?:很差|不振|下降)|沒食慾')),
     ('hydration', re.compile(r'(?:沒有|沒|不|拒絕|未)\s*(?:喝水|飲水)|喝水(?:變少|很少)')),
-    ('health', re.compile(r'拉肚子|腹瀉|水瀉|軟便|精神(?:不好|不佳|萎靡)|沒精神|嘔吐|一直吐')),
+    ('health', re.compile(r'拉肚子|腹瀉|水瀉|軟便|精神(?:不好|不佳|萎靡)|沒(?:有)?精神|嘔吐|一直吐')),
     ('recovery', re.compile(r'(?:恢復|回復)正常|症狀(?:已經|已)?消失|狀況(?:已經|已)?好轉')),
 )
 PRONOUN = re.compile(r'^(?:幫我回報\s*)?(?:牠|它|[那這]隻(?:狗|貓|動物)?|該動物)')
@@ -37,8 +37,11 @@ class Observation(BaseModel):
 # A negative symptom is not equivalent to a negative care action (e.g. 沒喝水).
 # Limit confident scope changes to explicit contrast; lists with unclear scope abstain.
 NEGATED_SYMPTOM = re.compile(
-    r'(?:尚未|並未|不再|沒(?:有)?|未曾|不是|未)\s*(?:再\s*)?(?:一直\s*)?(?:出現|發生|有)?\s*'
-    r'(?:腹瀉|拉肚子|水瀉|軟便|嘔吐|吐|出血|流血|滲血|裂開|精神(?:不好|不佳|萎靡)|沒精神|(?:恢復|回復)正常|症狀(?:已經|已)?消失|狀況(?:已經|已)?好轉)'
+    r'(?:尚未|並未|不再|沒(?:有)?|未曾|不曾|不是|否認|無|未|不)\s*'
+    r'(?:再\s*)?(?:一直\s*)?(?:(?:出現|發生|觀察到|發現|看到|見到|見|有)(?:過)?\s*)?'
+    r'(?:(?:牠|它)\s*)?(?:(?:換藥|包紮|清創|拆線|傷口)(?:時|後|的傷口)?\s*(?:有\s*)?)?'
+    r'(?:任何|明顯)?\s*'
+    r'(?P<symptom>腹瀉|拉肚子|水瀉|軟便|嘔吐|吐|出血|流血|滲血|裂開|精神(?:不好|不佳|萎靡)|沒(?:有)?精神|(?:恢復|回復)正常|症狀(?:已經|已)?消失|狀況(?:已經|已)?好轉|(?:不|拒絕)(?:吃飯|進食|吃飼料|吃東西|喝水|飲水))'
 )
 CONTRAST = re.compile(r'但(?:是)?|不過|然而|可是|而是')
 VAGUE = re.compile(r'怪怪的|和平常不一樣|跟平常不一樣|不(?:太)?對勁|反常|異樣')
@@ -48,14 +51,18 @@ def assess(text):
     """Return an observation and internal resolution status, never a clinical result."""
     found = set()
     negated = False
+    negative_mentions = set()
+    affirmative_text = []
     for clause in CONTRAST.split(text):
+        negative_mentions.update(m['symptom'] for m in NEGATED_SYMPTOM.finditer(clause))
         masked, count = NEGATED_SYMPTOM.subn(lambda m: ' ' * len(m[0]), clause)
         matches = {category for category, pattern in PATTERNS if pattern.search(masked)}
         if count and matches:
             return None, 'ambiguous'
         negated |= bool(count)
         found.update(matches)
-    if len(found) > 1:
+        affirmative_text.append(masked)
+    if len(found) > 1 or any(term in clause for term in negative_mentions for clause in affirmative_text):
         return None, 'ambiguous'
     if not found:
         return None, 'negated' if negated else 'vague' if VAGUE.search(text) else 'none'

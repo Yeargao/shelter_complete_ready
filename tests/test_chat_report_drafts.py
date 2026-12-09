@@ -50,7 +50,9 @@ class DraftTests(fixture.DialogueTests):
         phrases=('沒拉肚子','沒嘔吐','傷口沒有流血','傷口沒出血','傷口沒有滲血',
                  '傷口沒有裂開','沒再嘔吐','沒有 再 拉肚子','沒有腹瀉',
                  '尚未出現腹瀉','不再嘔吐','並未嘔吐','沒有腹瀉和嘔吐',
-                 '沒嘔吐但看起來很反常')
+                 '沒嘔吐但看起來很反常','無腹瀉','未見腹瀉','沒有發現傷口流血',
+                 '沒看到牠嘔吐','並未觀察到腹瀉','不曾嘔吐','沒有不喝水',
+                 '沒有傷口出血','沒發現傷口有流血','傷口沒有明顯流血','不嘔吐')
         with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool') as model:
             for phrase in phrases:
                 for role in (self.staff,self.manager):
@@ -74,7 +76,9 @@ class DraftTests(fixture.DialogueTests):
                ('一直拉肚子又嘔吐','health'),('沒喝水又拉肚子',None),
                ('換藥時傷口出血，但今天沒喝水',None),('拉肚子；今天沒喝水',None),
                ('今天怪怪的',None),('今天不太對勁',None),('好像一直嘔吐',None),
-               ('傷口沒出血但裂開',None),('沒有吃飯','feeding'),('今天沒喝水','hydration'))
+               ('傷口沒出血但裂開',None),('沒有腹瀉但又腹瀉',None),
+               ('沒有精神','health'),('沒看到牠嘔吐但沒有精神','health'),
+               ('沒有吃飯','feeding'),('今天沒喝水','hydration'),('尚未喝水','hydration'))
         with patch('llm_service.generate_tool') as model:
             for phrase,category in cases:
                 with self.subTest(phrase=phrase):
@@ -111,6 +115,20 @@ class DraftTests(fixture.DialogueTests):
         self.action(draft)
         with self.main.connect() as db:
             self.assertEqual(db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],observation)
+
+    def test_cgpt38_vague_followup_does_not_infer_postoperative_outcome(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='術後健康追蹤' WHERE task_id=?",(self.tids[0],))
+        self.send(self.names[0]+' 資料',self.staff)
+        with patch('llm_service.generate_tool') as model:
+            turn=self.send('不對勁',self.staff)
+            self.assertEqual(turn['clarification']['code'],'INCIDENT_OBSERVATION_REQUIRED')
+            self.assertFalse(turn.get('suggestions'))
+            self.assertNotIn('draft_id',turn['command'])
+            model.assert_not_called()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
 
     def test_cgpt38_preserves_existing_exact_postoperative_outcome(self):
         with self.main.connect() as db:
