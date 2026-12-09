@@ -46,6 +46,72 @@ class DraftTests(fixture.DialogueTests):
         manager=self.send(self.names[0]+'腹瀉',self.manager)
         self.assertEqual(manager.get('suggestions',[]),[])
 
+    def test_cgpt38_negated_incidents_do_not_reach_model_or_drafts(self):
+        phrases=('沒拉肚子','沒嘔吐','傷口沒有流血','傷口沒出血','傷口沒有滲血',
+                 '傷口沒有裂開','沒再嘔吐','沒有 再 拉肚子','沒有腹瀉',
+                 '尚未出現腹瀉','不再嘔吐','並未嘔吐','沒有腹瀉和嘔吐',
+                 '沒嘔吐但看起來很反常')
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool') as model:
+            for phrase in phrases:
+                for role in (self.staff,self.manager):
+                    with self.subTest(phrase=phrase,role=role is self.staff):
+                        session=uuid4().hex
+                        response=self.request('POST','/api/agent/chat',
+                            {'question':'回報 '+self.names[0]+' '+phrase,'session_id':session},role)
+                        for turn in response['turns']:
+                            self.assertEqual(turn['clarification']['code'],'INCIDENT_OBSERVATION_REQUIRED',turn)
+                            self.assertEqual(turn['command']['type'],'clarify')
+                            self.assertFalse(turn.get('suggestions'))
+                            self.assertNotIn('draft_id',turn['command'])
+                        with self.main.connect() as db:
+                            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(session,)).fetchone())
+                            self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id IN (?,?,?)',self.tids).fetchone())
+                            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()[0],'pending')
+            model.assert_not_called()
+
+    def test_cgpt38_mixed_and_multi_incidents_remain_suggestion_only(self):
+        cases=(('沒有腹瀉但精神不好','health'),('沒有腹瀉，但是傷口出血','medical_care'),
+               ('一直拉肚子又嘔吐','health'),('沒喝水又拉肚子',None),
+               ('換藥時傷口出血，但今天沒喝水',None),('拉肚子；今天沒喝水',None),
+               ('今天怪怪的',None),('今天不太對勁',None),('好像一直嘔吐',None),
+               ('傷口沒出血但裂開',None),('沒有吃飯','feeding'),('今天沒喝水','hydration'))
+        with patch('llm_service.generate_tool') as model:
+            for phrase,category in cases:
+                with self.subTest(phrase=phrase):
+                    session=uuid4().hex
+                    response=self.request('POST','/api/agent/chat',
+                        {'question':self.names[0]+' '+phrase,'session_id':session},self.staff)
+                    self.assertEqual(len(response['turns']),1,response)
+                    turn=response['turns'][0]
+                    self.assertEqual(turn['command']['type'],'clarify')
+                    self.assertNotIn('draft_id',turn['command'])
+                    if category is None:
+                        self.assertEqual(turn['clarification']['code'],'INCIDENT_OBSERVATION_REQUIRED')
+                        self.assertFalse(turn.get('suggestions'))
+                    else:
+                        self.assertEqual(turn['clarification']['category'],category)
+                        if category in ('feeding','hydration'):
+                            self.assertFalse(turn.get('suggestions'))
+                        else:
+                            self.assertTrue(turn.get('suggestions'))
+                            self.assertTrue(all(item['question']=='回報 '+self.tids[0] for item in turn['suggestions']))
+                    with self.main.connect() as db:
+                        self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(session,)).fetchone())
+                        self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id IN (?,?,?)',self.tids).fetchone())
+            model.assert_not_called()
+
+    def test_cgpt38_mixed_observation_preserves_note_and_explicit_confirmation(self):
+        observation=self.names[0]+' 沒有腹瀉但精神不好'
+        turn=self.send(observation,self.staff)
+        menu=self.send(turn['suggestions'][0]['question'],self.staff)
+        choice=next(s['question'] for s in menu['suggestions'] if s['label']=='生病')
+        draft=self.send(choice,self.staff)['command']
+        self.assertEqual(draft['note'],observation)
+        self.no_report()
+        self.action(draft)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],observation)
+
     def test_cdx_incident_model_only_classifies_local_authorized_observations(self):
         from pydantic import ValidationError
 

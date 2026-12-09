@@ -4,6 +4,8 @@
 - Existing care workflow has no independent feeding or water report type. The assistant identifies the observation and asks for appropriate follow-up without creating a different clinical record. Completed reports follow the established amendment and review path.
 - Draft PR #38 derives from the recorded PR #37 merge commit. Current GitHub main points to the earlier ancestor, so the cumulative PR view includes prior PR #37 changes. Exact CI, independent review and any release decision remain open.
 
+- CGPT-38-02: local Git checkout remains DNS-blocked; classifier sample checks only. Candidate HTTP tests, exact-source CI and refreshed Graphify/operational audit pending. Prior generated-only PR38 head has 13 action_required; cause unconfirmed. Do not bypass CI or trigger paid work; no real Gemini, main merge or deployment. Free-tier eligibility independently pending.
+
 ---
 
 # Active blockers — combined V3 candidate

@@ -199,3 +199,7 @@ User-supplied P17_Chatbot_Resource_Impact_Addendum.md (SHA256 cdee756096e4f5bce8
 必要照護條件預覽沿用 manager-only 隔離展示 API 與既有 parser；已知子句鎖定、未知子句必須逐一人工改寫，browse 重新驗證全部原始子句與既有結構化限制，不能自動放寬。取消或修改輸入不執行搜尋；外部模型只有未確認提案測試介面，真實 transport 暫停（歷史未對帳且無預留）。新 HTTP、純規則及瀏覽器測試待 CI；不代表全 N2 完成。
 
 Actual isolated authenticated CLIP/XGBoost HTTP and 390px browser review parity added to the existing native suite; no extra workflow or external model. Pending exact candidate CI.
+
+
+## PR38 — CGPT-38-02 incident polarity and ambiguity (candidate, pending HTTP acceptance)
+Existing chat_incident.py assessment reuses the category patterns and Observation/ModelCategory schemas. Negated symptom spans are not positive observations; negative care actions (沒喝水、沒有吃飯) remain distinct. Explicit contrast can retain a unique affirmative category; unclear scope, multiple categories, unresolved vague wording and uncertain symptoms clarify rather than choose a result. Existing chat_agent.py routes explicit tasks/outcomes, queries, recovery and amendments separately; model fallback stays category-only, explicit-report gated, deidentified and owner-task scoped. No new report type, model-selected entity/outcome, draft confirmation bypass, or manager approval changes. Original observation remains unchanged when a user selects an authorized task and explicit outcome. Candidate HTTP tests cover no draft/report, mixed suggestion-only, role, model abstention and confirmation; exact CI pending. Does not claim general language comprehension or formal benchmark acceptance.

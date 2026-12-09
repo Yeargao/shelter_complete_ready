@@ -608,6 +608,16 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             return {'turns':[item],'session_version':version,'intent':item['intent']}
         parts=ci.operation_parts(raw)
         if len(parts)>6:raise HTTPException(422,'一次最多六項操作')
+        # Multiple observation fragments are not independent write commands.
+        # Do not combine explicit task/outcome instructions or ordinary queries.
+        import chat_incident as incident
+        compound_observation = len(parts)>1 and all(
+            incident.assess(p)[1]!='none' and not (
+                cd.READ.search(p) or cd.NEXT.search(p) or QUERY.search(p) or ci.injection(p)
+                or re.search(r'(?:結果|備註|說明)\s*[:：]|異常回報',p))
+            for p in parts)
+        if compound_observation:
+            parts=[raw]
         candidate_plan=ci.operation_plan(parts)
         if any(p['depends_on'] for p in candidate_plan):
             typed=ci.typed_read_plan(parts)
@@ -678,13 +688,34 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         continue
                     elif uid!=1 and incident.CORRECT_REPORT.fullmatch(q):
                         q='回報寫錯了'
-                    elif not (cd.READ.search(q) or cd.NEXT.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL'):
-                        correction=(incident.CORRECTION.fullmatch(q) or incident.SUBJECT_REPLY.fullmatch(q)) if initial_observation else None
+                    elif not (cd.READ.search(q) or cd.NEXT.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL' or '異常回報' in q):
+                        parsed,status=incident.assess(q)
+                        if compound_observation:
+                            parsed,status=None,'ambiguous'
+                        correction=(incident.CORRECTION.fullmatch(q) or incident.SUBJECT_REPLY.fullmatch(q)) if initial_observation and status=='none' else None
+                        explicit_fields=bool(re.search(r'(?:結果|備註|說明)\s*[:：]',q))
+                        uncertain=bool(cd.UNCERTAIN.search(q))
+                        model_allowed=(uid!=1 and not uncertain and ci.agent_mode()!='rule_based' and incident.needs_model(q))
+                        # A known negative, ambiguous or uncertain symptom must not fall
+                        # through to another parser or be reinterpreted by the model.
+                        blocked = (status in ('negated','ambiguous') or
+                                   (status=='vague' and not model_allowed) or
+                                   (uncertain and parsed is not None and parsed.category!='recovery'))
+                        if blocked and not correction and not explicit_fields:
+                            missing=None
+                            top_intent='UNCERTAIN'
+                            detail=('目前描述為否定症狀，請確認實際發生的狀況。' if status=='negated' else
+                                    '請分別說明實際發生的異常及目前狀況，再選擇適用任務。')
+                            item=turn(original,intent='UNCERTAIN',command={'type':'clarify',
+                                'message':detail+' 尚未建立回報草案或送出回報。'},suggestions=[])
+                            item['clarification']={'code':'INCIDENT_OBSERVATION_REQUIRED','source':'incident',
+                                                   'slot':'observation','reason':status}
+                            result.append(item)
+                            continue
                         observation=(incident.Observation.model_validate(initial_observation) if correction
-                                     else None if cd.UNCERTAIN.search(q) or re.search(r'(?:結果|備註|說明)\s*[:：]',q) else incident.classify(q))
-                        if (observation is None and not correction and uid!=1 and not cd.UNCERTAIN.search(q)
-                                and not re.search(r'(?:結果|備註|說明)\s*[:：]',q)
-                                and ci.agent_mode()!='rule_based' and incident.needs_model(q)):
+                                     else None if uncertain or explicit_fields else parsed)
+                        if (observation is None and not correction and not explicit_fields
+                                and model_allowed and status in ('none','vague')):
                             with read_only_connection(legacy.connect) as db:
                                 proposed_id=resolve(db,q)
                                 eligible=(incident.tasks(db,uid,proposed_id,today(),'health')
