@@ -1,6 +1,6 @@
 # backend/adoption_paging.py
 
-Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
+Source SHA: `6249b0c2aa4bc89e8dd78e5bdcfebbf1443d5fe5`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.

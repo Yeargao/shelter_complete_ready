@@ -1,6 +1,6 @@
 # intent-router
 
-Source SHA: `7108dca64ceed919539a11a46160c273928193e3`
+Source SHA: `6249b0c2aa4bc89e8dd78e5bdcfebbf1443d5fe5`
 
 Matched 107 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -26,19 +26,19 @@ Static extraction only; verify all edges against source.
 - migrate() — `backend/chat_agent.py:L126`
 - _migrate() — `backend/chat_agent.py:L137`
 - mount() — `backend/chat_agent.py:L345`
-- action() — `backend/chat_agent.py:L1692`
-- cancel_reports() — `backend/chat_agent.py:L1757`
-- cancel_schedule_previews() — `backend/chat_agent.py:L1660`
+- action() — `backend/chat_agent.py:L1695`
+- cancel_reports() — `backend/chat_agent.py:L1760`
+- cancel_schedule_previews() — `backend/chat_agent.py:L1663`
 - care_guide() — `backend/chat_agent.py:L500`
 - chat() — `backend/chat_agent.py:L509`
 - extension_answer() — `backend/chat_agent.py:L538`
 - extension_version() — `backend/chat_agent.py:L532`
 - handled() — `backend/chat_agent.py:L512`
 - checked_session_version() — `backend/chat_agent.py:L357`
-- evaluation() — `backend/chat_agent.py:L1771`
+- evaluation() — `backend/chat_agent.py:L1774`
 - message() — `backend/chat_agent.py:L355`
-- preview_admin_action() — `backend/chat_agent.py:L1668`
-- report_draft() — `backend/chat_agent.py:L1723`
+- preview_admin_action() — `backend/chat_agent.py:L1671`
+- report_draft() — `backend/chat_agent.py:L1726`
 - run_typed_read_plan() — `backend/chat_agent.py:L371`
 - session_version() — `backend/chat_agent.py:L383`
 
