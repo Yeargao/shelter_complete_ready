@@ -1,45 +1,45 @@
 # browser-acceptance
 
-Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
+Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
 
-Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 115 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - ShelterChat.tsx — `frontend/src/components/common/ShelterChat.tsx:L1`
-- ShelterChat() — `frontend/src/components/common/ShelterChat.tsx:L82`
+- ShelterChat() — `frontend/src/components/common/ShelterChat.tsx:L83`
 - test_chatbot_browser_acceptance.py — `tests/test_chatbot_browser_acceptance.py:L1`
 - test_chatbot_visual_regression.py — `tests/test_chatbot_visual_regression.py:L1`
-- agentRequest() — `frontend/src/components/common/ShelterChat.tsx:L78`
-- AnimalAction — `frontend/src/components/common/ShelterChat.tsx:L26`
-- managerQuestions — `frontend/src/components/common/ShelterChat.tsx:L14`
-- newId() — `frontend/src/components/common/ShelterChat.tsx:L29`
-- origins — `frontend/src/components/common/ShelterChat.tsx:L24`
-- ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L38`
-- count() — `frontend/src/components/common/ShelterChat.tsx:L49`
-- scheduleReasons — `frontend/src/components/common/ShelterChat.tsx:L30`
-- bottom() — `frontend/src/components/common/ShelterChat.tsx:L124`
-- cancelSchedule() — `frontend/src/components/common/ShelterChat.tsx:L198`
-- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L212`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L171`
-- dismissClear() — `frontend/src/components/common/ShelterChat.tsx:L123`
-- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L127`
-- restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L125`
-- send() — `frontend/src/components/common/ShelterChat.tsx:L149`
-- stop() — `frontend/src/components/common/ShelterChat.tsx:L129`
-- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L136`
-- staffQuestions — `frontend/src/components/common/ShelterChat.tsx:L19`
-- StaffReport — `frontend/src/components/common/ShelterChat.tsx:L27`
-- Turn — `frontend/src/components/common/ShelterChat.tsx:L28`
+- agentRequest() — `frontend/src/components/common/ShelterChat.tsx:L79`
+- AnimalAction — `frontend/src/components/common/ShelterChat.tsx:L27`
+- managerQuestions — `frontend/src/components/common/ShelterChat.tsx:L15`
+- newId() — `frontend/src/components/common/ShelterChat.tsx:L30`
+- origins — `frontend/src/components/common/ShelterChat.tsx:L25`
+- ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L39`
+- count() — `frontend/src/components/common/ShelterChat.tsx:L50`
+- scheduleReasons — `frontend/src/components/common/ShelterChat.tsx:L31`
+- bottom() — `frontend/src/components/common/ShelterChat.tsx:L125`
+- cancelSchedule() — `frontend/src/components/common/ShelterChat.tsx:L199`
+- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L213`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L172`
+- dismissClear() — `frontend/src/components/common/ShelterChat.tsx:L124`
+- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L128`
+- restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L126`
+- send() — `frontend/src/components/common/ShelterChat.tsx:L150`
+- stop() — `frontend/src/components/common/ShelterChat.tsx:L130`
+- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L137`
+- staffQuestions — `frontend/src/components/common/ShelterChat.tsx:L20`
+- StaffReport — `frontend/src/components/common/ShelterChat.tsx:L28`
+- Turn — `frontend/src/components/common/ShelterChat.tsx:L29`
 - ChatbotBrowserAcceptance — `tests/test_chatbot_browser_acceptance.py:L26`
-- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L993`
+- .amendment_form() — `tests/test_chatbot_browser_acceptance.py:L991`
 - .api() — `tests/test_chatbot_browser_acceptance.py:L132`
 - .apply_draft() — `tests/test_chatbot_browser_acceptance.py:L147`
-- .assert_centered_editor() — `tests/test_chatbot_browser_acceptance.py:L1405`
+- .assert_centered_editor() — `tests/test_chatbot_browser_acceptance.py:L1444`
 - .assert_p17_reflow() — `tests/test_chatbot_browser_acceptance.py:L161`
 - .clean_business_fixture() — `tests/test_chatbot_browser_acceptance.py:L98`
 - .make_draft() — `tests/test_chatbot_browser_acceptance.py:L139`
-- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L1021`
+- .manager_amendment() — `tests/test_chatbot_browser_acceptance.py:L1019`
 - .page() — `tests/test_chatbot_browser_acceptance.py:L115`
 
 ## Edges

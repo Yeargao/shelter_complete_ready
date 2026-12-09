@@ -80,7 +80,7 @@ def count_event(db, kind, event):
 
 
 def settings_error():
-    if os.getenv('LLM_ENABLED', '0').lower() not in ('1', 'true', 'yes'):
+    if os.getenv('LLM_ENABLED', '1').strip().lower() not in ('1', 'true', 'yes'):
         return 'disabled'
     if not os.getenv('GEMINI_API_KEY', '').strip():
         return 'missing_key'
@@ -146,9 +146,10 @@ def http_client():
     return httpx.Client(timeout=20, follow_redirects=False)
 
 
-# Owner requires zero additional charges. No environment variable can override
-# this transport gate. Reopening requires separately reviewed free-only proof.
-REAL_GEMINI_TRANSPORT_APPROVED = False
+# Owner explicitly authorized operational Gemini API activation on 2026-12-10.
+# Keep the environment, privacy, approved model and local quota gates in force.
+# Research experiment transport remains separately governed.
+REAL_GEMINI_TRANSPORT_APPROVED = True
 
 
 class GeminiTransportDisabled(ValueError):
@@ -175,7 +176,7 @@ def gemini_call(instruction, content, schema, maximum, model=None):
             config = types.GenerateContentConfig(
                 system_instruction=instruction, max_output_tokens=maximum,
                 tools=[types.Tool(function_declarations=[types.FunctionDeclaration(
-                    name=function_name, description=({'query_shelter':'Select one authorized read-only shelter query.', 'interpret_query_time':'Classify literal time candidates and select a read-only query; never execute or invent dates.'}.get(function_name, 'Classify one care outcome; never execute or select an animal.')),
+                    name=function_name, description=({'query_shelter':'Select one authorized read-only shelter query.', 'interpret_query_time':'Classify literal time candidates and select a read-only query; never execute or invent dates.', 'classify_care_observation':'Classify a deidentified observation into one allowed category.'}.get(function_name, 'Classify one care outcome; never execute or select an animal.')),
                     parameters_json_schema=parameters)])],
                 tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(
                     mode='ANY', allowed_function_names=[function_name])),
@@ -198,14 +199,9 @@ _REAL_GEMINI_CALL = gemini_call
 
 
 def generate(connect, kind, instruction, data, schema, validate, images=()):
-    """Try approved alternatives for model/request errors, retaining all quota and privacy gates."""
+    """Use the configured provider model and retain the existing quota and cooldown."""
     image_options = {'images': images} if images else {}
     output, error = _generate(connect, kind, instruction, data, schema, validate, **image_options)
-    for alternate in APPROVED_MODELS:
-        if error not in ('configuration_400', 'configuration_404'):
-            break
-        if alternate != model_name():
-            output, error = _generate(connect, kind, instruction, data, schema, validate, alternate, **image_options)
     if kind=='chat':
         from chat_telemetry import observation
         observation(error)
@@ -286,6 +282,8 @@ def _generate(connect, kind, instruction, data, schema, validate, model=None, im
             error, cooldown = f'configuration_{status}', 3600
         else:
             error, cooldown = 'upstream_error', 15
+    except httpx.TimeoutException:
+        error, cooldown = 'timeout', 15
     except httpx.RequestError:
         error, cooldown = 'network_error', 15
     except GeminiTransportDisabled:

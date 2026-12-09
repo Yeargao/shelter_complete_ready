@@ -27,6 +27,203 @@ class DraftTests(fixture.DialogueTests):
         with self.main.connect() as db:
             self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone())
 
+    def test_cdx_incident_classifies_and_preserves_authorized_choices_without_writes(self):
+        cases = (('今天沒有吃飯','feeding'),('換藥時傷口出血','medical_care'),
+                 ('一直拉肚子','health'),('今天沒喝水','hydration'),
+                 ('的狀況已恢復正常','recovery'),('剛剛的餵食忘記回報','late_report'))
+        for phrase,category in cases:
+            with self.subTest(category=category):
+                turn=self.send(self.names[0]+phrase,self.staff)
+                self.assertEqual(turn['clarification']['category'],category)
+                self.assertEqual(turn['function_stage'],'suggested')
+                self.assertNotIn('draft_id',turn.get('command',{}))
+                self.assertTrue(all(self.tids[0] in item['question'] for item in turn.get('suggestions',[])))
+                if category in ('feeding','hydration'):
+                    self.assertEqual(turn.get('suggestions',[]),[])
+                self.no_report()
+        denied=self.send(self.names[1]+'精神不好',self.staff)
+        self.assertEqual(denied.get('suggestions',[]),[])
+        manager=self.send(self.names[0]+'腹瀉',self.manager)
+        self.assertEqual(manager.get('suggestions',[]),[])
+
+    def test_cgpt38_negated_incidents_do_not_reach_model_or_drafts(self):
+        phrases=('沒拉肚子','沒嘔吐','傷口沒有流血','傷口沒出血','傷口沒有滲血',
+                 '傷口沒有裂開','沒再嘔吐','沒有 再 拉肚子','沒有腹瀉',
+                 '尚未出現腹瀉','不再嘔吐','並未嘔吐','沒有腹瀉和嘔吐',
+                 '沒嘔吐但看起來很反常','無腹瀉','未見腹瀉','沒有發現傷口流血',
+                 '沒看到牠嘔吐','並未觀察到腹瀉','不曾嘔吐','沒有不喝水',
+                 '沒有傷口出血','沒發現傷口有流血','傷口沒有明顯流血','不嘔吐')
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}), patch('llm_service.generate_tool') as model:
+            for phrase in phrases:
+                for role in (self.staff,self.manager):
+                    with self.subTest(phrase=phrase,role=role is self.staff):
+                        session=uuid4().hex
+                        response=self.request('POST','/api/agent/chat',
+                            {'question':'回報 '+self.names[0]+' '+phrase,'session_id':session},role)
+                        for turn in response['turns']:
+                            self.assertEqual(turn['clarification']['code'],'INCIDENT_OBSERVATION_REQUIRED',turn)
+                            self.assertEqual(turn['command']['type'],'clarify')
+                            self.assertFalse(turn.get('suggestions'))
+                            self.assertNotIn('draft_id',turn['command'])
+                        with self.main.connect() as db:
+                            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(session,)).fetchone())
+                            self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id IN (?,?,?)',self.tids).fetchone())
+                            self.assertEqual(db.execute('SELECT state FROM weekly_tasks WHERE task_id=?',(self.tids[0],)).fetchone()[0],'pending')
+            model.assert_not_called()
+
+    def test_cgpt38_mixed_and_multi_incidents_remain_suggestion_only(self):
+        cases=(('沒有腹瀉但精神不好','health'),('沒有腹瀉，但是傷口出血','medical_care'),
+               ('一直拉肚子又嘔吐','health'),('沒喝水又拉肚子',None),
+               ('換藥時傷口出血，但今天沒喝水',None),('拉肚子；今天沒喝水',None),
+               ('今天怪怪的',None),('今天不太對勁',None),('好像一直嘔吐',None),
+               ('傷口沒出血但裂開',None),('沒有腹瀉但又腹瀉',None),
+               ('沒有精神','health'),('沒看到牠嘔吐但沒有精神','health'),
+               ('沒有吃飯','feeding'),('今天沒喝水','hydration'),('尚未喝水','hydration'))
+        with patch('llm_service.generate_tool') as model:
+            for phrase,category in cases:
+                with self.subTest(phrase=phrase):
+                    session=uuid4().hex
+                    response=self.request('POST','/api/agent/chat',
+                        {'question':self.names[0]+' '+phrase,'session_id':session},self.staff)
+                    self.assertEqual(len(response['turns']),1,response)
+                    turn=response['turns'][0]
+                    self.assertEqual(turn['command']['type'],'clarify')
+                    self.assertNotIn('draft_id',turn['command'])
+                    if category is None:
+                        self.assertEqual(turn['clarification']['code'],'INCIDENT_OBSERVATION_REQUIRED')
+                        self.assertFalse(turn.get('suggestions'))
+                    else:
+                        self.assertEqual(turn['clarification']['category'],category)
+                        if category in ('feeding','hydration'):
+                            self.assertFalse(turn.get('suggestions'))
+                        else:
+                            self.assertTrue(turn.get('suggestions'))
+                            self.assertTrue(all(item['question']=='回報 '+self.tids[0] for item in turn['suggestions']))
+                    with self.main.connect() as db:
+                        self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(session,)).fetchone())
+                        self.assertIsNone(db.execute('SELECT 1 FROM weekly_reports WHERE task_id IN (?,?,?)',self.tids).fetchone())
+            model.assert_not_called()
+
+    def test_cgpt38_mixed_observation_preserves_note_and_explicit_confirmation(self):
+        observation=self.names[0]+' 沒有腹瀉但精神不好'
+        turn=self.send(observation,self.staff)
+        menu=self.send(turn['suggestions'][0]['question'],self.staff)
+        choice=next(s['question'] for s in menu['suggestions'] if s['label']=='生病')
+        draft=self.send(choice,self.staff)['command']
+        self.assertEqual(draft['note'],observation)
+        self.no_report()
+        self.action(draft)
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],observation)
+
+    def test_cgpt38_vague_followup_does_not_infer_postoperative_outcome(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='術後健康追蹤' WHERE task_id=?",(self.tids[0],))
+        self.send(self.names[0]+' 資料',self.staff)
+        with patch('llm_service.generate_tool') as model:
+            turn=self.send('不對勁',self.staff)
+            self.assertEqual(turn['clarification']['code'],'INCIDENT_OBSERVATION_REQUIRED')
+            self.assertFalse(turn.get('suggestions'))
+            self.assertNotIn('draft_id',turn['command'])
+            model.assert_not_called()
+        with self.main.connect() as db:
+            self.assertIsNone(db.execute('SELECT 1 FROM ai_report_drafts WHERE session_id=?',(self.session,)).fetchone())
+        self.no_report()
+
+    def test_cgpt38_preserves_existing_exact_postoperative_outcome(self):
+        with self.main.connect() as db:
+            db.execute("UPDATE weekly_tasks SET label='術後健康追蹤' WHERE task_id=?",(self.tids[0],))
+        phrase=self.names[0]+' 術後發現不對勁'
+        with patch('llm_service.generate_tool') as model:
+            guide=self.send(phrase+' 下一步',self.staff)
+            self.assertIn('傷病治療',guide['answer']['answer'])
+            self.assertFalse(guide.get('command'))
+            cmd=self.send(phrase,self.staff)['command']
+            self.assertEqual(cmd['type'],'staff_report')
+            self.assertEqual(cmd['task_id'],self.tids[0])
+            self.assertEqual(cmd['result'],'abnormal')
+            self.no_report()
+            self.action(cmd,'cancel')
+            self.no_report()
+            model.assert_not_called()
+
+    def test_cdx_incident_model_only_classifies_local_authorized_observations(self):
+        from pydantic import ValidationError
+
+        def fake(connect,instruction,data,schema,validate,**options):
+            self.assertEqual(options['function_name'],'classify_care_observation')
+            self.assertNotIn(self.names[0],data['observation'])
+            with self.assertRaises(ValidationError):
+                validate({'category':'health','animal_id':99999})
+            with self.assertRaises(ValidationError):
+                validate('malformed JSON')
+            return validate({'category':'health'}),None
+
+        prompt='回報 '+self.names[0]+' 今天很反常'
+        with patch.dict('os.environ',{'CHATBOT_AGENT_MODE':'hybrid'}):
+            with patch('llm_service.generate_tool',side_effect=fake) as model:
+                turn=self.send(prompt,self.staff)
+                self.assertEqual(turn['clarification']['category'],'health')
+                self.assertIn(self.tids[0],turn['suggestions'][0]['question'])
+                denied=self.send('回報 '+self.names[1]+' 今天很反常',self.staff)
+                self.assertFalse(denied.get('suggestions'))
+                model.assert_called_once()
+            for reason in ('invalid_response','timeout'):
+                with patch('llm_service.generate_tool',return_value=(None,reason)):
+                    turn=self.send(prompt,self.staff)
+                    self.assertEqual(turn['clarification']['model_error'],reason)
+                    self.assertFalse(turn.get('suggestions'))
+                    self.assertNotIn('draft_id',turn.get('command',{}))
+        self.no_report()
+
+    def test_cdx_incident_missing_feeding_subject_keeps_workflow_restriction(self):
+        initial=self.send('剛剛的餵食忘記回報',self.staff)
+        self.assertEqual(initial['clarification']['slot'],'animal')
+        followup=self.send('動物：'+self.names[0],self.staff)
+        self.assertIn('沒有獨立的餵食或飲水回報流程',followup['command']['message'])
+        self.assertFalse(followup.get('suggestions'))
+        self.no_report()
+
+    def test_cdx_incident_note_survives_task_and_outcome_selection(self):
+        observation=self.names[0]+'一直拉肚子'
+        turn=self.send(observation,self.staff)
+        options=self.send(turn['suggestions'][0]['question'],self.staff)
+        self.send('今天有哪些待完成任務？',self.staff)
+        selection=next(s['question'] for s in options['suggestions'] if s['label']=='生病')
+        draft=self.send(selection,self.staff)['command']
+        self.assertEqual(draft['note'],observation)
+        self.no_report()
+        self.action(draft)
+        with self.main.connect() as db:
+            report=db.execute('SELECT note FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()
+            self.assertEqual(report[0],observation)
+
+    def test_cdx_incident_correction_query_and_cancel_preserve_confirmation_boundary(self):
+        missing=self.send('幫我回報精神不好',self.staff)
+        self.assertEqual(missing['clarification']['slot'],'animal')
+        self.send('今天有哪些待完成任務？',self.staff)
+        known=self.send('動物：'+self.names[0],self.staff)
+        self.assertIn(self.tids[0],known['suggestions'][0]['question'])
+        pronoun=self.send('那隻狗今天沒有喝水',self.staff)
+        self.assertEqual(pronoun['clarification']['slot'],'task')
+        corrected=self.send('不是'+self.names[0]+'，是'+self.names[1],self.staff)
+        self.assertEqual(corrected.get('suggestions',[]),[])
+        cmd=self.make()
+        cancelled=self.send('取消剛剛的回報',self.staff)
+        self.assertEqual(cancelled['function_stage'],'cancelled_or_noop')
+        self.assertEqual(self.status(cmd),'cancelled')
+        self.no_report()
+
+    def test_cdx_incident_respects_name_ambiguity_and_candidate_authorization(self):
+        with self.main.connect() as db:
+            db.execute('UPDATE animals SET name=? WHERE id=?',(self.names[0],self.ids[1]))
+        ambiguous=self.send(self.names[0]+'腹瀉',self.staff)
+        self.assertNotIn('draft_id',ambiguous.get('command',{}))
+        self.assertIn('多個動物',ambiguous['command']['message'])
+        resolved=self.send('動物 #'+str(self.ids[0])+'腹瀉',self.staff)
+        self.assertIn(self.tids[0],resolved['suggestions'][0]['question'])
+        self.no_report()
+
     def test_n2_development_diagnostics_keep_unknown_values(self):
         from nl_development_metrics import compare_parameters,final_parameters,summarize_diagnostics
         observed=final_parameters([{"values":{"query_intent":"pending_tasks","date_offset":0}},
@@ -1402,6 +1599,50 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(len(records),1)
         self.assertEqual(records[0]['proposed_result'],'healthy')
         self.assertEqual(records[0]['reason'],'原先誤按')
+
+    def test_chat_amendment_semantic_outcome_still_requires_confirmation(self):
+        import os
+        import llm_service
+        import care_workflow as care
+        from chat_amendment_semantic import validate_selection
+        self.action(self.make('受傷'))
+        phrase='精神和食慾都已恢復'
+        self.assertIsNone(care.result_code('健康狀態待確認',phrase))
+        q='異常回報 '+self.tids[0]+' 結果：'+phrase+' 原因：誤按'
+        def provider(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'classify_amendment_outcome')
+            self.assertEqual(data['text'],phrase)
+            self.assertNotIn(self.tids[0],str(data))
+            self.assertNotIn('誤按',str(data))
+            index=next(c['index'] for c in data['candidates'] if c['outcome']=='健康')
+            return validate({'intent':'CORRECT','candidate':index,'needs_clarification':False}),None
+        for bad in (True,-1,99,'0',None):
+            with self.subTest(invalid=bad), self.assertRaises(ValueError):
+                validate_selection({'intent':'CORRECT','candidate':bad,'needs_clarification':False},['healthy'])
+        with patch.dict(os.environ,{'CHATBOT_AGENT_MODE':'hybrid'}), patch.object(llm_service,'generate_tool',side_effect=provider) as model:
+            first=self.send(q,self.staff)
+            self.assertIn('尚未送出',first['answer']['answer'])
+            self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+            self.assertEqual(model.call_count,1)
+            confirmed=self.send(first['suggestions'][0]['question'],self.staff)
+            self.assertIn('已送出',confirmed['answer']['answer'])
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(records),1)
+        self.assertEqual(records[0]['proposed_result'],'healthy')
+        self.assertEqual(records[0]['status'],'pending')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'injured')
+
+    def test_chat_amendment_semantic_unavailable_keeps_local_question(self):
+        import os
+        import llm_service
+        self.action(self.make('受傷'))
+        q='異常回報 '+self.tids[0]+' 結果：精神和食慾都已恢復 原因：誤按'
+        with patch.dict(os.environ,{'CHATBOT_AGENT_MODE':'hybrid'}), patch.object(llm_service,'generate_tool',return_value=(None,'transport_unavailable')) as model:
+            first=self.send(q,self.staff)
+            self.assertIn('請選擇更正後的結果',first['answer']['answer'])
+            model.assert_called_once()
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
 
     def test_chat_amendment_collect_result_and_unknown_name(self):
         self.action(self.make('受傷'))

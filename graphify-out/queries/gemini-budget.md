@@ -1,8 +1,8 @@
 # gemini-budget
 
-Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
+Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
 
-Matched 103 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 104 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,8 +10,8 @@ Static extraction only; verify all edges against source.
 - care_dialogue_cases.py — `backend/care_dialogue_cases.py:L1`
 - chat_telemetry.py — `backend/chat_telemetry.py:L1`
 - llm_service.py — `backend/llm_service.py:L1`
-- gemini_call() — `backend/llm_service.py:L158`
-- GeminiTransportDisabled — `backend/llm_service.py:L154`
+- gemini_call() — `backend/llm_service.py:L159`
+- GeminiTransportDisabled — `backend/llm_service.py:L155`
 - Shared Gemini transport, local quota ledger and summary cache. — `backend/llm_service.py:L1`
 - research_gemini_budget.py — `tests/research_gemini_budget.py:L1`
 - test_research_gemini_budget.py — `tests/test_research_gemini_budget.py:L1`

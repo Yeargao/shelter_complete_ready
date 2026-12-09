@@ -1,8 +1,8 @@
 # frontend-components
 
-Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
+Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
 
-Matched 309 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 310 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -17,7 +17,7 @@ Static extraction only; verify all edges against source.
 - editPhotos() — `frontend/src/components/animals/BiforReview.tsx:L19`
 - resetCheck() — `frontend/src/components/animals/BiforReview.tsx:L16`
 - aiStatus.ts — `frontend/src/components/common/aiStatus.ts:L1`
-- aiGuidance() — `frontend/src/components/common/aiStatus.ts:L20`
+- aiGuidance() — `frontend/src/components/common/aiStatus.ts:L22`
 - guidance — `frontend/src/components/common/aiStatus.ts:L1`
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
@@ -98,7 +98,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/NotificationCenter.tsx — L14 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L6 (1 matches)
 - frontend/src/components/common/ScheduleCalendar.tsx — L22, L24 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L82 (1 matches)
+- frontend/src/components/common/ShelterChat.tsx — L83 (1 matches)
 - frontend/src/components/common/SmartPanels.tsx — L31, L35, L44, L58 (6 matches)
 - frontend/src/components/common/States.tsx — L1, L5, L10, L14 (5 matches)
 - frontend/src/components/common/TaskPhotos.tsx — L18 (1 matches)

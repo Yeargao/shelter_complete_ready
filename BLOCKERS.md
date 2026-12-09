@@ -1,3 +1,34 @@
+# Active blockers — CDX shelter operations
+
+- Exact-head 20c5c6a853ceb8bccfe16ddd54e375c30eb7f093: all 13 CI workflows successful; previous action_required and incident regression are resolved for tested scope. Browser source cancellation superseded by successful exact-head run. New documentation-only checkpoint is not new runtime evidence.
+- Actual Gemini Free Tier eligibility, configured project/model, current limits, billing and LLM_DATA_APPROVED authorization still unverified. Render connector has no selected workspace; owner selection required before further access. No real Gemini calls, paid operations, provider configuration changes or secret disclosure. Prior read-only Render health CONNECT 403 remains recorded; local full Git checkout previously DNS-blocked.
+- Physical mobile keyboard, unsampled open states and broader CDX-06/CDX-07 visual acceptance remain incomplete. 17 exact-head screenshots independently reviewed, no confirmed blocking new layout defect; raw technical fixture IDs and unknown state text are observations, not a confirmed production regression. 261 axe incomplete observations remain. No arbitrary-language or whole-site compliance claim.
+- Existing care workflow has no independent feeding or water report type; preserve existing clarification/amendment/approval rules.
+- PR #38 remains Draft. Main 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 is an ancestor (23 ahead, 0 behind before docs checkpoint); cumulative PR includes earlier PR37 source. No explicit PR38 main merge or deployment authorization. Formal N2/N3/NF gates and review receipts remain unchanged.
+
+---
+
+# Active blockers — CDX shelter operations
+
+- Live Gemini validation requires free-tier project eligibility and a permitted provider route. This cloud's read-only Render health request returned proxy CONNECT 403. Production values, provider response and cost allowance remain unverified. Local tests mock Gemini while keeping external transport off.
+- Existing care workflow has no independent feeding or water report type. The assistant identifies the observation and asks for appropriate follow-up without creating a different clinical record. Completed reports follow the established amendment and review path.
+- Draft PR #38 derives from the recorded PR #37 merge commit. Current GitHub main points to the earlier ancestor, so the cumulative PR view includes prior PR #37 changes. Exact CI, independent review and any release decision remain open.
+
+- CGPT-38-02: local Git checkout remains DNS-blocked; classifier sample checks only. Candidate HTTP tests, exact-source CI and refreshed Graphify/operational audit pending. Prior generated-only PR38 head has 13 action_required; cause unconfirmed. Do not bypass CI or trigger paid work; no real Gemini, main merge or deployment. Free-tier eligibility independently pending.
+
+- CGPT-38-02 first runtime exact 51b6fd6: 136 HTTP tests pass; one pre-existing agent regression fails because vague route intercepts defined postoperative outcome. Corrective candidate defers only unique existing exact care outcome, retains all negated/multi guards. New exact CI pending; no acceptance claim or release.
+ 
+- CGPT-38-02 expanded candidate: previous exact corrective source ea19178 passed Chat agent and 137 HTTP, but additional common negations reproduced locally. Scope grammar expanded and vague workflow fallback restricted; exact new HTTP/CI and Graphify pending. No paid or production action. Arbitrary unknown semantics not certified.
+
+---
+
+# Active blockers — combined V3 candidate
+- Local checkout DNS blocked. Exact 694fc66 actual CI 11/13 successes, two failures: sidebar width, approved weekly task width versus historical comparison, and 63 contrast observations. Corrective source candidate submitted; exact corrected CI, screenshot review and deployment verification pending. See active CHECKPOINT for logs and measured values.
+- Full V3 pixel fidelity/Flowbite React dependency migration and broader amendment intent/slot support remain incomplete. Bounded classifier requires integration tests.
+- Prior PR36 success is parent evidence only; no main merge until required exact combined CI, Graphify/document consistency and release verification. No paid operations or production mutations.
+ 
+---
+
 # Active blockers — PR35 integrated frontend recovery
 - Integrated source 3163dc74: 11/15 workflow passes, 4 failed (CLIP duplicate link, ambiguous alert, old homepage layout assertion, historical questionnaire route). Corrective candidate preserves research UI on separate guarded route and tests updated for explicitly changed layout. New build/browser/screenshot gates pending. Graphify published 3dd07970 (15 action_required, no jobs available); no proof of reason or acceptance. Local Git checkout DNS blocked; do not repeat blocked runs or bypass cost limits.
 - Actual prior screenshot review identified search/clear nested-grid defect and early dashboard capture; corrective candidate adds locally verified 7-width rule, real resource pending-review count via existing query and explicit readiness assertions. Full application revalidation pending. Prior corrective source 1f892ad2 observed 13/15 workflow successes; responsive and browser not yet complete. Generated-only tip 71d74f6f action_required, cause unconfirmed.

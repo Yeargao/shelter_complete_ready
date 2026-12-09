@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
+Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
 
-Matched 124 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 125 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -10,7 +10,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom@^6.28.0 — `frontend/package.json:L16`
 - react-router-dom — `frontend/package.json:L16`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1535`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1776`
 - adoption_routes.py — `backend/adoption_routes.py:L1`
 - unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
@@ -36,11 +36,11 @@ Static extraction only; verify all edges against source.
 - .test_routes_fail_closed() — `tests/test_adoption_readiness.py:L35`
 - .login() — `tests/test_agent_live_api.py:L25`
 - .test_removed_routes() — `tests/test_agent_live_api.py:L144`
-- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1484`
-- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1491`
-- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L1772`
+- .test_amendment_chat_confirmation_same_user_new_login_is_rejected() — `tests/test_chat_report_drafts.py:L1725`
+- .test_chat_amendment_semantic_unavailable_keeps_local_question() — `tests/test_chat_report_drafts.py:L1636`
+- .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1732`
+- .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L2013`
 - .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
-- .test_staff_no_manager_navigation() — `tests/test_chat_workflows.py:L72`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
@@ -93,13 +93,13 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.tsx — L66, L72 (2 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L39 (1 matches)
 - frontend/src/components/common/ResourceOverview.tsx — L26, L27 (2 matches)
-- frontend/src/components/common/ShelterChat.tsx — L70, L73, L242 (3 matches)
+- frontend/src/components/common/ShelterChat.tsx — L71, L74, L243 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L15, L17 (3 matches)
 - frontend/src/pages/AdoptionPage.tsx — L29, L117 (2 matches)
-- frontend/src/pages/AgentEvaluation.tsx — L12, L13 (2 matches)
+- frontend/src/pages/AgentEvaluation.tsx — L13, L14 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L3, L5 (2 matches)
 - frontend/src/pages/AnimalDetail.tsx — L28, L33, L40 (3 matches)
 - frontend/src/pages/AnimalList.tsx — L20 (1 matches)
-- frontend/src/pages/Dashboard.tsx — L9, L37, L39, L42 (16 matches)
+- frontend/src/pages/Dashboard.tsx — L9, L34, L36, L39 (15 matches)
 - frontend/src/pages/HealthPage.tsx — L34 (1 matches)

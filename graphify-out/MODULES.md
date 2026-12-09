@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `fbd0e76ff21969ed52c72be3e7d574286c5931bb`
+Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -71,8 +71,10 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/cascade_compensation.py](modules/b799e26f8d7baab9.md) — Backend source; inspect actual entry points before editing.
 - [backend/chat_agent.py](modules/dcdd9a77e58faf13.md) — Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
 - [backend/chat_amendment.py](modules/075c815951d495f2.md) — Chatbot routing, parsing, state or draft services.
+- [backend/chat_amendment_semantic.py](modules/223f532e835ee136.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_drafts.py](modules/667c49d014fa1cb3.md) — Server-owned report draft preparation and confirmation.
 - [backend/chat_extensions.py](modules/4a74efe468a8f854.md) — Chatbot routing, parsing, state or draft services.
+- [backend/chat_incident.py](modules/fe4b835e72bc8ead.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_intent.py](modules/fc981e3f1872104b.md) — Local query intent, date grammar, operation events and signed read context.
 - [backend/chat_page_context.py](modules/e52d3e35b6159610.md) — Chatbot routing, parsing, state or draft services.
 - [backend/chat_queries.py](modules/5c55105c320a8c96.md) — Execute validated read-only scheduling and workload queries.

@@ -194,7 +194,7 @@ def collect(db,uid,q,active,today,previous=None):
     if not code and state.get('result') in care.allowed(opt['label']):code=state['result']
     if not code:
         suggestions=[{'label':x['title'],'question':'結果：'+x['code']} for x in opt['choices']]
-        return {'message':'請選擇更正後的結果：'+care.display_label(opt['label'])+'；目前有效回報 '+care.result_title(opt['label'],opt['original_result'])+'。','state':state,'suggestions':suggestions}
+        return {'message':'請選擇更正後的結果：'+care.display_label(opt['label'])+'；目前有效回報 '+care.result_title(opt['label'],opt['original_result'])+'。','state':state,'suggestions':suggestions,'semantic_outcome':bool(state.get('result'))}
     state['result']=code
     if not state.get('reason'):
         return {'message':'請輸入更正原因，例如「原因：原先誤按」。尚未送出。','state':state}

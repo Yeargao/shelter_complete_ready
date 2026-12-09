@@ -5458,7 +5458,7 @@ os._exit(73)
                 'intent':'staff_availability','period':'all_day','sort':'most','count_only':False}}}]}}]})
         mocked=Mock(return_value=ok)
         # Test-only SDK serialization with an explicit fake key and MockTransport.
-        self.assertFalse(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
+        self.assertTrue(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
         with patch.dict('os.environ',config), patch.object(llm_service,'http_client',side_effect=lambda:
             httpx.Client(transport=httpx.MockTransport(mocked),follow_redirects=False)), \
                 patch.object(llm_service, 'REAL_GEMINI_TRANSPORT_APPROVED', True):
@@ -5471,7 +5471,7 @@ os._exit(73)
             self.assertIn('query_shelter',sent)
             self.assertNotIn('observer',sent)
             self.assertNotIn('Test',sent)
-        self.assertFalse(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
+        self.assertTrue(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
 
     def test_chat_mocked_gemini_is_deidentified_and_degrades(self):
         import httpx
@@ -5484,8 +5484,8 @@ os._exit(73)
         ok = httpx.Response(200,request=url,json={'candidates':[{'finishReason':'STOP',
             'content':{'parts':[{'text':'{"order":[1,0]}'}]}}]})
         mocked = Mock(side_effect=[ok,httpx.Response(503,request=url)])
-        # The temporary gate override is nested inside the fake HTTP transport.
-        self.assertFalse(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
+        # Operational transport is approved; the test uses only a fake HTTP transport.
+        self.assertTrue(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
         with patch.dict('os.environ',config), patch.object(llm_service,'http_client',side_effect=lambda:
             httpx.Client(transport=httpx.MockTransport(mocked), follow_redirects=False)), \
                 patch.object(llm_service, 'REAL_GEMINI_TRANSPORT_APPROVED', True):
@@ -5506,4 +5506,4 @@ os._exit(73)
             self.assertEqual(second['fallback_reason'],'upstream_error')
             self.assertEqual(ask()['source'],'db')
             self.assertEqual(mocked.call_count,2)
-        self.assertFalse(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)
+        self.assertTrue(llm_service.REAL_GEMINI_TRANSPORT_APPROVED)

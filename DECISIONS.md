@@ -198,3 +198,7 @@ An idempotent replay of an administrative correction returns the existing receip
 
 
 - V7 clinical approval: optional manager remark is not the clinical justification. When explicitly approving a verified clinical change without extra remark, use the already-required applicant reason with the provenance prefix `依申請原因核准：`, keep review_reason empty, and continue requiring evidence/verification/manager confirmation/CAS/idempotency. Standalone clinical APIs retain mandatory reason. Visual tests track intentional removal of duplicate free-text criteria UI; preserve frozen model/API tests and exact login comparisons.
+
+- CDX-01。以 Gemini 後端既有金鑰、配置模型、隱私允許及本地配額作為服務啟用條件。保留一次傳輸與既有冷卻限制，設定錯誤交由管理者核對。
+- CDX-02。模型只回傳受限觀察分類，服務端依實際指派驗證任務。原始觀察文字可隨草案核對，臨床結果由照護人員選擇後經既有確認流程提交。
+- CDX-05。由任務池承擔垂直捲動。保留每組四張、兩欄及 128px 最小列高，長內容可增高。

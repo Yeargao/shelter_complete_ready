@@ -80,7 +80,11 @@ class GeminiBudgetTests(unittest.TestCase):
                'LLM_MAX_REQUESTS_PER_DAY': '20', 'LLM_MAX_REQUESTS_PER_MINUTE': '5',
                'LLM_MAX_INPUT_TOKENS_PER_MINUTE': '20000'}
         connect = Mock(side_effect=AssertionError('database must not be opened'))
+        # Exercise the explicit closed-gate state without assuming the production
+        # release is permanently disabled. No SDK, network or DB access is allowed.
+        self.assertTrue(llm.REAL_GEMINI_TRANSPORT_APPROVED)
         with patch.dict(os.environ, env, clear=True), \
+                patch.object(llm, 'REAL_GEMINI_TRANSPORT_APPROVED', False), \
                 patch.dict(sys.modules, {'google.genai': None}), \
                 patch.object(llm, 'http_client', side_effect=AssertionError('network forbidden')) as transport:
             self.assertEqual(llm.settings_error(), 'zero_paid_transport_disabled')
@@ -96,6 +100,35 @@ class GeminiBudgetTests(unittest.TestCase):
             # A test-supplied callable remains usable by the existing mock harness.
             with patch.object(llm, 'gemini_call', Mock()):
                 self.assertIsNone(llm.settings_error())
+        # The actual released configuration must admit a correctly configured
+        # operational request, but not bypass the environment or privacy gates.
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(llm, 'http_client', side_effect=AssertionError('network forbidden')) as transport:
+            self.assertIsNone(llm.settings_error())
+            for key, value, reason in (
+                ('LLM_ENABLED', '0', 'disabled'),
+                ('GEMINI_API_KEY', '', 'missing_key'),
+                ('LLM_DATA_APPROVED', '0', 'data_not_approved'),
+                ('GEMINI_MODEL', 'unapproved-model', 'invalid_model'),
+                ('LLM_MAX_REQUESTS_PER_DAY', '0', 'local_budget_disabled'),
+            ):
+                with self.subTest(key=key), patch.dict(os.environ, {key: value}):
+                    self.assertEqual(llm.settings_error(), reason)
+            transport.assert_not_called()
+        connect.assert_not_called()
+
+    def test_default_on_requires_config_and_rejected_model_is_not_switched(self):
+        spec = importlib.util.spec_from_file_location('cdx_llm_fixture',
+            Path(__file__).resolve().parents[1] / 'backend' / 'llm_service.py')
+        llm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(llm)
+        with patch.dict(os.environ, {'GEMINI_API_KEY':'mock-only','LLM_DATA_APPROVED':'1'}, clear=True):
+            self.assertIsNone(llm.settings_error())
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(llm.settings_error(),'missing_key')
+        with patch.object(llm,'_generate',return_value=(None,'configuration_404')) as send:
+            self.assertEqual(llm.generate(None,'summary','test',{}, {}, bool),(None,'configuration_404'))
+            send.assert_called_once_with(None,'summary','test',{}, {}, bool)
 
     def test_mock_transport_preserves_local_accounting_and_tool_validation(self):
         # Real source + real temporary SQLite transactions, with no SDK/network.
@@ -125,6 +158,7 @@ class GeminiBudgetTests(unittest.TestCase):
         httpx = ModuleType('httpx')
         httpx.HTTPStatusError = type('FixtureHTTPStatusError', (Exception,), {})
         httpx.RequestError = type('FixtureRequestError', (Exception,), {})
+        httpx.TimeoutException = type('FixtureTimeout', (httpx.RequestError,), {})
         httpx.Client = Mock(side_effect=AssertionError('HTTP client must not open'))
         telemetry = ModuleType('chat_telemetry')
         telemetry.observation = Mock()
@@ -138,7 +172,7 @@ class GeminiBudgetTests(unittest.TestCase):
                     'candidates': [{'finishReason': 'STOP', 'content': {'parts': [part]}}]}
         provider = Mock(side_effect=[response({'text': '{"value": 7}'}),
                     response({'functionCall': {'name': 'query_shelter', 'args': {'value': 9}}}),
-                    response({'functionCall': {'name': 'unexpected_tool', 'args': {'value': 11}}})])
+                    response({'functionCall': {'name': 'unexpected_tool', 'args': {'value': 11}}}), httpx.TimeoutException()])
         validator = Mock(side_effect=lambda value: value['value'])
         with patch.dict(os.environ, env, clear=True), \
                 patch.dict(sys.modules, {'google': google, 'google.genai': genai,
@@ -149,7 +183,10 @@ class GeminiBudgetTests(unittest.TestCase):
             self.assertEqual(llm.generate(connect, 'summary', 'fixture', {}, {}, validator), (7, None))
             self.assertEqual(llm.generate_tool(connect, 'fixture', {}, {}, validator), (9, None))
             self.assertEqual(llm.generate_tool(connect, 'fixture', {}, {}, validator), (None, 'invalid_response'))
-            self.assertEqual(provider.call_count, 3)
+            with connect() as db:
+                db.execute('DELETE FROM llm_state')
+            self.assertEqual(llm.generate_tool(connect, 'fixture', {}, {}, validator), (None, 'timeout'))
+            self.assertEqual(provider.call_count, 4)
             self.assertEqual(validator.call_count, 2)
             network.assert_not_called()
             genai.Client.assert_not_called()
@@ -159,7 +196,8 @@ class GeminiBudgetTests(unittest.TestCase):
         self.assertEqual([tuple(row) for row in rows], [
             ('summary', 'succeeded', 12, 4, 16, None),
             ('chat', 'succeeded', 12, 4, 16, None),
-            ('chat', 'failed', 12, 4, 16, 'invalid_response')])
+            ('chat', 'failed', 12, 4, 16, 'invalid_response'),
+            ('chat', 'failed', None, None, None, 'timeout')])
 
     def test_real_runner_blocks_committed_legacy_policy_and_tampering(self):
         # Exercise the actual entrypoint and Git history verification without
