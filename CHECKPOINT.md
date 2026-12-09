@@ -1,12 +1,13 @@
 # Active checkpoint — V3 combined frontend/backend candidate (2026-12-10)
 - Active branch: integrate/shelter-v3-frontend-backend
-- Active PR: pending (not opened)
+- Active PR: 37
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
 - N3 early-start authorization: USER_2026-11-29
 - Base main: 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74. Parent PR36 exact 86292edb80b04538bfc194fbd166787035428df1, 12/12 PR workflows success observed. Preserve transport safety, quota, schema and RBAC. User authorizes combined main merge after acceptance. No separate PR36 merge or duplicate deployment.
+- Remote candidate commits: 3af88fb1445440fa15e42e2b6bffac7c82817c87 (runtime), 76dbcf7a9d2f61cb20f59e00595dcf466cdabf41 (regressions), verified branch/PR37. PR36 parent retained; do not merge backend-only PR36 separately. Initial PR37 status not accepted.
 - FE-01 candidate: pool above calendar, groups of four, horizontal calendar, two supported policies in calendar, remove weekly chart, guide modal, exit lower right, Flowbite-inspired palette. No demo data; not full V3 pixel fidelity or actual Flowbite dependency migration.
 - BE-01 candidate: bounded outcome fallback from prior local handoff (4 mock tests passed on handoff). Collector resolves owner-scoped version-bound report; model selects only allowed outcome ordinal. Existing confirmation and manager review preserved. Broader intent/slot support remains unimplemented.
 - QA: source anchor checks, adapted UI-only browser assertions. Added real isolated HTTP amendment tests (mock model result/transport failure; validation, pending-only, original report unchanged) and browser assertions for pool placement/groups, calendar overflow and modal. Tests NOT yet executed. Full build, exact combined CI, browser at seven widths + 1920x1080, Graphify/document sync and release verification pending. Local Git DNS blocked. No Codex invocation, actual provider calls, paid operations or production DB/env changes. No main merge before all required gates.
