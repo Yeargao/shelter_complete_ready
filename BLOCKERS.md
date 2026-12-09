@@ -1,3 +1,10 @@
+# Active blockers — combined V3 candidate
+- Local checkout DNS blocked; actual app build and integrated CI/visual acceptance pending.
+- Full V3 pixel fidelity/Flowbite React dependency migration and broader amendment intent/slot support remain incomplete. Bounded classifier requires integration tests.
+- Prior PR36 success is parent evidence only; no main merge until required exact combined CI, Graphify/document consistency and release verification. No paid operations or production mutations.
+ 
+---
+
 # Active blockers — PR35 integrated frontend recovery
 - Integrated source 3163dc74: 11/15 workflow passes, 4 failed (CLIP duplicate link, ambiguous alert, old homepage layout assertion, historical questionnaire route). Corrective candidate preserves research UI on separate guarded route and tests updated for explicitly changed layout. New build/browser/screenshot gates pending. Graphify published 3dd07970 (15 action_required, no jobs available); no proof of reason or acceptance. Local Git checkout DNS blocked; do not repeat blocked runs or bypass cost limits.
 - Actual prior screenshot review identified search/clear nested-grid defect and early dashboard capture; corrective candidate adds locally verified 7-width rule, real resource pending-review count via existing query and explicit readiness assertions. Full application revalidation pending. Prior corrective source 1f892ad2 observed 13/15 workflow successes; responsive and browser not yet complete. Generated-only tip 71d74f6f action_required, cause unconfirmed.

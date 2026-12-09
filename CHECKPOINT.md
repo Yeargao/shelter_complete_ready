@@ -1,3 +1,19 @@
+# Active checkpoint — V3 combined frontend/backend candidate (2026-12-10)
+- Active branch: integrate/shelter-v3-frontend-backend
+- Active PR: pending (not opened)
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74. Parent PR36 exact 86292edb80b04538bfc194fbd166787035428df1, 12/12 PR workflows success observed. Preserve transport safety, quota, schema and RBAC. User authorizes combined main merge after acceptance. No separate PR36 merge or duplicate deployment.
+- FE-01 candidate: pool above calendar, groups of four, horizontal calendar, two supported policies in calendar, remove weekly chart, guide modal, exit lower right, Flowbite-inspired palette. No demo data; not full V3 pixel fidelity or actual Flowbite dependency migration.
+- BE-01 candidate: bounded outcome fallback from prior local handoff (4 mock tests passed on handoff). Collector resolves owner-scoped version-bound report; model selects only allowed outcome ordinal. Existing confirmation and manager review preserved. Broader intent/slot support remains unimplemented.
+- QA: source anchor checks, adapted UI-only browser assertions. Full build, exact combined CI, browser at seven widths + 1920x1080, Graphify/document sync and release verification pending. Local Git DNS blocked. No Codex invocation, actual provider calls, paid operations or production DB/env changes. No main merge before all required gates.
+- Graphify-first: AGENTS, GRAPHIFY, metadata/index, frontend-layout and frontend-backend-api; large generated Compare may truncate, no complete freshness proof; actual source/test inspection, line/token/time totals unavailable (null).
+ 
+---
+
 # Active checkpoint — PR36 Gemini API activation (2026-12-10 Asia/Taipei)
 - Latest owner instruction 2026-12-10 01:34 Asia/Taipei: API activation mandatory; operational API cost is not a release blocker for PR36. Prior zero-cost requirement superseded for this operational scope only; research budget ledger and separate experimental approvals unchanged. Retain privacy, local quota, authorization, approved-model gates, exact CI, no production business data changes, no force push or duplicate deploy.
 - T36-01 ChatGPT: verified remote head 79ce5da4d288f4ae51742571c699273025db6932, PR36 base main 8f53880a. Graphify source fbd0e76f compare shows backend/llm_service.py and CHECKPOINT.md only outside generated files; index stale for changed transport, inspected gemini-budget topic and actual source. No concurrent Codex invocation.

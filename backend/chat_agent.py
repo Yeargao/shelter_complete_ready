@@ -669,9 +669,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
                 if uid!=1 and len(parts)==1:
-                    import chat_amendment
-                    with read_only_connection(legacy.connect) as db:
-                        collection=chat_amendment.collect(db,uid,q,active,today(),initial_amendment_collection)
+                    from chat_amendment_semantic import collect_with_semantics
+                    collection=collect_with_semantics(legacy.connect,read_only_connection,uid,q,active,today(),initial_amendment_collection)
                     if collection:
                         if collection.get('canonical'):
                             q=collection['canonical']
