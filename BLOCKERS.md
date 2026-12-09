@@ -1,5 +1,5 @@
 # Active blockers — combined V3 candidate
-- Local checkout DNS blocked; actual app build and integrated CI/visual acceptance pending.
+- Local checkout DNS blocked. Exact 694fc66 actual CI 11/13 successes, two failures: sidebar width, approved weekly task width versus historical comparison, and 63 contrast observations. Corrective source candidate submitted; exact corrected CI, screenshot review and deployment verification pending. See active CHECKPOINT for logs and measured values.
 - Full V3 pixel fidelity/Flowbite React dependency migration and broader amendment intent/slot support remain incomplete. Bounded classifier requires integration tests.
 - Prior PR36 success is parent evidence only; no main merge until required exact combined CI, Graphify/document consistency and release verification. No paid operations or production mutations.
  

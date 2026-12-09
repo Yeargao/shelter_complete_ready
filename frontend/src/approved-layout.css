@@ -186,11 +186,11 @@
 .app-shell .shelter-dashboard-recovered .shelter-recent-row{grid-template-columns:56px minmax(0,1fr) 16px}
 
 /* V3 layout candidate. Preserve existing React controls and business handlers. */
-.app-shell{--ds-text:#111827;--ds-muted:#6b7280;--ds-primary:#047857;--ds-primary-hover:#065f46;--ds-focus:#047857;--ds-border:#e5e7eb;--ds-canvas:#f3f4f6;--ds-radius-panel:12px;--ds-radius-control:8px;background:#f3f4f6;color:#111827}
+.app-shell{--ds-text:#111827;--ds-muted:#4b5563;--ds-primary:#047857;--ds-primary-hover:#065f46;--ds-focus:#047857;--ds-border:#e5e7eb;--ds-canvas:#f3f4f6;--ds-radius-panel:12px;--ds-radius-control:8px;background:#f3f4f6;color:#111827}
 .app-shell .sidebar{background:#fff;color:#374151;border-right:1px solid #e5e7eb}
 .app-shell .sidebar .brand strong{color:#111827}
 .app-shell .sidebar .brand-icon{background:#047857;border-radius:10px;color:#fff}
-.app-shell .sidebar-label,.app-shell .sidebar-footer{color:#6b7280}
+.app-shell .sidebar-label,.app-shell .sidebar-footer{color:var(--ds-muted)}
 .app-shell .sidebar-footer{border-color:#e5e7eb}
 .app-shell .sidebar .nav-item{color:#4b5563;border-radius:8px}
 .app-shell .sidebar .nav-item.active{background:#ecfdf5;color:#047857;box-shadow:none}
@@ -212,6 +212,7 @@
 .app-shell .weekly-scroll--seven,.app-shell .weekly-scroll--personal-week{overflow-x:scroll;scrollbar-gutter:stable;max-width:100%}
 .app-shell .weekly-scroll--seven .weekly-column,.app-shell .weekly-scroll--personal-week .weekly-column{min-width:250px}
 .app-shell .shelter-dashboard-columns.shelter-v3-single-column{grid-template-columns:minmax(0,1fr)}
+.app-shell .shelter-animal-return{color:#065f46}
 .app-shell .shelter-animal-results .ux-animal-card>a{flex:1}
 .app-shell .shelter-animal-results .ux-card-exit{align-self:flex-end;margin-top:auto;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:8px;min-height:44px}
 .app-shell .shelter-v3-guide-trigger{display:flex;width:100%;justify-content:flex-start;align-items:center;gap:10px;text-align:left;white-space:normal;min-height:48px}
@@ -223,5 +224,5 @@
 .app-shell .shelter-v3-guide-dialog-inner>header h2{display:flex;align-items:center;gap:8px;margin:0;min-width:0}
 .app-shell .shelter-v3-guide-dialog-inner>header button{flex:none;min-height:44px}
 .app-shell .shelter-v3-guide-dialog-body{overflow:auto;min-height:0}
-@media(min-width:901px){.app-shell:not(.app-shell--nav-collapsed) .sidebar{width:258px;max-width:258px}.app-shell .content{max-width:2000px;padding-inline:36px}.app-shell .shelter-dashboard{max-width:none}}
+@media(min-width:901px){.app-shell .content{max-width:2000px;padding-inline:36px}.app-shell .shelter-dashboard{max-width:none}}
 @media(max-width:680px){.app-shell .shelter-mobile-brand,.app-shell .shelter-mobile-menu{color:#047857}.app-shell .shelter-mobile-menu{background:#fff;border-color:#d1d5db}.app-shell .weekly-pool-group>.weekly-task{padding:6px;font-size:12px}.app-shell .weekly-pool-group>.weekly-task:has(.touch-drag-handle){padding-right:34px}}
