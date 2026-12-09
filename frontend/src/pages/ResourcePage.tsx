@@ -3,7 +3,7 @@ import {Users,ClipboardCheck,Clock3,TriangleAlert} from 'lucide-react';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
-import {useSearchParams} from 'react-router-dom';
+import {Link,useSearchParams} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { api, ApiError, type ResourceImpact, type ResourceImpactDay, type ResourceImpactTask, type ResourceImpactPreview, type LeaveDispositionTask, type SchedulePlanFeedback, type AmendmentPreview, type AmendmentRequest, type Placement, type Plan, type SchedulePreviewRequest, type ScheduleStrategy, type SchedulePriorityPolicy, type Staff, type StaffLeave, type WeeklyShift, type WeeklyTask } from '../services/api';
 import { ErrorView } from '../components/common/States';
@@ -149,7 +149,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  const [day,setDay]=useStored('resource-day',taipeiToday());
  const [view,setView]=useState<'day'|'week'>('week');
  const strategy:ScheduleStrategy='global';
- const [settingsTab,setSettingsTab]=useState<'employees'|'leave'|'reschedule'>('employees');
+ const [settingsTab,setSettingsTab]=useState<'employees'|'leave'>('employees');
  const [staffFilter,setStaffFilter]=useState('');
  const [leaveStaff,setLeaveStaff]=useState<number>();
  const [leaveEditor,setLeaveEditor]=useState<WeeklyShift>();
@@ -417,7 +417,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
  const scheduleControls=<div className="shelter-policy"><strong>最佳化政策</strong><div className="shelter-policy-buttons" role="group" aria-label="最佳化政策">
    {([{value:'coverage_first',label:'任務覆蓋率優先'},{value:'urgent_first',label:'緊急任務優先'}] as const).map(({value,label})=><button key={value} type="button" className={priorityPolicy===value?'':'secondary'} aria-pressed={preview.isPending?pendingPolicy.current===value&&!cancelledPreview.current:plan?.origin!=='chat'&&plan?.gui_request?.priorityPolicy===value&&(!plan.plan_id||!savedPlans[plan.plan_id])} disabled={historical||week.isPending||initialScheduleBusy||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy||(preview.isPending&&pendingPolicy.current!==value)} onClick={()=>startPreview(value)}>{label}</button>)}
-   <button type="button" className="secondary" disabled title="現有排程 API 尚無獨立人力均衡政策">人力均衡</button>
+   
   </div></div>;
  const planPanel=<>{plan&&!retiredLocalPlan&&<section className="weekly-plan space-y-2"><h3>任務變動</h3>
      {diagnostic&&<div className="ux-stats"><span>受影響任務 <b>{diagnostic.affected_count??'未提供'}</b></span><span>可移動任務 <b>{diagnostic.movable_count??'未提供'}</b></span><span>擴張任務 <b>{diagnostic.expanded_count??'未提供'}</b></span></div>}
@@ -431,9 +431,8 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
 </>;
  const changeTab=(tab:typeof settingsTab)=>{if(settingsBusy)return;if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('尚未儲存的設定將取消，確定切換？'))return;if(staffSettings||shift||leaveEditor||settingPreview)cancelSettings();setSettingsTab(tab);};
  if(settingsOnly)return <section className="employee-settings space-y-4">
-  <div className="employee-heading"><div><span className="shelter-kicker">TEAM MANAGEMENT</span><h1>員工設定</h1><p className="muted">員工資料、請假與排程控制集中管理。</p></div></div>
+  <div className="employee-heading"><div><span className="shelter-kicker">TEAM MANAGEMENT</span><h1>員工設定</h1><p className="muted">員工資料及請假集中管理。</p></div></div>
   <div className="shelter-employee-navigation"><div className="employee-tabs" role="group" aria-label="員工設定分頁">{([['employees','員工資料'],['leave','請假管理']] as const).map(([tab,label])=><button type="button" key={tab} aria-pressed={settingsTab===tab} disabled={settingsBusy||preview.isPending||apply.isPending} onClick={()=>changeTab(tab)}>{label}</button>)}</div>
-   <button type="button" className="shelter-employee-replan" aria-pressed={settingsTab==='reschedule'} disabled={settingsBusy||preview.isPending||apply.isPending} onClick={()=>changeTab('reschedule')}><Clock3 size={18} aria-hidden="true"/> 重新排程</button>
   </div>
   <div className="panel employee-date"><label>檢視日期<input type="date" value={day} disabled={navigating} onChange={e=>{if(!e.target.value)return;if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))return;cancelSettings();go(e.target.value);}}/></label><button type="button" className="secondary" disabled={navigating} onClick={()=>{if((staffSettings||shift||leaveEditor||settingPreview)&&!window.confirm('取消未儲存的設定？'))return;cancelSettings();go(taipeiToday());}}>今天</button></div>
   {week.isLoading&&<p role="status">載入員工資料中…</p>}{week.error&&<ErrorView error={week.error}/>}
@@ -466,8 +465,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
    {!week.isFetching&&!ranges.some(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff))&&<p className="muted">沒有符合日期及篩選條件的員工。</p>}<div className="employee-list">{ranges.filter(s=>s.day===day&&(!leaveStaff||s.id===leaveStaff)).map(s=><article className="employee-item" key={s.id}><div><strong>{s.name}</strong><p>{s.leave?.full_day?'全日請假':s.leave?.intervals.length?s.leave.intervals.map(([a,b])=>a+'–'+b).join('、'):s.attending?'尚無請假':'未出勤（原班表設定）'}</p><p className="muted">有效容量 {s.daily_capacity_hours??'—'}h · 受影響任務 {currentImpact.data?.affected_tasks.filter(t=>t.staff_id===s.id&&t.day===day&&t.rule_ids.includes('SCHEDULE.LEAVE')).length??'—'} 件</p></div><button type="button" className="secondary" disabled={settingsBusy||day<taipeiToday()||!week.data?.leave_revision} onClick={()=>{if(leaveEditor&&!window.confirm('取消未儲存的請假設定？'))return;cancelSettings();setLeaveEditor(s);}}>設定請假</button></article>)}</div>
    {leaveEditor&&<LeaveEditor key={leaveEditor.id+':'+leaveEditor.day} shift={leaveEditor} busy={settingsBusy||leaveChange.isPending} onSave={saveLeaveDirect} error={leaveChange.error?.message} affected={leaveImpact?.affected} onDispose={disposition=>{if(leaveImpact&&!leaveChange.isPending)leaveChange.mutate({leave:leaveImpact.leave,disposition});}} onCancel={()=>{leaveChange.reset();cancelSettings();}}/>}
   </section>}
-  {settingsTab==='reschedule'&&<section className="panel space-y-3"><h2>重新排程</h2>{scheduleControls}{notice&&<p role="status">{notice}</p>}{preview.isPending&&<p role="status">計算排程中…</p>}{preview.error&&<ErrorView error={preview.error}/>} {apply.error&&<ErrorView error={apply.error}/>} {planPanel}</section>}
-  {settingsTab!=='reschedule'&&Boolean(settingsFeedback||previewSetting.isPending||previewSetting.error||saveSetting.isPending||saveSetting.error||settingPreview||savedSetting)&&<section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
+  {Boolean(settingsFeedback||previewSetting.isPending||previewSetting.error||saveSetting.isPending||saveSetting.error||settingPreview||savedSetting)&&<section className="employee-feedback space-y-3">   {settingsFeedback&&<p role="status">{settingsFeedback}</p>}
    {previewSetting.isPending&&<p role="status">正在分析資源變更…</p>}{previewSetting.error&&<ErrorView error={previewSetting.error}/>}
    {saveSetting.isPending&&<p role="status">正在儲存設定…</p>}{saveSetting.error&&<ErrorView error={saveSetting.error}/>}
    {settingPreview&&<section className="weekly-plan space-y-2" aria-label="設定變更影響預覽">
@@ -482,7 +480,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
     <h3>{savedSetting.message}</h3><p>設定已生效；沒有自動重新派工。以下為最新資料分析。</p>
     {savedImpact.isError?<><p role="status">影響狀態未知，請重新檢查。</p><ErrorView error={savedImpact.error}/></>:savedImpact.isFetching?<p role="status">重新確認影響中…</p>:savedImpact.data?<ImpactSummary impact={savedImpact.data} />:<p>尚未取得最新分析。</p>}
     <div className="weekly-toolbar"><button type="button" className="secondary" disabled={savedImpact.isFetching} onClick={()=>void savedImpact.refetch()}>重新檢查</button>
-    <button type="button" className="secondary" disabled={navigating} onClick={()=>{setSettingsTab('reschedule');}}>前往重新排程選項</button>
+    <Link className="action-link" to="/resources">前往週間排程</Link>
     <button type="button" className="secondary" onClick={()=>setSavedSetting(undefined)}>稍後處理</button></div>
    </section>}
 </section>}
@@ -501,7 +499,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
   {[week.error,create.error,resolve.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)} 
   <div className="weekly-board">
    <aside className="panel weekly-board-panel weekly-pool-panel" onDragOver={e=>{if(dragged?.staff_id){e.preventDefault();e.dataTransfer.dropEffect='none';}}} onDrop={e=>{e.preventDefault();e.stopPropagation();if(dragged?.staff_id)setDropIssue('已指派任務只能透過七天最佳化派工重新移回任務池');endDrag();}}>
-    <h2>待指派任務池</h2><p className="muted">篩選任務、選取員工並指派至日曆。</p>
+    <h2>待派工任務</h2><p className="muted">篩選任務、選取員工並指派至日曆。</p>
     <details open={initialAnimal?true:undefined}><summary>建立任務</summary><form className="space-y-2" onSubmit={e=>{
      e.preventDefault();const f=new FormData(e.currentTarget);
      create.mutate({...Object.fromEntries(f),animal_id:Number(f.get('animal_id')),priority:Number(f.get('priority'))});
@@ -524,16 +522,16 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
      <button type="button" aria-pressed={poolTab==='done'} className={poolTab==='done'?'':'secondary'} onClick={()=>setPoolTab('done')}><span>已完成</span><span className="weekly-pool-count">（{completedPool.length} 件）</span></button>
     </div>
     <label className="weekly-checkbox"><input type="checkbox" checked={eligibleOnly} disabled={!focusedWorker} onChange={e=>setEligibleOnly(e.target.checked)}/>只顯示{focusedWorker? ` ${focusedWorker.name} `:'所選員工'}技能符合的任務</label>
-    <div className="weekly-pool">{visiblePool.map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={nativeDrag&&t.state==='pending'}
+    <div className="weekly-pool" role="region" aria-label="待派工任務列表" tabIndex={0}>{Array.from({length:Math.ceil(visiblePool.length/4)},(_,i)=><div className="weekly-pool-group" key={i}>{visiblePool.slice(i*4,i*4+4).map(t=><button key={t.task_id} className="weekly-task" data-priority={t.display_priority??t.priority} aria-pressed={selected?.task_id===t.task_id} draggable={nativeDrag&&t.state==='pending'}
      onDragStart={nativeDrag&&t.state==='pending'?e=>beginDrag(e,t):undefined} onDragEnd={endDrag} onClick={e=>choose(t,e.currentTarget)}>
      {t.state==='pending'&&<TouchDragHandle drag={touchDrag(t)}/>}<strong><span className="weekly-dot" aria-hidden="true"/>{displayTaskLabel(t.label)}</strong><span className="weekly-animal">
       {t.photo_url?<img src={t.photo_url} alt=""/>:<span aria-label="尚無照片">🐾</span>}{t.animal_name} #{t.animal_id}</span>
      <small>{t.hours*60} 分鐘 · 期限 {t.due??'未設定'}</small>{t.reason&&<small>{t.reason}</small>}
-    </button>)}</div>
+    </button>)}</div>)}</div>
     {!visiblePool.length&&<p className="muted">沒有相符的{poolTab==='done'?'已完成任務':poolTab==='derived'?'衍生任務':'待指派任務'}</p>}
    </aside>
    <div className="panel weekly-board-panel space-y-3 min-w-0">
-    <h2>員工日曆</h2><p className="muted">查看任務安排與工作負載。</p>{mobile&&<p className="muted">按住任務右上角的拖曳手柄移動；也可點選任務，用表單指派。</p>}
+    <h2>週間排程</h2>{scheduleControls}<p className="muted">查看任務安排與工作負載。</p>{mobile&&<p className="muted">按住任務右上角的拖曳手柄移動；也可點選任務，用表單指派。</p>}
     <div className="weekly-toolbar shelter-calendar-toolbar">
      <button className="secondary" disabled={navigating} onClick={()=>go(addDays(day,view==='day'?-1:-7))}>{view==='day'?'前一天':'上一週'}</button>
      <button className="secondary" disabled={navigating} onClick={()=>go(taipeiToday())}>今天</button>

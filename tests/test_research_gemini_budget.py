@@ -80,7 +80,11 @@ class GeminiBudgetTests(unittest.TestCase):
                'LLM_MAX_REQUESTS_PER_DAY': '20', 'LLM_MAX_REQUESTS_PER_MINUTE': '5',
                'LLM_MAX_INPUT_TOKENS_PER_MINUTE': '20000'}
         connect = Mock(side_effect=AssertionError('database must not be opened'))
+        # Exercise the explicit closed-gate state without assuming the production
+        # release is permanently disabled. No SDK, network or DB access is allowed.
+        self.assertTrue(llm.REAL_GEMINI_TRANSPORT_APPROVED)
         with patch.dict(os.environ, env, clear=True), \
+                patch.object(llm, 'REAL_GEMINI_TRANSPORT_APPROVED', False), \
                 patch.dict(sys.modules, {'google.genai': None}), \
                 patch.object(llm, 'http_client', side_effect=AssertionError('network forbidden')) as transport:
             self.assertEqual(llm.settings_error(), 'zero_paid_transport_disabled')
@@ -96,6 +100,22 @@ class GeminiBudgetTests(unittest.TestCase):
             # A test-supplied callable remains usable by the existing mock harness.
             with patch.object(llm, 'gemini_call', Mock()):
                 self.assertIsNone(llm.settings_error())
+        # The actual released configuration must admit a correctly configured
+        # operational request, but not bypass the environment or privacy gates.
+        with patch.dict(os.environ, env, clear=True), \
+                patch.object(llm, 'http_client', side_effect=AssertionError('network forbidden')) as transport:
+            self.assertIsNone(llm.settings_error())
+            for key, value, reason in (
+                ('LLM_ENABLED', '0', 'disabled'),
+                ('GEMINI_API_KEY', '', 'missing_key'),
+                ('LLM_DATA_APPROVED', '0', 'data_not_approved'),
+                ('GEMINI_MODEL', 'unapproved-model', 'invalid_model'),
+                ('LLM_MAX_REQUESTS_PER_DAY', '0', 'local_budget_disabled'),
+            ):
+                with self.subTest(key=key), patch.dict(os.environ, {key: value}):
+                    self.assertEqual(llm.settings_error(), reason)
+            transport.assert_not_called()
+        connect.assert_not_called()
 
     def test_mock_transport_preserves_local_accounting_and_tool_validation(self):
         # Real source + real temporary SQLite transactions, with no SDK/network.

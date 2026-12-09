@@ -1,3 +1,43 @@
+# Active checkpoint — V3 combined frontend/backend candidate (2026-12-10)
+- Active branch: integrate/shelter-v3-frontend-backend
+- Active PR: 37
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74. Parent PR36 exact 86292edb80b04538bfc194fbd166787035428df1, 12/12 PR workflows success observed. Preserve transport safety, quota, schema and RBAC. User authorizes combined main merge after acceptance. No separate PR36 merge or duplicate deployment.
+- Remote candidate commits: 3af88fb1445440fa15e42e2b6bffac7c82817c87 (runtime), 76dbcf7a9d2f61cb20f59e00595dcf466cdabf41 (regressions), verified branch/PR37. PR36 parent retained; do not merge backend-only PR36 separately. Initial PR37 status not accepted.
+- FE-01 candidate: pool above calendar, groups of four, horizontal calendar, two supported policies in calendar, remove weekly chart, guide modal, exit lower right, Flowbite-inspired palette. No demo data; not full V3 pixel fidelity or actual Flowbite dependency migration.
+- BE-01 candidate: bounded outcome fallback from prior local handoff (4 mock tests passed on handoff). Collector resolves owner-scoped version-bound report; model selects only allowed outcome ordinal. Existing confirmation and manager review preserved. Broader intent/slot support remains unimplemented.
+- QA: source anchor checks, adapted UI-only browser assertions. Added real isolated HTTP amendment tests (mock model result/transport failure; validation, pending-only, original report unchanged) and browser assertions for pool placement/groups, calendar overflow and modal. Tests NOT yet executed. Full build, exact combined CI, browser at seven widths + 1920x1080, Graphify/document sync and release verification pending. Local Git DNS blocked. No Codex invocation, actual provider calls, paid operations or production DB/env changes. No main merge before all required gates.
+- Graphify-first: AGENTS, GRAPHIFY, metadata/index, frontend-layout and frontend-backend-api; large generated Compare may truncate, no complete freshness proof; actual source/test inspection, line/token/time totals unavailable (null).
+- 2026-12-10 02:15 Asia/Taipei, user requests CI repair. Exact 694fc66f9567db158764c7240e052eb8216491d7: 11/13 workflows success; Chatbot browser 48369009280/job 148535744578 completed 49 tests with six failed subtests, all sidebar width >241px at 1280/1440 (243.67–254.84). N3 48369009337: adoption visual passed; drag job 148535734492 width 144→246px, height 64 unchanged, font 12px unchanged, 180 events, 0 writes, target counts identical, event p95 0.4→0.4ms, frame p95 33.5→33.4ms; old exact-width assertion conflicts with explicitly approved V3 width. Responsive job 148535734971: 98 pairs, zero overflow/small targets/page errors; 63 contrast observations. Downloaded exact artifact 16315807334: #6b7280 on #f3f4f6 4.39:1 (49 observations); return link #087e75 on same canvas 4.48:1 (14 observations). Earlier 76dbcf7 document failure superseded by successful current document run. Backend regression, amendment, CLIP/XGBoost, Graphify and document checks all successful on this source, not on repaired source.
+- Corrective candidate: remove the added 258px sidebar width override (retain existing 240px/compact/responsive rules); darken muted text and scoped animal return link to #4b5563 / #065f46 (computed contrast 6.87 / 6.98:1 on #f3f4f6). Keep 250px column requirement; replace only obsolete exact-width invariant with >=245px card (250px minus 4px inset and 1px tolerance), no width shrinkage beyond prior tolerance, height/font and allowed/blocked targets preserved on every measured trial; no changes to drag sample count/write guards, responsive/axe thresholds, business handlers or backend. Existing actual browser regression checks seven columns and horizontal overflow. New CI and actual visual acceptance pending. Local git ls-remote failed DNS again. Graphify metadata source fbd0e76f compared to 694fc66 (stale, 300-file capped compare; confirmed source changes), read AGENTS/GRAPHIFY, frontend-layout/browser-acceptance, DOCUMENT_SYNC, actual CSS, AnimalDetail, drag script and logs. No Codex invocation, no paid calls, no production mutation. Exact retrieval line/token/time totals unavailable (null).
+ 
+---
+
+# Active checkpoint — PR36 Gemini API activation (2026-12-10 Asia/Taipei)
+- Latest owner instruction 2026-12-10 01:34 Asia/Taipei: API activation mandatory; operational API cost is not a release blocker for PR36. Prior zero-cost requirement superseded for this operational scope only; research budget ledger and separate experimental approvals unchanged. Retain privacy, local quota, authorization, approved-model gates, exact CI, no production business data changes, no force push or duplicate deploy.
+- T36-01 ChatGPT: verified remote head 79ce5da4d288f4ae51742571c699273025db6932, PR36 base main 8f53880a. Graphify source fbd0e76f compare shows backend/llm_service.py and CHECKPOINT.md only outside generated files; index stale for changed transport, inspected gemini-budget topic and actual source. No concurrent Codex invocation.
+- T36-02: exact head Reversible care workflow regression run 48361702726 failed two weekly mock tests hard-coding disabled default; research validation run 48361702621 budget-contract failed one test hard-coding disabled default. Candidate explicitly tests closed transport with patched gate, retains fake HTTP and deidentification/tool validation, asserts operational default on, and tests env/key/privacy/model/quota denial independently. No research ledger/runner change. Candidate has not yet been executed; require fresh exact-head CI and Graphify verification before main. No provider calls made.
+- T36-03: after matching CI and release checks, perform one normal merge and verify exact Render/Vercel deployment and API settings; production env values remain unverified. V3 frontend and anomaly-report semantic integration excluded. Existing historical notes below retained for provenance.
+- Active branch: fix/gemini-transport-enable
+- Active PR: 36
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 (PR35 merged).
+- Owner explicitly requests changing REAL_GEMINI_TRANSPORT_APPROVED to True, merging main and enabling API. USD 0 remains the hard stop; no paid plan, real provider call without free-only proof, production business data modification, force push, or duplicate deploy. This PR-specific operational request is not N2/N3/NF research acceptance.
+- Exact source e222fb76bca56cf82dcff5f2c1cfb50e5c6ebb31 verified remote: one line in backend/llm_service.py, no other runtime changes. V3 UI and amendment semantic integration are separate unfinished work and not included.
+- PR36 exact source CI: Vercel deployment gate 48361311712, chatbot natural-language development baseline 48361311611 and Graphify 48361311354 reported success at observation; document consistency 48361311364 failed on active branch/PR mismatch, with stale-document review advisories separately reported. Other workflows pending at observation. This checkpoint-only correction fixes the active identifiers without altering review receipts or acceptance thresholds. Recheck exact runtime and docs CI before main.
+- Blockers: existing Render Gemini key and LLM_ENABLED/LLM_DATA_APPROVED variable names present, values not exposed by connector. Google project free-only status, remaining quota, current billing and GitHub account artifact/cache allowance not independently verified. Do not enable production calls or merge a runtime that could call a billed provider before those gates. No real calls made; no production config/DB changes, no merge yet. Graphify regenerated output and source compatibility still need verification. Existing historical BLOCKERS.md retained.
+- Retrieval: compared main/branch to pinned SHA; inspected actual llm_service.py settings_error and transport, AGENTS, Graphify metadata/topic from prior turn, deployment gate, existing PR metadata and document CI log. Token/elapsed totals unavailable (null). Single integration writer for this branch; no Codex launch.
+
+---
+
 # Active checkpoint — PR35 integrated frontend recovery (2026-12-08)
 - Active branch: improve/shelter-prototype-completion
 - Active PR: 35

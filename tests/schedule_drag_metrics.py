@@ -134,10 +134,18 @@ def compare(root):
             "target_counts":[[r["sample"]["allowed"],r["sample"]["blocked"]] for r in measured]}
     print(json.dumps(result,indent=2))
     (root/"summary.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
-    # Manager card resting dimensions are protected, not a latency threshold.
-    for key in ("height","width"):
-        assert abs(result["before"]["geometry"][key]-result["after"]["geometry"][key])<=1, (key,result)
-    assert result["before"]["geometry"]["font"]==result["after"]["geometry"]["font"]
+    # V3 owner-approved weekly columns are at least 250px. The existing
+    # 2px inset on each side yields a >=246px single-lane fixture card
+    # (1px measurement tolerance). Keep the previous height/font invariants,
+    # require no width shrinkage, and check every measured trial, not just one.
+    baseline=[r for r in rows["before"] if not r["warmup"]]
+    candidate=[r for r in rows["after"] if not r["warmup"]]
+    for before,after in zip(baseline,candidate):
+        old,new=before["geometry"],after["geometry"]
+        assert abs(old["height"]-new["height"])<=1, ("height",result)
+        assert old["font"]==new["font"], ("font",result)
+        assert new["width"]>=max(245,old["width"]-1), ("width",result)
+        assert (before["sample"]["allowed"],before["sample"]["blocked"]) == (after["sample"]["allowed"],after["sample"]["blocked"]), ("target_counts",result)
 
 
 if __name__=="__main__":

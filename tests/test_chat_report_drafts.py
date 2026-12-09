@@ -1403,6 +1403,50 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(records[0]['proposed_result'],'healthy')
         self.assertEqual(records[0]['reason'],'原先誤按')
 
+    def test_chat_amendment_semantic_outcome_still_requires_confirmation(self):
+        import os
+        import llm_service
+        import care_workflow as care
+        from chat_amendment_semantic import validate_selection
+        self.action(self.make('受傷'))
+        phrase='精神和食慾都已恢復'
+        self.assertIsNone(care.result_code('健康狀態待確認',phrase))
+        q='異常回報 '+self.tids[0]+' 結果：'+phrase+' 原因：誤按'
+        def provider(connect,prompt,data,schema,validate,function_name):
+            self.assertEqual(function_name,'classify_amendment_outcome')
+            self.assertEqual(data['text'],phrase)
+            self.assertNotIn(self.tids[0],str(data))
+            self.assertNotIn('誤按',str(data))
+            index=next(c['index'] for c in data['candidates'] if c['outcome']=='健康')
+            return validate({'intent':'CORRECT','candidate':index,'needs_clarification':False}),None
+        for bad in (True,-1,99,'0',None):
+            with self.subTest(invalid=bad), self.assertRaises(ValueError):
+                validate_selection({'intent':'CORRECT','candidate':bad,'needs_clarification':False},['healthy'])
+        with patch.dict(os.environ,{'CHATBOT_AGENT_MODE':'hybrid'}), patch.object(llm_service,'generate_tool',side_effect=provider) as model:
+            first=self.send(q,self.staff)
+            self.assertIn('尚未送出',first['answer']['answer'])
+            self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+            self.assertEqual(model.call_count,1)
+            confirmed=self.send(first['suggestions'][0]['question'],self.staff)
+            self.assertIn('已送出',confirmed['answer']['answer'])
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(records),1)
+        self.assertEqual(records[0]['proposed_result'],'healthy')
+        self.assertEqual(records[0]['status'],'pending')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'injured')
+
+    def test_chat_amendment_semantic_unavailable_keeps_local_question(self):
+        import os
+        import llm_service
+        self.action(self.make('受傷'))
+        q='異常回報 '+self.tids[0]+' 結果：精神和食慾都已恢復 原因：誤按'
+        with patch.dict(os.environ,{'CHATBOT_AGENT_MODE':'hybrid'}), patch.object(llm_service,'generate_tool',return_value=(None,'transport_unavailable')) as model:
+            first=self.send(q,self.staff)
+            self.assertIn('請選擇更正後的結果',first['answer']['answer'])
+            model.assert_called_once()
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+
     def test_chat_amendment_collect_result_and_unknown_name(self):
         self.action(self.make('受傷'))
         bad=self.send('異常回報 不存在的測試動物 改成健康 原因：誤按',self.staff)

@@ -1,6 +1,7 @@
 import './ResourceBoard.css';
 import './AgentEvaluation.css';
 import {useQuery} from '@tanstack/react-query';
+import {useId,useRef,type ReactNode} from 'react';
 import {
  ArrowRight, BookOpen, CalendarDays, ClipboardCheck, ClipboardList, Filter, HeartHandshake,
  Image, Info, ListChecks, MessageCircle, PawPrint, Search, ShieldCheck, Sparkles, Stethoscope,
@@ -137,13 +138,23 @@ function GuideCapabilities({capabilities}:{capabilities:CareGuide['capabilities'
 
 const careIcons:Record<string,LucideIcon>={健康照護:Stethoscope,疫苗:Syringe,驅蟲:ShieldCheck,絕育:HeartHandshake};
 
+function GuidePopup({heading,children,tone}:{heading:ReactNode;children:ReactNode;tone:string}){
+ const ref=useRef<HTMLDialogElement>(null);
+ const id=useId();
+ const trigger=useRef<HTMLButtonElement>(null);
+ return <article className={'guide-card guide-section '+tone}>
+  <button ref={trigger} type="button" aria-haspopup="dialog" className="secondary shelter-v3-guide-trigger" onClick={()=>ref.current?.showModal()}>{heading}</button>
+  <dialog ref={ref} className="panel shelter-v3-guide-dialog" aria-labelledby={id} onClose={()=>trigger.current?.focus()} onClick={e=>{if(e.target===e.currentTarget)ref.current?.close()}}>
+   <div className="shelter-v3-guide-dialog-inner"><header><h2 id={id}>{heading}</h2><button type="button" className="secondary" autoFocus onClick={()=>ref.current?.close()}>關閉</button></header><div className="shelter-v3-guide-dialog-body">{children}</div></div>
+  </dialog>
+ </article>;
+}
 export default function AgentEvaluation(){
  const guide=useQuery({queryKey:['care-guide'],queryFn:api.careGuide,staleTime:Infinity});
  return <section className="usage-guide" aria-labelledby="usage-guide-title">
   <div className="shelter-guide-heading"><span className="shelter-kicker">HELP CENTER</span><h1 id="usage-guide-title">使用說明</h1><p className="muted">依工作情境認識系統操作、功能及使用限制。</p></div>
 
-  <details className="guide-card guide-section guide-blue">
-   <summary><GuideHeading icon={MessageCircle} title="收容所助理｜功能與權限"/></summary>
+  <GuidePopup tone="guide-blue" heading={<GuideHeading icon={MessageCircle} title="收容所助理｜功能與權限"/>}>
    <div className="guide-section-body">
     <p>用自然語言查詢動物與照護工作、取得流程指引，或準備回報與更正草案。可用操作依登入角色而定。</p>
     <GuidePath label="助理操作流程" steps={[
@@ -155,10 +166,9 @@ export default function AgentEvaluation(){
     {guide.data&&<GuideCapabilities capabilities={guide.data.capabilities}/>}
     <p className="guide-note">助理優先使用動物登錄、任務、醫療紀錄及本機規則。查詢可視設定使用 Gemini。醫療判斷與處置由合格人員負責。</p>
    </div>
-  </details>
+  </GuidePopup>
 
-  <details className="guide-card guide-section guide-green">
-   <summary><GuideHeading icon={BookOpen} title="新手使用指南"/></summary>
+  <GuidePopup tone="guide-green" heading={<GuideHeading icon={BookOpen} title="新手使用指南"/>}>
    <div className="guide-section-body">
     <div className="guide-role-grid">
      <GuideSteps title="管理者" steps={managerSteps} tone="blue"/>
@@ -173,10 +183,9 @@ export default function AgentEvaluation(){
      ]}/>
     </section>
    </div>
-  </details>
+  </GuidePopup>
 
-  <details className="guide-card guide-section guide-purple">
-   <summary><GuideHeading icon={Search} title="資料來源與搜尋說明"/></summary>
+  <GuidePopup tone="guide-purple" heading={<GuideHeading icon={Search} title="資料來源與搜尋說明"/>}>
    <div className="guide-section-body">
     <div className="guide-search-grid">
      <article className="guide-card guide-blue">
@@ -213,16 +222,15 @@ export default function AgentEvaluation(){
      </ul>
     </aside>
    </div>
-  </details>
+  </GuidePopup>
 
   <section className="guide-flow-section" aria-labelledby="usage-care-flows">
    <h2 id="usage-care-flows">四大照護流程</h2>
    {guide.isLoading&&<p role="status">載入照護流程…</p>}
    {guide.error&&<ErrorView error={guide.error}/>}
-   {guide.data?.groups.map(group=><details key={group.group} className="guide-card guide-section guide-green">
-    <summary><GuideHeading icon={careIcons[group.group]??ClipboardList} title={group.group}/></summary>
+   {guide.data?.groups.map(group=><GuidePopup key={group.group} tone="guide-green" heading={<GuideHeading icon={careIcons[group.group]??ClipboardList} title={group.group}/>}>
     <FlowGraph group={group}/>
-   </details>)}
+   </GuidePopup>)}
    <p className="guide-note">常用問句：第一次使用、健康照護流程、疫苗流程、驅蟲流程、絕育流程。</p>
   </section>
  </section>;
