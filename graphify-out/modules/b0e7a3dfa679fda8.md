@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `708255be18e2472fea2a2ac585b4efb4a3c686ca`
+Source SHA: `51b6fd6dc8751452ac71002c8f9e15fbe9c362be`
 
 ## Purpose
 Regression or research test code.
@@ -11,39 +11,39 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 ## Entry points and symbols
 - test_chat_report_drafts.py — `tests/test_chat_report_drafts.py:L1`
 - Real HTTP regression for server-owned drafts on an isolated database. — `tests/test_chat_report_drafts.py:L1`
-- .test_cdx_incident_correction_query_and_cancel_preserve_confirmation_boundary() — `tests/test_chat_report_drafts.py:L100`
-- snapshot() — `tests/test_chat_report_drafts.py:L1001`
-- .test_clarification_development_turn_matrix() — `tests/test_chat_report_drafts.py:L1034`
-- snapshot() — `tests/test_chat_report_drafts.py:L1035`
-- scenario() — `tests/test_chat_report_drafts.py:L1043`
-- .test_versioned_task_menu_refuses_recreated_identity() — `tests/test_chat_report_drafts.py:L1080`
-- reply() — `tests/test_chat_report_drafts.py:L1084`
+- .test_explicit_task_set_never_drops_unresolved_id() — `tests/test_chat_report_drafts.py:L1014`
+- snapshot() — `tests/test_chat_report_drafts.py:L1016`
+- .test_cgpt38_mixed_observation_preserves_note_and_explicit_confirmation() — `tests/test_chat_report_drafts.py:L103`
+- .test_explicit_generated_task_families_never_drop_unresolved_selectors() — `tests/test_chat_report_drafts.py:L1048`
+- snapshot() — `tests/test_chat_report_drafts.py:L1067`
 - DraftTests — `tests/test_chat_report_drafts.py:L11`
-- .test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu() — `tests/test_chat_report_drafts.py:L1109`
-- .test_outcome_selection_version_rechecked_at_actual_draft_writer() — `tests/test_chat_report_drafts.py:L1130`
-- pause() — `tests/test_chat_report_drafts.py:L1136`
-- propose() — `tests/test_chat_report_drafts.py:L1143`
-- .test_cdx_incident_respects_name_ambiguity_and_candidate_authorization() — `tests/test_chat_report_drafts.py:L116`
-- .query_business_reports() — `tests/test_chat_report_drafts.py:L1164`
-- .test_injection_does_not_create_report_draft() — `tests/test_chat_report_drafts.py:L1168`
-- .test_negated_report_is_uncertain_and_does_not_create_draft() — `tests/test_chat_report_drafts.py:L1174`
-- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1186`
-- .test_natural_cancel() — `tests/test_chat_report_drafts.py:L1194`
+- .test_clarification_development_turn_matrix() — `tests/test_chat_report_drafts.py:L1100`
+- snapshot() — `tests/test_chat_report_drafts.py:L1101`
+- scenario() — `tests/test_chat_report_drafts.py:L1109`
+- .test_versioned_task_menu_refuses_recreated_identity() — `tests/test_chat_report_drafts.py:L1146`
+- .test_cdx_incident_model_only_classifies_local_authorized_observations() — `tests/test_chat_report_drafts.py:L115`
+- reply() — `tests/test_chat_report_drafts.py:L1150`
+- .test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu() — `tests/test_chat_report_drafts.py:L1175`
+- fake() — `tests/test_chat_report_drafts.py:L118`
+- .test_outcome_selection_version_rechecked_at_actual_draft_writer() — `tests/test_chat_report_drafts.py:L1196`
 - .make() — `tests/test_chat_report_drafts.py:L12`
-- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1201`
-- .simultaneous_decisions() — `tests/test_chat_report_drafts.py:L1217`
-- call() — `tests/test_chat_report_drafts.py:L1221`
-- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L1231`
-- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L1243`
-- .test_clinical_version_change_even_same_value() — `tests/test_chat_report_drafts.py:L1259`
-- .test_n2_development_diagnostics_keep_unknown_values() — `tests/test_chat_report_drafts.py:L126`
-- .test_new_intake_invalidates_old_draft() — `tests/test_chat_report_drafts.py:L1267`
-- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1275`
-- .test_reassignment_even_back_to_same_employee() — `tests/test_chat_report_drafts.py:L1282`
-- .test_animal_exit() — `tests/test_chat_report_drafts.py:L1291`
-- .test_changed_date() — `tests/test_chat_report_drafts.py:L1298`
-- .test_expiration() — `tests/test_chat_report_drafts.py:L1305`
-- .test_writer_failure_rolls_back() — `tests/test_chat_report_drafts.py:L1313`
+- pause() — `tests/test_chat_report_drafts.py:L1202`
+- propose() — `tests/test_chat_report_drafts.py:L1209`
+- .query_business_reports() — `tests/test_chat_report_drafts.py:L1230`
+- .test_injection_does_not_create_report_draft() — `tests/test_chat_report_drafts.py:L1234`
+- .test_negated_report_is_uncertain_and_does_not_create_draft() — `tests/test_chat_report_drafts.py:L1240`
+- .test_draft_cancel_and_unconfirmed_write() — `tests/test_chat_report_drafts.py:L1252`
+- .test_natural_cancel() — `tests/test_chat_report_drafts.py:L1260`
+- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1267`
+- .simultaneous_decisions() — `tests/test_chat_report_drafts.py:L1283`
+- call() — `tests/test_chat_report_drafts.py:L1287`
+- .test_concurrent_confirmation_single_effect() — `tests/test_chat_report_drafts.py:L1297`
+- .test_concurrent_cancel_and_confirm_linearizable() — `tests/test_chat_report_drafts.py:L1309`
+- .test_clinical_version_change_even_same_value() — `tests/test_chat_report_drafts.py:L1325`
+- .test_new_intake_invalidates_old_draft() — `tests/test_chat_report_drafts.py:L1333`
+- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1341`
+- .test_reassignment_even_back_to_same_employee() — `tests/test_chat_report_drafts.py:L1348`
+- .test_animal_exit() — `tests/test_chat_report_drafts.py:L1357`
 
 ## Cross-module dependency leads
 - out: `backend/chat_agent.py` (calls)
@@ -57,38 +57,38 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 32 of 37 candidate locations. Verify runtime resolution.
-- out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L149`
-- out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L1925`
-- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L180`
-- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L396`
-- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1132`
-- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1505`
-- out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L449`
-- out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L595`
-- out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L983`
-- out: `backend/chat_amendment_semantic.py` — import at `tests/test_chat_report_drafts.py:L1506`
-- out: `backend/chat_drafts.py` — import at `tests/test_chat_report_drafts.py:L2385`
-- out: `backend/chat_extensions.py` — import at `tests/test_chat_report_drafts.py:L398`
-- out: `backend/chat_extensions.py` — import at `tests/test_chat_report_drafts.py:L434`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1676`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1792`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1846`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2124`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2174`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2229`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2279`
-- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L758`
-- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L794`
-- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L817`
-- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L877`
-- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L1711`
-- out: `backend/chat_workflow_queries.py` — import at `tests/test_chat_report_drafts.py:L1884`
-- out: `backend/chat_workflows.py` — import at `tests/test_chat_report_drafts.py:L181`
-- out: `backend/chat_workflows.py` — import at `tests/test_chat_report_drafts.py:L397`
-- out: `backend/dialogue_state.py` — import at `tests/test_chat_report_drafts.py:L1857`
-- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1504`
-- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1537`
-- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L2443`
+- out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L215`
+- out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L1991`
+- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L246`
+- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L462`
+- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1198`
+- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1571`
+- out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L515`
+- out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L661`
+- out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L1049`
+- out: `backend/chat_amendment_semantic.py` — import at `tests/test_chat_report_drafts.py:L1572`
+- out: `backend/chat_drafts.py` — import at `tests/test_chat_report_drafts.py:L2451`
+- out: `backend/chat_extensions.py` — import at `tests/test_chat_report_drafts.py:L464`
+- out: `backend/chat_extensions.py` — import at `tests/test_chat_report_drafts.py:L500`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1742`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1858`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1912`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2190`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2240`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2295`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2345`
+- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L824`
+- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L860`
+- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L883`
+- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L943`
+- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L1777`
+- out: `backend/chat_workflow_queries.py` — import at `tests/test_chat_report_drafts.py:L1950`
+- out: `backend/chat_workflows.py` — import at `tests/test_chat_report_drafts.py:L247`
+- out: `backend/chat_workflows.py` — import at `tests/test_chat_report_drafts.py:L463`
+- out: `backend/dialogue_state.py` — import at `tests/test_chat_report_drafts.py:L1923`
+- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1570`
+- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1603`
+- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L2509`
 
 ## Test leads (verify actual coverage)
 - `tests/nl_development_metrics.py`

@@ -1,6 +1,6 @@
 # dialogue-state
 
-Source SHA: `708255be18e2472fea2a2ac585b4efb4a3c686ca`
+Source SHA: `51b6fd6dc8751452ac71002c8f9e15fbe9c362be`
 
 Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -28,16 +28,16 @@ Static extraction only; verify all edges against source.
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
 - placementSlots() — `frontend/src/pages/ResourcePage.tsx:L85`
 - .test_session_isolation() — `tests/test_adoption_snapshot.py:L43`
-- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1762`
-- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1201`
-- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L1657`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1637`
-- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L1693`
-- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L1822`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L1883`
-- .test_typed_correction_rechecks_snapshot_and_session_after_verified_read() — `tests/test_chat_report_drafts.py:L2122`
-- .test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu() — `tests/test_chat_report_drafts.py:L1109`
-- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1275`
+- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1828`
+- .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1267`
+- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L1723`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1703`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L1759`
+- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L1888`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L1949`
+- .test_typed_correction_rechecks_snapshot_and_session_after_verified_read() — `tests/test_chat_report_drafts.py:L2188`
+- .test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu() — `tests/test_chat_report_drafts.py:L1175`
+- .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1341`
 - .test_capacity_blocker_outside_slot_is_candidate() — `tests/test_local_schedule_control.py:L210`
 - .test_expansion_excludes_slots_blocked_by_fixed_tasks() — `tests/test_local_schedule_control.py:L200`
 - .test_concurrent_sessions_share_plan() — `tests/test_resource_initial_dispatch.py:L20`

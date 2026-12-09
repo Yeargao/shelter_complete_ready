@@ -1,12 +1,12 @@
 # interaction-events
 
-Source SHA: `708255be18e2472fea2a2ac585b4efb4a3c686ca`
+Source SHA: `51b6fd6dc8751452ac71002c8f9e15fbe9c362be`
 
-Matched 84 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 85 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
-- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1472`
+- .test_chat_amendment_confirmation_submits_request_only() — `tests/test_chat_report_drafts.py:L1538`
 - TouchDragHandle.tsx — `frontend/src/components/common/TouchDragHandle.tsx:L1`
 - TouchDragHandle() — `frontend/src/components/common/TouchDragHandle.tsx:L8`
 - A user-submitted replacement for EVERY original clause; never drop a known… — `backend/adoption_priority_policy.py:L151`
