@@ -911,3 +911,7 @@ Owner reported omitted employee leave and apparent old AI evaluation after PR18 
 ## 2026-12-07 Asia/Taipei — V7 integration and operational acceptance
 
 - V7 candidate v4 integrated into Git tree; see current CHECKPOINT.md for requirement coverage, authorization and blockers. All 38 source/test files retained; no source deletion or model/seed/workflow modification. New exact-source acceptance pending.
+
+## CDX remote milestone — 2026-12-09T19:17:32+00:00
+
+The care incident, Gemini transport and task-pool milestones were committed from the recorded PR #37 base and synced to the CDX branch. See [active checkpoint](CHECKPOINT.md) for task state, [Draft PR #38](https://github.com/Yeargao/shelter_complete_ready/pull/38) for the remote candidate, and [test evidence](TEST_EVIDENCE.md) for the tested source.

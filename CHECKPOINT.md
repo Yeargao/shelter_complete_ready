@@ -1,24 +1,30 @@
 # Active checkpoint — CDX shelter operations
 - Active branch: improve/cdx-shelter-operations
-- Active PR: none
+- Active PR: 38
 - Active phase: N3
 - N2 gate: IN_PROGRESS
 - N3 state: IN_PROGRESS
 - NF state: NOT_STARTED
 - N3 early-start authorization: USER_2026-11-29
 
-Repository Yeargao/shelter_complete_ready. Owner Codex. Base d0f1eea01f376eb0413f47fb390f4f517dda2ed6 (PR37 merge recorded by GitHub; Vercel commit status success). Remote main 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 is its ancestor, eight commits behind. Local source milestone prepared. Remote synchronization pending. V8 work preserved independently in local branch and bundle.
-- CDX-00 VERIFIED: compared remote refs, PR metadata and Git ancestry. Scope is branch, provider and source verification. Live Render health request returned proxy CONNECT 403; runtime settings unavailable.
-- CDX-01 IMPLEMENTED: inspect operational Gemini gates and client; preserve privacy, key, approved model and quota. No live calls or production settings changes.
-- CDX-02 IMPLEMENTED: extend existing authorization-bound anomaly understanding and tests. No schema or policy bypass.
-- CDX-03 IMPLEMENTED: PR37 already moved policy controls and preview to calendar; verify retained workflows and navigation.
-- CDX-04..08 IN_PROGRESS: 45 baseline browser views show no unexpected document or main overflow. At 320 px the empty task pool reserved 272 px. Empty pool and calendar access are addressed in ResourcePage.tsx. Long-content, other routes and full visual regression pending.
-- CDX-09 IN_PROGRESS: run isolated API, scheduler, regression and responsive browser tests with evidence.
-- CDX-10 IN_PROGRESS: regular commits, graph/document refresh and normal push of the CDX branch within scope; no main merge or deploy.
+Repository Yeargao/shelter_complete_ready. Owner Codex. UTC checkpoint 2026-12-09T19:17:32+00:00. Base d0f1eea01f376eb0413f47fb390f4f517dda2ed6 (PR #37 merge recorded by GitHub; Vercel commit status success). Remote main 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 is its ancestor, eight commits behind. Latest verified source tree 7108dca64ceed919539a11a46160c273928193e3 confirmed on the development branch. PR #38 is Draft against main and therefore includes prior PR #37 source in its cumulative diff.
 
-Source Graphify at base stale; read actual source until regenerated. Next actions: API default/error handling and anomaly coverage, capture baseline screens.
+| Task | State | Scope and evidence or next action |
+|---|---|---|
+| CDX-00 | VERIFIED | Confirmed remote, main, PR #37 history, branch ancestry and exact source. Read-only Render health returned CONNECT 403. |
+| CDX-01 | SYNCED | .env.example, llm_service.py, aiStatus.ts and budget tests. Default enabled with all existing safety gates, configured model only, timeout distinction, existing cooldown. 10/10 mock tests. Actual Gemini connectivity and billing eligibility BLOCKED. |
+| CDX-02 | SYNCED | chat_incident.py, chat_agent.py, ShelterChat.tsx, report draft tests. Authorized candidates and explicit result confirmation, original observation preserved in draft, model category-only, existing amendment approval. 133/133 isolated HTTP tests. Independent review pending. |
+| CDX-03 | SYNCED | ResourcePage.tsx. PR #37 moved policies and preview; retained settings and initial dispatch. Impact follow-up goes to calendar heading. Chromium verified focus on the calendar deep link. |
+| CDX-04 | IN_PROGRESS | Chromium checked 108 page/viewport pairs per version across both roles, with zero document/main overflow. Full contrast, keyboard, mobile keyboard and all overlay-state review pending. |
+| CDX-05 | SYNCED | ResourcePage.tsx, approved-layout.css and browser regression. Empty pool removed, task cards can expand within one scroll zone, four-card groups and calendar columns retained. |
+| CDX-06, CDX-07 | IN_PROGRESS | Staff workbench and other specified pages sampled with Chromium. Continue per-state visual and interaction review. |
+| CDX-08 | SYNCED | Removed nested card scrolling and mandatory snapping in the V3 task pool rules. Whole-site CSS consolidation remains outside the confirmed defect. |
+| CDX-09 | IN_PROGRESS | Chatbot 133, amendment 153, OR-Tools and weekly 146, Gemini mock 10, XGBoost distribution 3, CLIP contracts 8, frontend unit 1 and build passed. 49 local browser cases passed during development. Matched 108 baseline and 108 candidate browser views, plus long/empty cases. Exact PR CI pending. |
+| CDX-10 | IN_PROGRESS | Milestones pushed normally. Draft PR #38 opened. Graph index built and verified fresh for the tested source fingerprint locally. Latest publisher and PR jobs must be checked before handoff. |
 
-Local checks: Gemini mock budget 10/10, incident-focused HTTP 5/5, isolated scheduler HTTP 146/146, frontend build passed. Baseline and logs in /tmp/shelter-cdx-evidence. Evidence publication and exact-source browser runs pending.
+Protect formal data, research corpus, review receipts, cost and thresholds. No real LLM requests, main merge, deployment or production writes. Maintain existing authority map and owner-managed Graphify publishing. Local screenshots and logs: /tmp/shelter-cdx-evidence. Next action: review exact PR head run logs, retrieve artifacts, and confirm the generated index. See the latest CDX entry in TEST_EVIDENCE.md and the top block of BLOCKERS.md.
+
+Graphify-first: AGENTS.md, GRAPHIFY.md, INDEX and frontend layout / frontend API topic leads followed by actual source. Baseline index stale; fresh candidate check source fingerprint fb0403ce227d5debf42161e15901110bfc27cbb43b76738b3b25b7cad1604764 and 326 indexed files. Retrieval metrics for delivered lines, unique source count, tokens and elapsed time unavailable.
 
 ---
 

@@ -1,3 +1,11 @@
+# Active blockers — CDX shelter operations
+
+- Live Gemini validation requires free-tier project eligibility and a permitted provider route. This cloud's read-only Render health request returned proxy CONNECT 403. Production values, provider response and cost allowance remain unverified. Local tests mock Gemini while keeping external transport off.
+- Existing care workflow has no independent feeding or water report type. The assistant identifies the observation and asks for appropriate follow-up without creating a different clinical record. Completed reports follow the established amendment and review path.
+- Draft PR #38 derives from the recorded PR #37 merge commit. Current GitHub main points to the earlier ancestor, so the cumulative PR view includes prior PR #37 changes. Exact CI, independent review and any release decision remain open.
+
+---
+
 # Active blockers — combined V3 candidate
 - Local checkout DNS blocked. Exact 694fc66 actual CI 11/13 successes, two failures: sidebar width, approved weekly task width versus historical comparison, and 63 contrast observations. Corrective source candidate submitted; exact corrected CI, screenshot review and deployment verification pending. See active CHECKPOINT for logs and measured values.
 - Full V3 pixel fidelity/Flowbite React dependency migration and broader amendment intent/slot support remain incomplete. Bounded classifier requires integration tests.
