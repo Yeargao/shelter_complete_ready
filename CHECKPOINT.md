@@ -1,3 +1,20 @@
+# Active checkpoint — PR36 Gemini API activation (2026-12-10 Asia/Taipei)
+- Active branch: fix/gemini-transport-enable
+- Active PR: 36
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Base main: 8f53880a570b4feb43e1b3f8d0e22ed2437bbc74 (PR35 merged).
+- Owner explicitly requests changing REAL_GEMINI_TRANSPORT_APPROVED to True, merging main and enabling API. USD 0 remains the hard stop; no paid plan, real provider call without free-only proof, production business data modification, force push, or duplicate deploy. This PR-specific operational request is not N2/N3/NF research acceptance.
+- Exact source e222fb76bca56cf82dcff5f2c1cfb50e5c6ebb31 verified remote: one line in backend/llm_service.py, no other runtime changes. V3 UI and amendment semantic integration are separate unfinished work and not included.
+- PR36 exact source CI: Vercel deployment gate 48361311712, chatbot natural-language development baseline 48361311611 and Graphify 48361311354 reported success at observation; document consistency 48361311364 failed on active branch/PR mismatch, with stale-document review advisories separately reported. Other workflows pending at observation. This checkpoint-only correction fixes the active identifiers without altering review receipts or acceptance thresholds. Recheck exact runtime and docs CI before main.
+- Blockers: existing Render Gemini key and LLM_ENABLED/LLM_DATA_APPROVED variable names present, values not exposed by connector. Google project free-only status, remaining quota, current billing and GitHub account artifact/cache allowance not independently verified. Do not enable production calls or merge a runtime that could call a billed provider before those gates. No real calls made; no production config/DB changes, no merge yet. Graphify regenerated output and source compatibility still need verification. Existing historical BLOCKERS.md retained.
+- Retrieval: compared main/branch to pinned SHA; inspected actual llm_service.py settings_error and transport, AGENTS, Graphify metadata/topic from prior turn, deployment gate, existing PR metadata and document CI log. Token/elapsed totals unavailable (null). Single integration writer for this branch; no Codex launch.
+
+---
+
 # Active checkpoint — PR35 integrated frontend recovery (2026-12-08)
 - Active branch: improve/shelter-prototype-completion
 - Active PR: 35
