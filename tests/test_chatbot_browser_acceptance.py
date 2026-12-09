@@ -617,8 +617,12 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                 expect(animals).to_have_attribute('aria-current', 'page')
                 expect(main).to_be_focused()
                 expect(page).to_have_title(re.compile('動物列表'))
-                expect(nav.get_by_role('link', name='資源配置')).to_have_count(1 if password=='01' else 0)
-                if password=='02':
+                resources = nav.get_by_role('link', name='資源配置')
+                expect(resources).to_have_count(1 if password=='01' else 0)
+                if password=='01':
+                    expect(resources).to_have_text('資源配置')
+                else:
+                    expect(page.get_by_role('button', name='登出 · 照護人員 02')).to_be_visible()
                     self.api(page, 'GET', '/api/schedule/overview', expected=403)
 
     def test_preview_dashboard_and_mobile_navigation_drawer(self):
@@ -1217,6 +1221,26 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         self.assertGreaterEqual(box['x'], 0)
         self.assertLessEqual(box['x'] + box['width'], viewport + 1)
         self.apply_draft(employee)
+
+    def test_cdx_incident_mobile_draft_requires_confirmation(self):
+        employee = self.page('02', mobile=True)
+        observation = self.name + '今天一直拉肚子'
+        turn, card = self.send(employee, observation)
+        self.assertEqual(turn['function_stage'], 'suggested')
+        self.assertEqual(turn['clarification']['category'], 'health')
+        card.get_by_role('button', name=re.compile('健康狀態待確認')).click()
+        field = employee.get_by_label('輸入問題')
+        expect(field).to_have_value('回報 ' + self.task_id)
+        choices, card = self.send(employee, field.input_value())
+        self.assertEqual(choices['clarification']['slot'], 'result')
+        card.get_by_role('button', name=re.compile('生病')).click()
+        turn, card = self.send(employee, field.input_value())
+        self.assertEqual(turn['function_stage'], 'draft_prepared')
+        expect(card.get_by_text('備註：' + observation)).to_be_visible()
+        self.assertEqual(self.reports(), 0)
+        draft = turn['command']
+        self.assertEqual(self.decide(employee, card, draft['draft_id'], '確認執行')['status'], 'applied')
+        self.assertEqual(self.query_db('SELECT note FROM weekly_reports WHERE task_id=?', self.task_id), [(observation,)])
 
     def test_e2e_18_offline_zero_provider_attempts(self):
         employee = self.page('02')
