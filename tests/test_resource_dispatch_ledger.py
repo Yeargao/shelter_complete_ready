@@ -24,7 +24,7 @@ def crash(path,mode,ready=None,release=None):
             return PLAN
         g.preview('a',DAY,lambda:'r1',build)
 
-@unittest.skipUnless(sys.platform.startswith('linux'),'Linux flock sidecar')
+@unittest.skipUnless(os.name in ('nt','posix'),'requires an OS file lock')
 class LedgerTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
@@ -66,6 +66,7 @@ class LedgerTests(unittest.TestCase):
             release.set();p.join(8)
             if p.is_alive():p.kill();p.join()
         self.assertEqual(p.exitcode,0);self.preview('b');self.build.assert_not_called()
+    @unittest.skipUnless(os.name == "posix", "POSIX file mode; Windows inherits directory ACL")
     def test_sidecar_permissions(self):
         self.preview();self.assertEqual(self.path.stat().st_mode&0o777,0o600)
     def test_corrupt_sidecar_fails_closed(self):
@@ -73,7 +74,12 @@ class LedgerTests(unittest.TestCase):
         with self.assertRaises(DispatchCapacity):self.preview()
         self.build.assert_not_called()
     def test_symlink_refusal(self):
-        other=Path(self.tmp.name)/'business.sqlite3';other.write_bytes(b'not ours');self.path.symlink_to(other)
+        other=Path(self.tmp.name)/'business.sqlite3';other.write_bytes(b'not ours')
+        try:self.path.symlink_to(other)
+        except OSError as exc:
+            if os.name == 'nt' and getattr(exc, 'winerror', None) == 1314:
+                self.skipTest('Windows does not grant symlink creation in this session')
+            raise
         with self.assertRaises(DispatchCapacity):self.preview()
         self.assertEqual(other.read_bytes(),b'not ours')
     def test_context_does_not_share_across_database_copies(self):

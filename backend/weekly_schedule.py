@@ -1455,8 +1455,19 @@ def mount(legacy):
             if exact_shift_counts is not None and revision(db) not in (version,read_revision):
                 raise HTTPException(409,'班表事件或排程資料已變更，請重新預覽')
             if status in ('OPTIMAL','FEASIBLE'):
-                db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)',
-                           (plan_id,days[0],version,json.dumps(proposal)))
+                body = json.dumps(proposal)
+                if (chat_origin is None and not automatic_login
+                        and os.getenv('SHELTER_LOW_MEMORY_MODE') == '1'
+                        and os.getenv('SHELTER_SOLVER_WORKER_ENABLED') == '1'):
+                    # Repeated previews share one receipt; applying retains the revision CAS.
+                    identity = (version, changes, status, days, priority_policy, strategy,
+                                local_event_baseline, local_baseline_digest)
+                    canonical = json.dumps(identity, sort_keys=True, separators=(',', ':'))
+                    plan_id = hashlib.sha256(canonical.encode()).hexdigest()[:32]
+                    db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?) ON CONFLICT(plan_id) DO NOTHING',
+                               (plan_id,days[0],version,body))
+                else:
+                    db.execute('INSERT INTO weekly_plans VALUES (?,?,?,?)', (plan_id,days[0],version,body))
         result={'plan_id':plan_id if status in ('OPTIMAL','FEASIBLE') else None,
                 'changes':changes,'solver_status':status,'priority_policy':priority_policy,
                 'strategy':strategy,'days':days,'rescheduling':diagnostics}

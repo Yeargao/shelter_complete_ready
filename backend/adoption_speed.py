@@ -99,11 +99,9 @@ class AdoptionSpeedPredictor:
         if self.model.num_features()!=self.encoder['width']:
             raise ValueError('Feature count mismatch')
 
-    def predict(self, profiles):
+    def encode_profiles(self, profiles):
         import numpy as np
         from scipy.sparse import csr_matrix
-        import xgboost as xgb
-        if not profiles:return []
         e=self.encoder; data=[]; indices=[]; indptr=[0]
         for f in profiles:
             validate_profile(f)
@@ -113,8 +111,13 @@ class AdoptionSpeedPredictor:
                 idx=e['columns'][k].get(str(f[k]))
                 if idx is not None:indices.append(idx);data.append(1.)
             indptr.append(len(data))
-        matrix=csr_matrix((np.array(data),np.array(indices,dtype=np.int32),np.array(indptr,dtype=np.int32)),shape=(len(profiles),e['width']))
-        y=self.model.predict(xgb.DMatrix(matrix))
+        return csr_matrix((np.array(data),np.array(indices,dtype=np.int32),np.array(indptr,dtype=np.int32)),shape=(len(profiles),e['width']))
+
+    def predict(self, profiles):
+        import numpy as np
+        import xgboost as xgb
+        if not profiles:return []
+        y=self.model.predict(xgb.DMatrix(self.encode_profiles(profiles)))
         if len(y)!=len(profiles) or not np.isfinite(y).all():raise ValueError('Invalid model predictions')
         return [float(v) for v in np.clip(y,0,4)]
 

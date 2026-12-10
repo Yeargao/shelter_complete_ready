@@ -1,3 +1,23 @@
+# Active checkpoint — 本地離線領養分析（2026-12-10 Asia/Taipei）
+- Active branch: improve/offline-analysis-resource-management
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- 基準與 GitHub 唯讀 main 同為 51c902058b984cd9519503306c6439e3cb973255，包含 PR38/39，PR15 仍 open。Git fetch 本機 .git/FETCH_HEAD 無寫入權限。候選僅存在本機工作樹。
+- T01 修改前存證在 frontend/.evidence/local-baseline-51c9020，HTTP 13 項、後端套件 38 項通過。前端／容器基準受環境限制。
+- T02 原模型共享 sparse encoder、SHAP、SQLite 備份及安全匯入。固定模型 SHA 與真實合成種子 80 筆通過。基準程式預測最大差 0，SHAP raw margin 加總最大差 1.2261116353329271e-06。
+- T03 現行隔離展示 API 讀離線表，移除寫後模型刷新及容器 XGBoost 安裝。Windows runtime 實際 80 筆分頁、分析 API、健康檢查通過。保留原歷史研究入口與實驗隔離。Linux 容器、實際 CLIP 與部署相容性待驗證。
+- T04 已移除登入自動派工。真實瀏覽器確認登入及開啟資源配置皆無派工 POST。續驗候選共用既有 PriorityGate 和 native worker，以有界 SQLite 側車保存狀態、租約、派工輸入與結果。派工純計算自動恢復重領，CLIP/BIFOR 私有輸入透過原請求重新提交。相同排程重複預覽使用同一行，套用仍由原 CAS 保障。
+- T05/T06 已實作日期、管理卡片、分析列表及獨立圖表詳情。基準與候選配對 Chromium 在七種寬度各記錄 14 項通過，真實資料庫的卡片、離所取消、過期及未分析畫面均已取證。受保護的登入參考 PNG 未提供。
+- T07 候選離線整合 6 項、HTTP 13 項、cold-start 3 項、Vitest 3 項與 TypeScript 通過。測試位置見 LOCAL_RUNBOOK.md，保留 N2/N3/NF 原門檻。Graphify 基準 fresh，工作樹 dirty_source，基準索引不能作候選驗收。T08 遠端操作未執行。
+- 本地續驗：Windows 三項鎖定回歸通過，派工重複套用實際 HTTP 交易通過。任務佇列六項通過，含子程序、壓力等待、失敗、程序中斷、啟動恢復及 fencing。真實 CLIP 建置核對 240 張，Windows 文字與影像原生測試均為 512 維，使用 80 筆公開合成犬與已驗證分析。七種寬度的固定基準／候選登入 form 配對差異 0 px。Render Free 官方文件已核對。受保護登入原圖、Docker Linux pipe、512 MiB 配對與真實 CLIP 容器仍待驗證。
+
+---
+
 # Active checkpoint — CGPT mobile screenshot fixes (2026-12-10 Asia/Taipei)
 - Active branch: improve/cgpt-mobile-amendment
 - Active PR: 39

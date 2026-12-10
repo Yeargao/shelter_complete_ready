@@ -4,22 +4,27 @@ Preserve original dataset, eligibility and legacy questionnaire API parity.
 from concurrent.futures import ThreadPoolExecutor
 import itertools
 import math
+import os
 import time
 import httpx
 from playwright.sync_api import sync_playwright,expect
 from clip_dual_model_e2e import API,DB,P,ORIGIN,WIDTHS,QUESTIONS,login,post,business_snapshot,source_snapshot,sql,AdoptionSpeedBrowser,check,exact_result,data
 
 B="/api/adoption/browse"
+OFFLINE_ANALYSIS = os.getenv("SHELTER_TEST_OFFLINE_ANALYSIS") == "1"
+CATALOG_MODE = "offline_analysis" if OFFLINE_ANALYSIS else "xgboost"
 FILTERS=(("dewormed","驅蟲已完成","yes"),("vaccinated","疫苗已接種","yes"),
          ("sterilized","已絕育","yes"),("health","健康（不需傷病照護）","healthy"))
 
 def rows(c,h,q=""):
     result=post(c,h,B,{"query":q})
     assert result["changed"] is False
-    assert result["search_mode"]==("clip_text" if q else "xgboost")
+    assert result["search_mode"]==("clip_text" if q else CATALOG_MODE)
     result_rows=result["recommendations"]
     assert len({r["animal_id"] for r in result_rows})==len(result_rows)
     assert [r["rank"] for r in result_rows]==list(range(1,len(result_rows)+1))
+    if OFFLINE_ANALYSIS:
+        assert all(r["analysis_status"]=="analyzed" and 0<=r["predicted_adoption_speed"]<=4 for r in result_rows)
     assert all(r["photo_preview"].startswith("data:image/jpeg;base64,") for r in result_rows)
     if q:
         assert result["text_model_version"].startswith("clip-text-int8:")
@@ -195,7 +200,7 @@ def api_test():
         expected=[r["animal_id"] for r in initial["recommendations"] if r["species"]=="dog" and r["sterilized"]=="yes" and r["vaccinated"]=="yes"]
         assert parsed["required_filters"]=={"species":"dog","sterilized":"yes","vaccinated":"yes"}
         assert parsed["search_schema_version"]=="adoption-search-v1" and parsed["llm_fallback_count"]==0
-        assert parsed["search_mode"]=="xgboost" and parsed["query"]==""
+        assert parsed["search_mode"]==CATALOG_MODE and parsed["query"]==""
         assert parsed["translation_model_version"] is None and parsed["text_model_version"] is None
         mixed=post(c,h,B,{"query":"a dog","criteria_text":"已絕育"})
         assert mixed["search_mode"]=="clip_text" and mixed["llm_fallback_count"]==0
@@ -326,12 +331,12 @@ def constrained():
     with httpx.Client(base_url=API,timeout=240) as c:
         h=login(c)
         start=time.monotonic();rows(c,h,"我想找一隻棕色的狗，耳朵垂下來")
-        print("0.1 CPU OPUS-MT + XGBoost + CLIP text search seconds",time.monotonic()-start,flush=True)
+        print(f"0.1 CPU OPUS-MT + {CATALOG_MODE} + CLIP text search seconds",time.monotonic()-start,flush=True)
         with ThreadPoolExecutor(max_workers=2) as pool:
             a=pool.submit(rows,c,h,"a dog");b=pool.submit(check,c,h,data(raw))
             a.result();exact_result(b.result(),aid)
         assert business_snapshot()==before
-    print("Concurrent actual CLIP text, CLIP vision, XGBoost under container limit; no business writes",flush=True)
+    print(f"Concurrent actual CLIP text, CLIP vision, {CATALOG_MODE} under container limit; no business writes",flush=True)
 
 if __name__=="__main__":
     import sys

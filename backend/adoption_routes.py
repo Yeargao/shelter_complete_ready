@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictBool, StrictStr
 from typing import Annotated, Literal
 router=APIRouter(prefix="/api/adoption",tags=["adoption"])
-from low_memory_runtime import enabled as low_memory_enabled, EvictingAdoptionPredictor, MemoryUnavailable
+from low_memory_runtime import enabled as low_memory_enabled, MemoryUnavailable
 logger=logging.getLogger(__name__)
 class RecommendationInput(BaseModel):
     model_config=ConfigDict(extra="forbid")
@@ -43,22 +43,19 @@ def service(request,*,metadata_only=False):
             if (not adoption_only_enabled() or os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1'
                     or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH')
                     or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
-            from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SCOPE, SyntheticShowcaseAdoptionService, validate_showcase
+            from bifor_showcase_seed import SCOPE, validate_showcase
             with connect() as db:validate_showcase(db)
-            if metadata_only:return {"data_scope":SCOPE},connect
-            predictor=EvictingAdoptionPredictor(ARCHIVE,MODEL_SHA) if low_memory_enabled() else load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
-            if low_memory_enabled():
-                from adoption_score_cache import CachedAdoptionPredictor
-                predictor=CachedAdoptionPredictor(predictor,db_path)
-            return SyntheticShowcaseAdoptionService(predictor),connect
-        if metadata_only:unavailable()
+            if metadata_only:return {"data_scope":SCOPE,"offline_browse":True},connect
+            from offline_adoption import SavedShowcase
+            return SavedShowcase(),connect
+        if metadata_only or low_memory_enabled() or os.getenv("SHELTER_OFFLINE_ADOPTION_RESEARCH")!="1":unavailable()
         if Path(db_path).name.startswith("bifor-demo-showcase-"):
             if (os.getenv('ADOPTION_SHOWCASE_ENABLED')!='1' or os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1'
                     or os.getenv('SHELTER_BIFOR_SYNTHETIC_ACK')!='1' or Path(db_path).suffix!='.sqlite3'
                     or not os.getenv('SHELTER_DB_PATH') or Path(os.environ['SHELTER_DB_PATH']).resolve()!=Path(db_path).resolve()):unavailable()
             from bifor_showcase_seed import ARCHIVE, MODEL_SHA, SyntheticShowcaseAdoptionService, validate_showcase
             with connect() as db:validate_showcase(db)
-            predictor=EvictingAdoptionPredictor(ARCHIVE,MODEL_SHA) if low_memory_enabled() else load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
+            predictor=load_showcase_predictor(str(ARCHIVE),MODEL_SHA)
             return SyntheticShowcaseAdoptionService(predictor),connect
         if Path(db_path).name.startswith("adoption-showcase-demo-"):
             # Separate opt-in, never a fallback for the historical bundle or normal DB.
@@ -90,11 +87,41 @@ def service(request,*,metadata_only=False):
     except HTTPException:raise
     except Exception:
         logger.exception("Adoption research bundle unavailable");unavailable()
+@router.get("/analysis/{animal_id}")
+def analysis_detail(animal_id: int, request: Request):
+    if getattr(request.state, "user_id", None) != 1:
+        raise HTTPException(403, "僅管理者可查看領養分析")
+    if os.getenv("ADOPTION_EXPERIMENTAL_ENABLED") != "1":
+        unavailable()
+    from offline_adoption import saved
+    from adoption_showcase import FIELDS
+    connect = request.app.state.adoption_connect
+    with connect() as db:
+        db.execute("BEGIN")
+        row = db.execute(f"SELECT {','.join(FIELDS)} FROM animals WHERE id=? AND is_active=1",
+                         (animal_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "查無在所動物")
+        result = saved(db, row)
+        fields = ('status', 'reason', 'score', 'raw_margin', 'base_value', 'model_output',
+                  'feature_json', 'contributions_json', 'model_version', 'model_sha256',
+                  'analyzed_at', 'explanation_scale')
+        from clip_intake import raw_for, preview_photo
+        from clip_index import IndexIncomplete
+        try:
+            preview = preview_photo(raw_for(db, 'primary', str(animal_id)))
+        except (HTTPException, IndexIncomplete, ValueError, OSError):
+            preview = None
+        return {'animal': dict(row), 'photo_preview': preview, **{key: result.get(key) for key in fields}}
+
+
 @router.get("/questionnaire")
 def questionnaire(request:Request):
     instance,_=service(request)
     result=instance.public_questionnaire()
     result['visual_browse']=visual_enabled(request,result)
+    from offline_adoption import SavedShowcase
+    result['offline_browse']=isinstance(instance, SavedShowcase)
     # Real external proposals are disabled pending reconciled shared budget and privacy approval.
     result['criteria_proposal_available']=False
     return result
@@ -181,7 +208,9 @@ def browse(body:BrowseInput,request:Request):
     All care restrictions remain deterministic. No care/evidence photos exposed.
     """
     instance,connect=service(request)
-    if not visual_enabled(request,instance.public_questionnaire()):
+    from offline_adoption import SavedShowcase
+    offline = isinstance(instance, SavedShowcase)
+    if not visual_enabled(request,instance.public_questionnaire()) and (body.query.strip() or not offline):
         raise HTTPException(503,"CLIP 領養搜尋未啟用")
     from adoption_priority_policy import QUESTIONS, CARE_RULES, parse_required_criteria, validate_required_rewrite
     from clip_text import prompt,TEXT_VERSION
@@ -218,7 +247,7 @@ def browse(body:BrowseInput,request:Request):
             for field,acceptable,_,question in CARE_RULES:
                 if required.get(field)==acceptable:
                     answers[question]=1
-            result=instance.recommendations(db,answers)
+            result=instance.recommendations(db,answers,browse=True,visual=bool(q)) if offline else instance.recommendations(db,answers)
             result["recommendations"]=[row for row in result["recommendations"]
                 if all(row.get(field)==value for field,value in required.items())]
             candidates={row["animal_id"]:row for row in result["recommendations"]}
@@ -242,8 +271,8 @@ def browse(body:BrowseInput,request:Request):
                 for aid,row in candidates.items():
                     match=scores[aid];row["visual_score"]=match["score"]
                     primary[aid]=PhotoRef(match["source"],match["source_key"],aid,match["photo_sha256"])
-                result["recommendations"].sort(key=lambda x:(-x["visual_score"],-x["predicted_adoption_speed"],x["animal_id"]))
-            result.update(changed=False,query=q,translation_model_version=TRANSLATION_VERSION if translated else None,search_mode="clip_text" if q else "xgboost",text_model_version=TEXT_VERSION if q else None)
+                result["recommendations"].sort(key=lambda x:(-x["visual_score"],-(x["predicted_adoption_speed"] if x["predicted_adoption_speed"] is not None else -1),x["animal_id"]))
+            result.update(changed=False,query=q,translation_model_version=TRANSLATION_VERSION if translated else None,search_mode="clip_text" if q else "offline_analysis" if offline else "xgboost",text_model_version=TEXT_VERSION if q else None)
             if watch is not None:
                 owner=session_key(request.headers.get("Authorization",""))
                 token=STORE.publish(owner,watch,result,primary)
@@ -283,7 +312,7 @@ def snapshot_photo(db,photo):
 @router.post("/browse-page")
 def browse_page(body:SnapshotPageInput,request:Request):
     config,connect=service(request,metadata_only=True)
-    if not visual_enabled(request,config):
+    if not config.get("offline_browse") and not visual_enabled(request,config):
         raise HTTPException(503,"CLIP 領養搜尋未啟用")
     try:
         with connect() as db:

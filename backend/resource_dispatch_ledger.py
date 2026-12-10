@@ -19,6 +19,15 @@ from resource_initial_dispatch import InitialDispatch, Attempt, DispatchCapacity
 MAX_BYTES=128*1024
 STATES={'pending','ready','applying','completed','failed','uncertain'}
 
+def _unsafe_path(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return (not stat.S_ISREG(info.st_mode)
+            or bool(getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT))
+
+
 class DurableDispatch(InitialDispatch):
     def __init__(self, path, *, clock=time.time, business_identity=None, **kwargs):
         super().__init__(clock=clock, **kwargs)
@@ -31,19 +40,24 @@ class DurableDispatch(InitialDispatch):
     def _guard(self):
         # Same process + filesystem lock; nonblocking on a competing process.
         # Crash releases flock. The committed pending/applying record remains.
-        import fcntl
         with self.lock:
-            if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in (self.path,self.lock_path)):
+            if any(_unsafe_path(p) for p in (self.path,self.lock_path)):
                 raise DispatchCapacity('Unsafe dispatch sidecar')
             try:
-                fd=os.open(self.lock_path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+                fd=os.open(self.lock_path,os.O_CREAT|os.O_RDWR|getattr(os,"O_NOFOLLOW",0),0o600)
             except OSError as exc:raise DispatchCapacity('Dispatch lock unavailable') from exc
-            with os.fdopen(fd,'rb') as lock:
-                try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            with os.fdopen(fd,'r+b') as lock:
+                try:
+                    if os.name=='nt':
+                        import msvcrt
+                        msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+                    else:
+                        import fcntl
+                        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
                 except OSError as exc:raise DispatchCapacity('Dispatch busy') from exc
                 try:
                     # Create only this derived file with restricted permissions.
-                    fd=os.open(self.path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+                    fd=os.open(self.path,os.O_CREAT|os.O_RDWR|getattr(os,"O_NOFOLLOW",0),0o600)
                     try:
                         if not stat.S_ISREG(os.fstat(fd).st_mode):raise OSError('Invalid sidecar')
                     finally:os.close(fd)

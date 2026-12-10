@@ -1849,7 +1849,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         print('P17_CHAT_STATUS_DEV cancelled=1 stale_rejected=1 applied_verified=1 no_model_attempts=1')
 
 
-    def test_zzz_initial_dispatch_and_repeat_cancel(self):
+    def test_zzz_manual_dispatch_and_repeat_cancel(self):
         # Real HTTP/isolated DB. This test runs after the no-baseline scenarios.
         context=self.browser.new_context(viewport={'width':390,'height':844},timezone_id='Asia/Taipei')
         self.addCleanup(context.close)
@@ -1858,24 +1858,18 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         manager.on('request',lambda r:requests.append(r.url) if r.method=='POST' and any(p in r.url for p in ('/api/schedule/preview?','/api/schedule/apply/','/api/schedule/initial-preview','/api/schedule/initial-apply/')) else None)
         manager.goto(ORIGIN)
         manager.get_by_label('密碼').fill('01')
-        with manager.expect_response(lambda r:r.url.endswith('/api/schedule/initial-preview') and r.request.method=='POST',timeout=120000) as response:
-            manager.get_by_role('button',name='登入',exact=True).click()
-        self.assertEqual(response.value.status,200,response.value.text())
-        result=response.value.json()
-        manager.wait_for_function("sessionStorage.getItem('shelter-smart-v1:initial-dispatch') !== 'started'",timeout=120000)
-        self.assertEqual(manager.evaluate("sessionStorage.getItem('shelter-smart-v1:initial-dispatch')"),'done')
-        self.assertIn(result['initial_status'],('ready','completed'))
-        self.assertEqual(sum('/api/schedule/initial-preview' in u for u in requests),1)
-        self.assertEqual(sum('/api/schedule/initial-apply/' in u for u in requests),int(result['initial_status']=='ready'))
-        self.assertEqual(sum('/api/schedule/preview?' in u for u in requests),0)
-        self.assertEqual(sum('/api/schedule/apply/' in u for u in requests),0)
+        manager.get_by_role('button',name='登入',exact=True).click()
+        expect(manager.locator('main')).to_be_visible()
+        self.assertIsNone(manager.evaluate("sessionStorage.getItem('shelter-smart-v1:initial-dispatch')"))
+        self.assertEqual(requests,[])
         manager.reload()
         manager.goto(ORIGIN+'/resources')
         expect(manager.get_by_role('group',name='最佳化政策')).to_be_visible()
         policy=manager.get_by_role('button',name='任務覆蓋率優先',exact=True)
         expect(policy).to_be_enabled(timeout=30000)
-        self.assertEqual(sum('/api/schedule/initial-preview' in u for u in requests),1)
+        self.assertEqual(sum('/api/schedule/initial-preview' in u for u in requests),0)
         self.assertEqual(sum('/api/schedule/preview?' in u for u in requests),0)
+        self.assertEqual(sum('/api/schedule/initial-apply/' in u for u in requests),0)
         before=self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id)
         writes=sum('/api/schedule/apply/' in u for u in requests)
         with manager.expect_response(lambda r:'/api/schedule/preview?' in r.url and r.request.method=='POST',timeout=120000) as cancelled:
@@ -1884,7 +1878,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(manager.locator('.weekly-plan')).to_have_count(0)
         expect(policy).to_be_enabled(timeout=30000)
         self.assertEqual(sum('/api/schedule/preview?' in u for u in requests),1)
-        self.assertEqual(sum('/api/schedule/initial-preview' in u for u in requests),1)
+        self.assertEqual(sum('/api/schedule/initial-preview' in u for u in requests),0)
         self.assertEqual(sum('/api/schedule/apply/' in u for u in requests),writes)
         self.assertEqual(self.query_db('SELECT staff_id,day,start,state FROM weekly_tasks WHERE task_id=?',self.task_id),before)
         employee=self.page('02',initial_dispatch=True)

@@ -1,5 +1,7 @@
 onnxruntime==1.23.2
 tokenizers==0.21.4
 ctranslate2==4.6.0
+# CTranslate2 4.6 imports pkg_resources, removed by newer setuptools releases.
+setuptools==80.9.0
 sentencepiece==0.2.1
 opencc-python-reimplemented==0.1.7

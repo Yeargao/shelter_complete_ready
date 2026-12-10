@@ -4,16 +4,21 @@ are reaped on success, failure, pressure or timeout. No fallback predictions.
 """
 import asyncio
 from dataclasses import dataclass
+from contextvars import ContextVar
 import hashlib
 import json
 import logging
 import os
 from pathlib import Path
+from uuid import uuid4
 import subprocess
+import sqlite3
 import sys
 import tempfile
 import threading
 import time
+from functools import lru_cache
+from resource_worker_queue import DurableWorkerQueue, QueueUnavailable
 from resource_priority import PriorityGate, QueueFull, request_priority
 
 MIB=1024*1024
@@ -26,14 +31,20 @@ QUEUE_SECONDS=90
 WORKER_SECONDS=180
 RESERVE=48*MIB
 STOP_MARGIN=16*MIB
-WORKER_RESERVE={'bifor':160*MIB,'adoption':210*MIB,'clip':210*MIB,'clip_text':210*MIB,'translate':240*MIB}
+WORKER_RESERVE={'bifor':160*MIB,'clip':210*MIB,'clip_text':210*MIB,'translate':240*MIB}
 MAX_SEGMENT=32*MIB
 MANIFEST_SCHEMA='bifor-onnx-fp32-segments-v1'
 WORKER_LOCK=threading.Lock()
 SCHEDULE_RUNNING=threading.Event()
+QUEUE_INIT=threading.Lock()
+JOB_PRIORITY=ContextVar("native_job_priority",default=1)
 
 class MemoryUnavailable(RuntimeError):
     pass
+
+class TemporaryPressure(MemoryUnavailable):
+    pass
+
 
 def enabled():
     return os.getenv('SHELTER_LOW_MEMORY_MODE')=='1'
@@ -85,7 +96,9 @@ def memory_sample():
 def choose_batch(remaining,maximum,memory,fixed,per_item,reserve=RESERVE):
     if remaining<1 or maximum<1 or per_item<1 or fixed<0:raise ValueError('Invalid batch constraints')
     n=min(remaining,maximum,(memory.limit-memory.used-reserve-fixed)//per_item)
-    if n<1:raise MemoryUnavailable('Insufficient memory for one item')
+    if memory.limit<reserve+fixed+per_item:
+        raise MemoryUnavailable('Batch reserve exceeds container limit')
+    if n<1:raise TemporaryPressure('Insufficient memory for one item')
     return n
 
 def admit(kind, sample=None):
@@ -94,9 +107,14 @@ def admit(kind, sample=None):
         from resource_solver_bridge import reserve_bytes
         try:required=reserve_bytes(os.getenv('SHELTER_SOLVER_RESERVE_MIB'),MIB)
         except ValueError as exc:raise MemoryUnavailable('Measured solver reserve required') from exc
-    else:required=WORKER_RESERVE[kind]
+    else:
+        if kind not in WORKER_RESERVE:
+            raise MemoryUnavailable('Unsupported production worker')
+        required=WORKER_RESERVE[kind]
+    if m.limit < RESERVE+required:
+        raise MemoryUnavailable('Worker reserve exceeds container limit')
     if m.limit-m.used < RESERVE+required:
-        raise MemoryUnavailable('Insufficient container memory to start model')
+        raise TemporaryPressure('Insufficient container memory to start model')
 
 def manifest(directory,expected_sha,checkpoint_sha):
     from bifor_inference import DIMENSION, PREPROCESS
@@ -122,13 +140,16 @@ def validate_crop_budget(raw):
         if im.width*im.height>MAX_CROP_PIXELS:
             raise ValueError('Low-memory mode: crop exceeds 4 megapixels')
     m=memory_sample()
-    if m.limit-m.used<RESERVE+32*MIB:
-        raise MemoryUnavailable('Insufficient memory to decode image')
+    if m.limit<RESERVE+32*MIB:
+        raise MemoryUnavailable('Image reserve exceeds container limit')
+    while m.limit-m.used<RESERVE+32*MIB:
+        time.sleep(.25)
+        m=memory_sample()
 
-def run_worker(kind,request,crops=()):
+def _execute_worker(kind,request,crops=()):
     # Route-level ASGI admission owns the whole request; this lock also protects
     # non-HTTP callers in the same process. Never run two native runtimes together.
-    if not WORKER_LOCK.acquire(blocking=False):raise MemoryUnavailable('Model worker busy')
+    if not WORKER_LOCK.acquire(blocking=False):raise TemporaryPressure('Model worker busy')
     # Flock the deployed module inode. All Linux workers see the same inode,
     # including workers whose private temporary directories differ.
     lock_file = None
@@ -138,7 +159,7 @@ def run_worker(kind,request,crops=()):
         try:
             fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise MemoryUnavailable("Model worker busy") from exc
+            raise TemporaryPressure("Model worker busy") from exc
         admit(kind)
         with tempfile.TemporaryDirectory(prefix='shelter-model-') as td:
             work=Path(td)
@@ -154,15 +175,8 @@ def run_worker(kind,request,crops=()):
             if kind=='schedule':
                 # Preserve solver budgets, never forward credentials.
                 env.update({k:os.environ[k] for k in ('SHELTER_SOLVER_PHASE_SECONDS','SHELTER_SOLVER_TOTAL_SECONDS','SHELTER_SOLVER_THREADS') if k in os.environ})
-            executable=sys.executable
-            if kind=='adoption':
-                from adoption_worker_env import interpreter
-                try:
-                    executable=interpreter()
-                except (OSError, ValueError) as exc:
-                    raise MemoryUnavailable('Invalid isolated adoption worker environment') from exc
             started=time.monotonic()
-            proc=subprocess.Popen([executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
+            proc=subprocess.Popen([sys.executable,str(ROOT/'low_memory_worker.py'),kind,str(work)],
                                   stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
                                   stderr=subprocess.DEVNULL,env=env,cwd=ROOT,pass_fds=(lock_file.fileno(),))
             peak=0
@@ -171,7 +185,7 @@ def run_worker(kind,request,crops=()):
                 while proc.poll() is None:
                     m=memory_sample();peak=max(peak,m.used)
                     if m.used>=m.limit-STOP_MARGIN:
-                        raise MemoryUnavailable('Worker stopped before memory ceiling')
+                        raise TemporaryPressure('Worker stopped before memory ceiling')
                     if time.monotonic()-started>WORKER_SECONDS:
                         raise MemoryUnavailable('Model worker timeout')
                     time.sleep(.05)
@@ -181,6 +195,8 @@ def run_worker(kind,request,crops=()):
                     if out.is_file() and out.stat().st_size<4096:
                         category=json.loads(out.read_text()).get('error','ProcessExit')
                     LOG.warning('model_worker_failed kind=%s category=%s exit=%d',kind,category,proc.returncode)
+                    if category == 'TemporaryPressure':
+                        raise TemporaryPressure('Native worker needs additional headroom')
                     raise MemoryUnavailable('Model worker failed')
                 if not out.is_file() or out.stat().st_size>2*MIB:
                     raise MemoryUnavailable('Invalid worker response')
@@ -197,6 +213,69 @@ def run_worker(kind,request,crops=()):
         if lock_file is not None:
             lock_file.close()
         WORKER_LOCK.release()
+
+@lru_cache(maxsize=4)
+def _worker_queue(path):
+    return DurableWorkerQueue(path)
+
+
+def native_queue():
+    database = os.getenv('SHELTER_DB_PATH')
+    if database:
+        path = Path(database).resolve().with_suffix('.resource-jobs.sqlite3')
+    else:
+        # Standalone benchmark calls have no application database.
+        path = Path(tempfile.gettempdir()) / f'shelter-resource-jobs-{os.getpid()}.sqlite3'
+    with QUEUE_INIT:
+        return _worker_queue(path)
+
+
+def run_worker(kind, request, crops=(), *, pause=time.sleep):
+    if kind not in (*WORKER_RESERVE, 'schedule'):
+        raise MemoryUnavailable('Unsupported production worker')
+    try:
+        revision = _queue_revision()
+        if not os.getenv("SHELTER_DB_PATH"):
+            revision += uuid4().hex  # Every standalone benchmark trial measures a real run.
+        return native_queue().run(kind, request, tuple(crops), _execute_worker,
+                                  TemporaryPressure, revision=revision, priority=JOB_PRIORITY.get(), pause=pause)
+    except (QueueUnavailable, OSError, sqlite3.Error) as exc:
+        raise MemoryUnavailable('Worker ledger unavailable') from exc
+
+
+def _queue_revision():
+    return _worker_source_revision() + repr(tuple(os.getenv(k) for k in (
+        'SHELTER_SOLVER_PHASE_SECONDS','SHELTER_SOLVER_TOTAL_SECONDS','SHELTER_SOLVER_THREADS')))
+
+
+@lru_cache(maxsize=1)
+def _worker_source_revision():
+    return ''.join(file_hash(ROOT / p) for p in (
+        'low_memory_worker.py','resource_solver_core.py','resource_solver_transport.py'))
+
+
+def recover_native_jobs(stop):
+    # Resume only the solver's pure calculation. Its previous HTTP/apply
+    # transaction is never reconstructed; the normal CAS remains required.
+    def pause(seconds):
+        if stop.wait(seconds):
+            raise QueueUnavailable('Worker recovery stopped')
+
+    while not stop.is_set():
+        try:
+            queue = native_queue()
+            for identity, payload in queue.recoverable():
+                if stop.is_set():
+                    return
+                request = json.loads(payload)
+                if identity != DurableWorkerQueue.identity('schedule', payload, (), _queue_revision()):
+                    queue.discard_obsolete_recovery(identity)
+                    continue
+                run_worker('schedule', request, pause=pause)
+        except (MemoryUnavailable, QueueUnavailable, OSError, sqlite3.Error, ValueError):
+            LOG.warning('resource_recovery_unavailable')
+        stop.wait(2)
+
 
 class SegmentedBifor:
     def __init__(self,checkpoint_sha):
@@ -215,24 +294,6 @@ class SegmentedBifor:
                                   'checkpoint_sha':self.checkpoint_sha},crops)
         if len(values)!=len(crops):raise ValueError('Incomplete worker embeddings')
         return [normalize(v,self.spec) for v in values]
-
-class EvictingAdoptionPredictor:
-    def __init__(self,archive,digest):
-        from adoption_speed import read_model_archive, installed_xgboost_version
-        self.archive=str(Path(archive).resolve());self.digest=digest
-        self.manifest,data=read_model_archive(self.archive,digest,installed_xgboost_version())
-        self.encoder=json.loads(data['encoder.json'])
-
-    def predict(self,profiles):
-        from adoption_speed import validate_profile
-        if not profiles:return []
-        if len(profiles)>1000:raise ValueError('Too many profiles for low-memory mode')
-        for p in profiles:validate_profile(p)
-        values=run_worker('adoption',{'archive':self.archive,'digest':self.digest,'profiles':profiles})
-        import math
-        if len(values)!=len(profiles) or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=4 for v in values):
-            raise ValueError('Invalid worker predictions')
-        return values
 
 def foreground_read_eligible(scope, path, headers):
     """Narrow read-only overlap; no model, write, unbounded catalog or photo upload."""
@@ -399,12 +460,16 @@ class BudgetMiddleware:
                 if acquired:self._read_lane.release()
                 self._read_waiters-=1
         priority=request_priority(path,scope.get('method'),headers)
-        try:
-            await self.lock.acquire(priority,max_waiters=MAX_QUEUE,timeout=QUEUE_SECONDS)
-        except QueueFull:
-            return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
-        except TimeoutError:
-            return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
+        while True:
+            try:
+                await self.lock.acquire(priority,max_waiters=MAX_QUEUE,timeout=QUEUE_SECONDS)
+                break
+            except QueueFull:
+                return await self.reject(scope,receive,send,503,'系統記憶體排隊已滿，請稍後重試。')
+            except TimeoutError:
+                if priority == 0:
+                    return await self.reject(scope,receive,send,503,'系統繁忙，請稍後重試。')
+        priority_token = JOB_PRIORITY.set(priority)
         self._preview_active=(uid==1 and scope.get('method')=='POST'
             and path in ('/api/schedule/initial-preview','/api/schedule/preview')
             and os.getenv('SHELTER_SOLVER_WORKER_ENABLED')=='1'
@@ -419,15 +484,18 @@ class BudgetMiddleware:
                 try:
                     if int(headers.get(b'content-length',b'0'))>body_limit:
                         return await self.reject(scope,receive,send,413,'低記憶體模式：照片請求不可超過 5 MiB。')
-                    if '/bifor/' in path:admit('bifor')
-                    elif path.endswith('/check-preview'):admit('clip')
-                    elif path in ('/api/adoption/browse','/api/adoption/browse-page'):
-                        # Actual model misses still pass the worker admission.
-                        m=memory_sample()
-                        if m.limit-m.used<RESERVE:
-                            raise MemoryUnavailable('Insufficient browse headroom')
-                except (ValueError,MemoryUnavailable):
-                    return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
+                    if path in ('/api/adoption/browse','/api/adoption/browse-page'):
+                        while True:
+                            sample = memory_sample()
+                            if sample.limit < RESERVE:
+                                raise MemoryUnavailable('Base reserve exceeds container limit')
+                            if sample.limit-sample.used >= RESERVE:
+                                break
+                            await asyncio.sleep(.25)
+                except MemoryUnavailable:
+                    return await self.reject(scope,receive,send,503,'無法驗證記憶體容量。')
+                except ValueError:
+                    return await self.reject(scope,receive,send,400,'無效的請求長度。')
                 # Count streamed bytes, including chunked requests. Limit the
                 # buffered body before the framework allocates/parses JSON.
                 body=bytearray()
@@ -452,11 +520,9 @@ class BudgetMiddleware:
                         return {'type':'http.request','body':data,'more_body':False}
                     return await original()
                 receive=replay
-            elif path=='/api/adoption/recommendations':
-                try:admit('adoption')
-                except MemoryUnavailable:return await self.reject(scope,receive,send,503,'目前記憶體不足，請稍後重試。')
             await self.app(scope,receive,send)
         finally:
+            JOB_PRIORITY.reset(priority_token)
             self._preview_active=False
             if self._read_active:self._release_pending=True
             else:self.lock.release()
