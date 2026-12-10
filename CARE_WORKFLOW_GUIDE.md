@@ -318,6 +318,10 @@ P17 D-03 follow-up: if existing occupied intervals are incomplete or out of rang
 
 員工資料及請假採置中彈出視窗；儲存仍遵循原確認流程。重新排程採全域預覽、檢查任務變動、確認儲存。局部排程暫停，舊更正申請及未解決資源衝突的前端入口移除；既有歷史紀錄、照護更正新流程和後端安全檢查不刪除。
 
+## 本地離線領養分析候選
+
+現行隔離展示模式的 API 由 SQLite 衍生表讀取領養等待指數及 SHAP。既有照護條件與推薦資格獨立核對，無分數的動物可在分析瀏覽顯示，未列入有分數的推薦順位。圖表使用 raw margin，顯示用的 0–4 指數為獨立欄位。外觀搜尋由既有 CLIP 與索引處理。現行候選前端移除登入後自動派工，資源配置保留手動預覽和確認。原生運算沿用 PriorityGate 與既有 Worker，SQLite 側車租約可恢復派工純計算，私人照片及文字工作需要原請求重新接續。資料、指令和驗證範圍見 [LOCAL_RUNBOOK.md](LOCAL_RUNBOOK.md)。
+
 ## 領養研究隔離（待驗收）
 領養 API 只允許管理者，現階段因原論文映射未確認而拒絕推薦（503）。不修改動物、入離所、照護、派工或資料庫；原四大照護規則及資料保持。資料稽核與研究阻礙見 [research/adoption/README.md](research/adoption/README.md)。
 

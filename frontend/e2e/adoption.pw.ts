@@ -7,7 +7,7 @@ import {installVisualFonts, fontEvidence, settleLoginFonts} from './visualFontFi
 const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
   cwd: process.env.SHELTER_VISUAL_FRONTEND, encoding: 'utf8',
 }).trim();
-const dir = path.join('.evidence', sha);
+const dir = process.env.SHELTER_VISUAL_OUTPUT || path.join('.evidence', sha);
 const widths = [320, 360, 390, 768, 1024, 1280, 1440];
 const description = 'longhaired'.repeat(14);
 
@@ -78,7 +78,7 @@ for (const width of widths) {
     test('adoption results and care filter', async ({page}) => {
       await page.addInitScript(() => sessionStorage.setItem('shelter_session',
         JSON.stringify({role: 'manager', user_id: 1})));
-      const dog = {animal_id: 1, name: '測試犬', species: 'dog', breed: '米克斯', age_months: 12,
+      const dog = {animal_id: 1, name: '測試犬', species: 'dog', breed: '米克斯', age_months: 12, intake_date:'2024-01-31',
         dewormed: 'yes', vaccinated: 'yes', sterilized: 'no', health: 'healthy', predicted_adoption_speed: 2};
       let previewCalls=0,confirmedCalls=0,browseCalls=0;
       let failNextBrowse=false;
@@ -93,6 +93,11 @@ for (const width of widths) {
         }
         if (url.pathname === '/api/adoption/questionnaire')
           return route.fulfill({json: {data_scope: 'bifor_synthetic_showcase', visual_browse: visualBrowse}});
+        if (url.pathname === '/api/adoption/analysis/1') {
+          return route.fulfill({json:{animal:{...dog,id:1},status:'analyzed',score:2,
+            base_value:1.5,raw_margin:2,model_output:2,model_version:'fixture',
+            analyzed_at:'2026-12-10T00:00:00Z',contributions_json:[{feature:'Age',value:12,shap:0.5}]}});
+        }
         if (url.pathname === '/api/adoption/browse-page') {
           const {snapshot_id,page} = route.request().postDataJSON();
           const source=snapshots.get(snapshot_id);
@@ -129,10 +134,19 @@ for (const width of widths) {
         await expect(hero).toBeVisible();
         await expect(hero.getByRole('button')).toHaveCount(0);
         await expect(page.getByRole('article').getByRole('link')).toHaveCount(1);
-        await expect(page.getByRole('link',{name:'查看詳情：測試犬'})).toHaveAttribute('href','/animals/1');
+        await expect(page.getByRole('link',{name:'查看詳情：測試犬'})).toHaveAttribute('href','/adoption/1');
         expect(await hero.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
       }
       await capture(page, width, 'rank');
+      if (!process.env.SHELTER_VISUAL_FRONTEND) {
+        await page.getByRole('link',{name:'查看詳情：測試犬'}).click();
+        await expect(page).toHaveURL(/\/adoption\/1$/);
+        await expect(page.getByRole('heading',{name:'SHAP 特徵貢獻'})).toBeVisible();
+        await expect(page.getByText('年齡（月） · 特徵值 12 · 貢獻 +0.500000')).toBeVisible();
+        await capture(page, width, 'analysis-detail');
+        await page.getByRole('link',{name:'返回領養分析'}).click();
+        await expect(page.getByRole('article')).toContainText('測試犬');
+      }
       await page.getByLabel('描述想找的動物').fill(description);
       await page.getByRole('button', {name: '搜尋', exact: true}).click();
       await expect(page.getByRole('article')).toContainText('0.250');

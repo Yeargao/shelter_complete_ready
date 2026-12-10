@@ -31,14 +31,22 @@ class ResourceAdmission(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(messages[0]['status'],200)
         self.assertEqual(calls[0]['body'],b'{}')
 
-    async def test_browse_denies_when_base_reserve_exhausted(self):
+    async def test_browse_waits_before_reading_body_when_base_reserve_exhausted(self):
+        await self._assert_wait_for_base_reserve('/api/adoption/browse')
+
+    async def _assert_wait_for_base_reserve(self, path):
         messages=[]
-        async def app(*args): self.fail('Must not reach app')
-        async def receive(): self.fail('Must not read body')
+        async def app(scope,receive,send):
+            self.assertEqual((await receive())['body'],b'{}')
+            await send({'type':'http.response.start','status':200,'headers':[]})
+        async def receive():
+            self.assertGreaterEqual(probe.call_count,2)
+            return {'type':'http.request','body':b'{}','more_body':False}
         async def send(msg): messages.append(msg)
-        with patch('low_memory_runtime.memory_sample',return_value=Memory(480*MIB,512*MIB)):
-            await self.make_gate(app)(scope('/api/adoption/browse'),receive,send)
-        self.assertEqual(messages[0]['status'],503)
+        with patch('low_memory_runtime.memory_sample',side_effect=[Memory(480*MIB,512*MIB),
+                                                                    Memory(400*MIB,512*MIB)]) as probe:
+            await self.make_gate(app)(scope(path),receive,send)
+        self.assertEqual(messages[0]['status'],200)
 
     async def test_browse_still_bounds_body(self):
         messages=[]
@@ -62,14 +70,9 @@ class ResourceAdmission(unittest.IsolatedAsyncioTestCase):
             async def oversize():return {'type':'http.request','body':b'x'*4097,'more_body':False}
             await self.make_gate(app)(scope('/api/adoption/browse-page'),oversize,send)
             self.assertEqual(messages[0]['status'],413);self.assertEqual(len(calls),1)
-    async def test_snapshot_page_denies_exhausted_base_reserve(self):
-        messages=[]
-        async def app(*args):self.fail('Must not reach app')
-        async def receive():self.fail('Must not read body')
-        async def send(msg):messages.append(msg)
-        with patch('low_memory_runtime.memory_sample',return_value=Memory(480*MIB,512*MIB)):
-            await self.make_gate(app)(scope('/api/adoption/browse-page'),receive,send)
-        self.assertEqual(messages[0]['status'],503)
+    async def test_snapshot_page_waits_for_base_reserve(self):
+        await self._assert_wait_for_base_reserve('/api/adoption/browse-page')
+
     async def test_foreground_precedes_login_preview(self):
         order=[]; entered=asyncio.Event(); release=asyncio.Event()
         async def app(s,receive,send):

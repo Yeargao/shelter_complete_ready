@@ -87,6 +87,11 @@ class SnapshotTests(unittest.TestCase):
     def test_replacement_of_db(self):
         token=self.put();replacement=self.db.with_name('new.sqlite3')
         with closing(sqlite3.connect(replacement)) as c, c:c.execute('CREATE TABLE animals(id INTEGER)')
+        if sys.platform == 'win32':
+            # Win32 SQLite handles deny replacement until the watcher releases its handle.
+            with self.assertRaises(PermissionError):
+                replacement.replace(self.db)
+            self.store.entries[token].watch.close()
         replacement.replace(self.db)
         with self.assertRaises(SnapshotExpired):self.page(token)
     def test_other_sidecar_write_does_not_invalidate(self):

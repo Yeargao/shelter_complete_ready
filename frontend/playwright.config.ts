@@ -18,7 +18,7 @@ export default defineConfig({
       args: ['--disable-lcd-text','--disable-font-subpixel-positioning','--font-render-hinting=none']},
   },
   webServer: {
-    command: './node_modules/.bin/vite --port 4174 --strictPort',
+    command: 'node node_modules/vite/bin/vite.js --port 4174 --strictPort',
     cwd: process.env.SHELTER_VISUAL_FRONTEND || process.cwd(),
     env: {VITE_SHELTER_DEMO: 'false', VITE_API_URL: ''},
     url: 'http://127.0.0.1:4174',

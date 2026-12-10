@@ -75,3 +75,5 @@ frontend/e2e/reference/
 
 # Generated build-time isolated adoption inference environment
 /backend/.adoption-inference-venv/
+*.resource-jobs.sqlite3
+*.resource-jobs.sqlite3-*

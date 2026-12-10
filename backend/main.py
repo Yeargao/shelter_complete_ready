@@ -105,12 +105,6 @@ async def auth_guard(request:Request,call_next):
   await run_in_threadpool(refresh_photo_inventory_safely)
  if response.status_code<300 and not path.endswith(('/photo-analysis','/amendments','-preview')) and request.method in ('POST','PATCH','PUT','DELETE') and (path.startswith(('/api/animals','/api/schedule/tasks','/api/schedule/care-facts/','/api/agent/actions','/api/agent/report-drafts/','/api/tasks')) or path=='/api/smart/task'):
   await run_in_threadpool(refresh_consistency_safely)
-  if adoption_only_enabled() and low_memory_enabled():
-   if getattr(request.state,'resource_overlap_care',False):
-    # Derived warming is best-effort; current-feature read-through is authoritative.
-    # Never start a second native model while a schedule worker is active.
-    logging.getLogger(__name__).info('resource_overlap_care_score_warm_deferred')
-   else:await run_in_threadpool(refresh_adoption_scores_safely)
  return response
 
 def refresh_photo_inventory_safely():
@@ -133,15 +127,6 @@ def refresh_consistency_safely():
  except Exception:
   logging.getLogger(__name__).exception('Incremental consistency refresh failed')
 
-
-def refresh_adoption_scores_safely():
- # The business transaction has committed. A derived cache failure must not
- # report that write as failed or cause the client to repeat it.
- try:
-  from adoption_score_cache import refresh_showcase_scores
-  refresh_showcase_scores(DB,connect)
- except Exception as exc:
-  logging.getLogger(__name__).warning('Adoption score refresh deferred: %s',type(exc).__name__)
 
 @contextmanager
 def connect():
@@ -1271,3 +1256,13 @@ if low_memory_enabled():
   raise RuntimeError('Low-memory runtime requires the explicitly isolated synthetic showcase')
  if int(os.getenv('WEB_CONCURRENCY','1'))!=1:raise RuntimeError('Low-memory runtime requires a single ASGI worker')
  app.add_middleware(BudgetMiddleware,verify_token=verify_token)
+ from low_memory_runtime import recover_native_jobs
+ @app.on_event('startup')
+ def start_resource_recovery():
+  stop=threading.Event()
+  app.state.resource_recovery_stop=stop
+  threading.Thread(target=recover_native_jobs,args=(stop,),daemon=True).start()
+
+ @app.on_event('shutdown')
+ def stop_resource_recovery():
+  app.state.resource_recovery_stop.set()

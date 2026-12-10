@@ -9,9 +9,9 @@ import json
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import unicodedata
 import zipfile
+from clip_asset_download import download
 from clip_onnx import digest_file
 
 REPO="Second-Dawn-Lab/owll-language-packs"
@@ -24,7 +24,7 @@ FILES={"model.bin","config.json","shared_vocabulary.json","source.spm","target.s
 def prepare(root):
     root=Path(root); dest=root/"translation";dest.mkdir()
     archive=root/PACK
-    subprocess.run(["curl","--fail","--location","--proto","=https","--connect-timeout","15","--max-time","180","--max-filesize","104857600","--output",str(archive),f"https://huggingface.co/{REPO}/resolve/{REV}/{PACK}"],check=True)
+    download(f"https://huggingface.co/{REPO}/resolve/{REV}/{PACK}", archive, 104857600)
     if digest_file(archive)!=SHA:raise ValueError("Translation archive hash mismatch")
     # Extract only required data, never trust archive paths or executable members.
     with zipfile.ZipFile(archive) as z:

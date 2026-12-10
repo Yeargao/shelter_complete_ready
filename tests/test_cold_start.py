@@ -96,7 +96,10 @@ with TestClient(main.app) as client:
     with main.connect() as db: assert tuple(db.iterdump())==before
     paths=main.app.openapi()['paths']
     assert not any(p.startswith(('/api/stage2/','/api/occupancy/')) for p in paths)
-    assert {p for p in paths if p.startswith('/api/adoption/')}=={'/api/adoption/questionnaire','/api/adoption/recommendations','/api/adoption/browse','/api/adoption/criteria-preview','/api/adoption/browse-page'}
+    assert {p for p in paths if p.startswith('/api/adoption/')}=={'/api/adoption/questionnaire','/api/adoption/recommendations','/api/adoption/browse','/api/adoption/criteria-preview','/api/adoption/browse-page','/api/adoption/analysis/{animal_id}'}
+    assert client.get('/api/adoption/analysis/1').status_code==401
+    assert client.get('/api/adoption/analysis/1',headers=staff).status_code==403
+    assert client.get('/api/adoption/analysis/1',headers=headers).status_code==503
     assert client.get('/api/adoption/questionnaire',headers=headers).status_code==503
     assert client.get('/api/adoption/questionnaire',headers=staff).status_code==403
     assert client.post('/api/adoption/recommendations',headers=headers,json={'questionnaire_version':'unverified','answers':{'1':3}}).status_code==503

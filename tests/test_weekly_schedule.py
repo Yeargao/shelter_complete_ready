@@ -1,5 +1,5 @@
-
 """HTTP regression tests with real CP-SAT and a separate temporary SQLite per test."""
+from contextlib import closing
 import base64
 import json
 from datetime import datetime
@@ -80,6 +80,39 @@ class WeeklyTests(unittest.TestCase):
             self.assertTrue(self.request('POST','/api/schedule/initial-apply/'+plan).json()['changed'])
             self.assertFalse(self.request('POST','/api/schedule/initial-apply/'+plan,headers=other).json()['changed'])
             self.assertEqual(self.request('POST',preview).json()['initial_status'],'completed')
+
+    def test_resource_queue_preview_and_apply_only_once(self):
+        from low_memory_runtime import TemporaryPressure
+        from resource_solver_core import solve
+        from resource_solver_transport import execute
+        from resource_worker_queue import DurableWorkerQueue
+
+        self.add('健康狀態待確認', priority=0)
+        queue = DurableWorkerQueue(self.main.DB.with_suffix('.resource-jobs.sqlite3'))
+        executions = []
+        def worker(kind, request, crops):
+            executions.append(kind)
+            return [execute(request, solve)]
+        def submit(kind, request):
+            return queue.run(kind, request, (), worker, TemporaryPressure)
+        flags = {'SHELTER_LOW_MEMORY_MODE':'1', 'SHELTER_SOLVER_WORKER_ENABLED':'1',
+                 'SHELTER_SOLVER_RESERVE_MIB':'128'}
+        with patch.dict('os.environ',flags), patch('low_memory_runtime.run_worker',side_effect=submit):
+            first=self.request('POST',PREVIEW).json()
+            second=self.request('POST',PREVIEW).json()
+            plan=first['plan_id']
+            self.assertTrue(plan)
+            self.assertEqual(second['plan_id'],plan)
+            self.assertEqual(executions,['schedule'])
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM weekly_plans').fetchone()[0],1)
+            self.request('POST','/api/schedule/apply/'+plan)
+            with self.main.connect() as db:
+                committed=db.execute('SELECT count(*) FROM weekly_applied').fetchone()[0]
+            self.assertEqual(committed,1)
+            self.request('POST','/api/schedule/apply/'+plan,expected=409)
+            with self.main.connect() as db:
+                self.assertEqual(db.execute('SELECT count(*) FROM weekly_applied').fetchone()[0],committed)
 
     def test_resource_animal_page_real_http(self):
         image=BytesIO()
@@ -4914,7 +4947,7 @@ os._exit(73)
         self.assertEqual(path.read_bytes(),before)
         import sqlite3
         old=path.parent/'old-duration.sqlite3'
-        with sqlite3.connect(old) as db:
+        with closing(sqlite3.connect(old)) as db, db:
             db.execute('CREATE TABLE legacy_fixture(id INTEGER)')
         before_old=old.read_bytes()
         missing=diagnose(old)

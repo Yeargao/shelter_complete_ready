@@ -117,7 +117,7 @@ def refresh_showcase_scores(db_path, connect, predictor=None):
     from adoption_showcase import ARCHIVE, MODEL_SHA
     from adoption_priority_policy import QUESTIONS
     from bifor_showcase_seed import SyntheticShowcaseAdoptionService
-    from low_memory_runtime import enabled as low_memory_enabled, EvictingAdoptionPredictor
+    from low_memory_runtime import enabled as low_memory_enabled
     if not (enabled() and is_path(db_path) and low_memory_enabled()
             and os.getenv("ADOPTION_EXPERIMENTAL_ENABLED") == "1"
             and os.getenv("ADOPTION_SHOWCASE_ENABLED") == "1"
@@ -126,7 +126,10 @@ def refresh_showcase_scores(db_path, connect, predictor=None):
             and Path(os.environ["SHELTER_DB_PATH"]).resolve() == Path(db_path).resolve()):
         return False
     if predictor is None:
-        predictor = EvictingAdoptionPredictor(ARCHIVE, MODEL_SHA)
+        if os.getenv('SHELTER_OFFLINE_ADOPTION_RESEARCH')!='1':
+            return False
+        from adoption_speed import AdoptionSpeedPredictor
+        predictor = AdoptionSpeedPredictor(ARCHIVE, MODEL_SHA)
     cache = CachedAdoptionPredictor(predictor, db_path)
     with connect() as db:
         SyntheticShowcaseAdoptionService(cache).recommendations(db, dict.fromkeys(QUESTIONS, 2))

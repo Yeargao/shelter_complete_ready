@@ -74,17 +74,6 @@ def clip_vectors(weights,paths):
         batches.append(n);offset+=n
     return result,batches
 
-def adoption_values(archive,digest,profiles):
-    from adoption_speed import AdoptionSpeedPredictor
-    model=AdoptionSpeedPredictor(archive,digest)
-    model.model.set_param({'nthread':1})
-    result=[];batches=[];offset=0
-    while offset<len(profiles):
-        n=choose_batch(len(profiles)-offset,32,memory_sample(),12*MIB,64*1024)
-        result.extend(model.predict(profiles[offset:offset+n]))
-        batches.append(n);offset+=n
-    return result,batches
-
 def main():
     kind=sys.argv[1];root=Path(sys.argv[2])
     req=json.loads((root/'request.json').read_text())
@@ -107,9 +96,6 @@ def main():
         from resource_solver_core import solve
         from resource_solver_transport import execute
         values=[execute(req,solve)];batches=[1]
-    elif kind=='adoption':
-        if not 1<=len(req['profiles'])<=1000:raise ValueError('Invalid profile count')
-        values,batches=adoption_values(req['archive'],req['digest'],req['profiles'])
     else:raise ValueError('Unknown model')
     (root/'result.json').write_text(json.dumps({'values':values,'batches':batches},allow_nan=False))
 

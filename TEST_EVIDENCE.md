@@ -1313,3 +1313,16 @@ Candidate source 7108dca64ceed919539a11a46160c273928193e3, Draft PR #38. Source 
 ## PR39 third candidate exact-head checks (2026-12-10 Asia/Taipei)
 
 - Source 80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc: [Chat agent regression 48467151874](https://github.com/Yeargao/shelter_complete_ready/actions/runs/48467151874), backend 148881963091 final 140/140 HTTP passed (20.205s); frontend/historical successful; real Gemini skipped. [Document consistency 48467151915](https://github.com/Yeargao/shelter_complete_ready/actions/runs/48467151915), [Graphify 48467151972](https://github.com/Yeargao/shelter_complete_ready/actions/runs/48467151972) and [Amendment operational 48467151899](https://github.com/Yeargao/shelter_complete_ready/actions/runs/48467151899) passed. Publisher 4fc2a990d669274c5074bc4546cd395f680a4c06: full tree diff, 347 generated-only files. First-source 1e73e6a N3 responsive UX passed; browser run cancelled on supersession, not acceptance. New exact-source evidence pending.
+
+## 2026-12-10 — 本地離線領養分析候選
+
+基準 51c902058b984cd9519503306c6439e3cb973255。在任何程式修改前，`python tests/test_agent_live_api.py` 13 項、四個相關 unittest 套件 38 項通過。候選實際固定版 XGBoost 3.1.3 分析合成種子 80 筆，0 筆不可用。與基準原始 XGBoost 預測最大絕對誤差 0，SHAP raw margin 加總最大誤差 1.2261116353329271e-06。SQLite integrity_check 和 foreign_key_check 通過。離線驗收套件 5 項及 HTTP 13 項通過。Windows 模型套件不存在的服務程序已核對實際 SQLite 80 筆列表及 SHAP API 內容。TypeScript 檢查及日期斷言通過。證據在 Git 忽略的 frontend/.evidence/local-baseline-51c9020 與 frontend/.evidence/local-candidate。既有快照替換測試、Vite/Vitest/Playwright 及 Docker 容器環境限制見 BLOCKERS.md。未取得完整本地驗收、正式研究驗收或候選遠端證據。
+
+本地取證續驗使用固定 SHA 匯出基準及同設定打包的候選，Chromium 與既有字型 fixture 配對七種寬度，兩邊各 14 項入所重複檢查及領養搜尋、篩選個別通過。合成 SQLite 的 live-browser 測試在九種寬度核對管理卡片、離所取消、SHAP 圖表及桌面助理區域，另核對過期、尚未分析及員工路由限制。22 張 PNG 與 JSON sidecars 保存在 final-live-screenshots。真實登入與載入資源配置無派工 POST。追加的 WAL 及禁止網路連線驗證使離線套件共 6 項通過。Vitest 3 項和含新分析端點角色驗證的 cold-start 3 項通過。Windows 週間排程 146 項有兩項 Windows 專屬錯誤，現有 SQLite 快照替換測試有一項檔案鎖錯誤。正式保護的登入參考圖、Linux 記憶體／容器與共用持久佇列尚未驗收。操作審查沒有 operational errors，仍有歷史文件審查 advisory。
+### 2026-12-10 本地資源佇列續驗
+
+固定來源基準 51c902058b984cd9519503306c6439e3cb973255。六項佇列測試通過，包括實際程序結束後的 fencing、啟動恢復、實際 CP-SAT 子程序及失敗與壓力注入。HTTP 重複預覽同一份 SQLite 只執行一次純求解、儲存一行，第一次套用後第二次回 409。原 Windows 兩項週間排程錯誤各自重測成功，快照 16 項通過，Dispatch Ledger 10 項通過及一項 POSIX 權限斷言跳過。admission 7 項、priority 8 項、solver bridge 8 項、受影響的 cold-start 1 項通過。
+
+Windows 獨立環境驗證五個固定 CLIP 套件及 CTranslate2 所需 setuptools 80.9.0，沒有 XGBoost 或 SHAP。真正 pinned CLIP 建置完成 240 張影像索引，合併既有模型已驗證的 80 筆分析資料後，真實 OPUS-MT 與 CLIP text Worker 完成 80 筆公開合成犬搜尋。Windows 主機的併發圖像及文字任務測到同時原生程序數為 1，兩者回傳均為 512 維。此結果不構成 Linux cgroup 受限容器測試。
+
+Chrome 使用固定基準與候選的現有 build，登入 form 在 320、360、390、768、1024、1280、1440 px 每組配對差異 0 px，原 reference 目錄未寫入。官方原始基準圖傳輸與 Linux Docker pipe 權限受阻。正式登入圖、512 MiB 記憶體配對與真實 Linux CLIP 容器仍待驗證。操作文件審查沒有 operational errors，歷史 advisory 保留。所有本機紀錄位於 frontend/.evidence/local-candidate。沒有遠端寫入、正式資料操作或候選部署。

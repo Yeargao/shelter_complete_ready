@@ -31,6 +31,10 @@ def request_priority(path, method, headers):
     return 0
 
 
+def effective_priority(priority, queued_at, now, aging_seconds=10.0):
+    return max(0, priority - int(max(0, now - queued_at) / aging_seconds))
+
+
 @dataclass(eq=False)
 class _Waiter:
     priority: int
@@ -94,6 +98,6 @@ class PriorityGate:
             return
         now = self._clock()
         # min is stable: FIFO within equal effective priority, including aged jobs.
-        waiter = min(self._queue, key=lambda w: max(0, w.priority - int(max(0, now - w.queued_at) / self._aging)))
+        waiter = min(self._queue, key=lambda w: effective_priority(w.priority, w.queued_at, now, self._aging))
         self._queue.remove(waiter)
         waiter.future.set_result(None)

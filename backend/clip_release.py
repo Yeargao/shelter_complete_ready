@@ -10,9 +10,9 @@ import os
 from pathlib import Path
 import shutil
 import sqlite3
-import subprocess
 import tempfile
 from adoption_only_runtime import SEED,DIGEST,is_path,validate_db,enrich_fresh_demo
+from clip_asset_download import download
 from clip_onnx import SPEC,REPOSITORY,REVISION,WEIGHT_SHA256,digest_file
 
 DEFAULT=Path(__file__).resolve().parent/"clip_assets"
@@ -62,13 +62,13 @@ def build(root):
         stage=Path(directory)/"assets"
         stage.mkdir()
         model=stage/"clip.onnx"
-        subprocess.run(["curl","--fail","--location","--proto","=https",
-            "--connect-timeout","15","--max-time","180","--max-filesize","104857600",
-            "--output",str(model),f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/onnx/vision_model_quantized.onnx"],check=True)
+        source_url = f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}"
+        download(f"{source_url}/onnx/vision_model_quantized.onnx", model, 104857600)
         if digest_file(model)!=WEIGHT_SHA256:raise ValueError("CLIP weight digest mismatch")
         from clip_text import TEXT_SHA256
-        for remote,local,cap in (("onnx/text_model_quantized.onnx","text.onnx","83886080"),("tokenizer.json","tokenizer.json","4194304")):
-            subprocess.run(["curl","--fail","--location","--proto","=https","--connect-timeout","15","--max-time","180","--max-filesize",cap,"--output",str(stage/local),f"https://huggingface.co/{REPOSITORY}/resolve/{REVISION}/{remote}"],check=True)
+        for remote, local, cap in (("onnx/text_model_quantized.onnx", "text.onnx", 83886080),
+                                   ("tokenizer.json", "tokenizer.json", 4194304)):
+            download(f"{source_url}/{remote}", stage/local, cap)
         if digest_file(stage/"text.onnx")!=TEXT_SHA256:raise ValueError("Text model digest mismatch")
         (stage/"text_manifest.json").write_text(json.dumps({"revision":REVISION,"model_sha256":TEXT_SHA256,"tokenizer_sha256":digest_file(stage/"tokenizer.json")},sort_keys=True))
         from clip_translate import prepare as prepare_translation
@@ -110,6 +110,4 @@ if __name__=="__main__":
     parser.add_argument("--build",action="store_true",required=True)
     parser.add_argument("--assets",type=Path,default=assets_dir())
     args=parser.parse_args()
-    from adoption_worker_env import build as build_adoption_worker
-    build_adoption_worker()
     build(args.assets)

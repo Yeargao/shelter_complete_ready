@@ -1,3 +1,14 @@
+# Active blockers — 本地離線領養分析
+
+- Docker Desktop 程序可見。預設 pipe 不存在，明確的 Linux pipe 在 managed session 拒絕存取。512 MiB/no-swap、0.1 CPU 的前後記憶體比較、CLIP 真實容器及乾淨 image 啟動待測。
+- Windows 標準 Vite CLI 的 esbuild 設定載入受父目錄權限限制。已改用同一設定直接啟動前端建置、Vitest 與 Chromium，本地範圍已取證。受保護的登入參考 PNG 沒有提供，原像素比對未完成。
+- 已取得 GitHub `48470441448` 的 artifact 參考。本機 GitHub CLI 下載得 HTTP 401，connector 檔案無法轉移至工作區。受保護的登入 form 參考圖比對維持原門檻。
+- 未提供營運 SQLite 的經授權本機副本與核准來源映射。正式 Render 設定與 SQLite 持久化未驗證。已用公開合成種子驗證離線流程。
+- SQLite 側車與派工租約恢復已有本地測試。CLIP/BIFOR 私有輸入不落盤，需要原請求重新提交。Windows 真實 CLIP 主機測試已通過，真實容器競爭、重啟及 512 MiB 測量仍待驗證。Render Free 的本地 SQLite/側車不具永久持久性，未變更服務。
+- .git/FETCH_HEAD 無寫入權限。以 GitHub REST 唯讀核對最新 main 與 open PR，沒有寫入遠端。
+
+---
+
 # Active blockers — CGPT mobile screenshot fixes
 
 - First candidate HTTP 139/139 passed in GitHub CI; document and Graphify audits failed on missing active checkpoint fields (corrected in second candidate, pending exact CI). Local network DNS prevented Git clone; no local execution evidence. Verify exact candidate CI and actual browser screenshots before acceptance.

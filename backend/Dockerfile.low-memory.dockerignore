@@ -1,0 +1,16 @@
+**
+!backend/
+!backend/**
+backend/**/__pycache__/
+backend/**/.env*
+backend/uploads/
+backend/clip_assets/
+backend/**/*.sqlite3
+backend/**/*.sqlite3-*
+!backend/showcase.sqlite3
+!backend/adoption_assets/adoption_only_seed.sqlite3
+backend/adoption_assets/adoption_speed_model_only.zip
+backend/.adoption-inference-venv
+backend/adoption_worker_env.py
+backend/requirements-adoption.txt
+backend/requirements-adoption-speed.txt
