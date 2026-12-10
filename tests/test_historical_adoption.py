@@ -16,12 +16,12 @@ from offline_adoption import SavedShowcase, saved
 from offline_analysis import TABLE, backup
 
 
-@unittest.skipUnless(os.getenv('SHELTER_TEST_ANALYSIS_DB'), 'Verified 80-row synthetic analysis fixture required')
+@unittest.skipUnless(os.getenv('SHELTER_TEST_HISTORICAL_ANALYSIS_DB'), 'Pinned original historical analysis fixture required')
 class HistoricalAdoptionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.source = Path(os.environ['SHELTER_TEST_ANALYSIS_DB']).resolve(strict=True)
+        self.source = Path(os.environ['SHELTER_TEST_HISTORICAL_ANALYSIS_DB']).resolve(strict=True)
         self.sha = hashlib.sha256(self.source.read_bytes()).hexdigest()
         self.assertEqual(self.sha, '9b08ecd3581a62341aa19c69e444e6d6a5dc0b3e8df86fe4a2ebb240ee375984')
         self.path = backup(self.source, Path(self.tmp.name) / 'demo.sqlite3')
