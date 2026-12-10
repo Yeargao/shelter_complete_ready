@@ -112,14 +112,30 @@ class Scores(unittest.TestCase):
     def test_worker_lock_spans_processes(self):
         import fcntl
         import low_memory_runtime as rt
+        # Probe only the single-attempt boundary: public run_worker retries
+        # temporary contention, and adoption is not a supported native worker.
+        check = """import low_memory_runtime as rt
+import sys
+class AdmissionReached(Exception): pass
+def stop(kind):
+    assert kind == 'clip'
+    raise AdmissionReached()
+rt.admit = stop
+try: rt._execute_worker('clip', {})
+except rt.TemporaryPressure as exc:
+    assert sys.argv[1] == 'held' and str(exc) == 'Model worker busy', str(exc)
+except AdmissionReached:
+    assert sys.argv[1] == 'released', 'admission entered while external lock held'
+else: raise AssertionError('unexpected worker execution')
+assert not rt.WORKER_LOCK.locked(), 'process lock leaked'
+"""
+        env = {**os.environ, "PYTHONPATH": str(BACKEND)}
         with open(rt.__file__, "rb") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            check = """from low_memory_runtime import run_worker, MemoryUnavailable
-try: run_worker('adoption', {})
-except MemoryUnavailable as exc: assert str(exc) == 'Model worker busy', str(exc)
-else: raise AssertionError('worker admitted')"""
-            subprocess.run([sys.executable, "-c", check], check=True,
-                           env={**os.environ, "PYTHONPATH": str(BACKEND)}, timeout=10)
+            subprocess.run([sys.executable, "-c", check, "held"], check=True,
+                           env=env, timeout=10)
+        subprocess.run([sys.executable, "-c", check, "released"], check=True,
+                       env=env, timeout=10)
 
 
 if __name__ == "__main__":

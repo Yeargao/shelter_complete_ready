@@ -101,5 +101,48 @@ class OfflineDemoTests(unittest.TestCase):
         self.assertEqual(file_sha(self.seed), seed_sha)
 
 
+    def source_only(self):
+        with closing(sqlite3.connect(self.seed)) as db, db:
+            db.execute('DROP TABLE clip_intake_checks')
+            db.execute('DROP TABLE clip_photo_embeddings')
+
+    def test_source_only_exact_release_and_saved_status(self):
+        self.source_only()
+        before = self.business(self.seed)
+        seed_sha = file_sha(self.seed)
+        result = self.run_prepare()
+        self.assertEqual(result['rows'], 80)
+        self.assertFalse(result['clip_indexed'])
+        self.assertEqual(self.business(self.dest), before)
+        from offline_adoption import saved
+        with closing(readonly(self.dest)) as db, closing(readonly(self.release)) as src:
+            self.assertEqual(db.execute(f'SELECT * FROM {TABLE} ORDER BY animal_id').fetchall(),
+                             src.execute(f'SELECT * FROM {TABLE} ORDER BY animal_id').fetchall())
+            db.row_factory = sqlite3.Row
+            statuses = [saved(db, animal)['status'] for animal in db.execute('SELECT * FROM animals')]
+            self.assertEqual(statuses, ['analyzed'] * 80)
+        self.assertEqual(file_sha(self.seed), seed_sha)
+        self.assertEqual(file_sha(self.original), self.original_sha)
+        self.assertEqual(file_sha(self.release), self.release_sha)
+
+    def test_source_only_tampered_photo_refused_even_with_updated_sha(self):
+        self.source_only()
+        with closing(sqlite3.connect(self.seed)) as db, db:
+            db.execute('UPDATE bifor_showcase_photos SET content=? WHERE rowid=(SELECT MIN(rowid) FROM bifor_showcase_photos)', (b'bad photo',))
+        with self.assertRaisesRegex(ValueError, 'Source photo hash or provenance mismatch'):
+            self.run_prepare()
+        self.assertFalse(self.dest.exists())
+        self.assertFalse(list(self.root.glob('.offline-demo-*')))
+
+    def test_source_only_tampered_archive_audit_refused_even_with_updated_sha(self):
+        self.source_only()
+        with closing(sqlite3.connect(self.seed)) as db, db:
+            db.execute("UPDATE bifor_showcase_marker SET source_audits_json='[]'")
+        with self.assertRaisesRegex(ValueError, 'Source archive audit mismatch'):
+            self.run_prepare()
+        self.assertFalse(self.dest.exists())
+        self.assertFalse(list(self.root.glob('.offline-demo-*')))
+
+
 if __name__ == '__main__':
     unittest.main()
