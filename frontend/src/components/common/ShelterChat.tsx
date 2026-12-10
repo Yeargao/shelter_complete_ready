@@ -26,7 +26,7 @@ const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'AI �
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
-type Turn={clarification?:{model_error?:string|null};schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
+type Turn={clarification?:{model_error?:string|null;slot?:string};schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 const scheduleReasons:Record<string,string>={
  missing_applied_baseline:'此起始日尚無已套用的排程基準。',
@@ -103,6 +103,9 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [pending, setPending] = useState(false);
  const [error, setError] = useState('');
  const [turns, setTurns] = useStored<Turn[]>('chat-turns',[]);
+ const amendmentHints:Record<string,string>={amendment_target:'請選擇要更正的回報',amendment_result:'請輸入或選擇更正後的結果',amendment_reason:'請輸入更正原因，例如：原先誤按',amendment_date:'請輸入更正日期',amendment_evidence:'請輸入佐證紀錄編號'};
+ const latestSlot=turns[turns.length-1]?.clarification?.slot;
+ const composerHint=(latestSlot&&amendmentHints[latestSlot])||(manager?'例如：待指派照護任務':'例如：備註：已通知主管');
  const [sessionId,setSessionId]=useStored('agent-session',newId());
  const [,setResourceDay]=useStored('resource-day','');
  const [,setResourcePlans]=useStored<Record<string,Plan>>('resource-plans',{});
@@ -266,7 +269,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     </details>
     <form onSubmit={e=>{e.preventDefault();void send(input);}} aria-busy={busy}>
      <label htmlFor="chat-question" className="sr-only">輸入問題</label>
-     <input ref={composer} id="chat-question" aria-describedby="chat-input-hint" placeholder={manager?'例如：待指派照護任務':'例如：備註：已通知主管'} maxLength={500} value={input} onChange={e=>setInput(e.target.value)}/>
+     <input ref={composer} id="chat-question" aria-describedby="chat-input-hint" placeholder={composerHint} maxLength={500} value={input} onChange={e=>setInput(e.target.value)}/>
      <button disabled={busy||askClear||!input.trim()}>送出</button>
     </form>
     <footer>

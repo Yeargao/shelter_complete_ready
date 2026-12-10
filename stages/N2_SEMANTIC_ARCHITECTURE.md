@@ -212,3 +212,5 @@ Existing chat_incident.py assessment reuses the category patterns and Observatio
 ## Operational candidate — contextual amendment reason (2026-12-10)
 
 While a version-bound completed-report amendment is waiting for its reason, a narrowly recognized retrospective correction explanation may fill that slot without a literal 原因 prefix. A bare number without a candidate selection is clarification, not confirmation. The existing owner/version resolution, canonical preview, explicit confirmation and administrator review remain authoritative. New HTTP regression is pending execution; this does not broaden the frozen semantic benchmark or claim full natural-language coverage.
+
+- Third candidate: only a bound amendment collection accepts the conversational correction prefix (e.g. 牠其實是健康的), still using the existing allowed outcome resolver. An ambiguous or unrecognized contextual result asks for a valid choice without selecting an outcome or invoking the model. Expose typed missing-slot metadata to the composer. Existing ownership, version, canonical preview, explicit confirmation and review rules unchanged. Exact HTTP regression pending.

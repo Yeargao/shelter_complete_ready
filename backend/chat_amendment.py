@@ -19,6 +19,15 @@ _EVIDENCE=re.compile(r'(?:[,，]\s*)?(?:佐證|證據參照|證據)\s*[:：]\s*'
 _SLOTS=re.compile('|'.join('(?P<'+key+'>'+pattern.pattern+')' for key,pattern in
     (('clinical_date',_DATE_SLOT),('evidence',_EVIDENCE),('note',_NOTE),('reason',_REASON),('result',_RESULT))))
 _DATE=re.compile(r'今天|昨日|昨天|前天|\d{4}-\d{2}-\d{2}')
+# A conversational result reply is scoped to an already selected report.
+_CONTEXT_RESULT=re.compile(r'^(?:牠|它)?(?:其實|實際上|真正的結果)(?:是|為)\s*(.+?)(?:的)?[。！!]*$')
+
+def contextual_result(q, previous):
+    if not previous or not previous.get('task_id') or _UNSAFE.search(q):
+        return None
+    m=_CONTEXT_RESULT.fullmatch(q.strip())
+    return m[1].strip() if m else None
+
 _ID=re.compile(r'(?<![A-Za-z0-9_:-])[A-Za-z0-9_:-]{6,160}(?![A-Za-z0-9_:-])')
 
 
@@ -152,7 +161,8 @@ def collect(db,uid,q,active,today,previous=None):
     if _UNSAFE.search(q) or (q.startswith('確認送出') or re.match(r'^(?:查詢|查看|列出|預覽)',q)):
         return None
     bare_reason=bool(previous and previous.get('task_id') and previous.get('result') and not previous.get('reason') and not explicit and re.fullmatch(r'(?:(?:原先|原本|之前|剛剛|剛才|當時|昨天|前次|不小心|手滑|操作時|登記時|我|是|的)\s*)*(?:誤按|按錯(?:了)?|選錯(?:了)?|填錯(?:了)?|登記錯(?:了)?|誤植|輸入錯(?:了)?)[。！!]*',q.strip()))
-    if not explicit and not bare_reason and not re.match(r'^(?:第?\s*\d{1,2}(?:項|個)?$|(?:回報)?結果\s*[:：是為]|改成|改為|原因\s*[:：是為]|因為|備註\s*[:：]|(?:更正日期|實際施打日期|實際驅蟲日期|實際日期|希望更正的日期|佐證|證據參照|證據)\s*[:：])',q):
+    natural_result=contextual_result(q,previous) if not explicit else None
+    if not explicit and not bare_reason and natural_result is None and not re.match(r'^(?:第?\s*\d{1,2}(?:項|個)?$|(?:回報)?結果\s*[:：是為]|改成|改為|原因\s*[:：是為]|因為|備註\s*[:：]|(?:更正日期|實際施打日期|實際驅蟲日期|實際日期|希望更正的日期|佐證|證據參照|證據)\s*[:：])',q):
         return None
     staff=_staff(db,uid)
     if explicit:
@@ -165,7 +175,7 @@ def collect(db,uid,q,active,today,previous=None):
             choices=[{'label':str(i+1)+' '+r['name']+' · '+care.display_label(r['label'])+' · '+r['reported_at'][:10],
                       'question':str(i+1)} for i,r in enumerate(rows[:12])]
             return {'message':'找到多項本人已完成回報，請指定一項；尚未送出。','suggestions':choices,
-                    'state':{'candidates':versions,**slots}}
+                    'state':{'candidates':versions,**slots},'slot':'amendment_target'}
         opt=amendment.options(db,rows[0]['task_id'],staff)
         if previous and previous.get('task_id')==opt['task_id'] and _version(opt)!={k:previous[k] for k in _version(opt)}:
             return {'message':'原回報版本已變動，請重新選擇。'}
@@ -184,8 +194,15 @@ def collect(db,uid,q,active,today,previous=None):
             opt=amendment.options(db,state['task_id'],staff)
             if _version(opt)!={k:state[k] for k in _version(opt)}:return {'message':'原回報版本已變動，請重新選擇。'}
             if selected and state.get('result') and not state.get('reason'):
-                return {'message':'目前沒有編號選項，請直接輸入更正原因。尚未送出。','state':state}
+                return {'message':'目前沒有編號選項，請直接輸入更正原因。尚未送出。','state':state,'slot':'amendment_reason'}
             _,slots=_parts(q)
+            if natural_result is not None:
+                candidate=care.result_code(opt['label'],natural_result)
+                if not candidate or candidate not in care.allowed(opt['label']):
+                    return {'message':'無法確認唯一的更正結果，請選擇適用結果。尚未送出。','state':state,
+                            'suggestions':[{'label':x['title'],'question':'結果：'+x['code']} for x in opt['choices']],
+                            'slot':'amendment_result'}
+                slots={'result':candidate}
             if bare_reason:slots['reason']=q.strip().rstrip('。！!')
             state.update(slots)
         else:return {'message':'請先選擇要更正的本人回報。','state':state}
@@ -198,12 +215,12 @@ def collect(db,uid,q,active,today,previous=None):
     if not code and state.get('result') in care.allowed(opt['label']):code=state['result']
     if not code:
         suggestions=[{'label':x['title'],'question':'結果：'+x['code']} for x in opt['choices']]
-        return {'message':'請選擇更正後的結果：'+care.display_label(opt['label'])+'；目前有效回報 '+care.result_title(opt['label'],opt['original_result'])+'。','state':state,'suggestions':suggestions,'semantic_outcome':bool(state.get('result'))}
+        return {'message':'請選擇更正後的結果：'+care.display_label(opt['label'])+'；目前有效回報 '+care.result_title(opt['label'],opt['original_result'])+'。','state':state,'suggestions':suggestions,'semantic_outcome':bool(state.get('result')),'slot':'amendment_result'}
     state['result']=code
     if not state.get('reason'):
-        return {'message':'請直接輸入更正原因，例如「原先誤按」，也可使用「原因：原先誤按」。尚未送出。','state':state}
+        return {'message':'請直接輸入更正原因，例如「原先誤按」，也可使用「原因：原先誤按」。尚未送出。','state':state,'slot':'amendment_reason'}
     if opt['label'] in ('疫苗施打','基礎驅蟲') and opt['original_result']=='failed' and code=='done' and not state.get('clinical_date'):
-        return {'message':'請提供實際醫療更正日期，例如「更正日期：2026-11-23」。尚未送出。','state':state}
+        return {'message':'請提供實際醫療更正日期，例如「更正日期：2026-11-23」。尚未送出。','state':state,'slot':'amendment_date'}
     if state.get('clinical_date') and not state.get('evidence'):
-        return {'message':'請提供醫療更正佐證，例如「佐證：原始醫療紀錄編號」。尚未送出。','state':state}
+        return {'message':'請提供醫療更正佐證，例如「佐證：原始醫療紀錄編號」。尚未送出。','state':state,'slot':'amendment_evidence'}
     return {'canonical':_canonical(state)}

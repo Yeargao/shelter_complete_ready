@@ -224,3 +224,5 @@ The V5 exact-source 16/16 CI and 98/98 previous-candidate responsive captures ar
 Mobile staff day view defaults to the existing report task list and can switch to a compact timeline. Single-day width no longer inherits the multi-day minimum unless multiple lanes need contained horizontal scrolling. Personal event typography is independent of duration; endpoint geometry and existing report handlers are preserved. Adoption and animal cards use consistent wrapping and aligned actions, with a one-column fallback on very narrow screens. This is a candidate pending actual browser and CI evidence; existing visual acceptance criteria remain unchanged.
 
 - Second candidate: mobile assistant button remains in-flow, right-aligned and compact; native dialog focus and keyboard behavior retained. Translate display-only health summary and report values. Existing raw API values, source provenance and report submission unchanged. Exact browser acceptance pending.
+
+- Third candidate: assistant composer hint uses the latest server-provided amendment slot; source labels and actual submission flow unchanged. Browser evidence pending.
