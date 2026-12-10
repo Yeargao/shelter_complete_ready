@@ -2,6 +2,7 @@
 from contextlib import closing, contextmanager
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 import sqlite3
@@ -12,6 +13,9 @@ from concurrent.futures import Future
 from uuid import uuid4
 
 from resource_priority import effective_priority
+
+LOG = logging.getLogger('uvicorn.error')
+MEASURED_KINDS = frozenset(('schedule', 'clip', 'clip_text', 'translate', 'bifor'))
 
 LEASE_SECONDS = 240
 RETENTION_SECONDS = 600
@@ -146,6 +150,9 @@ class DurableWorkerQueue:
         # Only the solver's reduced, internal transport can be replayed. Never persist
         # image bytes, user queries, or translations in SQLite.
         replay = encoded if kind == 'schedule' else None
+        wait_started = time.monotonic()
+        wait_seconds = 0.0
+        attempts = 0
         while True:
             saved = self.enqueue(key, kind, priority, replay)
             if saved is not None:
@@ -164,12 +171,15 @@ class DurableWorkerQueue:
                         raise QueueUnavailable('Scheduling worker did not finish')
                 pause(.25)
                 continue
+            wait_seconds += time.monotonic() - wait_started
+            attempts += 1
             try:
                 result = execute(kind, request, crops)
                 data = json.dumps(result, separators=(',', ':'), allow_nan=False) if replay is not None else None
                 if data is not None and len(data.encode()) > MAX_RESULT:
                     raise QueueUnavailable('Worker result exceeds ledger bound')
             except retryable:
+                wait_started = time.monotonic()
                 self.settle(key, lease, 'waiting')
                 pause(.25)
                 continue
@@ -177,4 +187,10 @@ class DurableWorkerQueue:
                 self.settle(key, lease, 'failed')
                 raise
             self.settle(key, lease, 'done', data)
+            # A completed execution only: no cached/coalesced receipt, key, input,
+            # result or lease in telemetry. Exclude time inside execute (including
+            # failed attempts); include claim polling and pressure retry backoff.
+            if kind in MEASURED_KINDS:
+                LOG.info('native_queue_completed kind=%s wait_ms=%d attempts=%d',
+                         kind, round(wait_seconds * 1000), attempts)
             return result
