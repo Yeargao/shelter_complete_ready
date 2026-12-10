@@ -1,6 +1,12 @@
 **
 !backend/
 !backend/**
+!scripts/
+scripts/**
+!scripts/start_offline_demo.py
+!scripts/prepare_offline_demo.py
+!scripts/export_offline_release.py
+!scripts/offline_analysis.py
 backend/**/__pycache__/
 backend/**/.env*
 backend/uploads/

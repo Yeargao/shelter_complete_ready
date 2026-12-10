@@ -6,4 +6,5 @@ COPY backend/requirements.txt backend/requirements-low-memory.txt backend/constr
 RUN python -m pip install --no-cache-dir -r backend/requirements.txt -r backend/requirements-low-memory.txt
 RUN python -c "from importlib.util import find_spec; assert all(find_spec(name) is None for name in ('xgboost', 'shap'))"
 COPY backend/ /app/backend/
-CMD ["python","-m","uvicorn","main:app","--app-dir","backend","--host","0.0.0.0","--port","8001","--workers","1"]
+COPY scripts/start_offline_demo.py scripts/prepare_offline_demo.py scripts/export_offline_release.py scripts/offline_analysis.py /app/scripts/
+CMD ["python","scripts/start_offline_demo.py","python","-m","uvicorn","main:app","--app-dir","backend","--host","0.0.0.0","--port","8001","--workers","1"]
