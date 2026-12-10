@@ -1,3 +1,20 @@
+# Active checkpoint — independent fresh/restart provisioning audit (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Resumed exact remote source a1966d952f0d55872d7e220fc463f1e38fc3e558, four commits beyond d27434b. Latest source already implements historical same-stay/source display and V8 preparation; do not duplicate. Owner permits original scores/SHAP for synthetic demonstration even if features change. Preserve strict original input/identity checks and current eligibility. Existing evidence includes 29 analyzed/51 stale projection; actual pinned assets and full V8 run pending.
+- T10 independent audit: Python 3.13.5 real temporary SQLite and filesystem, four source-excerpt tests 4/4 PASS, 0.093 s. Fresh CLIP/non-CLIP provision copies do not import offline analysis from analysis-free seeds; existing analyzed destination files byte-identical. Validation, asset verification and enrichment mock seams; not full application/native test. Actual startup does not call prepare_offline_demo. Need approved pinned derived-only release, actual complete V8 prep and cold boot/restart/persistence in disposable DB; ephemeral storage recovery must be proved. Evidence appended at dd2896b1287b5960b24c18cfd67223ca44b9feba; active blockers updated at 5adb0befab642ec4e5eb0bad04bfde41321117c8.
+- T09/T11/T12/T13 still incomplete: true constrained native mixed-load, CLIP/OPUS-MT pressure and legacy CI migration, chat cross-path HTTP, Graphify, document consistency, exact-head CI and protected visual baseline. Mixed/CI write restriction respected; no alternative retry, no full clone (DNS unavailable), no Docker/callable Codex/workflow dispatch, no separate agent started. No local PC handoff requested.
+- Retrieval: read AGENTS, active checkpoint/blockers, historical evidence tail, GRAPHIFY/metadata/INDEX, transaction-safety/frontend-backend-api topic excerpts, actual offline_adoption, prepare, historical tests, runtime, adoption routes, clip release, main, offline analysis and supporting source excerpts. Graphify source eb511511a94f5172495d20b7950e63d1db3cc78a stale (300-file compare includes source; possible truncation). Actual token counts, cumulative lines and elapsed retrieval unavailable/null. No push or PR runs for a1966d9; open branch PR search empty. Incremental d27434b...a1966d9 compare has nine files, no frontend file. This audit modifies documentation only.
+- Main 51c902058b984cd9519503306c6439e3cb973255; frozen frontend cf8517542fb2ab112aa38707071025efd494c9fc. No merge, deployment, production data or provider changes, paid services, real Gemini, gate relaxation. Continue only in authorized cloud development environment.
+
+---
+
 # Active checkpoint — cloud backend continuation, lock and source-only evidence (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none
