@@ -1,3 +1,13 @@
+# Active blockers — V8 preboot candidate (2026-12-11)
+
+- T10 preboot source and Docker CMD integration implemented and remotely verified at 80a7bd1e649c3101686a3330378962cfb56e4f3e. Nine isolated orchestration checks pass. Actual pinned derived-only release asset, complete checkout, Docker image build, real V8 startup/restart/HTTP and provider persistence proof still missing here. The owner's latest report of successful full V8 enrichment is not raw independently revalidated evidence in stage4 ZIP. Opt-in setting SHELTER_OFFLINE_ANALYSIS_RELEASE is a new candidate interface, NOT a change to deployed environment. Direct UVicorn needs wrapper/preparation; Render Free ephemeral storage cannot preserve subsequent business edits. Do not commit original DB or activate production config.
+- T09/T13 original mixed-load/CI write restriction remains; do not retry via another method. Both provided patches remain unchanged/unsynced. Need real 512 MiB/no swap/0.1 CPU paired workload, native waiting, p95/quality/OOM, CLIP/OPUS-MT pressure, legacy CI migration and full exact-head CI. No Docker, OR-Tools, ONNX Runtime, Graphify, gh/Codex or normal Git DNS access here; no available workflow dispatch. Draft PR remains deferred pending safe complete integration/free execution.
+- T11 cross-path chatbot HTTP test unexecuted. Frontend frozen; full editable photo form requires separate authorization.
+- T12 Graphify stale and document consistency not run; protected login reference pending.
+- No main merge/deployment or paid services/real Gemini/production data mutation. Continue in authorized cloud environment.
+
+---
+
 # Active blockers — cloud backend continuation (2026-12-11 provisioning audit)
 
 - T09/T13: existing mixed-load and workflow write restriction remains; do not retry through alternate methods. Actual 512 MiB/no swap/0.1 CPU paired mixed workload, native waiting, p95/quality/OOM, CLIP dual pressure and legacy CI migration, full regression and exact-head CI remain unverified. No authorized execution environment here: GitHub DNS unavailable in sandbox; no Docker, callable Codex or workflow dispatch. No open branch PR; defer until safe complete integration and verified free/mock-only CI.

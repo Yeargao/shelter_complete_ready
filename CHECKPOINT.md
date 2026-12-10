@@ -1,3 +1,20 @@
+# Active checkpoint — V8 preboot integration candidate (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Resumed e2d56e066ac0a35125f377c03997273d91ba36d3; stage4 ZIP CRC and all nine manifest SHA256 entries verified. Owner supplied additional report of full V8 aliases/descriptions and 80/80 original analysis preservation (29 analyzed/51 stale); report accepted as prior-agent evidence, but raw pinned analysis DB/release and full V8 log are absent from this attachment, not independently rerun here. Historical results are explicitly permitted for same synthetic stay/source with changed features; current eligibility remains authoritative.
+- T10 implementation 80a7bd1e649c3101686a3330378962cfb56e4f3e: scripts/start_offline_demo.py adds an opt-in preboot wrapper for the pinned derived-only release SHA256 1b77c51c8740c09f6560a2ec674b8640ab672fa1f037f7416c5104f28e00ecfa. Existing strict prepare tool reused for fresh source-only/verified CLIP seed, explicit isolated V8 opt-in, no inference, no overwrite. Existing DB validated read-only, absent analysis table fails closed rather than reseeding. Dockerfile copies four specific scripts and invokes wrapper before unchanged UVicorn command; dockerignore explicitly allowlists scripts. Default (release env absent) passes through original command. LOCAL_RUNBOOK.md documents opt-in and the requirement to provide approved release asset separately; direct UVicorn without wrapper remains unchanged.
+- 9/9 local orchestration tests passed (Python 3.13, Linux, 1.960 s; real temporary SQLite/read-only access/filesystem and actual subprocess exec; preparation/asset validation mocked). All four tested code/config Git blobs verified against remote before non-force fast-forward. Docker command suffix statically checked. No Docker build, actual pinned-release import on boot, application HTTP, native inference, provider persistence or full CI proof. No new runtime/deployment environment settings changed. Render Free cannot guarantee business data persistence even if the pristine historical demo is reconstructable.
+- T09/T11/T12/T13 remain blocked/incomplete: original mixed-load and CI write restriction remains; no alternate retry. Both carried patches still unsynced. True constrained mixed load, native queue wait/p95/quality/OOM, CLIP dual pressure and legacy CI migration, chat cross-path HTTP, Graphify and document consistency, full backend/CI and protected login evidence pending. GitHub DNS unavailable here; Docker/OR-Tools/ONNX Runtime/Graphify/gh/Codex unavailable; no callable Codex or workflow dispatch. No owner-PC work. No PR-specific release authorization, no main update/deployment/real Gemini/paid service/production DB changes.
+- Graphify metadata source eb511511a94f5172495d20b7950e63d1db3cc78a stale (prior compare includes source changes; no rebuild); consulted GRAPHIFY, topic frontend-backend-api and actual main/provision/CLIP/prepare/export/Docker/test/runbook source. Exact cumulative retrieval lines, tokens and elapsed unavailable/null. Code candidate exact-head push/PR runs empty. Compare frozen frontend cf8517542fb2ab112aa38707071025efd494c9fc...80a7bd1 has 47 changed files, zero frontend paths. Main remains 51c902058b984cd9519503306c6439e3cb973255. Preserve research gates. Next: supply pinned approved release and normal authorized environment, actual fresh/restart and constrained mixed-load acceptance, CI and then scoped PR.
+
+---
+
 # Active checkpoint — independent fresh/restart provisioning audit (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none
