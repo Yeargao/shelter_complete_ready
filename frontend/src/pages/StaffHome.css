@@ -44,14 +44,6 @@
 @media(max-width:480px){.weekly-event--staff-inline .staff-care-card{grid-template-columns:1fr}}
 
 /* Personal day calendar only: duration-specific typography. */
-.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card{font-size:19.5px}
-.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-identity strong{font-size:18px}
-.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-controls button{font-size:16.5px}
-.weekly-event--staff-inline[data-personal-minutes="30"] .attention-badge{font-size:15px}
-.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card{font-size:26px}
-.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-identity strong{font-size:24px}
-.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-controls button{font-size:22px}
-.weekly-event--staff-inline[data-personal-minutes="60"] .attention-badge{font-size:20px}
 
 /* Staff task cards only: identity on the left, care summary in the middle, report actions on the right. */
 .staff-care-card.weekly-task{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) fit-content(30%);align-items:start;min-width:0;font-size:16px}
@@ -64,16 +56,10 @@
 .staff-care-card .staff-care-action-column>.staff-report-actions{width:auto;max-width:100%;min-width:0;justify-content:flex-end;flex-wrap:wrap;overflow:visible}
 .staff-care-card .staff-care-action-column .staff-report-actions>button{flex:0 1 auto;width:auto;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding-inline:8px!important}
 .weekly-event--staff-inline .staff-care-card .staff-care-identity,.weekly-event--staff-inline .staff-care-card .staff-care-identity strong{font-size:15px}
-.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card.weekly-task{font-size:21px}
-.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card .staff-care-identity strong{font-size:21px}
-.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card.weekly-task{font-size:28px}
-.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card .staff-care-identity strong{font-size:27px}
 /* Keep the same three columns on narrow screens without enlarging the calendar slots. */
 @media(max-width:680px){
  .staff-care-card.weekly-task{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) fit-content(32%);gap:6px;font-size:14px}
  .staff-care-card .staff-care-identity,.weekly-event--staff-inline .staff-care-card .staff-care-identity,.weekly-event--staff-inline .staff-care-card .staff-care-identity strong{font-size:13px}
- .weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card.weekly-task,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card.weekly-task{font-size:16px}
- .weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="30"] .staff-care-card .staff-care-identity strong,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card .staff-care-identity,.weekly-event--staff-inline[data-personal-minutes="60"] .staff-care-card .staff-care-identity strong{font-size:15px}
  .staff-care-card .staff-care-action-column .staff-report-actions>button{font-size:12px;padding-inline:4px!important}
 }
 
@@ -83,8 +69,6 @@
 
 /* Staff week only. The manager card CSS and row scale remain unchanged. */
 .weekly-scroll--personal-week .weekly-event--three-lines{overflow:visible;line-height:1.25;padding:5px 7px;font-size:12px;gap:2px}
-.weekly-scroll--personal-week .weekly-event--three-lines[data-personal-minutes="30"]{font-size:18px}
-.weekly-scroll--personal-week .weekly-event--three-lines[data-personal-minutes="60"]{font-size:24px}
 @media(min-width:681px){.weekly-event--staff-inline .staff-care-card>.staff-care-action-column{align-self:center;align-content:center}.weekly-event--staff-inline .staff-care-card .staff-care-action-column>.staff-report-actions{flex-wrap:nowrap}.weekly-event--staff-inline .staff-care-card .staff-care-action-column .staff-report-actions>button{min-height:28px}}
 
 .weekly-scroll--personal-week .weekly-event--three-lines>span{white-space:nowrap;max-width:none;overflow:visible;text-overflow:clip}

@@ -512,7 +512,7 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
             page.keyboard.press('Escape')
             launcher=page.get_by_role('button',name='收容所助理')
             expect(launcher).to_be_focused()
-            for width in (320,360,390):
+            for width in (320,360,390,412,430):
                 with self.subTest(password=password,width=width):
                     page.set_viewport_size({'width':width,'height':844})
                     page.goto(ORIGIN+'/animals')
@@ -535,12 +535,14 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
                         const b=document.querySelector('.chat-launcher'),m=document.querySelector('.main-column');
                         const r=b.getBoundingClientRect(),s=m.getBoundingClientRect();
                         return {mainBottom:s.bottom,launcherTop:r.top,height:r.height,
-                            position:getComputedStyle(b).position,
+                            position:getComputedStyle(b).position,width:r.width,right:r.right,viewport:innerWidth,
                             hit:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
                     }""")
                     self.assertLessEqual(layout['mainBottom'],layout['launcherTop']+0.5,layout)
                     self.assertGreaterEqual(layout['height'],44)
                     self.assertNotEqual(layout['position'],'fixed')
+                    self.assertLess(layout['width'],layout['viewport']*0.8,layout)
+                    self.assertLessEqual(layout['right'],layout['viewport']+1,layout)
                     self.assertTrue(layout['hit'],layout)
                     self.assertTrue(last.evaluate("""e=>{const r=e.getBoundingClientRect();
                         return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}"""))
@@ -883,7 +885,33 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
     def test_n3_caregiver_report_keyboard_cancel(self):
         employee = self.page('02', mobile=True)
         employee.goto(ORIGIN)
-        expect(employee.get_by_role('region',name='排程時間表')).to_be_visible(timeout=60000)
+        mode=employee.get_by_role('group',name='當日顯示方式')
+        listing=employee.get_by_role('region',name='當日快速回報')
+        calendar=employee.get_by_role('region',name='排程時間表')
+        expect(listing).to_be_visible(timeout=60000)
+        expect(mode.get_by_role('button',name='任務清單')).to_have_attribute('aria-pressed','true')
+        expect(calendar).to_have_count(0)
+        for width in (320,360,390,412,430):
+            with self.subTest(width=width):
+                employee.set_viewport_size({'width':width,'height':844})
+                mode.get_by_role('button',name='時間軸').click()
+                expect(calendar).to_be_visible()
+                expect(mode.get_by_role('button',name='時間軸')).to_have_attribute('aria-pressed','true')
+                expect(listing).to_have_count(0)
+                event=calendar.locator('.weekly-event--three-lines').filter(has_text=self.name)
+                expect(event).to_be_visible()
+                self.assertTrue(calendar.evaluate("""el=>{const r=el.getBoundingClientRect();
+                    return r.left>=-1&&r.right<=innerWidth+1&&el.scrollWidth<=el.clientWidth+1;}"""))
+                self.assertAlmostEqual(event.evaluate('el=>el.getBoundingClientRect().height'),62,delta=1)
+                event.click()
+                details=employee.get_by_role('region',name='照護任務詳細資料')
+                expect(details).to_be_visible()
+                expect(details.get_by_role('button',name='填寫回報',exact=True)).to_be_visible()
+                details.get_by_role('button',name='關閉',exact=True).click()
+                mode.get_by_role('button',name='任務清單').click()
+                expect(listing).to_be_visible()
+                expect(calendar).to_have_count(0)
+        employee.set_viewport_size({'width':390,'height':844})
         card = employee.locator('.mobile-task-list .staff-care-card').filter(has_text=self.name)
         trigger = card.get_by_role('button', name='填寫回報', exact=True)
         trigger.click()
@@ -1027,6 +1055,24 @@ class ChatbotBrowserAcceptance(unittest.TestCase):
         expect(detail.get_by_role('button',name='分析衍生任務')).to_have_count(0)
         expect(detail.get_by_text('規則變更：', exact=False)).to_be_visible()
         return detail
+
+    def test_mobile_amendment_composer_tracks_bound_slot(self):
+        employee=self.page('02',mobile=True)
+        self.apply_draft(employee)
+        field=employee.get_by_label('輸入問題')
+        first,_=self.send(employee,'異常回報 '+self.task_id)
+        self.assertEqual(first['clarification']['slot'],'amendment_result')
+        expect(field).to_have_attribute('placeholder','請輸入或選擇更正後的結果')
+        ambiguous,_=self.send(employee,'牠其實是健康或受傷')
+        self.assertEqual(ambiguous['clarification']['slot'],'amendment_result')
+        chosen,_=self.send(employee,'牠其實是身體一切正常的')
+        self.assertEqual(chosen['clarification']['slot'],'amendment_reason')
+        expect(field).to_have_attribute('placeholder','請輸入更正原因，例如：原先誤按')
+        draft,_=self.send(employee,'原先誤按')
+        self.assertIn('尚未送出',draft['answer']['answer'])
+        self.assertFalse(any(a['task_id']==self.task_id for a in self.api(employee,'GET','/api/schedule/amendments')))
+        self.assertEqual(self.reports(),1)
+        self.assertEqual(self.query_db('SELECT health_status FROM animals WHERE id=?',self.animal),[('injured',)])
 
     def test_e2e_12_amendment_cancel_has_no_business_effect(self):
         employee = self.page('02')

@@ -679,6 +679,10 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                 # A natural outcome statement and a hypothetical next-step question are different intents.
                 # Preserve explicit commands, administrative edits, and ordinary read queries.
                 original=q
+                contextual_amendment=False
+                if uid!=1 and len(parts)==1 and initial_amendment_collection and not ci.injection(q) and not QUERY.search(q):
+                    from chat_amendment import contextual_result
+                    contextual_amendment=contextual_result(q,initial_amendment_collection) is not None
                 if len(parts)==1:
                     import chat_incident as incident
                     if incident.CANCEL_REPORT.fullmatch(q):
@@ -688,7 +692,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         continue
                     elif uid!=1 and incident.CORRECT_REPORT.fullmatch(q):
                         q='回報寫錯了'
-                    elif not (cd.READ.search(q) or cd.NEXT.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL' or '異常回報' in q):
+                    elif not (contextual_amendment or cd.READ.search(q) or cd.NEXT.search(q) or QUERY.search(q) or ci.injection(q) or top_intent=='HYPOTHETICAL' or '異常回報' in q):
                         parsed,status=incident.assess(q)
                         if compound_observation:
                             parsed,status=None,'ambiguous'
@@ -795,6 +799,8 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                             missing={'amendment_collecting':collection['state']} if collection.get('state') else None
                             item=turn(original,answer={'answer':collection['message'],'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},suggestions=collection.get('suggestions',[]))
                             item['intent']='CORRECT';top_intent='CORRECT'
+                            if collection.get('slot'):
+                                item['clarification']={'code':'AMENDMENT_SLOT_REQUIRED','slot':collection['slot'],'source':'local_amendment'}
                             result.append(item);continue
                 if '異常回報' in q:
                     import report_amendment as amendment

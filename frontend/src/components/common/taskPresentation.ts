@@ -7,3 +7,7 @@ export const healthGroupTitle=displayTaskLabel;
 
 // Fallback for historical requests without an attached schedule row; mirrors explicit weekly display colours.
 export const taskTypePriority=(label:string)=>({'優先確認健康狀況':0,'健康狀態待確認':1,'健康問題追蹤':5,'疫苗施打':3,'確認疫苗紀錄':3,'基礎驅蟲':3} as Record<string,number>)[label]??3;
+
+// Display only: preserve API values and leave unrecognized legacy codes visible.
+export const healthStatusText=(value:string)=>({healthy:'健康',sick:'生病',injured:'受傷',serious:'嚴重狀況',needs_review:'待確認',unknown:'未註明'} as Record<string,string>)[value]??value;
+export const careSummaryText=(value:string)=>value.replace(/(健康登錄：)(healthy|sick|injured|serious|needs_review|unknown)(?=。|$)/g,(_,prefix,code)=>prefix+healthStatusText(code));

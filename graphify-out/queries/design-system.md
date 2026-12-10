@@ -1,6 +1,6 @@
 # design-system
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
 Matched 12 nodes; showing 12 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -58,19 +58,19 @@ Static extraction only; verify all edges against source.
 - TaskCard() → useStored() (calls; EXTRACTED)
 - TaskCard() → ErrorView() (calls; EXTRACTED)
 - TaskCard() → TaskPhotos() (calls; EXTRACTED)
+- TaskCard() → careSummaryText() (calls; EXTRACTED)
 - TaskCard() → displayTaskLabel() (calls; EXTRACTED)
-- TaskCard() → reportText() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L2, L3, L13, L15 (94 matches)
+- frontend/src/approved-layout.css — L2, L3, L13, L15 (97 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
-- frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (25 matches)
+- frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (28 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
 - frontend/src/index.css — L3, L5, L16, L20 (118 matches)
 - frontend/src/mobile.css — L9, L10, L12, L13 (18 matches)
 - frontend/src/pages/AgentEvaluation.css — L5, L12, L16, L17 (31 matches)
-- frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (52 matches)
-- frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (38 matches)
+- frontend/src/pages/ResourceBoard.css — L3, L6, L8, L14 (48 matches)
+- frontend/src/pages/StaffHome.css — L13, L15, L18, L20 (22 matches)
 - frontend/src/ux.css — L2, L3, L4, L5 (27 matches)
 - frontend/src/services/api.ts — L81 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L109, L113 (2 matches)

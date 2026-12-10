@@ -37,7 +37,7 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
  const ticks=Array.from({length:last-first},(_,i)=>first+i);
  // Personal day cards contain report controls: keep the full 66px quarter-hour scale
  // for every staff account, regardless of task count or duration.
- const rowHeight=drag?88*0.75:renderInline?66:88;
+ const rowHeight=drag?88*0.75:renderInline?66:columns.length===1?64:88;
  // Both personal views use the same lunch height and the same coordinate function.
  const lunchHeight=rowHeight;
  const gridTicks=ticks.filter(tick=>tick<=lunchBreak[0]||tick>=lunchBreak[1]);
@@ -47,7 +47,7 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
  // Endpoints are authoritative: a 13:30–14:30 task spans all four quarter-hour cells.
  const taskEnd=(task:WeeklyTask)=>task.end_time?timeGrid(task.end_time):timeGrid(task.start_time)+task.hours*4;
  if(!columns.length)return <p className="muted">此處沒有可顯示的員工班表</p>;
- return <div className={`weekly-scroll${columns.length===7?' weekly-scroll--seven':''}${!drag&&!renderInline?' weekly-scroll--personal-week':''}`} role="region" aria-label="排程時間表" tabIndex={0}
+ return <div className={`weekly-scroll${columns.length===7?' weekly-scroll--seven':''}${!drag&&!renderInline?(columns.length===1?' weekly-scroll--personal-day':' weekly-scroll--personal-week'):''}`} role="region" aria-label="排程時間表" tabIndex={0}
   onDragOverCapture={drag?.reason?e=>{const rect=e.currentTarget.getBoundingClientRect();const edge=36;
    const dx=e.clientX<rect.left+edge?-12:e.clientX>rect.right-edge?12:0;
    const dy=e.clientY<rect.top+edge?-12:e.clientY>rect.bottom-edge?12:0;
@@ -62,13 +62,11 @@ export default function ScheduleCalendar({columns, shifts, tasks, onTask, drag, 
     const lanes=timelineColumns(daily.map(t=>({task_id:t.task_id,s:timeGrid(t.start_time),e:taskEnd(t)})));
     const laneCount=Math.max(1,...Array.from(lanes.values()).map(l=>l.count));
     const laneWidth=Math.max(260,...daily.map(t=>{
-     const duration=taskEnd(t)-timeGrid(t.start_time);
-     const font=duration>=4?24:duration>=2?18:12;
-     return Math.max(t.animal_name.length,displayTaskLabel(t.label).length)*font+36;
+     return Math.max(t.animal_name.length,displayTaskLabel(t.label).length)*14+36;
     }));
     const progress=`完成 ${daily.filter(t=>t.state==='done').length}/${daily.length}`;
     const assigned=daily.reduce((total,t)=>total+t.hours,0).toFixed(2);
-    return <div className="weekly-column" key={column.day+'-'+column.sid} data-date={column.day} style={!drag&&!renderInline?{minWidth:laneCount*laneWidth}:undefined}>
+    return <div className="weekly-column" key={column.day+'-'+column.sid} data-date={column.day} style={!drag&&!renderInline&&(columns.length>1||laneCount>1)?{minWidth:laneCount*laneWidth}:undefined}>
      <header><strong>{column.title}</strong>
       {drag?<><small>已排 {assigned}h</small><small>可再排 {shift?.assignable_hours?.toFixed(2)??'—'}h</small></>:
        <small title="已排時數／今日可用時數">已排／可用 {assigned}/{shift?.daily_capacity_hours?.toFixed(2)??'—'}h</small>}

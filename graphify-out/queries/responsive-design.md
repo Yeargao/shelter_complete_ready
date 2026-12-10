@@ -1,8 +1,8 @@
 # responsive-design
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
-Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
+Matched 28 nodes; showing 28 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -14,12 +14,13 @@ Static extraction only; verify all edges against source.
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - responsive-baseline — `.github/workflows/resource-browser-native-acceptance.yml:L76`
 - Independent, diagnostic UI baseline at seven viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_cdx_incident_mobile_draft_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1225`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1216`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L799`
+- .test_cdx_incident_mobile_draft_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1271`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1262`
+- .test_mobile_amendment_composer_tracks_bound_slot() — `tests/test_chatbot_browser_acceptance.py:L1059`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L801`
 - .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L509`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1265`
-- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L628`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1311`
+- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L630`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
@@ -77,9 +78,9 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() → displayTaskLabel() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L5, L6, L13, L14 (49 matches)
+- frontend/src/approved-layout.css — L5, L6, L13, L14 (63 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
-- frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (11 matches)
+- frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (12 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
 - frontend/src/index.css — L3, L11, L14, L15 (36 matches)
 - frontend/src/mobile.css — L3, L7, L8, L11 (11 matches)
@@ -91,4 +92,4 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L114 (5 matches)
 - frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
 - frontend/src/pages/ResourcePage.tsx — L183, L184, L185 (3 matches)
-- frontend/src/pages/StaffHome.tsx — L184, L185 (2 matches)
+- frontend/src/pages/StaffHome.tsx — L185, L186 (2 matches)

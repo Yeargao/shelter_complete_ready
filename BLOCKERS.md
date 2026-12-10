@@ -1,3 +1,13 @@
+# Active blockers — CGPT mobile screenshot fixes
+
+- First candidate HTTP 139/139 passed in GitHub CI; document and Graphify audits failed on missing active checkpoint fields (corrected in second candidate, pending exact CI). Local network DNS prevented Git clone; no local execution evidence. Verify exact candidate CI and actual browser screenshots before acceptance.
+- Pending verification of global mobile dock, overlay provenance, technical-status labels and broader contextual amendment semantics. No real provider calls or billing changes authorized.
+- Main integration requires exact-commit acceptance and explicit authorization for this PR. Preserve existing research and safety gates.
+
+- Source 80a6a3b document consistency and Graphify passed, HTTP 140/140 verified. Current candidate browser and index evidence pending after further source changes. No local physical-device browser execution.
+
+---
+
 # Active blockers — CDX shelter operations
 
 - Exact-head 20c5c6a853ceb8bccfe16ddd54e375c30eb7f093: all 13 CI workflows successful; previous action_required and incident regression are resolved for tested scope. Browser source cancellation superseded by successful exact-head run. New documentation-only checkpoint is not new runtime evidence.

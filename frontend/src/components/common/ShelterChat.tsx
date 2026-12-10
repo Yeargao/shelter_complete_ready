@@ -26,7 +26,7 @@ const origins = {db:'資料庫即時查詢',rules:'規則式回答',gemini:'AI �
 
 type AnimalAction={type:'animal_action';action_id:string;animal_id:number;name:string;kind:'edit'|'undo';changes:{field:string;before:string;after:string}[]};
 type StaffReport={type:'staff_report';draft_id?:string;task_id:string;animal_id?:number;name:string;label:string;day:string;result:string;note:string;administered_date?:string|null;next_step?:string};
-type Turn={clarification?:{model_error?:string|null};schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
+type Turn={clarification?:{model_error?:string|null;slot?:string};schedule_preview?:{day:string;plan:Plan};links?:{path:string;label:string}[];suggestions?:{label:string;question:string;ordinal?:number}[];id:string;question:string;answer?:ChatAnswer;command?:Command|AnimalAction|StaffReport;report?:Report;check?:Check;applied?:string;error?:string;actionStatus?:string};
 const newId=()=>crypto.randomUUID();
 const scheduleReasons:Record<string,string>={
  missing_applied_baseline:'此起始日尚無已套用的排程基準。',
@@ -103,6 +103,9 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [pending, setPending] = useState(false);
  const [error, setError] = useState('');
  const [turns, setTurns] = useStored<Turn[]>('chat-turns',[]);
+ const amendmentHints:Record<string,string>={amendment_target:'請選擇要更正的回報',amendment_result:'請輸入或選擇更正後的結果',amendment_reason:'請輸入更正原因，例如：原先誤按',amendment_date:'請輸入更正日期',amendment_evidence:'請輸入佐證紀錄編號'};
+ const latestSlot=turns[turns.length-1]?.clarification?.slot;
+ const composerHint=(latestSlot&&amendmentHints[latestSlot])||(manager?'例如：待指派照護任務':'例如：備註：已通知主管');
  const [sessionId,setSessionId]=useStored('agent-session',newId());
  const [,setResourceDay]=useStored('resource-day','');
  const [,setResourcePlans]=useStored<Record<string,Plan>>('resource-plans',{});
@@ -241,7 +244,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
       {t.answer&&<article className="chat-answer">
        {manager&&t.schedule_preview?<><span className="sr-only">助理：</span><ScheduleCard day={t.schedule_preview.day} plan={t.schedule_preview.plan} feedback={scheduleFeedback[t.schedule_preview.plan.plan_id??'']} saved={!!savedPlans[t.schedule_preview.plan.plan_id??'']} busy={busy||askClear} onOpen={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}} onCancel={()=>void cancelSchedule(t)} onInspect={()=>{setResourceDay(t.schedule_preview!.day);dialog.current?.close();}}/><details><summary>完整計算說明</summary><p>{t.answer.answer}</p></details></>:<p className="chat-answer-text"><span className="sr-only">助理：</span>{t.answer.answer}</p>}
        {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:null}
-       <small>{origins[t.answer.source]}</small>
+       <small className="chat-source-label">{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
         <p>查詢時間 {formatTaipeiDateTime(t.answer.queried_at)}</p>
@@ -266,7 +269,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     </details>
     <form onSubmit={e=>{e.preventDefault();void send(input);}} aria-busy={busy}>
      <label htmlFor="chat-question" className="sr-only">輸入問題</label>
-     <input ref={composer} id="chat-question" aria-describedby="chat-input-hint" placeholder={manager?'例如：待指派照護任務':'例如：備註：已通知主管'} maxLength={500} value={input} onChange={e=>setInput(e.target.value)}/>
+     <input ref={composer} id="chat-question" aria-describedby="chat-input-hint" placeholder={composerHint} maxLength={500} value={input} onChange={e=>setInput(e.target.value)}/>
      <button disabled={busy||askClear||!input.trim()}>送出</button>
     </form>
     <footer>

@@ -1,6 +1,6 @@
 # interaction-events
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
 Matched 85 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -16,7 +16,7 @@ Static extraction only; verify all edges against source.
 - Transactional human confirmation of a server-generated BIFOR check. The… — `backend/bifor_intake.py:L1`
 - append_confirmed_photos() — `backend/bifor_showcase_index.py:L88`
 - handled() — `backend/chat_agent.py:L512`
-- One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
+- One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L67`
 - confirm() — `backend/chat_drafts.py:L204`
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
@@ -26,7 +26,7 @@ Static extraction only; verify all edges against source.
 - submit_correction() — `backend/recovery_routes.py:L143`
 - submit() — `backend/report_amendment.py:L161`
 - confirm() — `frontend/src/components/animals/BiforReview.tsx:L34`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L172`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L175`
 - confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L337`
 - submitMove() — `frontend/src/pages/ResourcePage.tsx:L260`
 - BiforConfirmation — `frontend/src/services/api.ts:L107`
@@ -93,8 +93,8 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/DailyTimeline.tsx — L67, L80 (2 matches)
 - frontend/src/components/common/LeaveEditor.tsx — L21, L23, L25, L27 (8 matches)
 - frontend/src/components/common/NotificationCenter.tsx — L35, L36, L39, L44 (7 matches)
-- frontend/src/components/common/ScheduleCalendar.tsx — L83, L90, L108, L109 (4 matches)
-- frontend/src/components/common/ShelterChat.tsx — L71, L73, L74, L221 (17 matches)
+- frontend/src/components/common/ScheduleCalendar.tsx — L81, L88, L106, L107 (4 matches)
+- frontend/src/components/common/ShelterChat.tsx — L71, L73, L74, L224 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
 - frontend/src/pages/AdoptionPage.tsx — L25, L41, L43, L47 (14 matches)

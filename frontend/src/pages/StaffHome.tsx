@@ -9,7 +9,7 @@ import { ErrorView } from '../components/common/States';
 import { addDays, taipeiToday } from '../components/common/scheduleDates';
 import ScheduleCalendar from '../components/common/ScheduleCalendar';
 
-import {displayTaskLabel,taskChoices,reportText} from '../components/common/taskPresentation';
+import {displayTaskLabel,taskChoices,reportText,careSummaryText} from '../components/common/taskPresentation';
 import TaskPhotos from '../components/common/TaskPhotos';
 import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import AmendmentCard from '../components/common/AmendmentCard';
@@ -93,7 +93,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
    <div>{displayTaskLabel(t.label)}</div>
   </div>
   <div className="staff-care-controls staff-care-info">
-  {care&&<p>{care.animal_summary}</p>}
+  {care&&<p>{careSummaryText(care.animal_summary)}</p>}
   <details open={summaryOpen} onToggle={e=>{
    const open=e.currentTarget.open;
    if(open!==summaryOpen){setSummaryOpen(open);if(open&&!cachedSummary&&!summary.isPending)summary.mutate()}
@@ -139,7 +139,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
     <h2>{amending?'異常回報':'任務回報'}：{t.animal_name} #{t.animal_id}</h2>
     <p>{displayTaskLabel(t.label)}</p>
     {t.report&&!amending?<>
-     <p><strong>已回報</strong> · {t.report.result} {t.report.note}</p>
+     <p><strong>已回報</strong> · {reportText(t.report.result,null,t.label)} {t.report.note}</p>
      {t.issue&&<p>{t.issue.resolved_at?'問題已解決':'待管理者處理'}</p>}
      <TaskPhotos task={t}/>
      <div className="flex gap-2">
@@ -180,6 +180,7 @@ export default function StaffHome({userId}:{userId:number}) {
  const readNotice=useMutation({mutationFn:api.readReversalNotice,onSuccess:()=>correctionQc.invalidateQueries({queryKey:['care-reversal-notices']})});
  const [day,setDay]=useState(taipeiToday);
  const [weekly,setWeekly]=useState(false);
+ const [mobileCalendarMode,setMobileCalendarMode]=useState<'list'|'timeline'>('list');
  const [taskFilter,setTaskFilter]=useState<'all'|'pending'|'done'>('all');
  const [mobile,setMobile]=useState(()=>window.matchMedia('(max-width: 680px)').matches);
  useEffect(()=>{const media=window.matchMedia('(max-width: 680px)');const update=()=>{setMobile(media.matches);setSelectedId(undefined)};media.addEventListener('change',update);return()=>media.removeEventListener('change',update)},[]);
@@ -233,9 +234,10 @@ export default function StaffHome({userId}:{userId:number}) {
      <button type="button" className="secondary" onClick={()=>setSelectedId(undefined)}>關閉</button></div>
     <TaskCard key={selected.task_id} task={selected}/>
    </section>}
-   {worker&&<ScheduleCalendar columns={days.map(date=>({day:date,sid:worker.id,title:date.slice(5)}))}
+   {worker&&mobile&&!weekly&&<div className="ux-tabs staff-calendar-mode" role="group" aria-label="當日顯示方式">{([['list','任務清單'],['timeline','時間軸']] as const).map(([mode,label])=><button type="button" key={mode} aria-pressed={mobileCalendarMode===mode} className={mobileCalendarMode===mode?'':'secondary'} onClick={()=>{setMobileCalendarMode(mode);setSelectedId(undefined)}}>{label}</button>)}</div>}
+   {worker&&(!mobile||weekly||mobileCalendarMode==='timeline')&&<ScheduleCalendar columns={days.map(date=>({day:date,sid:worker.id,title:date.slice(5)}))}
     shifts={query.data?.shifts??[]} tasks={visibleTasks} onTask={task=>setSelectedId(task.task_id)} selectedId={selectedId} renderInline={weekly||mobile?undefined:task=><TaskCard task={task}/>}/>}
-   {worker&&mobile&&!weekly&&<div className="mobile-task-list" role="region" aria-label="當日快速回報"><h3>當日快速回報</h3>{days.map(d=><section key={d}><h3>{d}</h3>{visibleTasks.filter(t=>t.day===d&&t.state!=='cancelled'&&t.task_id!==selectedId).sort((a,b)=>(a.start_time??'').localeCompare(b.start_time??'')).map(t=><TaskCard key={t.task_id} task={t}/>)}{!visibleTasks.some(t=>t.day===d&&t.state!=='cancelled')&&<p className="muted">本日無任務</p>}</section>)}</div>}
+   {worker&&mobile&&!weekly&&mobileCalendarMode==='list'&&<div className="mobile-task-list" role="region" aria-label="當日快速回報"><h3>當日快速回報</h3>{days.map(d=><section key={d}><h3>{d}</h3>{visibleTasks.filter(t=>t.day===d&&t.state!=='cancelled'&&t.task_id!==selectedId).sort((a,b)=>(a.start_time??'').localeCompare(b.start_time??'')).map(t=><TaskCard key={t.task_id} task={t}/>)}{!visibleTasks.some(t=>t.day===d&&t.state!=='cancelled')&&<p className="muted">本日無任務</p>}</section>)}</div>}
    {worker&&!visibleTasks.some(task=>task.day&&days.includes(task.day)&&task.state!=='cancelled')&&<p className="muted">這段期間沒有符合篩選的任務</p>}
   </section>
  </section>;

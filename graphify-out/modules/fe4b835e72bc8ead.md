@@ -1,6 +1,6 @@
 # backend/chat_incident.py
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
 ## Purpose
 Chatbot routing, parsing, state or draft services.
@@ -30,8 +30,8 @@ Preserve authentication, role scope, CAS, confirmation, budgets and factual resp
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 7 of 7 candidate locations. Verify runtime resolution.
 - in: `backend/chat_agent.py` — import at `backend/chat_agent.py:L613`
-- in: `backend/chat_agent.py` — import at `backend/chat_agent.py:L683`
-- in: `backend/chat_agent.py` — import at `backend/chat_agent.py:L1396`
+- in: `backend/chat_agent.py` — import at `backend/chat_agent.py:L687`
+- in: `backend/chat_agent.py` — import at `backend/chat_agent.py:L1402`
 - out: `backend/care_workflow.py` — import at `backend/chat_incident.py:L80`
 - out: `backend/chat_drafts.py` — import at `backend/chat_incident.py:L81`
 - out: `backend/chat_semantic.py` — import at `backend/chat_incident.py:L110`

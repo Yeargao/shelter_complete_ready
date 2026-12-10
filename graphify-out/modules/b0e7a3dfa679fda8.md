@@ -1,6 +1,6 @@
 # tests/test_chat_report_drafts.py
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
 ## Purpose
 Regression or research test code.
@@ -58,37 +58,37 @@ Do not alter frozen fixtures or acceptance thresholds to pass a failure.
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 32 of 37 candidate locations. Verify runtime resolution.
 - out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L250`
-- out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L2026`
+- out: `backend/care_dialogue.py` — import at `tests/test_chat_report_drafts.py:L2074`
 - out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L281`
 - out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L497`
 - out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1233`
-- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1606`
+- out: `backend/care_workflow.py` — import at `tests/test_chat_report_drafts.py:L1654`
 - out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L550`
 - out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L696`
 - out: `backend/chat_agent.py` — import at `tests/test_chat_report_drafts.py:L1084`
-- out: `backend/chat_amendment_semantic.py` — import at `tests/test_chat_report_drafts.py:L1607`
-- out: `backend/chat_drafts.py` — import at `tests/test_chat_report_drafts.py:L2486`
+- out: `backend/chat_amendment_semantic.py` — import at `tests/test_chat_report_drafts.py:L1655`
+- out: `backend/chat_drafts.py` — import at `tests/test_chat_report_drafts.py:L2534`
 - out: `backend/chat_extensions.py` — import at `tests/test_chat_report_drafts.py:L499`
 - out: `backend/chat_extensions.py` — import at `tests/test_chat_report_drafts.py:L535`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1777`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1893`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1947`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2225`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2275`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2330`
-- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2380`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1825`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1941`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L1995`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2273`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2323`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2378`
+- out: `backend/chat_intent.py` — import at `tests/test_chat_report_drafts.py:L2428`
 - out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L859`
 - out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L895`
 - out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L918`
 - out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L978`
-- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L1812`
-- out: `backend/chat_workflow_queries.py` — import at `tests/test_chat_report_drafts.py:L1985`
+- out: `backend/chat_semantic.py` — import at `tests/test_chat_report_drafts.py:L1860`
+- out: `backend/chat_workflow_queries.py` — import at `tests/test_chat_report_drafts.py:L2033`
 - out: `backend/chat_workflows.py` — import at `tests/test_chat_report_drafts.py:L282`
 - out: `backend/chat_workflows.py` — import at `tests/test_chat_report_drafts.py:L498`
-- out: `backend/dialogue_state.py` — import at `tests/test_chat_report_drafts.py:L1958`
-- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1605`
-- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1638`
-- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L2544`
+- out: `backend/dialogue_state.py` — import at `tests/test_chat_report_drafts.py:L2006`
+- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1653`
+- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L1686`
+- out: `backend/llm_service.py` — import at `tests/test_chat_report_drafts.py:L2592`
 
 ## Test leads (verify actual coverage)
 - `tests/nl_development_metrics.py`
