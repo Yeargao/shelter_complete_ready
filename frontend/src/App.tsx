@@ -2,6 +2,7 @@ import {LayoutDashboard,PawPrint,HeartPulse,CalendarDays,Users,BookOpen,HeartHan
 import {ConsistencySync} from './components/common/SmartPanels';
 import AgentEvaluation from './pages/AgentEvaluation';
 import AdoptionPage,{AdoptionResearchQuestionnaire} from './pages/AdoptionPage';
+import AdoptionAnalysisDetail from './pages/AdoptionAnalysisDetail';
 import NotificationCenter from './components/common/NotificationCenter';
 import './mobile.css';
 import {api} from './services/api';
@@ -10,11 +11,12 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {useQueryClient} from '@tanstack/react-query';
 import { NavLink,Route,Routes,Navigate,useLocation } from 'react-router-dom';
 import AnimalCreate from './pages/AnimalCreate';import AnimalDetail from './pages/AnimalDetail';import AnimalList from './pages/AnimalList';import Dashboard from './pages/Dashboard';import HealthPage from './pages/HealthPage';import ResourcePage from './pages/ResourcePage';import StaffHome from './pages/StaffHome';
-const links=[['/','總覽',LayoutDashboard,'總覽'],['/animals','動物列表',PawPrint,'動物'],['/health','健康行政核對',HeartPulse,'健康核對'],['/resources','資源配置',CalendarDays,'派工'],['/employees','員工設定',Users,'員工'],['/ai-tools','使用說明',BookOpen,'使用說明'],['/adoption','領養',HeartHandshake,'領養']] as const;
+const links=[['/','總覽',LayoutDashboard,'總覽'],['/animals','動物列表',PawPrint,'動物'],['/health','健康行政核對',HeartPulse,'健康核對'],['/resources','資源配置',CalendarDays,'派工'],['/employees','員工設定',Users,'員工'],['/ai-tools','使用說明',BookOpen,'使用說明'],['/adoption','領養分析',HeartHandshake,'領養分析']] as const;
 const staffLinks=[['/','照護人員工作台',ClipboardCheck,'工作台'],['/animals','動物列表',PawPrint,'動物']] as const;
 function pageLabel(path:string,manager:boolean){
  if(path==='/animals/new'&&manager)return '新增動物';
  if(/^\/animals\/[^/]+$/.test(path))return '動物詳細資料';
+ if(/^\/adoption\/[^/]+$/.test(path)&&manager)return '領養分析詳情';
  if(path==='/evaluation'&&manager)return '使用說明';
  if(path==='/'&&manager)return '營運總覽';
  return (manager?links:staffLinks).find(([to])=>to===path)?.[1]??(manager?'總覽':'照護人員工作台');
@@ -38,36 +40,6 @@ export default function App(){
  const apiOrigin=(import.meta.env.VITE_API_URL||'').replace(/\/+$/,'');
  const loggedIn=!!session;
  const manager=session?.role==='manager';
- const attemptedSchedule=useRef(new Set<string>());
- const dispatchGeneration=useRef(0);
- const [initialSchedule,setInitialSchedule]=useState<'idle'|'running'|'done'|'failed'>('idle');
- useEffect(()=>{
-  if(!session||session.role!=='manager')return;
-  const token=session.token;
-  const marker='shelter-smart-v1:initial-dispatch';
-  if(attemptedSchedule.current.has(token))return;
-  const prior=sessionStorage.getItem(marker);
-  if(prior){setInitialSchedule(prior==='done'?'done':'failed');return;}
-  attemptedSchedule.current.add(token);sessionStorage.setItem(marker,'started');
-  const generation=++dispatchGeneration.current;
-  setInitialSchedule('running');
-  const stillCurrent=()=>dispatchGeneration.current===generation&&sessionStorage.getItem('shelter_token')===token;
-  void (async()=>{
-   try{
-    const outcome=await api.initialPreview();
-    if(!stillCurrent())return;
-    if(outcome.initial_status==='ready'){
-     const plan=outcome.plan;
-     if(!plan.plan_id||!['OPTIMAL','FEASIBLE'].includes(plan.solver_status)||plan.change_count<1)throw Error('沒有可套用方案');
-     await api.initialApply(plan.plan_id);
-    }
-    if(stillCurrent()){
-     sessionStorage.setItem(marker,'done');setInitialSchedule('done');
-     await Promise.all([queries.invalidateQueries({queryKey:['schedule-week']}),queries.invalidateQueries({queryKey:['resource-overview']}),queries.invalidateQueries({queryKey:['tasks']}),queries.invalidateQueries({queryKey:['resource-impact']})]);
-    }
-   }catch{if(stillCurrent()){sessionStorage.setItem(marker,'failed');setInitialSchedule('failed');}}
-  })();
- },[session,queries]);
  const currentPage=pageLabel(pathname,manager);
  useEffect(()=>{
   document.title=loggedIn?`${currentPage} | Shelter AI`:'智慧收容所登入 | Shelter AI';
@@ -89,7 +61,7 @@ export default function App(){
   const drawer=drawerRef.current;if(!drawer||drawer.open)return;
   drawerTrigger.current=trigger;drawer.returnValue='';drawer.showModal();setDrawerOpen(true);
  }
- function logout(){Object.keys(sessionStorage).filter(k=>k.startsWith('shelter-smart-v1:')).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('shelter_token');sessionStorage.removeItem('shelter_session');queries.clear();warmRequest.current=null;setError('');setPassword('');setDrawerOpen(false);dispatchGeneration.current++;attemptedSchedule.current.clear();setInitialSchedule('idle');setSession(null)}
+ function logout(){Object.keys(sessionStorage).filter(k=>k.startsWith('shelter-smart-v1:')).forEach(k=>sessionStorage.removeItem(k));sessionStorage.removeItem('shelter_token');sessionStorage.removeItem('shelter_session');queries.clear();warmRequest.current=null;setError('');setPassword('');setDrawerOpen(false);setSession(null)}
  useEffect(()=>{
   if(loggedIn)return;
   // Warm only on entry to the login page. Reuse the request under React StrictMode.
@@ -169,7 +141,7 @@ export default function App(){
   <a className="skip-to-content" href="#main-content" onClick={e=>{e.preventDefault();mainRef.current?.focus();}}>跳至主要內容</a>
   <aside className="sidebar"><button type="button" className="sidebar-collapse-toggle" aria-label={sidebarCollapsed?'展開導覽列':'收合導覽列'} title={sidebarCollapsed?'展開導覽列':'收合導覽列'} aria-expanded={!sidebarCollapsed} aria-controls="primary-navigation" onClick={()=>setSidebarCollapsed(v=>!v)}>{sidebarCollapsed?<ChevronRight size={17} aria-hidden="true"/>:<ChevronLeft size={17} aria-hidden="true"/>}</button>{brand}<div className="sidebar-label">工作空間</div><nav id="primary-navigation" aria-label="主要導覽" data-shelter-navigation>{renderLinks()}</nav><div className="sidebar-footer"><button className="secondary" onClick={logout}>登出 · {roleLabel}</button><div><div className="online-dot"/> 健康與收容管理</div></div></aside>
   <div className="main-column"><header className="topbar"><div className="shelter-topbar-leading"><button type="button" className="shelter-mobile-menu" aria-label="開啟選單" aria-haspopup="dialog" aria-expanded={drawerOpen} aria-controls="shelter-mobile-drawer" onClick={e=>openDrawer(e.currentTarget)}><Menu size={22} aria-hidden="true"/></button><span className="shelter-mobile-brand"><PawPrint size={22} aria-hidden="true"/><strong>Shelter</strong></span><span className="current-page" title="動物收容所智慧決策支援系統"><span className="shelter-breadcrumb">工作空間 / </span><strong>{currentPage}</strong></span></div><div className="topbar-actions"><NotificationCenter key={session.user_id} userId={session.user_id} manager={manager}/>{import.meta.env.VITE_SHELTER_DEMO!=='false'&&<span className="top-pill">展示環境</span>}<span className="shelter-avatar" role="img" title={roleLabel} aria-label={roleLabel}><PawPrint size={21} aria-hidden="true"/></span></div></header>
-  <main ref={mainRef} id="main-content" tabIndex={-1} className="content">{manager&&initialSchedule==='running'&&<p className="panel shelter-schedule-status" role="status">正在安排未來七天的照護任務…</p>}{manager&&initialSchedule==='failed'&&<p className="panel shelter-schedule-status" role="alert">初始排程未完成，請在資源配置的週間排程重新排程。</p>}<Routes><Route path="/" element={manager?<Dashboard/>:<StaffHome userId={session.user_id}/>}/><Route path="/animals" element={<AnimalList/>}/><Route path="/animals/new" element={manager?<AnimalCreate/>:<Navigate to="/animals" replace/>}/><Route path="/animals/:id" element={<AnimalDetail/>}/><Route path="/health" element={manager?<HealthPage/>:<StaffHome userId={session.user_id}/>}/><Route path="/resources" element={manager?<ResourcePage key="resources" initialScheduleBusy={initialSchedule==='running'}/>:<StaffHome userId={session.user_id}/>}/><Route path="/employees" element={manager?<ResourcePage key="employees" settingsOnly initialScheduleBusy={initialSchedule==='running'}/>:<Navigate to="/" replace/>}/><Route path="/ai-tools" element={manager?<AgentEvaluation/>:<Navigate to="/" replace/>}/><Route path="/adoption" element={manager?<AdoptionPage/>:<Navigate to="/" replace/>}/><Route path="/ai-tools/adoption-questionnaire" element={manager?<AdoptionResearchQuestionnaire/>:<Navigate to="/" replace/>}/><Route path="/evaluation" element={<Navigate to={manager?"/ai-tools":"/"} replace/>}/></Routes></main></div>
+  <main ref={mainRef} id="main-content" tabIndex={-1} className="content"><Routes><Route path="/" element={manager?<Dashboard/>:<StaffHome userId={session.user_id}/>}/><Route path="/animals" element={<AnimalList/>}/><Route path="/animals/new" element={manager?<AnimalCreate/>:<Navigate to="/animals" replace/>}/><Route path="/animals/:id" element={<AnimalDetail/>}/><Route path="/health" element={manager?<HealthPage/>:<StaffHome userId={session.user_id}/>}/><Route path="/resources" element={manager?<ResourcePage key="resources"/>:<StaffHome userId={session.user_id}/>}/><Route path="/employees" element={manager?<ResourcePage key="employees" settingsOnly/>:<Navigate to="/" replace/>}/><Route path="/ai-tools" element={manager?<AgentEvaluation/>:<Navigate to="/" replace/>}/><Route path="/adoption" element={manager?<AdoptionPage/>:<Navigate to="/" replace/>}/><Route path="/adoption/:id" element={manager?<AdoptionAnalysisDetail/>:<Navigate to="/" replace/>}/><Route path="/ai-tools/adoption-questionnaire" element={manager?<AdoptionResearchQuestionnaire/>:<Navigate to="/" replace/>}/><Route path="/evaluation" element={<Navigate to={manager?"/ai-tools":"/"} replace/>}/></Routes></main></div>
   {manager&&<ConsistencySync key={session.token}/>}<ShelterChat key={session.token} manager={manager}/>
   <nav className="shelter-bottom-nav" aria-label="主要導覽" data-shelter-navigation>
    {mobileLinks.map(to=>{const entry=roleLinks.find(item=>item[0]===to)!;const [,label,Icon,compact]=entry;return <NavLink key={to} to={to} end={to!=='/animals'} aria-label={label} className={({isActive})=>isActive?'shelter-bottom-item active':'shelter-bottom-item'}><Icon size={22} strokeWidth={1.8} aria-hidden="true"/><span>{to==='/resources'?label:compact}</span></NavLink>})}

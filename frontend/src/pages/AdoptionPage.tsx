@@ -1,3 +1,5 @@
+import {stayLabel} from '../services/stayDuration';
+import {analysisStatusLabel} from './AdoptionAnalysisDetail';
 import {useEffect,useRef,useState} from 'react';
 import {useQuery,useMutation} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
@@ -59,7 +61,8 @@ const FILTERS=[
  ['dewormed','驅蟲已完成','yes'],['vaccinated','疫苗已接種','yes'],
  ['sterilized','已絕育','yes'],['health','健康（不需傷病照護）','healthy']
 ] as const;
-function Browse(){
+const careLabel = (value?:string) => value==='yes'?'已完成':value==='no'?'未完成':'未確認';
+function Browse({visual}:{visual:boolean}){
  const [input,setInput]=useState('');
  const [submitted,setSubmitted]=useState('');
  const [filters,setFilters]=useState<Record<string,boolean>>({});
@@ -90,15 +93,16 @@ function Browse(){
   </section>
   <form className="panel space-y-3 shelter-adoption-search" onSubmit={e=>{e.preventDefault();if(busy||tooLong)return;const q=input.trim();restart(q)}}>
    <h2>搜尋領養動物</h2>
-   <label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
+   {visual&&<><label>描述想找的動物<input value={input} maxLength={180} aria-invalid={tooLong} aria-describedby="adoption-query-limit" onChange={e=>setInput(e.target.value)} placeholder="例如：黑白長毛狗、a brown dog with floppy ears"/></label>
    <p id="adoption-query-limit" className="muted" role={tooLong?"alert":undefined}>中文或中英混合描述最多25字（不含空白）{isChinese?`，目前 ${chineseLength}/25 字`:""}{tooLong?"，請縮短描述。":""}</p>
    <p className="muted">請描述毛色、毛長或其他外觀；照護條件請在下方勾選。照片比對結果僅供參考，不能判定健康、個性或領養資格。</p>
-   <div className="adoption-search-actions"><button type="submit" disabled={busy||tooLong}>搜尋</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setInput('');restart('')}}>清除搜尋</button><button type="button" className="secondary" onClick={()=>changeFilters({})}>清除篩選</button></div>
+   <div className="adoption-search-actions"><button type="submit" disabled={busy||tooLong}>搜尋</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setInput('');restart('')}}>清除搜尋</button></div></>}
+   <button type="button" className="secondary" onClick={()=>changeFilters({})}>清除篩選</button>
    <fieldset className="space-y-2 min-w-0"><legend className="font-medium">照護條件篩選（預設不限）</legend>
     <div className="adoption-filter-options">{FILTERS.map(([field,label])=><label key={field} className="flex items-center gap-1"><input type="checkbox" checked={!!filters[field]} onChange={e=>changeFilters({...filters,[field]:e.target.checked})}/>{label}</label>)}</div>
    </fieldset>
   </form>
-  {query.isFetching&&<p role="status">正在計算領養排序{ submitted?'及外觀相似度':''}…</p>}
+  {query.isFetching&&<p role="status">正在載入領養分析{ submitted?'及外觀相似度':''}…</p>}
   {pageQuery.isFetching&&<p role="status">正在載入當頁縮圖…</p>}
   {(error||invalid)&&<div className="panel space-y-3"><p role="alert">{invalid?'搜尋結果已失效，請重新搜尋':error instanceof Error?error.message:'搜尋失敗'}</p><button type="button" disabled={busy} onClick={()=>restart(submitted)}>{invalid?'重新搜尋':'重試'}</button></div>}
   {result&&!error&&!invalid&&!busy&&<div className="space-y-3">
@@ -106,17 +110,11 @@ function Browse(){
    <p role="status">符合篩選：{total} 隻 · {submitted?'依外觀相似度排序':'依領養優先順序排序'}</p>
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
-   <div className="shelter-adoption-grid">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
-    {a.photo_preview?<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="shelter-adoption-photo w-full rounded-lg"/>:<div className="shelter-adoption-photo shelter-adoption-placeholder">無縮圖</div>}
-    <h3>{currentOffset+i+1}. {a.name}</h3>
-    <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · <span className="shelter-card-age">{a.age_months===null?'年齡未知':a.age_months+' 個月'}</span></p>
-    <p>{a.breed??'品種未知'}</p>
-    <div className="shelter-adoption-care"><span>驅蟲：{a.dewormed==='yes'?'已完成':'未完成'}</span><span>疫苗：{a.vaccinated==='yes'?'已接種':'未接種'}</span><span>絕育：{a.sterilized==='yes'?'已絕育':'未絕育'}</span></div>
-    <p>健康：{a.health==='healthy'?'健康（合成）':'傷病照護（合成）'}</p>
-    {a.visual_score!==undefined&&<p>外觀相似度：{a.visual_score.toFixed(3)}</p>}
-    <p className="muted">領養難度：{a.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（非天數或成功率）</p>
-    <Link className="shelter-adoption-detail" to={'/animals/'+a.animal_id} aria-label={'查看詳情：'+a.name}><ArrowRight size={16} aria-hidden="true"/> 查看詳情</Link>
-   </article>)}</div>
+   <div className="shelter-adoption-grid">{results.map(a=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card pet-adoption-card"><div className="pet-adoption-image">{a.photo_preview?<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="shelter-adoption-photo w-full rounded-lg"/>:<div className="shelter-adoption-photo shelter-adoption-placeholder">無縮圖</div>}</div><div className="pet-adoption-body"><AdoptionStayText animal={a}/><div className="adoption-card-summary"><h3>{a.name}</h3>
+     <p className="muted">{a.predicted_adoption_speed == null
+      ? analysisStatusLabel[a.analysis_status ?? 'unanalysed']
+      : `領養等待指數 ${a.predicted_adoption_speed.toFixed(3)} / 4`}</p>
+    </div>{a.visual_score!==undefined&&<p>外觀相似度：{a.visual_score.toFixed(3)}</p>}<Link className="shelter-adoption-detail" to={'/adoption/'+a.animal_id} aria-label={'查看詳情：'+a.name}><ArrowRight size={16} aria-hidden="true"/> 查看詳情</Link></div></article>)}</div>
    {total>0&&<nav className="flex flex-wrap items-center gap-2" aria-label="領養結果分頁"><button type="button" className="secondary" disabled={busy||currentOffset===0} onClick={()=>{setPageRequested(true);setOffset(Math.max(0,currentOffset-12))}}>上一頁</button><span role="status">第 {Math.floor(currentOffset/12)+1} / {Math.ceil(total/12)} 頁</span><button type="button" className="secondary" disabled={busy||currentOffset+12>=total} onClick={()=>{setPageRequested(true);setOffset(currentOffset+12)}}>下一頁</button></nav>}
   </div>}
  </div>
@@ -124,12 +122,12 @@ function Browse(){
 export default function AdoptionPage(){
  const query=useQuery({queryKey:['adoption-questionnaire'],queryFn:api.adoptionQuestionnaire,retry:false,refetchOnWindowFocus:false});
  return <section className="space-y-5">
-  <div className="shelter-adoption-heading"><span className="shelter-kicker">FIND A COMPANION</span><h1>領養</h1><p className="muted">依外觀與照護條件尋找動物</p></div>
+  <div className="shelter-adoption-heading"><span className="shelter-kicker">FIND A COMPANION</span><h1>領養分析</h1><p className="muted">依外觀與照護條件尋找動物</p></div>
   {(query.isPending||query.isError)&&<div className="panel space-y-3">
    {query.isPending?<p role="status">正在載入領養資料…</p>:query.isError?<p role="alert">{query.error instanceof Error?query.error.message:'領養媒合暫時無法使用'}</p>:null}
    {query.isError&&<button type="button" className="secondary" onClick={()=>{if(!query.isFetching)void query.refetch()}} aria-disabled={query.isFetching}>重新檢查</button>}
   </div>}
-  {query.data&&(query.data.visual_browse?<Browse/>:<div className="panel space-y-3"><p role="alert">領養搜尋暫時無法使用</p><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>重新檢查</button></div>)}
+  {query.data&&((query.data.visual_browse||query.data.offline_browse)?<Browse visual={!!query.data.visual_browse}/>:<div className="panel space-y-3"><p role="alert">領養搜尋暫時無法使用</p><button type="button" className="secondary" disabled={query.isFetching} onClick={()=>void query.refetch()}>重新檢查</button></div>)}
  </section>
 }
 
@@ -141,4 +139,27 @@ export function AdoptionResearchQuestionnaire(){
   <h1>領養研究驗證</h1>
   {query.isPending?<p role="status">正在載入領養研究設定…</p>:query.isError?<div className="panel space-y-2"><p role="alert">{query.error instanceof Error?query.error.message:'研究設定無法載入'}</p><button type="button" onClick={()=>void query.refetch()} disabled={query.isFetching}>重新檢查</button></div>:query.data.visual_browse?<p role="alert">目前為外觀搜尋模式，不提供歷史問卷。</p>:<Questionnaire data={query.data}/>}
  </section>;
+}
+
+
+function AdoptionStayText({animal}:{
+    animal:{animal_id:number;stay_days?:number|null}
+}){
+    const query=useQuery({
+        queryKey:['animal',animal.animal_id],
+        queryFn:()=>api.animal(animal.animal_id),
+        enabled:animal.stay_days==null,
+        staleTime:300000,
+        retry:false
+    });
+
+    const days=animal.stay_days??query.data?.stay_days;
+
+    return <strong className="pet-adoption-stay">
+        {days!=null
+            ? '已收容 ' + days + ' 天'
+            : query.isFetching
+                ? '載入中'
+                : '收容日數未知'}
+    </strong>;
 }

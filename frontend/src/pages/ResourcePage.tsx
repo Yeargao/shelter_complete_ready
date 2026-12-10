@@ -138,7 +138,7 @@ function ImpactSummary({impact,before,onTask,onlyConflicts=false}:{impact:Resour
 
 const isPendingAmendment=(a:AmendmentRequest)=>['pending','awaiting_impact'].includes(a.status);
 
-export default function ResourcePage({settingsOnly=false,initialScheduleBusy=false}:{settingsOnly?:boolean;initialScheduleBusy?:boolean}) {
+export default function ResourcePage({settingsOnly=false}:{settingsOnly?:boolean}) {
  const qc = useQueryClient();
  const requests=useQuery({queryKey:['report-amendments','admin'],queryFn:api.amendments,refetchInterval:15000,enabled:!settingsOnly});
  const [params]=useSearchParams();
@@ -234,7 +234,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
   onSettled:()=>{previewInFlight.current=false;pendingPolicy.current=undefined;}
  });
  const startPreview=(policy:SchedulePriorityPolicy)=>{
-  if(initialScheduleBusy||applyInFlight.current||apply.isPending||cancelPreview.isPending)return;
+  if(applyInFlight.current||apply.isPending||cancelPreview.isPending)return;
   if(previewInFlight.current){
    if(pendingPolicy.current===policy&&!cancelledPreview.current){cancelledPreview.current=true;setNotice('已取消本次重新派工；不會套用計算結果。');}
    return;
@@ -410,7 +410,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
   if(p[0]===null)return '任務池';
   return [workers.find(w=>w.id===p[0])?.name??p[0],p[1],p[2]===null?'':gridTime(p[2])].join(' ');
  };
- const navigating=initialScheduleBusy||preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy;
+ const navigating=preview.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy;
  const requestMismatch=!!plan&&plan.origin!=='chat'&&(!plan.gui_request||plan.gui_request.day!==day||plan.gui_request.strategy!==strategy||plan.gui_request.priorityPolicy!==priorityPolicy);
  const currentFeedback=plan?.plan_id?planFeedback[plan.plan_id]:undefined;
  const failedGuiApply=!!plan&&((apply.isError&&apply.variables===plan.plan_id)||currentFeedback==='stale'||currentFeedback==='unknown'||currentFeedback==='cancelled');
@@ -426,7 +426,7 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
  };
  const assignedHours=workers.reduce((sum,w)=>sum+(tasksByShift.get(w.id+':'+day)??[]).reduce((total,t)=>total+t.hours,0),0);
  const scheduleControls=<div className="shelter-policy"><strong>最佳化政策</strong><div className="shelter-policy-buttons" role="group" aria-label="最佳化政策">
-   {([{value:'coverage_first',label:'任務覆蓋率優先'},{value:'urgent_first',label:'緊急任務優先'}] as const).map(({value,label})=><button key={value} type="button" className={priorityPolicy===value?'':'secondary'} aria-pressed={preview.isPending?pendingPolicy.current===value&&!cancelledPreview.current:plan?.origin!=='chat'&&plan?.gui_request?.priorityPolicy===value&&(!plan.plan_id||!savedPlans[plan.plan_id])} disabled={historical||week.isPending||initialScheduleBusy||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy||(preview.isPending&&pendingPolicy.current!==value)} onClick={()=>startPreview(value)}>{label}</button>)}
+   {([{value:'coverage_first',label:'任務覆蓋率優先'},{value:'urgent_first',label:'緊急任務優先'}] as const).map(({value,label})=><button key={value} type="button" className={priorityPolicy===value?'':'secondary'} aria-pressed={preview.isPending?pendingPolicy.current===value&&!cancelledPreview.current:plan?.origin!=='chat'&&plan?.gui_request?.priorityPolicy===value&&(!plan.plan_id||!savedPlans[plan.plan_id])} disabled={historical||week.isPending||apply.isPending||cancelPreview.isPending||move.isPending||reverse.isPending||settingsBusy||(preview.isPending&&pendingPolicy.current!==value)} onClick={()=>startPreview(value)}>{label}</button>)}
    
   </div></div>;
  const planPanel=<>{plan&&!retiredLocalPlan&&<section className="weekly-plan space-y-2"><h3>任務變動</h3>
@@ -598,12 +598,12 @@ export default function ResourcePage({settingsOnly=false,initialScheduleBusy=fal
      </form>}
      {mobile&&[move.error,event.error,resolve.error,reverse.error].filter(Boolean).map((error,i)=><ErrorView key={i} error={error}/>)}
     </section>}
-    {week.data&&<ScheduleCalendar columns={columns} shifts={ranges} tasks={tasks} onTask={choose} selectedId={selected?.task_id}
+    {week.data&&<div className="pet-half-calendar" data-calendar-view={view}><ScheduleCalendar columns={columns} shifts={ranges} tasks={tasks} onTask={choose} selectedId={selected?.task_id}
      drag={{start:beginDrag,end:endDrag,
       native:nativeDrag,touch:touchDrag,canMove:t=>t.state==='pending'&&Boolean(t.day&&t.day>=taipeiToday()),
       reason:dragged?(s,d,tick)=>dropReason(dragged,s,d,tick):undefined,
       duration:dragged?.hours,
-      drop:(id,column,start,reason)=>{setDropIssue(reason);if(id&&id===dragTaskId.current&&!reason&&column.sid)drop(id,column.sid,column.day,start);endDrag();}}}/>}
+      drop:(id,column,start,reason)=>{setDropIssue(reason);if(id&&id===dragTaskId.current&&!reason&&column.sid)drop(id,column.sid,column.day,start);endDrag();}}}/></div>}
    </div>
   </div>
   {dropIssue&&<div className="schedule-drop-message" role="status">{dropIssue}

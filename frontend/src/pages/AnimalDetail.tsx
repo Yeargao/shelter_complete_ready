@@ -1,5 +1,5 @@
 import {useChatPageContext} from '../components/common/chatPageContext';
-import {QualityPanel,PhotoComparison} from '../components/common/SmartPanels';
+import {PhotoComparison} from '../components/common/SmartPanels';
 import {useState} from 'react';
 import {Link,useParams,useLocation} from 'react-router-dom';
 import {useMutation,useQuery,useQueryClient} from '@tanstack/react-query';
@@ -18,7 +18,6 @@ export default function AnimalDetail(){
  const animal=useQuery({queryKey:['animal',id],queryFn:()=>api.animal(id),enabled:Number.isInteger(id)});
  useChatPageContext({page:'animal_detail',animal_id:animal.data?.id,intake_date:animal.data?.intake_date??undefined});
  const clipStatus=useQuery({queryKey:['clip-status'],queryFn:api.clipStatus,enabled:manager,retry:false});const [downloadError,setDownloadError]=useState('');
- const healthTasks=useQuery({queryKey:['tasks'],queryFn:api.tasks,enabled:manager});
  const save=useMutation({mutationFn:(a:AnimalInput)=>api.update(id,a),onSuccess:async()=>{setEditing(false);await Promise.all([client.invalidateQueries({queryKey:['animal',id]}),client.invalidateQueries({queryKey:['animals']}),client.invalidateQueries({queryKey:['health']}),client.invalidateQueries({queryKey:['summary']})]);}});
  if(animal.isLoading)return <Loading/>;if(animal.error)return <ErrorView error={animal.error}/>;if(!animal.data)return null;
  const a=animal.data as Animal;
@@ -35,8 +34,8 @@ export default function AnimalDetail(){
  </div>
  {manager&&editing&&<AnimalForm initial={input} photoCacheId={'detail:'+id} animalId={id} onSubmit={async v=>{await save.mutateAsync(v)}}/>}{save.error&&<ErrorView error={save.error}/>}
  <div className="panel space-y-3"><h2>需要注意的事項</h2>{tasks.length? <div className="grid grid-cols-2 gap-2 break-words">{tasks.map(t=><div className="rounded-xl border border-amber-200 bg-amber-50 p-3" key={t}>{t}</div>)}</div>:<p className="muted">目前沒有依登錄資料產生的待辦事項。</p>}</div>
- {manager&&<div className="panel space-y-3"><h2>健康行政核對</h2><div className="grid grid-cols-2 gap-2 break-words">{(healthTasks.data||[]).filter(t=>t.animal_id===id).map(t=><div key={t.id} className="rounded-xl bg-slate-50 p-3">{t.label} · {t.state==='done'?'已完成':'待處理'}</div>)}</div>{!healthTasks.data?.some(t=>t.animal_id===id)&&<p className="muted">目前沒有待核對工作。</p>}</div>}
+ 
  <CarePhotoHistory key={id} animalId={id} manager={manager}/>
- {manager&&<><QualityPanel key={'q'+id} animalId={id}/>{!editing&&<PhotoComparison key={'p'+id} cacheId={'detail:'+id} currentPhoto={a.photo_url} animalId={id}/>}</>}
+ {manager&&<>{!editing&&<PhotoComparison key={'p'+id} cacheId={'detail:'+id} currentPhoto={a.photo_url} animalId={id}/>}</>}
  </section>;
 }
