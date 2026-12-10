@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
 Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -23,7 +23,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom — `frontend/package.json:L16`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1820`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1824`
 - .test_literal_endpoint() — `tests/test_document_sync.py:L764`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`

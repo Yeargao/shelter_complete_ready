@@ -1,6 +1,6 @@
 # gemini-budget
 
-Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
 Matched 104 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -71,6 +71,7 @@ Static extraction only; verify all edges against source.
 - chat_agent.py → care_dialogue.py (imports; EXTRACTED)
 - chat_agent.py → chat_telemetry.py (imports; EXTRACTED)
 - chat() → asserted_execution() (calls; EXTRACTED)
+- chat_amendment.py → care_dialogue.py (imports; EXTRACTED)
 - chat_telemetry.py → decision_endpoint() (contains; EXTRACTED)
 - chat_telemetry.py → decision_trace() (contains; EXTRACTED)
 - chat_telemetry.py → measured() (contains; EXTRACTED)
@@ -82,4 +83,3 @@ Static extraction only; verify all edges against source.
 - chat_telemetry.py → inspect (imports_from; EXTRACTED)
 - chat_telemetry.py → json (imports; EXTRACTED)
 - chat_telemetry.py → logging (imports; EXTRACTED)
-- chat_telemetry.py → re (imports; EXTRACTED)

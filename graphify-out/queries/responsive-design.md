@@ -1,8 +1,8 @@
 # responsive-design
 
-Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
+Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
 
-Matched 27 nodes; showing 27 nodes and up to 40 adjacent edges.
+Matched 28 nodes; showing 28 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -14,12 +14,13 @@ Static extraction only; verify all edges against source.
 - responsive-baseline — `.github/workflows/n3-ux.yml:L16`
 - responsive-baseline — `.github/workflows/resource-browser-native-acceptance.yml:L76`
 - Independent, diagnostic UI baseline at seven viewport widths, two roles. — `tests/capture_n3_ux.py:L1`
-- .test_cdx_incident_mobile_draft_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1225`
-- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1216`
-- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L799`
+- .test_cdx_incident_mobile_draft_requires_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1271`
+- .test_e2e_17_mobile_chat_layout_and_confirmation() — `tests/test_chatbot_browser_acceptance.py:L1262`
+- .test_mobile_amendment_composer_tracks_bound_slot() — `tests/test_chatbot_browser_acceptance.py:L1059`
+- .test_n3_mobile_assignment_selection_and_focus() — `tests/test_chatbot_browser_acceptance.py:L801`
 - .test_n3_mobile_assistant_dock_preserves_bottom_content_and_focus() — `tests/test_chatbot_browser_acceptance.py:L509`
-- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1265`
-- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L628`
+- .test_premerge_drag_preview_and_calendar_geometry() — `tests/test_chatbot_browser_acceptance.py:L1311`
+- .test_preview_dashboard_and_mobile_navigation_drawer() — `tests/test_chatbot_browser_acceptance.py:L630`
 - DragControls — `frontend/src/components/common/ScheduleCalendar.tsx:L11`
 - .canMove() — `frontend/src/components/common/ScheduleCalendar.tsx:L14`
 - .drop() — `frontend/src/components/common/ScheduleCalendar.tsx:L16`
