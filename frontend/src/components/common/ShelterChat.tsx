@@ -241,7 +241,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
       {t.answer&&<article className="chat-answer">
        {manager&&t.schedule_preview?<><span className="sr-only">助理：</span><ScheduleCard day={t.schedule_preview.day} plan={t.schedule_preview.plan} feedback={scheduleFeedback[t.schedule_preview.plan.plan_id??'']} saved={!!savedPlans[t.schedule_preview.plan.plan_id??'']} busy={busy||askClear} onOpen={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}} onCancel={()=>void cancelSchedule(t)} onInspect={()=>{setResourceDay(t.schedule_preview!.day);dialog.current?.close();}}/><details><summary>完整計算說明</summary><p>{t.answer.answer}</p></details></>:<p className="chat-answer-text"><span className="sr-only">助理：</span>{t.answer.answer}</p>}
        {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:null}
-       <small>{origins[t.answer.source]}</small>
+       <small className="chat-source-label">{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
         <p>查詢時間 {formatTaipeiDateTime(t.answer.queried_at)}</p>

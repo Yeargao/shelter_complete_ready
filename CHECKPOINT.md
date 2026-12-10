@@ -1,4 +1,11 @@
 # Active checkpoint — CGPT mobile screenshot fixes (2026-12-10 Asia/Taipei)
+- Active branch: improve/cgpt-mobile-amendment
+- Active PR: 39
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
 
 - Owner: ChatGPT; branch `improve/cgpt-mobile-amendment`; base `d860f7a44a60193e5aa99256a213cee5b85e240f` (PR38 merged). No overlapping Codex work was launched in this session.
 - CGPT-M01: implementation candidate for staff mobile day task-list default, optional timeline, bounded single-day layout and uniform personal task typography. Manager/weekly geometry and report handlers retained. Needs browser verification.
@@ -6,7 +13,9 @@
 - CGPT-M03: implementation candidate for contextual, bounded retrospective correction reasons without a prefix and invalid number clarification. Existing version/ownership/confirmation/approval path retained. Added HTTP regression; not yet executed.
 - CGPT-M04: pending: global assistant dock/keyboard and overflow verification, remaining Chinese status mapping, broader dialogue and negative/ambiguous regression matrix, browser evidence, Graphify refresh and integration review.
 - Local Git clone was blocked by DNS; candidate prepared via GitHub connector at fixed base. No local build, pytest, Playwright, real LLM call, production data write, or deployment performed. Do not mark accepted or merge before exact candidate CI and visual review. Existing research gates remain unchanged.
-- Next: check exact branch SHA and CI; run existing HTTP/frontend tests and 320/360/390/412/430px role-specific Playwright flows, then address failures without weakening assertions.
+- First source 1e73e6ae593cd7edfa2bcc580fb1ff1259b94f66: Chat agent regression run 48466239309 backend job 148878869762 final HTTP 139/139 passed; frontend and historical jobs passed; real Gemini skipped. Amendment operational, hybrid scenario, reversible care, BIFOR, adoption, NL baseline, semantic pilot, deployment gate also passed. Document consistency 48466239034 and Graphify 48466239288 failed because the new active checkpoint lacked the six machine-readable fields; restore the inherited N3 phase and N2/NF states rather than modify CI. Four PR workflows were still running when inspected.
+- Second candidate: compact in-flow assistant launcher, display-only Chinese health summary and report mapping. Existing report confirmation, source metadata, and no-overlay dock guarantee retained. Contextual slot metadata and broader semantic follow-ups still pending.
+- Graphify-first: previous index source 7c97c3935463be9f9f3a4d1f0cdf7595a6864bed matched first base on source paths; first source now stale until normal publisher. Reviewed actual router, care outcome grammar, UI components, CI logs and active governance fields. Counts/tokens/time not measured. Next: exact-source CI, screenshot inspection and remaining visual/semantic work; no release or research gate change.
 
 ---
 

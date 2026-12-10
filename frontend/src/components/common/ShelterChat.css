@@ -57,3 +57,11 @@
 .chat-schedule-actions a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px;border-radius:8px}
 .chat-schedule-actions a.chat-schedule-primary{background:#115e59;color:#fff;text-decoration:none;font-weight:600}
 @media(max-width:520px){.chat-schedule-actions{flex-direction:column}.chat-schedule-actions>*{width:100%}}
+
+/* Preserve the in-flow mobile dock and native dialog keyboard behavior. */
+.chat-source-label{font-size:11px;line-height:1.35}
+@media(max-width:680px){
+ .chat-panel>form input{font-size:16px}
+ .chat-panel>header h2{font-size:17px}
+ .chat-panel>footer{padding-block:4px}
+}

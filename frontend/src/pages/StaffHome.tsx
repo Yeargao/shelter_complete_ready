@@ -9,7 +9,7 @@ import { ErrorView } from '../components/common/States';
 import { addDays, taipeiToday } from '../components/common/scheduleDates';
 import ScheduleCalendar from '../components/common/ScheduleCalendar';
 
-import {displayTaskLabel,taskChoices,reportText} from '../components/common/taskPresentation';
+import {displayTaskLabel,taskChoices,reportText,careSummaryText} from '../components/common/taskPresentation';
 import TaskPhotos from '../components/common/TaskPhotos';
 import AmendmentPhotos from '../components/common/AmendmentPhotos';
 import AmendmentCard from '../components/common/AmendmentCard';
@@ -93,7 +93,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
    <div>{displayTaskLabel(t.label)}</div>
   </div>
   <div className="staff-care-controls staff-care-info">
-  {care&&<p>{care.animal_summary}</p>}
+  {care&&<p>{careSummaryText(care.animal_summary)}</p>}
   <details open={summaryOpen} onToggle={e=>{
    const open=e.currentTarget.open;
    if(open!==summaryOpen){setSummaryOpen(open);if(open&&!cachedSummary&&!summary.isPending)summary.mutate()}
@@ -139,7 +139,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
     <h2>{amending?'異常回報':'任務回報'}：{t.animal_name} #{t.animal_id}</h2>
     <p>{displayTaskLabel(t.label)}</p>
     {t.report&&!amending?<>
-     <p><strong>已回報</strong> · {t.report.result} {t.report.note}</p>
+     <p><strong>已回報</strong> · {reportText(t.report.result,null,t.label)} {t.report.note}</p>
      {t.issue&&<p>{t.issue.resolved_at?'問題已解決':'待管理者處理'}</p>}
      <TaskPhotos task={t}/>
      <div className="flex gap-2">

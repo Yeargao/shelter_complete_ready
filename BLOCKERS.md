@@ -1,6 +1,6 @@
 # Active blockers — CGPT mobile screenshot fixes
 
-- Local network DNS prevented Git clone; no local execution evidence. Verify exact candidate CI and actual browser screenshots before acceptance.
+- First candidate HTTP 139/139 passed in GitHub CI; document and Graphify audits failed on missing active checkpoint fields (corrected in second candidate, pending exact CI). Local network DNS prevented Git clone; no local execution evidence. Verify exact candidate CI and actual browser screenshots before acceptance.
 - Pending verification of global mobile dock, overlay provenance, technical-status labels and broader contextual amendment semantics. No real provider calls or billing changes authorized.
 - Main integration requires exact-commit acceptance and explicit authorization for this PR. Preserve existing research and safety gates.
 
