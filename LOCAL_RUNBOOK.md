@@ -345,3 +345,8 @@ Render Free Web Service 的本地檔案系統在閒置停止、重啟或重新�
 - 僅在隔離展示環境設定 `SHELTER_OFFLINE_ANALYSIS_RELEASE` 為經授權的 derived-only SQLite 檔案路徑；固定 SHA256 `1b77c51c8740c09f6560a2ec674b8640ab672fa1f037f7416c5104f28e00ecfa`。同時需要 `ADOPTION_ONLY_MODE=1`、`ADOPTION_SHOWCASE_ISOLATED_ACK=1`、`SHELTER_V8_DEMO_ENRICH=1`、獨立 `SHELTER_DB_PATH`、BIFOR 禁用；CLIP 啟用時使用已驗證索引 seed。此環境變數是候選程式介面，不是已修改的正式環境設定。
 - 新資料庫先透過既有嚴格 prepare 工具核對並匯入原始分析，再執行 V8 enrichment，最後原子發布；不重新推論、不覆寫既有資料庫。已存在的展示資料庫僅做唯讀驗證，沒有分析表時明確停止，不自動重建。
 - 歷史 release 必須另行提供且核對 SHA；本次 Docker COPY 只包含必要四個 Python 腳本，未將任何新 SQLite 檔案或私人資料加入映像／Git。Render Free 的 ephemeral storage 仍不能保證業務資料持久化。冷重建只能恢復已驗證的展示 seed 和歷史分析，不會恢復後續使用者資料。完整容器與應用程式冷啟動、重啟、資料安全及 CI 仍待驗收。
+
+
+### 歷史驗收與 CI-only fixture 分流
+
+一般匯出／prepare／mixed 測試使用 `SHELTER_TEST_ANALYSIS_DB`、`SHELTER_TEST_RELEASE_DB` 指向該次隔離且已驗證的測試資料。固定歷史分析測試 `tests/test_historical_adoption.py` 和 `tests/test_historical_prepare.py` 使用獨立 `SHELTER_TEST_HISTORICAL_ANALYSIS_DB`（SHA256 `9b08ecd3581a62341aa19c69e444e6d6a5dc0b3e8df86fe4a2ebb240ee375984`）；後者另需 `SHELTER_TEST_HISTORICAL_RELEASE_DB`（SHA256 `1b77c51c8740c09f6560a2ec674b8640ab672fa1f037f7416c5104f28e00ecfa`）。不能以本次生成的 CI 資料代替固定原始資料。完整 checkout 與授權 fixture 就緒後，明確設定上述歷史變數並分別執行 `python -m unittest discover -s tests -p test_historical_adoption.py -v`（5 項）、`python -m unittest discover -s tests -p test_historical_prepare.py -v`（4 項），確認沒有跳過。未提供原始資產的 skipped 並非歷史驗收通過。

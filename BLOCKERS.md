@@ -1,3 +1,13 @@
+# Active blockers — CI fixture compatibility and Codex handoff (2026-12-11)
+
+- T09/T13: carried mixed/CI patch base blobs still match, but stale-score/eligibility assertions reflect superseded behavior; correct only through normally authorized integration. Existing write restriction remains; do not bypass. CI-only fixture env now separated from pinned historical suite. Actual 512 MiB/no swap/0.1 CPU paired workload, native wait/p95/quality/OOM, CLIP dual pressure and legacy CI migration, exact-head regression remain unverified.
+- T10: preboot candidate present; missing approved original pinned analysis DB and derived-only release here; targeted file search unsuccessful. Real V8 data prep, startup/restart/HTTP and provider persistence not independently completed. Existing owner report of 80 preserved rows/29 analyzed/51 stale retained as prior evidence. Free ephemeral disk cannot preserve subsequent real business edits. No provider/DB mutation or new release publication.
+- T11: actual cross-path HTTP regression not executed; editable chat photo UI outside frozen frontend scope. Frozen adoption details support stale score/SHAP; card displays score without a stale label, browser confirmation still needed.
+- T12: direct 19 missing document-source mappings resolved (static check only), protected map unchanged outside source-group updates; full Graphify, real document receipts, operational/strict checks and protected login screenshot gate not run. No false acceptance. N2/N3/NF research gates unchanged.
+- Environment: GitHub DNS unavailable in container; no full Git checkout, Docker, gh, Codex, OR-Tools, ONNX Runtime, ctranslate2 or Graphify. No callable workflow dispatch. Codex tasks documented in CHECKPOINT, not actually dispatched. No PR-specific release authorization, main merge, deployment, real Gemini or paid services.
+
+---
+
 # Active blockers — V8 preboot candidate (2026-12-11)
 
 - T10 preboot source and Docker CMD integration implemented and remotely verified at 80a7bd1e649c3101686a3330378962cfb56e4f3e. Nine isolated orchestration checks pass. Actual pinned derived-only release asset, complete checkout, Docker image build, real V8 startup/restart/HTTP and provider persistence proof still missing here. The owner's latest report of successful full V8 enrichment is not raw independently revalidated evidence in stage4 ZIP. Opt-in setting SHELTER_OFFLINE_ANALYSIS_RELEASE is a new candidate interface, NOT a change to deployed environment. Direct UVicorn needs wrapper/preparation; Render Free ephemeral storage cannot preserve subsequent business edits. Do not commit original DB or activate production config.
