@@ -62,7 +62,7 @@ if ($LASTEXITCODE) { throw 'Import validation failed' }
 Set-Content -LiteralPath "$Work/selected-db.txt" -Value $Target
 ```
 
-預期 80 筆已分析、0 筆不可用與完整性及外鍵檢查均為 ok。模型 SHA256 為 `d0ef93fc38ecef719fc5303ba53b752a5adae8d608ac4bdbe067e6e0e6dd3c49`。`offline_adoption_analysis` 以動物 ID 為主鍵及外鍵，記錄模型與特徵摘要、分析時間、0–4 指數、原始輸出、raw margin、SHAP 基準值與各特徵貢獻。匯入驗證對應動物、入所、來源與特徵摘要。任一資料不符即整批回滾。重新匯入相同結果為冪等。動物名稱改變仍可讀取原本分析，模型特徵或入所改變時標示歷史結果。
+預期 80 筆已分析、0 筆不可用與完整性及外鍵檢查均為 ok。模型 SHA256 為 `d0ef93fc38ecef719fc5303ba53b752a5adae8d608ac4bdbe067e6e0e6dd3c49`。`offline_adoption_analysis` 以動物 ID 為主鍵及外鍵，記錄模型與特徵摘要、分析時間、0–4 指數、原始輸出、raw margin、SHAP 基準值與各特徵貢獻。匯入驗證對應動物、入所、來源與特徵摘要。任一資料不符即整批回滾。重新匯入相同結果為冪等。動物名稱改變仍可讀取原本分析。同一合成展示犬、相同入所及來源身分的模型特徵變更時，保留舊分數與 SHAP 並標記 stale；不同入所或來源身分、未分析新動物不得沿用其他歷史結果。現行照護資格仍依目前資料判斷。
 
 ## 本機啟動
 

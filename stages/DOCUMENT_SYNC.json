@@ -160,7 +160,16 @@
         "tests/test_clip_query_cache.py",
         "backend/adoption_priority_policy.py",
         "tests/clip_text_browse_e2e.py",
-        "tests/test_adoption_priority_policy.py"
+        "tests/test_adoption_priority_policy.py",
+        "backend/adoption_speed.py",
+        "backend/offline_adoption.py",
+        "tests/test_adoption_snapshot.py",
+        "tests/test_historical_adoption.py",
+        "tests/test_offline_adoption.py",
+        "tests/test_native_queue_timing.py",
+        "tests/test_resource_admission.py",
+        "tests/test_resource_dispatch_ledger.py",
+        "tests/test_resource_worker_queue.py"
       ],
       "authorities": [
         "backend/care_workflow.py",
@@ -170,7 +179,9 @@
         "backend/bifor_http.py",
         "backend/bifor_gallery.py",
         "backend/bifor_intake.py",
-        "backend/adoption_showcase.py"
+        "backend/adoption_showcase.py",
+        "backend/offline_adoption.py",
+        "backend/resource_worker_queue.py"
       ],
       "tests": [
         "tests/test_care_workflow_dialogue.py",
@@ -179,7 +190,14 @@
         "tests/test_bifor_http.py",
         "tests/bifor_browser.py",
         "tests/test_demo_snapshot.py",
-        "tests/test_adoption_showcase.py"
+        "tests/test_adoption_showcase.py",
+        "tests/test_adoption_snapshot.py",
+        "tests/test_historical_adoption.py",
+        "tests/test_offline_adoption.py",
+        "tests/test_native_queue_timing.py",
+        "tests/test_resource_admission.py",
+        "tests/test_resource_dispatch_ledger.py",
+        "tests/test_resource_worker_queue.py"
       ],
       "references": [
         {
@@ -360,16 +378,43 @@
         "backend/Dockerfile.low-memory.dockerignore",
         ".github/workflows/clip-dual-model.yml",
         "tests/clip_dual_model_e2e.py",
-        "tests/benchmark_adoption_scores.py"
+        "tests/benchmark_adoption_scores.py",
+        "scripts/export_offline_release.py",
+        "scripts/offline_analysis.py",
+        "scripts/prepare_offline_demo.py",
+        "scripts/start_offline_demo.py",
+        "scripts/measure_resource_queue_evidence.py",
+        "tests/test_export_offline_release.py",
+        "tests/test_historical_prepare.py",
+        "tests/test_prepare_offline_demo.py",
+        "tests/test_start_offline_demo.py",
+        "tests/test_resource_queue_evidence.py",
+        "backend/offline_adoption.py",
+        "backend/resource_worker_queue.py",
+        "backend/resource_dispatch_ledger.py",
+        "tests/test_native_queue_timing.py",
+        "tests/test_resource_worker_queue.py",
+        "tests/test_resource_admission.py"
       ],
       "authorities": [
         "scripts/deployment_gate.py",
         ".github/workflows/deployment-gate.yml",
         "vercel.json",
-        "frontend/vercel.json"
+        "frontend/vercel.json",
+        "scripts/prepare_offline_demo.py",
+        "scripts/start_offline_demo.py",
+        "scripts/measure_resource_queue_evidence.py"
       ],
       "tests": [
-        "tests/test_deployment_gate.py"
+        "tests/test_deployment_gate.py",
+        "tests/test_export_offline_release.py",
+        "tests/test_historical_prepare.py",
+        "tests/test_prepare_offline_demo.py",
+        "tests/test_start_offline_demo.py",
+        "tests/test_resource_queue_evidence.py",
+        "tests/test_native_queue_timing.py",
+        "tests/test_resource_worker_queue.py",
+        "tests/test_resource_admission.py"
       ],
       "references": [
         {

@@ -524,3 +524,10 @@ python backend/tools/animal_descriptions.py import "$SHELTER_DB_PATH" /tmp/descr
 衝突，沿用既有求解器檢查整批可行性，並以軟性目標降低同一員工同一
 半日的重複安排、優先較早的合法位置；時間上限內的可行解不代表全域最佳解。遇到固定
 任務或找不到合法位置，整筆交易回滾，原視窗保留選擇與錯誤訊息。
+
+
+## 2026-12-11 — 隔離展示歷史分析與現行照護資格
+
+此節記錄 `handoff/cloud-acceptance-20261210` 的候選程式契約，不取代正式照護、入所、交易或研究驗收要求。使用者授權：同一合成展示犬及同一入所／來源身分，即使模型輸入特徵變更，仍顯示原本 XGBoost 分數和 SHAP，標記 `stale`（歷史分析，未重新預測）。`backend/offline_adoption.py` 的 `historical_input_matches` 核對固定 synthetic marker、來源身分、原始特徵摘要、原始輸入摘要及模型 SHA；已分析列在不符時不得沿用。新動物或不同入所／來源不得套用舊分數。領養問卷及排名依目前物種、品種、照護與接受條件篩選；合資格的歷史分數可參與排名。一般空查詢可展示不合資格的歷史結果，不能視為領養核准；外觀查詢及問卷推薦維持各自資格限制。凍結前端詳情頁已有 stale 提示，卡片可顯示非空歷史分數；仍須實際 HTTP／瀏覽器證明。
+
+原生資源佇列沿用 SQLite sidecar 與 lease fencing；只有純派工運算的內部 payload/result 可持久化，CLIP/翻譯請求及結果不得落盤。完成事件 `native_queue_completed` 只記 allowlisted kind、實際等待毫秒與嘗試數，排除 execute 時間（含失敗嘗試），不含私密輸入、識別或結果。量測工具 `scripts/measure_resource_queue_evidence.py` 的 `--require-native-wait` 為實際佇列等待證據嚴格模式，不以 HTTP 排隊代替。既有混合負載候選 Patch 的「stale 一律排除／分數為 null」為舊測試期待，須修正後再驗證；安全與資源門檻維持。隔離證據與歷史 CI 不等於現行完整驗收。
