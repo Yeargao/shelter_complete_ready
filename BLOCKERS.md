@@ -1,4 +1,6 @@
 # Active blockers — CI fixture compatibility and Codex handoff (2026-12-11)
+- 2026-12-10 Cloud update: Git, GitHub CLI and Docker now available in the managed task. Existing mixed/CI write restriction documented by the handoff still applies. Pinned historical analysis and derived-only release absent from the attachment and shared downloads; C03 historical replay pending. Independent local C03/C04 work started.
+
 
 - T09/T13: carried mixed/CI patch base blobs still match, but stale-score/eligibility assertions reflect superseded behavior; correct only through normally authorized integration. Existing write restriction remains; do not bypass. CI-only fixture env now separated from pinned historical suite. Actual 512 MiB/no swap/0.1 CPU paired workload, native wait/p95/quality/OOM, CLIP dual pressure and legacy CI migration, exact-head regression remain unverified.
 - T10: preboot candidate present; missing approved original pinned analysis DB and derived-only release here; targeted file search unsuccessful. Real V8 data prep, startup/restart/HTTP and provider persistence not independently completed. Existing owner report of 80 preserved rows/29 analyzed/51 stale retained as prior evidence. Free ephemeral disk cannot preserve subsequent real business edits. No provider/DB mutation or new release publication.
