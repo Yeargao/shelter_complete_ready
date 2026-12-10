@@ -1,14 +1,15 @@
 # design-system
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
-Matched 12 nodes; showing 12 nodes and up to 40 adjacent edges.
+Matched 13 nodes; showing 13 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
 - AmendmentCard.tsx — `frontend/src/components/common/AmendmentCard.tsx:L1`
 - AmendmentCard() — `frontend/src/components/common/AmendmentCard.tsx:L5`
 - .discard() — `backend/adoption_snapshot.py:L140`
+- .discard_obsolete_recovery() — `backend/resource_worker_queue.py:L111`
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L39`
 - button() — `frontend/src/components/common/SmartPanels.tsx:L23`
 - CapabilityCard() — `frontend/src/pages/AgentEvaluation.tsx:L109`
@@ -23,6 +24,8 @@ Static extraction only; verify all edges against source.
 - AmendmentCard.tsx → AmendmentCard() (contains; EXTRACTED)
 - SnapshotStore → .discard() (method; EXTRACTED)
 - .discard() → ._drop() (calls; EXTRACTED)
+- DurableWorkerQueue → .discard_obsolete_recovery() (method; EXTRACTED)
+- .discard_obsolete_recovery() → .transaction() (calls; EXTRACTED)
 - AmendmentCard.tsx → taskPresentation.ts (imports_from; EXTRACTED)
 - AmendmentCard.tsx → displayTaskLabel() (imports; EXTRACTED)
 - AmendmentCard.tsx → reportText() (imports; EXTRACTED)
@@ -58,11 +61,9 @@ Static extraction only; verify all edges against source.
 - TaskCard() → useStored() (calls; EXTRACTED)
 - TaskCard() → ErrorView() (calls; EXTRACTED)
 - TaskCard() → TaskPhotos() (calls; EXTRACTED)
-- TaskCard() → careSummaryText() (calls; EXTRACTED)
-- TaskCard() → displayTaskLabel() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L2, L3, L13, L15 (97 matches)
+- frontend/src/approved-layout.css — L2, L3, L13, L15 (144 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L2, L4, L5 (73 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L2, L3, L4 (28 matches)
 - frontend/src/components/common/SmartPanels.css — L8, L9, L10, L12 (6 matches)
@@ -75,6 +76,6 @@ Static extraction only; verify all edges against source.
 - frontend/src/services/api.ts — L81 (1 matches)
 - frontend/src/components/common/CameraCapture.tsx — L109, L113 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L33 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L29 (1 matches)
-- frontend/src/pages/AnimalList.tsx — L20 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L28 (1 matches)
+- frontend/src/pages/AnimalList.tsx — L21 (1 matches)
 - frontend/src/pages/StaffHome.tsx — L137 (1 matches)

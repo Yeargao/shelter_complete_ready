@@ -1,6 +1,6 @@
 # backend/adoption_showcase.py
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -27,14 +27,17 @@ Verify permissions, database effects, compatibility and existing tests.
 - in: `backend/bifor_showcase_seed.py` (imports)
 - in: `backend/bifor_showcase_seed.py` (imports_from)
 - in: `backend/bifor_showcase_seed.py` (uses)
+- in: `backend/offline_adoption.py` (imports_from)
 - in: `scripts/measure_resource_adoption_worker.py` (calls)
 - in: `scripts/measure_resource_adoption_worker.py` (imports_from)
 - in: `scripts/measure_resource_xgboost.py` (calls)
+- in: `scripts/offline_analysis.py` (calls)
 - in: `tests/bifor_low_memory_parity.py` (calls)
 - in: `tests/test_adoption_score_cache.py` (imports_from)
 - in: `tests/test_adoption_showcase.py` (calls)
 - in: `tests/test_adoption_showcase.py` (imports_from)
 - in: `tests/test_adoption_showcase.py` (uses)
+- in: `tests/test_offline_adoption.py` (imports_from)
 - out: `backend/adoption_priority_policy.py` (calls)
 - out: `backend/adoption_priority_policy.py` (imports)
 - out: `backend/adoption_priority_policy.py` (imports_from)
@@ -43,16 +46,22 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/adoption_speed.py` (imports_from)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 11 of 11 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L68`
+Showing 17 of 17 candidate locations. Verify runtime resolution.
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L65`
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L97`
 - in: `backend/adoption_score_cache.py` — import at `backend/adoption_score_cache.py:L117`
-- in: `backend/adoption_score_cache.py` — import at `backend/adoption_score_cache.py:L141`
+- in: `backend/adoption_score_cache.py` — import at `backend/adoption_score_cache.py:L144`
 - in: `backend/bifor_showcase_seed.py` — import at `backend/bifor_showcase_seed.py:L18`
+- in: `backend/offline_adoption.py` — import at `backend/offline_adoption.py:L5`
+- in: `backend/offline_adoption.py` — import at `backend/offline_adoption.py:L58`
 - in: `scripts/measure_resource_adoption_worker.py` — import at `scripts/measure_resource_adoption_worker.py:L15`
 - in: `scripts/measure_resource_xgboost.py` — import at `scripts/measure_resource_xgboost.py:L33`
+- in: `scripts/offline_analysis.py` — import at `scripts/offline_analysis.py:L90`
+- in: `scripts/offline_analysis.py` — import at `scripts/offline_analysis.py:L141`
 - in: `tests/bifor_low_memory_parity.py` — import at `tests/bifor_low_memory_parity.py:L42`
 - in: `tests/test_adoption_score_cache.py` — import at `tests/test_adoption_score_cache.py:L17`
 - in: `tests/test_adoption_showcase.py` — import at `tests/test_adoption_showcase.py:L11`
+- in: `tests/test_offline_adoption.py` — import at `tests/test_offline_adoption.py:L14`
 - out: `backend/adoption_priority_policy.py` — import at `backend/adoption_showcase.py:L12`
 - out: `backend/adoption_speed.py` — import at `backend/adoption_showcase.py:L11`
 
@@ -60,3 +69,4 @@ Showing 11 of 11 candidate locations. Verify runtime resolution.
 - `tests/bifor_low_memory_parity.py`
 - `tests/test_adoption_score_cache.py`
 - `tests/test_adoption_showcase.py`
+- `tests/test_offline_adoption.py`

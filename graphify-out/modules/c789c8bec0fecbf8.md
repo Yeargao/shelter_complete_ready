@@ -1,6 +1,6 @@
 # scripts/measure_resource_solver.py
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 ## Purpose
 Development and research tooling.
@@ -26,7 +26,8 @@ Use bounded output, verify source versions and avoid secrets.
 - out: `backend/resource_solver_transport.py` (imports_from)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 3 of 3 candidate locations. Verify runtime resolution.
+Showing 4 of 4 candidate locations. Verify runtime resolution.
+- in: `tests/test_resource_worker_queue.py` — import at `tests/test_resource_worker_queue.py:L71`
 - out: `backend/low_memory_runtime.py` — import at `scripts/measure_resource_solver.py:L19`
 - out: `backend/resource_solver_core.py` — import at `scripts/measure_resource_solver.py:L115`
 - out: `backend/resource_solver_transport.py` — import at `scripts/measure_resource_solver.py:L20`

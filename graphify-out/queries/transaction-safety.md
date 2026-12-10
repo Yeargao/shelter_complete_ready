@@ -1,8 +1,8 @@
 # transaction-safety
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
-Matched 192 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 193 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -40,7 +40,7 @@ Static extraction only; verify all edges against source.
 - Opt-in CLIP intake review on the isolated showcase. No identity verdict,… — `backend/clip_intake.py:L1`
 - One-time immutable migration evidence for legacy care and schedule rows.… — `backend/historical_recovery.py:L1`
 - Opt-in, Linux cgroup-aware execution of the two showcase models. The web… — `backend/low_memory_runtime.py:L1`
-- Stream the exact legacy json.dumps(list_of_dicts) bytes into the CAS digest. — `backend/resource_revision.py:L1`
+- SavedShowcase — `backend/offline_adoption.py:L46`
 
 ## Edges
 - refresh_showcase_scores() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
@@ -58,6 +58,7 @@ Static extraction only; verify all edges against source.
 - Offline creation of an independent, synthetic-care BIFOR showcase. No training,… → bifor_showcase_seed.py (rationale_for; EXTRACTED)
 - SyntheticShowcaseAdoptionService → ShowcaseAdoptionService (uses; INFERRED)
 - chat_drafts.py → report_reversal.py (imports; EXTRACTED)
+- SavedShowcase → SyntheticShowcaseAdoptionService (uses; INFERRED)
 - weekly_schema.py → chat_drafts.py (imports; EXTRACTED)
 - weekly_schema.py → report_reversal.py (imports; EXTRACTED)
 - test_adoption_showcase.py → adoption_showcase.py (imports_from; EXTRACTED)
@@ -76,10 +77,9 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → validate_showcase() (imports; EXTRACTED)
+- adoption_routes.py → SavedShowcase (imports; EXTRACTED)
+- browse() → SavedShowcase (uses; INFERRED)
 - load_showcase_predictor() → AdoptionSpeedPredictor (calls; EXTRACTED)
+- questionnaire() → SavedShowcase (uses; INFERRED)
 - service() → load_showcase_predictor() (calls; EXTRACTED)
 - service() → ShowcaseAdoptionService (calls; EXTRACTED)
-- service() → SyntheticShowcaseAdoptionService (calls; EXTRACTED)
-- service() → validate_showcase() (calls; EXTRACTED)
-- adoption_score_cache.py → refresh_showcase_scores() (contains; EXTRACTED)
-- adoption_score_cache.py → SyntheticShowcaseAdoptionService (imports; EXTRACTED)

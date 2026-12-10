@@ -1,6 +1,6 @@
 # backend/care_recovery.py
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 ## Purpose
 Care rules, outcomes or language mapping.
@@ -88,7 +88,7 @@ Showing 20 of 20 candidate locations. Verify runtime resolution.
 - in: `tests/test_recovery_v4.py` — import at `tests/test_recovery_v4.py:L10`
 - in: `tests/test_recovery_v5.py` — import at `tests/test_recovery_v5.py:L8`
 - in: `tests/test_recovery_v6.py` — import at `tests/test_recovery_v6.py:L4`
-- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L1286`
+- in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L1319`
 - out: `backend/annual_vaccine_schedule.py` — import at `backend/care_recovery.py:L21`
 - out: `backend/cascade_compensation.py` — import at `backend/care_recovery.py:L19`
 - out: `backend/clinical_record_correction.py` — import at `backend/care_recovery.py:L17`

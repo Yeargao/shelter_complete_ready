@@ -1,8 +1,8 @@
 # interaction-events
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
-Matched 85 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 87 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -21,6 +21,7 @@ Static extraction only; verify all edges against source.
 - Persist a validated server-generated command, never client-submitted data. — `backend/chat_drafts.py:L148`
 - Receipt for the actual returned transaction result, after handler exit. — `backend/chat_telemetry.py:L40`
 - Summarize observable handler results, not hidden model reasoning. This is a… — `backend/chat_telemetry.py:L88`
+- HTTPRedirectHandler — `:`
 - confirm() — `backend/clip_intake.py:L371`
 - submit_amendment() — `backend/recovery_routes.py:L59`
 - submit_correction() — `backend/recovery_routes.py:L143`
@@ -29,8 +30,8 @@ Static extraction only; verify all edges against source.
 - confirm() — `frontend/src/components/common/ShelterChat.tsx:L175`
 - confirmSetting() — `frontend/src/pages/ResourcePage.tsx:L337`
 - submitMove() — `frontend/src/pages/ResourcePage.tsx:L260`
-- BiforConfirmation — `frontend/src/services/api.ts:L107`
-- BiforConfirmInput — `frontend/src/services/api.ts:L106`
+- BiforConfirmation — `frontend/src/services/api.ts:L120`
+- BiforConfirmInput — `frontend/src/services/api.ts:L119`
 - HTTPRedirectHandler — `:`
 - .submit() — `tests/adoption_speed_browser.py:L37`
 - .test_seven_widths_and_confirmation() — `tests/bifor_browser.py:L54`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_preview_proposal_remains_unconfirmed() — `tests/test_adoption_semantic_safety.py:L105`
 - .confirm() — `tests/test_agent_live_api.py:L64`
 - .confirm() — `tests/test_bifor_http.py:L89`
-- .confirm() — `tests/test_bifor_intake.py:L24`
 
 ## Edges
 - confirm_check() → confirm() (calls; EXTRACTED)
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - chat_drafts.py → confirm() (contains; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/App.tsx — L147, L150, L165, L169 (9 matches)
+- frontend/src/App.tsx — L119, L122, L137, L141 (9 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L79, L80, L81 (23 matches)
 - frontend/src/components/animals/BiforReview.tsx — L56, L59, L60, L61 (10 matches)
 - frontend/src/components/common/CameraCapture.tsx — L101, L102, L104, L105 (7 matches)
@@ -97,9 +97,9 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L71, L73, L74, L224 (17 matches)
 - frontend/src/components/common/SmartPanels.tsx — L23, L36, L51, L78 (5 matches)
 - frontend/src/components/common/TouchDragHandle.tsx — L47 (1 matches)
-- frontend/src/pages/AdoptionPage.tsx — L25, L41, L43, L47 (14 matches)
+- frontend/src/pages/AdoptionPage.tsx — L27, L43, L45, L49 (15 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L146, L147, L148 (3 matches)
 - frontend/src/pages/AnimalCreate.tsx — L5 (1 matches)
-- frontend/src/pages/AnimalDetail.tsx — L28, L32, L36 (3 matches)
-- frontend/src/pages/AnimalList.tsx — L20 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L27, L31, L35 (3 matches)
+- frontend/src/pages/AnimalList.tsx — L21 (1 matches)
 - frontend/src/pages/HealthPage.tsx — L27, L28 (2 matches)

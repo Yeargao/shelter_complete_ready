@@ -1,8 +1,8 @@
 # frontend-layout
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
-Matched 147 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 154 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -33,14 +33,14 @@ Static extraction only; verify all edges against source.
 - TimeInterval — `frontend/src/components/common/timelineLayout.ts:L2`
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
+- AdoptionAnalysisDetail.tsx — `frontend/src/pages/AdoptionAnalysisDetail.tsx:L1`
+- AdoptionAnalysisDetail() — `frontend/src/pages/AdoptionAnalysisDetail.tsx:L15`
+- position() — `frontend/src/pages/AdoptionAnalysisDetail.tsx:L42`
+- analysisStatusLabel — `frontend/src/pages/AdoptionAnalysisDetail.tsx:L6`
+- names — `frontend/src/pages/AdoptionAnalysisDetail.tsx:L10`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L124`
-- AdoptionResearchQuestionnaire() — `frontend/src/pages/AdoptionPage.tsx:L138`
-- Browse() — `frontend/src/pages/AdoptionPage.tsx:L62`
-- changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L79`
-- restart() — `frontend/src/pages/AdoptionPage.tsx:L78`
-- FILTERS — `frontend/src/pages/AdoptionPage.tsx:L58`
-- Questionnaire() — `frontend/src/pages/AdoptionPage.tsx:L7`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L122`
+- AdoptionResearchQuestionnaire() — `frontend/src/pages/AdoptionPage.tsx:L136`
 
 ## Edges
 - ScheduleCalendar.tsx → DragControls (contains; EXTRACTED)
@@ -65,27 +65,27 @@ Static extraction only; verify all edges against source.
 - timelineLayout.ts → TimeInterval (contains; EXTRACTED)
 - timelineLayout.ts → timelineColumns() (contains; EXTRACTED)
 - timelineColumns() → flush() (contains; EXTRACTED)
+- AdoptionAnalysisDetail.tsx → AdoptionAnalysisDetail() (contains; EXTRACTED)
+- AdoptionAnalysisDetail.tsx → analysisStatusLabel (contains; EXTRACTED)
+- AdoptionAnalysisDetail.tsx → names (contains; EXTRACTED)
+- AdoptionAnalysisDetail() → position() (contains; EXTRACTED)
+- AdoptionPage.tsx → AdoptionAnalysisDetail.tsx (imports_from; EXTRACTED)
+- AdoptionPage.tsx → analysisStatusLabel (imports; EXTRACTED)
 - AdoptionPage.tsx → AdoptionPage() (contains; EXTRACTED)
 - AdoptionPage.tsx → AdoptionResearchQuestionnaire() (contains; EXTRACTED)
-- AdoptionPage.tsx → Browse() (contains; EXTRACTED)
-- AdoptionPage.tsx → FILTERS (contains; EXTRACTED)
-- AdoptionPage.tsx → Questionnaire() (contains; EXTRACTED)
-- AdoptionPage() → Browse() (calls; EXTRACTED)
-- AdoptionResearchQuestionnaire() → Questionnaire() (calls; EXTRACTED)
-- Browse() → changeFilters() (contains; EXTRACTED)
-- Browse() → restart() (contains; EXTRACTED)
 - Inclusive range in Taipei calendar dates. Reject invalid/unsupported explicit… → dates() (rationale_for; EXTRACTED)
 - Explain the actual workbench, not the chatbot draft, using the shared… → care_task_steps() (rationale_for; EXTRACTED)
 - clinical_record_correction.py → calendar (imports; EXTRACTED)
 - preview() → calendar (calls; EXTRACTED)
 - verified_insert_preview() → calendar (calls; EXTRACTED)
 - main.py → calendar (imports; EXTRACTED)
+- App.tsx → AdoptionAnalysisDetail.tsx (imports_from; EXTRACTED)
+- App.tsx → AdoptionAnalysisDetail() (imports; EXTRACTED)
 - App.tsx → AdoptionPage.tsx (imports_from; EXTRACTED)
 - App.tsx → AdoptionPage() (imports; EXTRACTED)
-- App.tsx → AdoptionResearchQuestionnaire() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L4, L8, L12, L13 (75 matches)
+- frontend/src/approved-layout.css — L4, L8, L12, L13 (100 matches)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)
@@ -96,7 +96,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/ResourceBoard.css — L2, L4, L7, L9 (33 matches)
 - frontend/src/pages/StaffHome.css — L7, L10, L14, L23 (14 matches)
 - frontend/src/ux.css — L2, L3, L5, L7 (29 matches)
-- frontend/src/App.tsx — L146, L147, L149, L151 (19 matches)
+- frontend/src/App.tsx — L118, L119, L121, L123 (19 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L98 (26 matches)
 - frontend/src/components/animals/BiforReview.tsx — L50, L54, L55, L56 (16 matches)
 - frontend/src/components/common/AmendmentCard.tsx — L8, L9 (2 matches)

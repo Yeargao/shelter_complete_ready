@@ -1,6 +1,6 @@
 # responsive-design
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 Matched 28 nodes; showing 28 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -78,7 +78,7 @@ Static extraction only; verify all edges against source.
 - ScheduleCalendar() → displayTaskLabel() (calls; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L5, L6, L13, L14 (63 matches)
+- frontend/src/approved-layout.css — L5, L6, L13, L14 (81 matches)
 - frontend/src/components/common/DailyTimeline.css — L1, L4, L9, L22 (16 matches)
 - frontend/src/components/common/ShelterChat.css — L2, L11, L25, L32 (12 matches)
 - frontend/src/components/common/SmartPanels.css — L5, L6, L12, L19 (5 matches)
@@ -88,7 +88,7 @@ Static extraction only; verify all edges against source.
 - frontend/src/pages/ResourceBoard.css — L10, L24, L30, L31 (37 matches)
 - frontend/src/pages/StaffHome.css — L7, L8, L11, L16 (18 matches)
 - frontend/src/ux.css — L11, L12, L14, L21 (18 matches)
-- frontend/src/App.tsx — L84 (1 matches)
+- frontend/src/App.tsx — L56 (1 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L59, L80, L96, L114 (5 matches)
 - frontend/src/components/common/SmartPanels.tsx — L116 (1 matches)
 - frontend/src/pages/ResourcePage.tsx — L183, L184, L185 (3 matches)

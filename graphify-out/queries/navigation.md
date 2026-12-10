@@ -1,8 +1,8 @@
 # navigation
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
-Matched 125 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 127 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -15,16 +15,17 @@ Static extraction only; verify all edges against source.
 - unavailable() — `backend/adoption_routes.py:L18`
 - recovery_routes.py — `backend/recovery_routes.py:L1`
 - mount_recovery_routes() — `backend/recovery_routes.py:L11`
-- login() — `frontend/src/App.tsx:L114`
+- login() — `frontend/src/App.tsx:L86`
 - test_recovery_routes.py — `tests/test_recovery_routes.py:L1`
 - RouteTests — `tests/test_recovery_routes.py:L19`
 - unavailable() — `backend/clip_intake.py:L295`
-- MemoryUnavailable — `backend/low_memory_runtime.py:L35`
-- Only small JSON requests to the existing staff report route. — `backend/low_memory_runtime.py:L257`
+- MemoryUnavailable — `backend/low_memory_runtime.py:L42`
+- Only small JSON requests to the existing staff report route. — `backend/low_memory_runtime.py:L318`
 - login() — `backend/main.py:L72`
 - LoginInput — `backend/main.py:L54`
 - Bind a preview to the authenticated login without retaining bearer credentials. — `backend/report_reversal.py:L395`
 - Bounded per-process dedup for the already authorized manager login dispatch.… — `backend/resource_initial_dispatch.py:L1`
+- QueueUnavailable — `backend/resource_worker_queue.py:L23`
 - Return bounded-source navigation candidates, never graph or runtime edges. Only… — `scripts/build_graphify_index.py:L142`
 - Per-module navigation, with bounded symbols and adjacent dependencies. — `scripts/build_graphify_index.py:L182`
 - Explain proposed operational review routes; never authorize or alter legacy. — `scripts/document_governance.py:L353`
@@ -40,7 +41,6 @@ Static extraction only; verify all edges against source.
 - .test_chat_amendment_semantic_unavailable_keeps_local_question() — `tests/test_chat_report_drafts.py:L1684`
 - .test_draft_cannot_confirm_after_new_login() — `tests/test_chat_report_drafts.py:L1780`
 - .test_read_route_and_agent_share_entity_ambiguity() — `tests/test_chat_report_drafts.py:L2061`
-- .test_retired_demo_reset_routes_never_modify_data() — `tests/test_chat_workflows.py:L138`
 
 ## Edges
 - adoption_routes.py → unavailable() (contains; EXTRACTED)
@@ -59,6 +59,7 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → parse_required_criteria() (imports; EXTRACTED)
 - adoption_routes.py → preview_required_criteria() (imports; EXTRACTED)
 - adoption_routes.py → validate_required_rewrite() (imports; EXTRACTED)
+- adoption_routes.py → analysis_detail() (contains; EXTRACTED)
 - adoption_routes.py → browse() (contains; EXTRACTED)
 - adoption_routes.py → browse_page() (contains; EXTRACTED)
 - adoption_routes.py → BrowseFilters (contains; EXTRACTED)
@@ -76,7 +77,6 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → snapshot_photo() (contains; EXTRACTED)
 - adoption_routes.py → SnapshotPageInput (contains; EXTRACTED)
 - adoption_routes.py → visual_enabled() (contains; EXTRACTED)
-- adoption_routes.py → CachedAdoptionPredictor (imports; EXTRACTED)
 - adoption_routes.py → load_reviews() (imports; EXTRACTED)
 - adoption_routes.py → ShowcaseAdoptionService (imports; EXTRACTED)
 - adoption_routes.py → adoption_snapshot.py (imports_from; EXTRACTED)
@@ -85,8 +85,8 @@ Static extraction only; verify all edges against source.
 - adoption_routes.py → SnapshotCapacity (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/services/api.ts — L82, L188 (2 matches)
-- frontend/src/App.tsx — L11, L16, L18, L19 (8 matches)
+- frontend/src/services/api.ts — L82, L202 (2 matches)
+- frontend/src/App.tsx — L12, L17, L20, L21 (8 matches)
 - frontend/src/components/animals/AnimalForm.tsx — L31, L32, L99, L113 (4 matches)
 - frontend/src/components/animals/BiforReview.tsx — L58, L75 (2 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L19, L33 (2 matches)
@@ -96,10 +96,10 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/common/ShelterChat.tsx — L71, L74, L246 (3 matches)
 - frontend/src/components/common/SmartPanels.tsx — L36, L79, L114, L117 (5 matches)
 - frontend/src/main.tsx — L4, L15, L17 (3 matches)
-- frontend/src/pages/AdoptionPage.tsx — L29, L118 (2 matches)
+- frontend/src/pages/AdoptionAnalysisDetail.tsx — L24, L44 (2 matches)
+- frontend/src/pages/AdoptionPage.tsx — L31, L117 (2 matches)
 - frontend/src/pages/AgentEvaluation.tsx — L13, L14 (2 matches)
 - frontend/src/pages/AnimalCreate.tsx — L3, L5 (2 matches)
-- frontend/src/pages/AnimalDetail.tsx — L28, L33, L40 (3 matches)
-- frontend/src/pages/AnimalList.tsx — L20 (1 matches)
+- frontend/src/pages/AnimalDetail.tsx — L27, L32, L39 (3 matches)
+- frontend/src/pages/AnimalList.tsx — L21 (1 matches)
 - frontend/src/pages/Dashboard.tsx — L9, L34, L36, L39 (15 matches)
-- frontend/src/pages/HealthPage.tsx — L34 (1 matches)

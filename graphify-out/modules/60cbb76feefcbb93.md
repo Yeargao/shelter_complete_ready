@@ -1,6 +1,6 @@
 # backend/adoption_paging.py
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -33,7 +33,7 @@ Verify permissions, database effects, compatibility and existing tests.
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 4 of 4 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L132`
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L159`
 - in: `backend/adoption_snapshot.py` — import at `backend/adoption_snapshot.py:L18`
 - in: `tests/test_adoption_paging.py` — import at `tests/test_adoption_paging.py:L7`
 - in: `tests/test_adoption_snapshot.py` — import at `tests/test_adoption_snapshot.py:L10`

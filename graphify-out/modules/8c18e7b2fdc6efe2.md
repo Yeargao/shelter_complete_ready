@@ -1,6 +1,6 @@
 # backend/animal_paging.py
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -26,7 +26,7 @@ Verify permissions, database effects, compatibility and existing tests.
 
 ## Supplemental Python import locations (source leads, not graph edges)
 Showing 3 of 3 candidate locations. Verify runtime resolution.
-- in: `backend/main.py` — import at `backend/main.py:L331`
+- in: `backend/main.py` — import at `backend/main.py:L316`
 - in: `scripts/measure_resource_reads.py` — import at `scripts/measure_resource_reads.py:L24`
 - in: `tests/test_animal_paging.py` — import at `tests/test_animal_paging.py:L8`
 

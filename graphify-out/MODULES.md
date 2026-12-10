@@ -1,6 +1,6 @@
 # Module catalog
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 Choose the relevant module only. Test candidates are leads, not verified coverage.
 
@@ -85,6 +85,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/cleanup_long_stay.py](modules/8acd6e4fde6a5cf9.md) — Backend source; inspect actual entry points before editing.
 - [backend/clinical_record_correction.py](modules/a6047152df915efe.md) — Backend source; inspect actual entry points before editing.
 - [backend/clinical_void.py](modules/9da8de0df5b1b0bc.md) — Backend source; inspect actual entry points before editing.
+- [backend/clip_asset_download.py](modules/4ab1905cbe7d0d10.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_index.py](modules/a3e1af573659190c.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_intake.py](modules/b5316f967c992c61.md) — Backend source; inspect actual entry points before editing.
 - [backend/clip_onnx.py](modules/74a48423d51129eb.md) — Backend source; inspect actual entry points before editing.
@@ -103,6 +104,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/low_memory_worker.py](modules/9c258fe789c7c59a.md) — Backend source; inspect actual entry points before editing.
 - [backend/main.py](modules/df5184bf1f67239f.md) — Backend source; inspect actual entry points before editing.
 - [backend/migrations/20261115_daily_schedule.py](modules/14a216ea67a75486.md) — Backend source; inspect actual entry points before editing.
+- [backend/offline_adoption.py](modules/f77c988c62a6e9a1.md) — Backend source; inspect actual entry points before editing.
 - [backend/petmatch.py](modules/c44517fbc96b17c7.md) — Backend source; inspect actual entry points before editing.
 - [backend/photo_analysis.py](modules/0bc84a38a593fd49.md) — Backend source; inspect actual entry points before editing.
 - [backend/recovery_projection.py](modules/bffe23c7ffb242c5.md) — Backend source; inspect actual entry points before editing.
@@ -122,6 +124,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [backend/resource_solver_core.py](modules/47339f9cfb6fad1f.md) — Backend source; inspect actual entry points before editing.
 - [backend/resource_solver_transport.py](modules/902b1d3105727ed8.md) — Backend source; inspect actual entry points before editing.
 - [backend/resource_translation_cache.py](modules/f5f85f9e605c9518.md) — Backend source; inspect actual entry points before editing.
+- [backend/resource_worker_queue.py](modules/3ee3aed9323fd72e.md) — Backend source; inspect actual entry points before editing.
 - [backend/shelter_chat.py](modules/d99303bd226c2185.md) — Authenticated read-only query entry.
 - [backend/smart_monitor.py](modules/4904374e05ed7359.md) — Backend source; inspect actual entry points before editing.
 - [backend/smart_tools.py](modules/ad5ca0e6388a5f35.md) — Backend source; inspect actual entry points before editing.
@@ -176,6 +179,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/index.css](modules/b6889d573bf68429.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/main.tsx](modules/f687de21d327881c.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/mobile.css](modules/6f69e526c5874b5d.md) — Frontend infrastructure, styles or API integration.
+- [frontend/src/pages/AdoptionAnalysisDetail.tsx](modules/d8781afd90ec0b4a.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AdoptionPage.tsx](modules/4c40844332fb7cdd.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AgentEvaluation.css](modules/67edb7623a45bdf7.md) — Page-level UI and user journeys.
 - [frontend/src/pages/AgentEvaluation.tsx](modules/5ca9215c4413666a.md) — Page-level UI and user journeys.
@@ -190,9 +194,11 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [frontend/src/pages/StaffHome.css](modules/f91f0c4bd5549ccb.md) — Page-level UI and user journeys.
 - [frontend/src/pages/StaffHome.tsx](modules/fb9cf922b46d79ea.md) — Page-level UI and user journeys.
 - [frontend/src/services/api.ts](modules/6b9e3d4b74a21021.md) — Frontend infrastructure, styles or API integration.
+- [frontend/src/services/stayDuration.ts](modules/f4eb01cb83ee9e3f.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/types/index.ts](modules/1b4a95b65fea8956.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/ux.css](modules/8c75e4f68afc14ce.md) — Frontend infrastructure, styles or API integration.
 - [frontend/src/vite-env.d.ts](modules/420f7e3d750cbd70.md) — Frontend infrastructure, styles or API integration.
+- [frontend/tests/stayDuration.test.ts](modules/4f3d49760ee21681.md) — Frontend regression tests.
 - [frontend/tsconfig.json](modules/5c19f37df4b2357c.md) — Configuration or source module.
 - [frontend/vite.config.ts](modules/97c6e2c429ec4831.md) — Configuration or source module.
 - [scripts/audit_demo_coverage.py](modules/161a573d288c08aa.md) — Development and research tooling.
@@ -211,6 +217,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [scripts/measure_resource_reads.py](modules/0a57bfbcd822c826.md) — Development and research tooling.
 - [scripts/measure_resource_solver.py](modules/c789c8bec0fecbf8.md) — Development and research tooling.
 - [scripts/measure_resource_xgboost.py](modules/1580329079698167.md) — Development and research tooling.
+- [scripts/offline_analysis.py](modules/31e1337d19502834.md) — Development and research tooling.
 - [scripts/reconcile_showcase_roster.py](modules/2eebe70692e0f3dd.md) — Development and research tooling.
 - [scripts/run_chatbot_research.ps1](modules/a495f52eca43cae7.md) — Development and research tooling.
 - [tests/adoption_only_browser.py](modules/f07a024495351461.md) — Regression or research test code.
@@ -301,6 +308,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_local_schedule_control.py](modules/7727eadb91134ce4.md) — Regression or research test code.
 - [tests/test_local_schedule_policy.py](modules/8e8678f52cfc8180.md) — Regression or research test code.
 - [tests/test_missing_due_date.py](modules/0d033def1de01a21.md) — Regression or research test code.
+- [tests/test_offline_adoption.py](modules/fefeeceff7917804.md) — Regression or research test code.
 - [tests/test_recovery_acceptance_tools.py](modules/d52bdc778981e051.md) — Regression or research test code.
 - [tests/test_recovery_photo_inventory.py](modules/fdaef8580e0cf65d.md) — Regression or research test code.
 - [tests/test_recovery_photo_quarantine.py](modules/1a2c28d846267175.md) — Regression or research test code.
@@ -325,6 +333,7 @@ Choose the relevant module only. Test candidates are leads, not verified coverag
 - [tests/test_resource_solver_transport.py](modules/007ad61b5169dea0.md) — Regression or research test code.
 - [tests/test_resource_translation_cache.py](modules/65ec9f2ac4f33eff.md) — Regression or research test code.
 - [tests/test_resource_worker_lifecycle.py](modules/eccac8b91952d270.md) — Regression or research test code.
+- [tests/test_resource_worker_queue.py](modules/7f5e56dd83ef2439.md) — Regression or research test code.
 - [tests/test_resource_xgboost_distribution.py](modules/0617493cd1432449.md) — Regression or research test code.
 - [tests/test_schedule.py](modules/a8711f3e8985fa8d.md) — Regression or research test code.
 - [tests/test_v4_regressions.py](modules/fee97af53c65c410.md) — Regression or research test code.

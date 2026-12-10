@@ -1,6 +1,6 @@
 # backend/clip_translate.py
 
-Source SHA: `eb511511a94f5172495d20b7950e63d1db3cc78a`
+Source SHA: `0a42f1229c32492ab167f62797dad52682498158`
 
 ## Purpose
 Backend source; inspect actual entry points before editing.
@@ -30,6 +30,9 @@ Verify permissions, database effects, compatibility and existing tests.
 - in: `backend/resource_translation_cache.py` (calls)
 - in: `backend/resource_translation_cache.py` (imports)
 - in: `tests/clip_text_browse_e2e.py` (calls)
+- out: `backend/clip_asset_download.py` (calls)
+- out: `backend/clip_asset_download.py` (imports)
+- out: `backend/clip_asset_download.py` (imports_from)
 - out: `backend/clip_onnx.py` (calls)
 - out: `backend/clip_onnx.py` (imports)
 - out: `backend/clip_onnx.py` (imports_from)
@@ -37,14 +40,15 @@ Verify permissions, database effects, compatibility and existing tests.
 - out: `backend/clip_text.py` (imports)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 9 of 9 candidate locations. Verify runtime resolution.
-- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L188`
+Showing 10 of 10 candidate locations. Verify runtime resolution.
+- in: `backend/adoption_routes.py` — import at `backend/adoption_routes.py:L217`
 - in: `backend/clip_release.py` — import at `backend/clip_release.py:L30`
 - in: `backend/clip_release.py` — import at `backend/clip_release.py:L74`
 - in: `backend/clip_text.py` — import at `backend/clip_text.py:L32`
-- in: `backend/low_memory_worker.py` — import at `backend/low_memory_worker.py:L101`
+- in: `backend/low_memory_worker.py` — import at `backend/low_memory_worker.py:L90`
 - in: `backend/resource_translation_cache.py` — import at `backend/resource_translation_cache.py:L66`
-- in: `tests/clip_text_browse_e2e.py` — import at `tests/clip_text_browse_e2e.py:L74`
+- in: `tests/clip_text_browse_e2e.py` — import at `tests/clip_text_browse_e2e.py:L79`
+- out: `backend/clip_asset_download.py` — import at `backend/clip_translate.py:L14`
 - out: `backend/clip_onnx.py` — import at `backend/clip_translate.py:L15`
 - out: `backend/clip_text.py` — import at `backend/clip_translate.py:L95`
 
