@@ -1,4 +1,6 @@
 # Active blockers — CI fixture compatibility and Codex handoff (2026-12-11)
+- 2026-12-10 Cloud limits verified: Docker daemon CgroupDriver=none lacks memory/swap and CFS enforcement. Container smoke passed with unconstrained effective limits; run 512 MiB/0 swap/0.1 CPU acceptance on a capable approved environment. Proxy CONNECT 403 for pinned Hugging Face weights and Google Fonts, including authorized retry of model acquisition. Frozen mock link expectation also differs from app route. No safe full hosted PR run until mixed/CI restriction and required inputs are resolved.
+
 - 2026-12-10 Cloud update: Git, GitHub CLI and Docker now available in the managed task. Existing mixed/CI write restriction documented by the handoff still applies. Pinned historical analysis and derived-only release absent from the attachment and shared downloads; C03 historical replay pending. Independent local C03/C04 work started.
 
 
