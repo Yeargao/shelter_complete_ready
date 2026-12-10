@@ -1,6 +1,6 @@
 # frontend-backend-api
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
 
 Matched 114 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -23,7 +23,7 @@ Static extraction only; verify all edges against source.
 - react-router-dom — `frontend/package.json:L16`
 - validate_endpoints() — `tests/generate_runtime_contract.py:L28`
 - Bounded semantic-router pilot, NOT full-agent or independent-test-set… — `tests/run_chatbot_semantic_pilot.py:L1`
-- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1776`
+- .test_shared_router_covers_all_operation_types() — `tests/test_chat_report_drafts.py:L1820`
 - .test_literal_endpoint() — `tests/test_document_sync.py:L764`
 - Exercise the actual mounted request/notification HTTP endpoints against SQLite.… — `tests/test_recovery_routes.py:L1`
 - main.py — `backend/main.py:L1`
@@ -89,7 +89,7 @@ Static extraction only; verify all edges against source.
 - backend/adoption_routes.py — L93, L101, L158, L178 (5 matches)
 - backend/ai_tools.py — L146, L158 (2 matches)
 - backend/bifor_http.py — L102, L109, L149 (3 matches)
-- backend/chat_agent.py — L499, L507, L1706, L1714 (9 matches)
+- backend/chat_agent.py — L499, L507, L1712, L1720 (9 matches)
 - backend/clip_intake.py — L314, L321, L330, L370 (4 matches)
 - backend/main.py — L71, L318, L323, L329 (48 matches)
 - backend/recovery_routes.py — L27, L36, L43, L49 (24 matches)
@@ -101,5 +101,5 @@ Static extraction only; verify all edges against source.
 - frontend/src/components/animals/BiforReview.tsx — L28, L42 (2 matches)
 - frontend/src/components/common/AmendmentPhotos.tsx — L5 (1 matches)
 - frontend/src/components/common/CarePhotoHistory.tsx — L9, L15, L17 (3 matches)
-- frontend/src/components/common/ShelterChat.tsx — L80, L204 (2 matches)
+- frontend/src/components/common/ShelterChat.tsx — L80, L207 (2 matches)
 - frontend/src/components/common/SmartPanels.tsx — L56, L86, L118 (3 matches)

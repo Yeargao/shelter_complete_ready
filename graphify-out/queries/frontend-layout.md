@@ -1,6 +1,6 @@
 # frontend-layout
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
 
 Matched 147 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -34,8 +34,8 @@ Static extraction only; verify all edges against source.
 - timelineColumns() — `frontend/src/components/common/timelineLayout.ts:L4`
 - flush() — `frontend/src/components/common/timelineLayout.ts:L9`
 - AdoptionPage.tsx — `frontend/src/pages/AdoptionPage.tsx:L1`
-- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L123`
-- AdoptionResearchQuestionnaire() — `frontend/src/pages/AdoptionPage.tsx:L137`
+- AdoptionPage() — `frontend/src/pages/AdoptionPage.tsx:L124`
+- AdoptionResearchQuestionnaire() — `frontend/src/pages/AdoptionPage.tsx:L138`
 - Browse() — `frontend/src/pages/AdoptionPage.tsx:L62`
 - changeFilters() — `frontend/src/pages/AdoptionPage.tsx:L79`
 - restart() — `frontend/src/pages/AdoptionPage.tsx:L78`
@@ -85,7 +85,7 @@ Static extraction only; verify all edges against source.
 - App.tsx → AdoptionResearchQuestionnaire() (imports; EXTRACTED)
 
 ## Supplemental source locations (lexical leads, not graph edges)
-- frontend/src/approved-layout.css — L4, L8, L12, L13 (68 matches)
+- frontend/src/approved-layout.css — L4, L8, L12, L13 (75 matches)
 - frontend/src/components/common/DailyTimeline.css — L9, L16, L24, L25 (20 matches)
 - frontend/src/components/common/ShelterChat.css — L1, L4, L5, L7 (14 matches)
 - frontend/src/components/common/SmartPanels.css — L2, L4, L11, L12 (8 matches)

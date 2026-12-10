@@ -1,8 +1,8 @@
 # dialogue-state
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
 
-Matched 72 nodes; showing 35 nodes and up to 40 adjacent edges.
+Matched 73 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
 
 ## Nodes
@@ -14,8 +14,8 @@ Static extraction only; verify all edges against source.
 - admin_action_session() — `backend/chat_agent.py:L311`
 - checked_session_version() — `backend/chat_agent.py:L357`
 - session_version() — `backend/chat_agent.py:L383`
-- One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L57`
-- _slot_text() — `backend/chat_amendment.py:L31`
+- One parser for the exact preview and confirmation; no hidden slots. — `backend/chat_amendment.py:L66`
+- _slot_text() — `backend/chat_amendment.py:L40`
 - Only explicit result-slot answers; never resolve an entity here. — `backend/chat_semantic.py:L133`
 - One session scoped to caller/worker; never retains or returns image bytes. — `backend/clip_onnx.py:L50`
 - Rank occupants of concrete legal time slots or constrained daily capacity. A… — `backend/local_schedule_policy.py:L165`
@@ -28,19 +28,19 @@ Static extraction only; verify all edges against source.
 - TouchSlot — `frontend/src/components/common/TouchDragHandle.tsx:L3`
 - placementSlots() — `frontend/src/pages/ResourcePage.tsx:L85`
 - .test_session_isolation() — `tests/test_adoption_snapshot.py:L43`
-- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1863`
+- .test_chat_amendment_contextual_result_and_reason_slot_metadata() — `tests/test_chat_report_drafts.py:L1623`
+- .test_colloquial_cancel_is_session_only() — `tests/test_chat_report_drafts.py:L1907`
 - .test_cross_tab_supersession_and_idempotency() — `tests/test_chat_report_drafts.py:L1302`
-- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L1758`
-- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1738`
-- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L1794`
-- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L1923`
-- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L1984`
-- .test_typed_correction_rechecks_snapshot_and_session_after_verified_read() — `tests/test_chat_report_drafts.py:L2223`
+- .test_dialogue_state_metadata_and_expiry() — `tests/test_chat_report_drafts.py:L1802`
+- .test_draft_cannot_confirm_after_session_expiration() — `tests/test_chat_report_drafts.py:L1782`
+- .test_read_interruption_does_not_reclassify_retained_outcome_slot() — `tests/test_chat_report_drafts.py:L1838`
+- .test_read_interruption_resumes_natural_date_slot() — `tests/test_chat_report_drafts.py:L1967`
+- .test_same_session_concurrent_chat_rejects_stale_turn() — `tests/test_chat_report_drafts.py:L2028`
+- .test_typed_correction_rechecks_snapshot_and_session_after_verified_read() — `tests/test_chat_report_drafts.py:L2267`
 - .test_versioned_outcome_slot_rejects_aba_and_legacy_unbound_menu() — `tests/test_chat_report_drafts.py:L1210`
 - .test_wrong_user_session() — `tests/test_chat_report_drafts.py:L1376`
 - .test_capacity_blocker_outside_slot_is_candidate() — `tests/test_local_schedule_control.py:L210`
 - .test_expansion_excludes_slots_blocked_by_fixed_tasks() — `tests/test_local_schedule_control.py:L200`
-- .test_concurrent_sessions_share_plan() — `tests/test_resource_initial_dispatch.py:L20`
 
 ## Edges
 - session_version() → checked_session_version() (calls; EXTRACTED)

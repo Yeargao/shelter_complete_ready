@@ -1,6 +1,6 @@
 # browser-acceptance
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
 
 Matched 115 nodes; showing 35 nodes and up to 40 adjacent edges.
 Static extraction only; verify all edges against source.
@@ -18,16 +18,16 @@ Static extraction only; verify all edges against source.
 - ScheduleCard() — `frontend/src/components/common/ShelterChat.tsx:L39`
 - count() — `frontend/src/components/common/ShelterChat.tsx:L50`
 - scheduleReasons — `frontend/src/components/common/ShelterChat.tsx:L31`
-- bottom() — `frontend/src/components/common/ShelterChat.tsx:L125`
-- cancelSchedule() — `frontend/src/components/common/ShelterChat.tsx:L199`
-- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L213`
-- confirm() — `frontend/src/components/common/ShelterChat.tsx:L172`
-- dismissClear() — `frontend/src/components/common/ShelterChat.tsx:L124`
-- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L128`
-- restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L126`
-- send() — `frontend/src/components/common/ShelterChat.tsx:L150`
-- stop() — `frontend/src/components/common/ShelterChat.tsx:L130`
-- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L137`
+- bottom() — `frontend/src/components/common/ShelterChat.tsx:L128`
+- cancelSchedule() — `frontend/src/components/common/ShelterChat.tsx:L202`
+- clearConversation() — `frontend/src/components/common/ShelterChat.tsx:L216`
+- confirm() — `frontend/src/components/common/ShelterChat.tsx:L175`
+- dismissClear() — `frontend/src/components/common/ShelterChat.tsx:L127`
+- fillPrompt() — `frontend/src/components/common/ShelterChat.tsx:L131`
+- restoreQuestion() — `frontend/src/components/common/ShelterChat.tsx:L129`
+- send() — `frontend/src/components/common/ShelterChat.tsx:L153`
+- stop() — `frontend/src/components/common/ShelterChat.tsx:L133`
+- syncStatuses() — `frontend/src/components/common/ShelterChat.tsx:L140`
 - staffQuestions — `frontend/src/components/common/ShelterChat.tsx:L20`
 - StaffReport — `frontend/src/components/common/ShelterChat.tsx:L28`
 - Turn — `frontend/src/components/common/ShelterChat.tsx:L29`

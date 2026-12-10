@@ -1,6 +1,6 @@
 # backend/chat_agent.py
 
-Source SHA: `7c97c3935463be9f9f3a4d1f0cdf7595a6864bed`
+Source SHA: `80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc`
 
 ## Purpose
 Authenticated agent orchestration, drafts, state transitions and confirmation endpoints.
@@ -15,13 +15,13 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - _migrate() — `backend/chat_agent.py:L137`
 - snapshot() — `backend/chat_agent.py:L158`
 - resolve() — `backend/chat_agent.py:L167`
-- cancel_schedule_previews() — `backend/chat_agent.py:L1707`
-- preview_admin_action() — `backend/chat_agent.py:L1715`
-- action() — `backend/chat_agent.py:L1739`
-- report_draft() — `backend/chat_agent.py:L1770`
-- cancel_reports() — `backend/chat_agent.py:L1804`
-- evaluation() — `backend/chat_agent.py:L1818`
-- statuses() — `backend/chat_agent.py:L1823`
+- cancel_schedule_previews() — `backend/chat_agent.py:L1713`
+- preview_admin_action() — `backend/chat_agent.py:L1721`
+- action() — `backend/chat_agent.py:L1745`
+- report_draft() — `backend/chat_agent.py:L1776`
+- cancel_reports() — `backend/chat_agent.py:L1810`
+- evaluation() — `backend/chat_agent.py:L1824`
+- statuses() — `backend/chat_agent.py:L1829`
 - describe_edit() — `backend/chat_agent.py:L188`
 - draft() — `backend/chat_agent.py:L197`
 - restore_medical() — `backend/chat_agent.py:L226`
@@ -59,6 +59,8 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - out: `backend/care_dialogue.py` (imports)
 - out: `backend/care_workflow.py` (calls)
 - out: `backend/care_workflow.py` (imports)
+- out: `backend/chat_amendment.py` (calls)
+- out: `backend/chat_amendment.py` (imports)
 - out: `backend/chat_amendment_semantic.py` (calls)
 - out: `backend/chat_amendment_semantic.py` (imports)
 - out: `backend/chat_drafts.py` (calls)
@@ -76,11 +78,9 @@ Preserve CAS, role validation, draft ownership and atomic writes; do not execute
 - out: `backend/chat_telemetry.py` (calls)
 - out: `backend/chat_telemetry.py` (imports)
 - out: `backend/chat_workflow_queries.py` (calls)
-- out: `backend/chat_workflow_queries.py` (imports)
-- out: `backend/chat_workflows.py` (calls)
 
 ## Supplemental Python import locations (source leads, not graph edges)
-Showing 32 of 42 candidate locations. Verify runtime resolution.
+Showing 32 of 43 candidate locations. Verify runtime resolution.
 - in: `backend/agent_evaluation.py` — import at `backend/agent_evaluation.py:L10`
 - in: `backend/test_chat_agent.py` — import at `backend/test_chat_agent.py:L6`
 - in: `backend/weekly_schedule.py` — import at `backend/weekly_schedule.py:L2185`
@@ -100,19 +100,19 @@ Showing 32 of 42 candidate locations. Verify runtime resolution.
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4748`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4801`
 - in: `tests/test_weekly_schedule.py` — import at `tests/test_weekly_schedule.py:L4841`
-- out: `backend/agent_evaluation.py` — import at `backend/chat_agent.py:L1820`
+- out: `backend/agent_evaluation.py` — import at `backend/chat_agent.py:L1826`
 - out: `backend/care_dialogue.py` — import at `backend/chat_agent.py:L20`
 - out: `backend/care_workflow.py` — import at `backend/chat_agent.py:L19`
-- out: `backend/chat_amendment.py` — import at `backend/chat_agent.py:L801`
-- out: `backend/chat_amendment_semantic.py` — import at `backend/chat_agent.py:L789`
+- out: `backend/chat_amendment.py` — import at `backend/chat_agent.py:L684`
+- out: `backend/chat_amendment.py` — import at `backend/chat_agent.py:L807`
+- out: `backend/chat_amendment_semantic.py` — import at `backend/chat_agent.py:L793`
 - out: `backend/chat_drafts.py` — import at `backend/chat_agent.py:L22`
 - out: `backend/chat_extensions.py` — import at `backend/chat_agent.py:L15`
 - out: `backend/chat_incident.py` — import at `backend/chat_agent.py:L613`
-- out: `backend/chat_incident.py` — import at `backend/chat_agent.py:L683`
-- out: `backend/chat_incident.py` — import at `backend/chat_agent.py:L1396`
+- out: `backend/chat_incident.py` — import at `backend/chat_agent.py:L687`
+- out: `backend/chat_incident.py` — import at `backend/chat_agent.py:L1402`
 - out: `backend/chat_intent.py` — import at `backend/chat_agent.py:L13`
 - out: `backend/chat_page_context.py` — import at `backend/chat_agent.py:L10`
-- out: `backend/chat_semantic.py` — import at `backend/chat_agent.py:L21`
 
 ## Test leads (verify actual coverage)
 - `backend/test_chat_agent.py`
