@@ -2750,5 +2750,31 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(self.status(cmd), 'expired')
         self.no_report()
 
+    def test_workbench_form_cannot_bypass_chat_confirmation_or_photo_boundary(self):
+        cmd = self.make()
+        path = '/api/schedule/tasks/' + self.tids[0]
+        body = {'result': 'healthy', 'note': '工作台完整回報', 'expected_day': self.day}
+        # The SQL-only preview cannot accept photo side effects or another employee.
+        self.request('POST', path + '/report-preview', {**body, 'photos': ['not-a-photo']}, self.staff, 422)
+        self.request('POST', path + '/report-preview', body, self.other, 403)
+        preview = self.request('POST', path + '/report-preview', body, self.staff)
+        self.assertTrue(preview['confirmation_required'])
+        self.assertFalse(preview['external_side_effects'])
+        self.no_report()
+        self.assertEqual(self.status(cmd), 'pending')
+        confirmed = {**body, 'expected_preview': preview['preview_version']}
+        # A photo cannot be appended to a photo-free preview's authority.
+        self.request('POST', path + '/report', {**confirmed, 'photos': ['not-a-photo']}, self.staff, 422)
+        self.no_report()
+        self.assertEqual(self.status(cmd), 'pending')
+        receipt = self.request('POST', path + '/report', confirmed, self.staff)
+        self.assertTrue(receipt['ok'])
+        # The actual workbench commit invalidates the older server-owned draft.
+        self.action(cmd, expected=409)
+        with self.main.connect() as db:
+            reports = db.execute('SELECT result,note FROM weekly_reports WHERE task_id=?', (self.tids[0],)).fetchall()
+            self.assertEqual([tuple(row) for row in reports], [('healthy', body['note'])])
+            self.assertIsNone(db.execute('SELECT 1 FROM task_photos WHERE task_id=?', (self.tids[0],)).fetchone())
+
 if __name__=='__main__':
     unittest.main()
