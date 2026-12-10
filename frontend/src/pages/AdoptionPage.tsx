@@ -107,10 +107,11 @@ function Browse(){
    {submitted&&<p className="muted adoption-query-description">外觀相似度不是領養成功率。</p>}
    {!results.length&&<p role="status">目前沒有符合條件的動物。</p>}
    <div className="shelter-adoption-grid">{results.map((a,i)=><article key={a.animal_id} className="panel space-y-2 min-w-0 shelter-adoption-card">
-    {a.photo_preview&&<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="w-full rounded-lg" style={{height:160,objectFit:'contain'}}/>}
+    {a.photo_preview?<img src={a.photo_preview} alt={a.name+' 的照片'} loading="lazy" className="shelter-adoption-photo w-full rounded-lg"/>:<div className="shelter-adoption-photo shelter-adoption-placeholder">無縮圖</div>}
     <h3>{currentOffset+i+1}. {a.name}</h3>
-    <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · {a.breed??'品種未知'} · {a.age_months===null?'年齡未知':a.age_months+' 個月'}</p>
-    <p>驅蟲：{a.dewormed==='yes'?'已完成':'未完成'} · 疫苗：{a.vaccinated==='yes'?'已接種':'未接種'} · 絕育：{a.sterilized==='yes'?'已絕育':'未絕育'}</p>
+    <p>{a.species==='dog'?'犬':a.species==='cat'?'貓':'其他'} · <span className="shelter-card-age">{a.age_months===null?'年齡未知':a.age_months+' 個月'}</span></p>
+    <p>{a.breed??'品種未知'}</p>
+    <div className="shelter-adoption-care"><span>驅蟲：{a.dewormed==='yes'?'已完成':'未完成'}</span><span>疫苗：{a.vaccinated==='yes'?'已接種':'未接種'}</span><span>絕育：{a.sterilized==='yes'?'已絕育':'未絕育'}</span></div>
     <p>健康：{a.health==='healthy'?'健康（合成）':'傷病照護（合成）'}</p>
     {a.visual_score!==undefined&&<p>外觀相似度：{a.visual_score.toFixed(3)}</p>}
     <p className="muted">領養難度：{a.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（非天數或成功率）</p>

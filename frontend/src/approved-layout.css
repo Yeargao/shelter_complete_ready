@@ -226,3 +226,28 @@
 .app-shell .shelter-v3-guide-dialog-body{overflow:auto;min-height:0}
 @media(min-width:901px){.app-shell .content{max-width:2000px;padding-inline:36px}.app-shell .shelter-dashboard{max-width:none}}
 @media(max-width:680px){.app-shell .shelter-mobile-brand,.app-shell .shelter-mobile-menu{color:#047857}.app-shell .shelter-mobile-menu{background:#fff;border-color:#d1d5db}.app-shell .weekly-pool-group>.weekly-task{padding:6px;font-size:12px}.app-shell .weekly-pool-group>.weekly-task:has(.touch-drag-handle){padding-right:34px}}
+
+/* Screenshot-driven mobile workbench and equal-height cards. */
+.app-shell .shelter-adoption-grid .shelter-adoption-card>*{margin-block:0}
+.app-shell .shelter-adoption-grid .shelter-adoption-card>.shelter-adoption-detail{margin-top:auto}
+.app-shell .shelter-adoption-photo{width:100%;height:160px;flex:none;border-radius:9px;object-fit:cover}
+.app-shell .shelter-adoption-placeholder{display:grid;place-items:center;background:#eef3ec;color:#465e52}
+.app-shell .shelter-adoption-care{display:grid;gap:3px;line-height:1.5}
+.app-shell .shelter-card-age{white-space:nowrap}
+.app-shell .shelter-animal-results .ux-animal-card>a>.shelter-card-view{margin-top:auto}
+.app-shell .weekly-board-panel[data-personal-calendar-user]{min-width:0;max-width:100%}
+@media(max-width:680px){
+ .app-shell .shelter-adoption-photo{height:112px}
+ .app-shell [data-personal-calendar-user] .weekly-scroll--personal-day{width:100%;max-width:100%;min-width:0;overflow:auto;height:auto;min-height:0;max-height:42rem}
+ .app-shell .weekly-scroll--personal-day .weekly-column{min-width:0}
+ .app-shell .weekly-scroll--personal-day .weekly-times{width:55px;min-width:55px;flex:0 0 55px}
+ .app-shell .weekly-scroll--personal-day .weekly-event--three-lines>span{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+ .app-shell .staff-calendar-mode{display:flex;gap:8px;flex-wrap:wrap}
+ .app-shell .staff-calendar-mode>button{flex:1;min-height:44px}
+ .app-shell .mobile-task-list .staff-care-card.weekly-task,.app-shell .staff-task-detail .staff-care-card.weekly-task{grid-template-columns:minmax(0,1fr);min-width:0}
+ .app-shell .mobile-task-list .staff-care-controls,.app-shell .staff-task-detail .staff-care-controls{justify-content:flex-start;flex-wrap:wrap;min-width:0}
+ .app-shell .mobile-task-list .staff-care-controls button,.app-shell .staff-task-detail .staff-care-controls button{min-height:44px;max-width:100%;white-space:normal}
+}
+@media(max-width:350px){
+ .app-shell .shelter-adoption-grid,.app-shell .shelter-animal-results[data-display=cards] .ux-animal-cards{grid-template-columns:minmax(0,1fr)}
+}

@@ -1,3 +1,11 @@
+# Active blockers — CGPT mobile screenshot fixes
+
+- Local network DNS prevented Git clone; no local execution evidence. Verify exact candidate CI and actual browser screenshots before acceptance.
+- Pending verification of global mobile dock, overlay provenance, technical-status labels and broader contextual amendment semantics. No real provider calls or billing changes authorized.
+- Main integration requires exact-commit acceptance and explicit authorization for this PR. Preserve existing research and safety gates.
+
+---
+
 # Active blockers — CDX shelter operations
 
 - Exact-head 20c5c6a853ceb8bccfe16ddd54e375c30eb7f093: all 13 CI workflows successful; previous action_required and incident regression are resolved for tested scope. Browser source cancellation superseded by successful exact-head run. New documentation-only checkpoint is not new runtime evidence.

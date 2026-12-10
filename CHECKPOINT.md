@@ -1,3 +1,15 @@
+# Active checkpoint — CGPT mobile screenshot fixes (2026-12-10 Asia/Taipei)
+
+- Owner: ChatGPT; branch `improve/cgpt-mobile-amendment`; base `d860f7a44a60193e5aa99256a213cee5b85e240f` (PR38 merged). No overlapping Codex work was launched in this session.
+- CGPT-M01: implementation candidate for staff mobile day task-list default, optional timeline, bounded single-day layout and uniform personal task typography. Manager/weekly geometry and report handlers retained. Needs browser verification.
+- CGPT-M02: implementation candidate for adoption/animal card alignment, treatment wrapping, photo placeholders, narrow-screen grid. Needs browser verification.
+- CGPT-M03: implementation candidate for contextual, bounded retrospective correction reasons without a prefix and invalid number clarification. Existing version/ownership/confirmation/approval path retained. Added HTTP regression; not yet executed.
+- CGPT-M04: pending: global assistant dock/keyboard and overflow verification, remaining Chinese status mapping, broader dialogue and negative/ambiguous regression matrix, browser evidence, Graphify refresh and integration review.
+- Local Git clone was blocked by DNS; candidate prepared via GitHub connector at fixed base. No local build, pytest, Playwright, real LLM call, production data write, or deployment performed. Do not mark accepted or merge before exact candidate CI and visual review. Existing research gates remain unchanged.
+- Next: check exact branch SHA and CI; run existing HTTP/frontend tests and 320/360/390/412/430px role-specific Playwright flows, then address failures without weakening assertions.
+
+---
+
 # Active checkpoint — CDX shelter operations
 - Active branch: improve/cdx-shelter-operations
 - Active PR: 38

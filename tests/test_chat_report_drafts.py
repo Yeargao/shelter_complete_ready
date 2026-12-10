@@ -1600,6 +1600,26 @@ class DraftTests(fixture.DialogueTests):
         self.assertEqual(records[0]['proposed_result'],'healthy')
         self.assertEqual(records[0]['reason'],'原先誤按')
 
+    def test_chat_amendment_bare_reason_after_invalid_number(self):
+        self.action(self.make('受傷'))
+        first=self.send(self.names[0]+'今天的健康回報寫錯了，應該是健康',self.staff)
+        self.assertIn('更正原因',first['answer']['answer'])
+        invalid=self.send('1',self.staff)
+        self.assertIn('更正原因',invalid['answer']['answer'])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        draft=self.send('原先誤按',self.staff)
+        self.assertIn('尚未送出',draft['answer']['answer'])
+        self.assertFalse(any(x['task_id']==self.tids[0] for x in self.request('GET','/api/schedule/amendments',headers=self.staff)))
+        confirmed=self.send(draft['suggestions'][0]['question'],self.staff)
+        self.assertIn('已送出',confirmed['answer']['answer'])
+        records=[x for x in self.request('GET','/api/schedule/amendments',headers=self.staff) if x['task_id']==self.tids[0]]
+        self.assertEqual(len(records),1)
+        self.assertEqual(records[0]['status'],'pending')
+        self.assertEqual(records[0]['proposed_result'],'healthy')
+        self.assertEqual(records[0]['reason'],'原先誤按')
+        with self.main.connect() as db:
+            self.assertEqual(db.execute('SELECT result FROM weekly_reports WHERE task_id=?',(self.tids[0],)).fetchone()[0],'injured')
+
     def test_chat_amendment_semantic_outcome_still_requires_confirmation(self):
         import os
         import llm_service
