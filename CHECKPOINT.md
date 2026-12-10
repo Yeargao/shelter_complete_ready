@@ -1,3 +1,22 @@
+# Active checkpoint — cloud backend continuation (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Owner ChatGPT; resumed 4bbe2e046342c5199a6a2642de3a1f987f0b48b3. Prior handoff ZIP CRC and all ten manifest files verified; original mixed/CI candidate write safety refusal remains respected. No overlapping agent work launched; full clone still fails DNS. Source subset reconstructed by exact blob SHA, not a full local checkout.
+- T09: direct native lease queue wait instrumented with monotonic time (polling/backoff, excluding execute attempts), completion-only allowlisted logs, parser strict optional --require-native-wait. 5 new timing/SQLite tests and 8 affected queue/parser regressions passed; native inference mocked and clocks controlled. Synced 4749df77640938de9e3886c273bd25e434f86833; three remote blobs verified exact. No changes to lease/priority/privacy or model admission decisions. Real workload native wait still unmeasured.
+- T10: added scripts/prepare_offline_demo.py and six tests. Pinned immutable seed/release copy, reject WAL/initialized DB/existing destination/symlink, reuse exact offline merge, all 80 real attachment rows equal, preserve business rows, atomic no-overwrite publication. Six tests passed on actual indexed synthetic DB with selected metadata/validation seams, not full module or application boot. Synced 1e2eaaa9a370f0f1492e85064cf14031faa8ef4c; both remote blobs verified. Source-only branch, approved deployed seed, actual startup and persistence still require complete checkout. Render workspace not confirmed; no service changes.
+- T11: new cross-path report preview/photo/ownership/stale chatbot draft HTTP test appended to existing test_chat_report_drafts.py; fragment compiles, actual HTTP NOT executed. Synced 523dd0f5297ffb14f628b7770063f7f3a12f9d74. Frozen UI remains incapable of editable photo form; do not claim full chatbot form. No schema or runtime changes for this test.
+- T09/T13: resource-mixed-ci-stage3.patch supersedes earlier CI candidate, preserves historical job, adds direct native timing requirement, CI-only derived export, prepare tool and tests. YAML and 9 Bash steps static check passed, unsynced and not executed. mixed-load-refined.patch remains unsynced unchanged. Clip dual workflow still needs offline fixture, native pressure wait/complete, stale row and legacy score-cache lock-test migration; old test run_worker('adoption') now rejects unsupported worker before flock. No CI dispatch, no new PR before missing patch/workflow integration and verified safe free/mock-only execution. Do not bypass earlier write restriction.
+- T12: Graphify source eb511511a94f5172495d20b7950e63d1db3cc78a stale (remote compare contains source changes; 300 returned files, potentially truncated). Read workflow-graph/transaction-safety topic pages, actual queue, parser, adoption, chat and CI source; retrieval counts/tokens/elapsed unknown/null. No Graphify rebuild or document consistency run. N2/N3/NF gates unchanged.
+- Main observed 51c902058b984cd9519503306c6439e3cb973255; fixed frontend cf8517542fb2ab112aa38707071025efd494c9fc. No main merge or deployment authorization. No real Gemini, no production data mutation, no full DB published. Continue on authorized cloud environment, not owner's PC.
+
+---
+
 # Active checkpoint — cloud backend acceptance (2026-12-10 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none

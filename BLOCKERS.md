@@ -1,3 +1,13 @@
+# Active blockers — cloud backend continuation
+
+- Existing mixed-load and workflow write safety restriction remains. Do not retry via another method; integrate saved candidates only in normal authorized execution environment. Current sandbox cannot resolve GitHub DNS, has no Docker, OR-Tools, ONNX Runtime or Graphify. No callable Codex or workflow dispatch capability.
+- True constrained mixed workload, direct native wait evidence, before/after p95/quality/OOM, native worker process/regression, full CI and Graphify/document gates unverified. Resource mixed stage3 workflow only statically checked; clip dual legacy cache lock and pressure tests not migrated. Draft PR deferred to avoid knowingly incomplete or unverified-cost/transport CI.
+- Fresh indexed seed preflight verified with actual 80-row synthetic attachment and selected validation/metadata seams. No complete source-only or application boot test, no approved deployment seed or full provider persistence proof. Render workspace not confirmed; do not select or mutate without approval. V7/V8 enrichment changes identity/inputs; do not override merge guards.
+- New cross-path report test not executed against full HTTP app. Full chatbot editable form requires separate frontend authorization; frontend frozen.
+- No PR-specific release authorization. No main merge, Render/Vercel deployment, real Gemini, paid service, or production data mutation.
+
+---
+
 # Active blockers — cloud backend acceptance
 
 - True 512 MiB/no-swap/0.1 CPU mixed workload and native queue admission measurements still pending. Existing historical single model/solver results do not substitute. Local sandbox cannot resolve GitHub DNS and lacks Docker, native solver/ONNX runtime and Graphify.
