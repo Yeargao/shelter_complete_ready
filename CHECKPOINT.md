@@ -1,3 +1,20 @@
+# Active checkpoint — cloud backend continuation, lock and source-only evidence (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Resumed d27434ba1f607bbbef5239ecf90289ea1ce8074e; third-stage handoff ZIP CRC and 10/10 manifest files verified. Remote exact head, main, PR and Actions checked; no newer work or exact-head CI found at resume. No full Git checkout (DNS unavailable). No separate agent started.
+- T09: repaired legacy cross-process lock test, preserving the lock invariant without unsupported adoption worker or public retry hang. Single-attempt CLIP boundary tested with real Linux flock and exact extracted _execute_worker source, admission sentinel only; held/released checks and process lock cleanup passed (1 test). No native inference. T10: added three source-only preparation tests (80 exact saved rows, source photo tamper, archive audit tamper), all passed with real attachment and exact validation-function excerpts/metadata seams. 240 source photos verified. Derived-only release and original DB immutable; no model imports. Both test files synced 91d9d2c7889afbeae70f382aba280c15d92e351b; prep test blob 574d48e100ac7d9d4f4217a55c86fa6ea3e27298 equals local. Lock test blob 788db8823ba13152ed69dc58838f304eaaa707cb contains the tested method. Full imports and CI not verified.
+- T10: V8 model-input-only projection on pinned original fixture (9b08ecd3581a62341aa19c69e444e6d6a5dc0b3e8df86fe4a2ebb240ee375984): health 48, sterilized 27, overlap 24, unique affected 51. Exact saved() reports 51 stale and 29 analyzed vs 80 initially. This is not complete V8 enrichment, actual provider data or model evaluation. Do not bypass identity/input guards or auto-repredict. Need approved target seed, real startup/restart/persistence proof and owner decision if V8 coverage conflicts with no further model computation.
+- Original mixed-load-refined.patch and resource-mixed-ci-stage3.patch remain unsynced under previous safety refusal; no bypass. Clip dual pressure/wait and offline fixture/other CI migration still pending. New chat cross-path HTTP test remains unexecuted. No actual mixed-load measurements, full regression, Graphify rebuild, document consistency, exact-head CI or draft PR. No callable Codex, Docker, native runtime, Graphify or workflow dispatch. Render workspace not confirmed.
+- Graphify source eb511511a94f5172495d20b7950e63d1db3cc78a still stale; prior 300-file compare includes changed source. Read authority, transaction-safety/frontend-backend-api index and actual runtime/fixture/test excerpts. Retrieval metrics not reliably available (null). No gate relaxation. Main 51c902058b984cd9519503306c6439e3cb973255; frozen frontend cf8517542fb2ab112aa38707071025efd494c9fc. No release authorization, no main merge, no provider changes, no real Gemini or additional paid services. Continue in authorized cloud environment, not owner's computer.
+
+---
+
 # Active checkpoint — cloud backend continuation (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none

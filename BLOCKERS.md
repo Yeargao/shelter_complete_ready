@@ -1,5 +1,15 @@
 # Active blockers — cloud backend continuation
 
+- Existing mixed/CI write safety restriction remains; do not retry via another method. Complete integration only in normally authorized cloud development environment. Sandbox lacks GitHub DNS, Docker, native solver/ONNX runtime and Graphify; no callable Codex or workflow dispatch.
+- Legacy native lock test now repaired and isolated-tested. Actual paired mixed workload, native wait, p95/quality/OOM, clip-dual pressure/fixture and other workflow migration, full regression/CI/Graphify/document gates still unverified. PR deferred until safe complete integration/free mock-only execution verified.
+- Source-only and indexed prep on synthetic attachment passed isolated tests with validation excerpts/metadata seams. Full imports, approved deployment seed, app boot/restart and provider persistence unverified. V8 model-input projection yields 51 stale / 29 analyzed; do not substitute old score or bypass merge guard. No full V8 run or live DB evidence. Render workspace not confirmed.
+- Chat cross-path HTTP test unexecuted; complete editable chat photo form requires separately authorized frontend work. Frontend frozen.
+- No PR-specific release authorization; no main merge, provider deployment, real Gemini, paid service or production DB mutation.
+
+---
+
+# Active blockers — cloud backend continuation
+
 - Existing mixed-load and workflow write safety restriction remains. Do not retry via another method; integrate saved candidates only in normal authorized execution environment. Current sandbox cannot resolve GitHub DNS, has no Docker, OR-Tools, ONNX Runtime or Graphify. No callable Codex or workflow dispatch capability.
 - True constrained mixed workload, direct native wait evidence, before/after p95/quality/OOM, native worker process/regression, full CI and Graphify/document gates unverified. Resource mixed stage3 workflow only statically checked; clip dual legacy cache lock and pressure tests not migrated. Draft PR deferred to avoid knowingly incomplete or unverified-cost/transport CI.
 - Fresh indexed seed preflight verified with actual 80-row synthetic attachment and selected validation/metadata seams. No complete source-only or application boot test, no approved deployment seed or full provider persistence proof. Render workspace not confirmed; do not select or mutate without approval. V7/V8 enrichment changes identity/inputs; do not override merge guards.
