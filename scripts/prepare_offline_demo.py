@@ -13,10 +13,48 @@ import sys
 import tempfile
 
 from export_offline_release import MODEL_SHA, SYNTHETIC_RULE, file_sha
-from offline_analysis import TABLE, merge, readonly, validate_analysis
+from offline_analysis import SCHEMA, TABLE, merge, readonly, validate_analysis
 
 
-def prepare(source, release, output, *, source_sha, release_sha):
+def enrich_verified_v8(stage, source, source_sha, expected):
+    """Enrich a second fresh copy only after the original release passed strict merge."""
+    import sqlite3
+    from adoption_only_runtime import enrich_fresh_demo, validate_db
+    from offline_adoption import saved
+
+    enriched = stage.with_name('enriched.sqlite3')
+    shutil.copyfile(source, enriched)
+    if file_sha(enriched) != source_sha:
+        raise ValueError('Pinned enrichment seed digest mismatch')
+    enrich_fresh_demo(enriched, v8=True)
+    with closing(sqlite3.connect(enriched)) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute('PRAGMA foreign_keys=ON')
+        db.execute('BEGIN IMMEDIATE')
+        db.execute(SCHEMA)
+        columns = [r[1] for r in db.execute(f'PRAGMA table_info({TABLE})')]
+        db.executemany(f'INSERT INTO {TABLE} VALUES ({",".join("?" for _ in columns)})', expected)
+        rows = db.execute('SELECT * FROM animals WHERE is_active=1 ORDER BY id').fetchall()
+        if len(rows) != len(expected) or [r['id'] for r in rows] != [r[0] for r in expected]:
+            raise ValueError('Enriched roster differs from verified release')
+        if db.execute('SELECT COUNT(*) FROM animals').fetchone()[0] != len(expected):
+            raise ValueError('Unexpected additional animal in enriched seed')
+        counts = {'analyzed': 0, 'stale': 0}
+        for animal in rows:
+            result = saved(db, animal)
+            if result['status'] not in counts or result.get('score') is None:
+                raise ValueError('Enrichment changed a verified analysis identity')
+            counts[result['status']] += 1
+        db.row_factory = None
+        validate_analysis(db)
+        if db.execute(f'SELECT * FROM {TABLE} ORDER BY animal_id').fetchall() != expected:
+            raise ValueError('Enriched analysis differs from verified release')
+    validate_db(enriched)
+    return enriched, counts
+
+
+
+def prepare(source, release, output, *, source_sha, release_sha, enrich_v8=False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'backend'))
     from adoption_only_runtime import BASE_TABLES, is_path, validate_db
 
@@ -79,6 +117,9 @@ def prepare(source, release, output, *, source_sha, release_sha):
             validate_analysis(db)
             if db.execute(f'SELECT * FROM {TABLE} ORDER BY animal_id').fetchall() != expected:
                 raise ValueError('Prepared analysis differs from pinned release')
+        statuses = {'analyzed': len(expected), 'stale': 0}
+        if enrich_v8:
+            stage, statuses = enrich_verified_v8(stage, source, source_sha, expected)
         reject_sidecars()
         if file_sha(source) != source_sha or file_sha(release) != release_sha:
             raise ValueError('Seed or release changed during preparation')
@@ -88,7 +129,8 @@ def prepare(source, release, output, *, source_sha, release_sha):
         os.link(stage, output)
     return {'schema': 'offline-demo-preparation-v1', 'source_sha256': source_sha,
             'release_sha256': release_sha, 'prepared_sha256': prepared_sha,
-            'rows': len(expected), 'clip_indexed': indexed, 'production_db_updated': False}
+            'rows': len(expected), 'clip_indexed': indexed, 'v8_enriched': enrich_v8,
+            'analysis_status_counts': statuses, 'production_db_updated': False}
 
 
 def main():
@@ -98,9 +140,11 @@ def main():
     parser.add_argument('output')
     parser.add_argument('--source-sha256', required=True)
     parser.add_argument('--release-sha256', required=True)
+    parser.add_argument('--enrich-v8', action='store_true', help='Apply audited V8 enrichment to a new verified demo copy')
     args = parser.parse_args()
     print(json.dumps(prepare(args.source, args.release, args.output,
-                             source_sha=args.source_sha256, release_sha=args.release_sha256), sort_keys=True))
+                             source_sha=args.source_sha256, release_sha=args.release_sha256,
+                             enrich_v8=args.enrich_v8), sort_keys=True))
 
 
 if __name__ == '__main__':
