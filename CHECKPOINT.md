@@ -1,3 +1,21 @@
+# Active checkpoint — cloud backend acceptance (2026-12-10 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Owner: ChatGPT; source handoff a91fafd58576eee694e01f37824687ab6feadf08; fixed frontend cf8517542fb2ab112aa38707071025efd494c9fc. Main observed 51c902058b984cd9519503306c6439e3cb973255. No main merge or production deployment authorized.
+- T09: exact three source blobs reconstructed and mixed patch applied locally; refined timing (client queue vs HTTP, no false post-solver sample) and mixed contract 7/7 passed. New independent queue evidence parser and test 4/4 passed; remote source bc00df50155443fc68fd035f2b07b5ab01d2d445, both remote blobs verified. Refined mixed patch and resource-mixed workflow candidate saved in private handoff package; not synced. YAML and bash syntax passed only. Real paired workload, clip-dual workflow migration, native queue wait and full CI pending.
+- T10: verified all seven manifest assets and 80 derived rows. Original synthetic fixture retrieved; exact offline_analysis.py and offline_adoption.py with metadata-only test seam executed on disposable copy. Imported 80 exact rows, non-analysis business tables unchanged; stale and absent ID, mismatched input/name rejection, rollback, repeated import and immutable source files verified. No XGBoost/SHAP imported in this isolated test. Full deployment image boot, real target mapping and durable storage not verified.
+- T11: audited fixed ShelterChat and weekly_schedule/report, chat_agent and chat_drafts. Chat draft confirm/cancel takes session and decision; no editable photo form in fixed UI. Existing workbench report input supports result/note/date/photos; photo-bearing preview has separate confirmation flow. Full one-form chatbot UI requires separate frontend authorization. No runtime edit or real Gemini.
+- T12: Graphify metadata source eb511511a94f5172495d20b7950e63d1db3cc78a predates source; remote compare has source changes. Read topic directory, dialogue-state and frontend-backend-api index then verified actual source. Full rebuild unavailable in current container. Retrieval counts/tokens/timing not measured (null). No N2/N3/NF gate changes.
+- T13: partial independent branch synced. Exact-head CI and draft PR not yet established; user requires zero additional cost, no production data, no frontend changes, no release before all gates and PR-specific permission. Codex not started; available cloud sandbox lacks GitHub DNS, Docker, OR-Tools/ONNX runtime and Graphify. Continue via authorized cloud environment, not the owner's computer.
+
+---
+
 # Active checkpoint — 本地離線領養分析（2026-12-10 Asia/Taipei）
 - Active branch: improve/offline-analysis-resource-management
 - Active PR: none

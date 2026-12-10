@@ -1,3 +1,14 @@
+# Active blockers — cloud backend acceptance
+
+- True 512 MiB/no-swap/0.1 CPU mixed workload and native queue admission measurements still pending. Existing historical single model/solver results do not substitute. Local sandbox cannot resolve GitHub DNS and lacks Docker, native solver/ONNX runtime and Graphify.
+- Resource mixed-load offline workflow candidate is static-checked only. Clip dual-model and other legacy workflow migration, full regression, exact-head CI/artifacts, Graphify rebuild/document sync, protected login screenshot gate pending. No available workflow dispatch action.
+- Previous mixed/CI write restriction remains respected; refined patches and evidence saved privately. No real Gemini, no paid service, no production database changes.
+- Verified synthetic disposable merge is not production compatibility. Enrichment may change input/identity; actual approved target and persistence not verified. Render Free ephemeral local SQLite remains a deployment blocker.
+- Chatbot full editable report form/photo upload cannot be implemented with frozen frontend; existing workbench and draft permissions must be preserved.
+- PR-specific formal release authorization is absent. No main merge or Render/Vercel deployment.
+
+---
+
 # Active blockers — 本地離線領養分析
 
 - Docker Desktop 程序可見。預設 pipe 不存在，明確的 Linux pipe 在 managed session 拒絕存取。512 MiB/no-swap、0.1 CPU 的前後記憶體比較、CLIP 真實容器及乾淨 image 啟動待測。

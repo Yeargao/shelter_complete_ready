@@ -1326,3 +1326,11 @@ Candidate source 7108dca64ceed919539a11a46160c273928193e3, Draft PR #38. Source 
 Windows 獨立環境驗證五個固定 CLIP 套件及 CTranslate2 所需 setuptools 80.9.0，沒有 XGBoost 或 SHAP。真正 pinned CLIP 建置完成 240 張影像索引，合併既有模型已驗證的 80 筆分析資料後，真實 OPUS-MT 與 CLIP text Worker 完成 80 筆公開合成犬搜尋。Windows 主機的併發圖像及文字任務測到同時原生程序數為 1，兩者回傳均為 512 維。此結果不構成 Linux cgroup 受限容器測試。
 
 Chrome 使用固定基準與候選的現有 build，登入 form 在 320、360、390、768、1024、1280、1440 px 每組配對差異 0 px，原 reference 目錄未寫入。官方原始基準圖傳輸與 Linux Docker pipe 權限受阻。正式登入圖、512 MiB 記憶體配對與真實 Linux CLIP 容器仍待驗證。操作文件審查沒有 operational errors，歷史 advisory 保留。所有本機紀錄位於 frontend/.evidence/local-candidate。沒有遠端寫入、正式資料操作或候選部署。
+
+## 2026-12-10 cloud backend acceptance — partial evidence
+
+- Handoff source a91fafd58576eee694e01f37824687ab6feadf08; seven SHA-256 entries and ZIP CRC checked. Release SQLite 80 analyzed rows, integrity ok, FK 0; maximum SHAP raw-margin residual 1.2261116353329271e-06, feature fingerprint and contribution mapping mismatches 0.
+- Exact remote measurement base blobs and initial patch result blobs verified, git apply and py_compile passed; refined mixed helper 7/7 (real stored scores, mocked HTTP). Queue parser 4/4 mocked log tests, remote source bc00df50155443fc68fd035f2b07b5ab01d2d445; parser 7b15561a903a25583a02193f4053ef84f16ac868 and test f71707c5a6075b618045cf9badb7f0384612f364 match executed files. No real mixed-load result.
+- Isolated real SQLite merge using exact merge and saved source with model metadata-only shim; original public synthetic DB copied then derived table removed, 80 exact rows imported. Business digest unchanged, mismatch transaction rollback, stale input, missing ID, repeat import and original file SHA checks pass. No native model imported; not application boot or production target validation.
+- Resource mixed-load workflow candidate: YAML parse and bash -n passed; not Actions execution. Paired historical solver results 125.597 s vs 85.596 s; kernel peak 209.55 vs 164.52 MiB; working peak 149.99 vs 159.89 MiB; both 84/84, late 0. Single trial each, descriptive only; no mixed-load inference.
+- New source CI not observed, release blocked. Frontend unchanged; no production deployment or real Gemini invocation. All historical evidence retained. Private artifact contains new patches and actual isolated test logs, not the full original database.
