@@ -1,3 +1,13 @@
+# Active blockers — cloud backend continuation (2026-12-11 provisioning audit)
+
+- T09/T13: existing mixed-load and workflow write restriction remains; do not retry through alternate methods. Actual 512 MiB/no swap/0.1 CPU paired mixed workload, native waiting, p95/quality/OOM, CLIP dual pressure and legacy CI migration, full regression and exact-head CI remain unverified. No authorized execution environment here: GitHub DNS unavailable in sandbox; no Docker, callable Codex or workflow dispatch. No open branch PR; defer until safe complete integration and verified free/mock-only CI.
+- T10: owner authorized historical display for unchanged synthetic stay/source even when features change; prior 51 stale/29 analyzed projection and isolated historical tests are not actual V8 boot. a1966d9 includes strict original merge then V8 prepare; real pinned fixture/release/alias/description assets and full V8 tests unavailable in current sandbox. Actual fresh-boot code does not wire the prepare tool: four isolated tests confirmed both fresh provisioners omit analysis from an analysis-free seed, both existing files retained. Need approved pinned derived-only release, prepare before app startup in isolated DB, actual startup/restart and persistence proof (including ephemeral-disk cold rebuild). No production writes or provider config changes.
+- T11: chatbot cross-path HTTP test unexecuted; full editable photo form requires separately authorized frontend change, frontend frozen.
+- T12: Graphify stale, document consistency unexecuted; rebuild and verify source SHA, preserve strict gates. Protected login baseline evidence pending.
+- No PR-specific release authorization; no main merge, provider deployment, real Gemini, paid services or production DB mutation.
+
+---
+
 # Active blockers — cloud backend continuation
 
 - Existing mixed/CI write safety restriction remains; do not retry via another method. Complete integration only in normally authorized cloud development environment. Sandbox lacks GitHub DNS, Docker, native solver/ONNX runtime and Graphify; no callable Codex or workflow dispatch.
