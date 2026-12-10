@@ -1381,3 +1381,5 @@ Chrome 使用固定基準與候選的現有 build，登入 form 在 320、360、
 ## 2026-12-10 — C03/C04 managed local verification
 - Executable source c5a85383. `LLM_ENABLED=0 python -m unittest discover -s tests -p test_chat_report_drafts.py -v`: 141 passed, 15.169 s. Mounted FastAPI; the new workbench-to-chat cross-path regression passed. `test_start_offline_demo.py`: 9 passed (isolated). Pinned historical suites yielded 9 skips awaiting inputs.
 - Pinned offline Graphify build and verify completed with fresh index; 345 files / 6083 nodes / 15032 edges. `document_sync.py --operational-check` against the fresh graph and main 51c90205 had 0 operational errors, eight existing review advisories. Local artifact paths and reproduction entry points in active checkpoint. Strict research and exact-commit hosted CI remain pending.
+
+- Linux local candidate worker verification: `test_resource_*.py` 108 passed after fixture repair, 6.038 s. Eight existing assertions preserved on OS process exit, pressure, timeout, cancellation, IPC and environment. `tests/resource_solver_native_acceptance.py` independently passed actual CP-SAT parent/child parity. No mixed-load measurements inferred from these runs.

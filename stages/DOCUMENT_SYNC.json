@@ -394,6 +394,7 @@
         "backend/resource_dispatch_ledger.py",
         "tests/test_native_queue_timing.py",
         "tests/test_resource_worker_queue.py",
+        "tests/test_resource_worker_lifecycle.py",
         "tests/test_resource_admission.py"
       ],
       "authorities": [
@@ -414,6 +415,7 @@
         "tests/test_resource_queue_evidence.py",
         "tests/test_native_queue_timing.py",
         "tests/test_resource_worker_queue.py",
+        "tests/test_resource_worker_lifecycle.py",
         "tests/test_resource_admission.py"
       ],
       "references": [
