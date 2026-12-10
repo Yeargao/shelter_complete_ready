@@ -226,3 +226,5 @@ Mobile staff day view defaults to the existing report task list and can switch t
 - Second candidate: mobile assistant button remains in-flow, right-aligned and compact; native dialog focus and keyboard behavior retained. Translate display-only health summary and report values. Existing raw API values, source provenance and report submission unchanged. Exact browser acceptance pending.
 
 - Third candidate: assistant composer hint uses the latest server-provided amendment slot; source labels and actual submission flow unchanged. Browser evidence pending.
+
+- Fourth candidate: real browser report-keyboard regression checks default list, timeline switch, bounds, 15-minute card height and task selection at five mobile widths before original keyboard cancellation. Compact dock checks expanded to 412/430 and width bound. Native browser amendment composer/preview test added (no amendment submit). Pending exact CI and screenshots.

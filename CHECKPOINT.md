@@ -17,6 +17,9 @@
 - Second candidate: compact in-flow assistant launcher, display-only Chinese health summary and report mapping. Existing report confirmation, source metadata, and no-overlay dock guarantee retained. Third candidate extends contextual amendment result handling and server slot metadata to composer; exact task-defined outcome only, ambiguous natural result clarifies without using the model; adds HTTP safety regression. Broader arbitrary-language coverage and browser evidence still pending.
 - Graphify-first: previous index source 7c97c3935463be9f9f3a4d1f0cdf7595a6864bed matched first base on source paths; first source now stale until normal publisher. Reviewed actual router, care outcome grammar, UI components, CI logs and active governance fields. Counts/tokens/time not measured. Next: exact-source CI, screenshot inspection and remaining visual/semantic work; no release or research gate change.
 
+- Source 80a6a3bc2742466cbbc4f33e58ee61d29eddf1cc: exact Chat agent run 48467151874 backend job 148881963091 final 140/140 HTTP passed (20.205s); frontend and historical jobs passed; real-Gemini skipped. Document consistency 48467151915 and Graphify 48467151972 passed. Graphify publisher head 4fc2a990d669274c5074bc4546cd395f680a4c06 verified by untruncated full tree comparison: 347 changes all under graphify-out. Remaining browser/model/UX/research workflows incomplete at inspection.
+- Fourth candidate: reuse existing task-specific care grammar for contextual results (only unique matching allowed code; no new entity/model path), expand HTTP ambiguity/negative and query interruption. Existing browser keyboard-report regression checks new default list and timeline switching at 320/360/390/412/430px, day geometry and task detail before original keyboard cancellation. Add compact in-flow dock bounds and browser composer/no-amendment-write test. Exact candidate CI and visual evidence pending.
+
 ---
 
 # Active checkpoint — CDX shelter operations

@@ -6,6 +6,7 @@ Every collected request still requires an explicit, session-bound confirmation.
 from datetime import date,timedelta
 import re
 import care_workflow as care
+import care_dialogue as dialogue
 import report_amendment as amendment
 import stay_scope
 
@@ -198,6 +199,11 @@ def collect(db,uid,q,active,today,previous=None):
             _,slots=_parts(q)
             if natural_result is not None:
                 candidate=care.result_code(opt['label'],natural_result)
+                if not candidate:
+                    # Reuse the whole-utterance grammar for the already selected task.
+                    pairs=dialogue.choices(natural_result,[opt['label']])
+                    if len(pairs)==1:
+                        candidate=pairs[0][1]
                 if not candidate or candidate not in care.allowed(opt['label']):
                     return {'message':'無法確認唯一的更正結果，請選擇適用結果。尚未送出。','state':state,
                             'suggestions':[{'label':x['title'],'question':'結果：'+x['code']} for x in opt['choices']],

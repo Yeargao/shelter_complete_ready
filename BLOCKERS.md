@@ -4,6 +4,8 @@
 - Pending verification of global mobile dock, overlay provenance, technical-status labels and broader contextual amendment semantics. No real provider calls or billing changes authorized.
 - Main integration requires exact-commit acceptance and explicit authorization for this PR. Preserve existing research and safety gates.
 
+- Source 80a6a3b document consistency and Graphify passed, HTTP 140/140 verified. Current candidate browser and index evidence pending after further source changes. No local physical-device browser execution.
+
 ---
 
 # Active blockers — CDX shelter operations
