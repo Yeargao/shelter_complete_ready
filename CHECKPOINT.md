@@ -18,6 +18,8 @@
 
 - C03 current executable c517fa74: actual direct-Uvicorn Docker smoke passed three paths using non-root UID and network disabled. Source-only standard seed boot health 200. Existing opt-in test-only generic DB booted and restarted on the same mount, health 200 both times, all 80 complete analysis rows matched source byte-for-value and SQLite quick_check was ok. Disposable copy with one analysis row deleted failed exit 1 at the intended coverage check, SHA256 unchanged and no fallback backup written. Image sha256:900f5a6f07c7b610b5f89933fc873eddec74c0495721da23a38f138656e23f15, 1015618900 bytes, no XGBoost/SHAP in runtime. Functional smoke without effective cgroup caps and without pinned V8 release, CLIP or OPUS-MT. C01/C04 checkpoint push previously verified at 0619f820815931906db28fe286f1bacb460f9601.
 
+- C04 current mounted FastAPI cross-path regression passed 1/1 in 0.371 s (test_chat_report_drafts.py, test_workbench_form_cannot_bypass_chat_confirmation_or_photo_boundary, LLM disabled). Lifecycle maintenance exit 0 with zero duplicate candidates; tracked-ignored check found zero newly tracked paths. Frozen assertion in frontend/e2e/adoption.pw.ts:132 expects /animals/1 while AdoptionPage.tsx:117 links /adoption/1. Browser replay awaits permitted test correction and font access. Docker evidence commit 21404b6475e0b8a98d5d7129d3583fbb1b8434ca verified on remote. Next execution after external blockers clear: authorized C02 compatibility and paired native acceptance, private C03 pinned replay, then frozen browser and complete CI. Provider release requires separate PR-specific authorization.
+
 ---
 
 # Active checkpoint — native/Docker startup convergence (2026-12-11 Asia/Taipei)
