@@ -1,3 +1,13 @@
+# Active blockers — native/Docker startup convergence (2026-12-11)
+
+- T09/T13: existing mixed-load/CI write restriction remains; do not bypass. Prior managed Docker daemon CgroupDriver=none; current ChatGPT sandbox cgroup2 read-only with effective memory.max 4 GiB, unlimited swap and 4 CPU. True paired native mixed-load at 512 MiB/no swap/0.1 CPU, p95/quality/OOM, CLIP/OPUS-MT acquisition/pressure, workflow migration and exact-head hosted CI remain unverified.
+- T10: direct Uvicorn and Docker now share opt-in preboot at a537ef73; six source-block orchestration checks pass, full app/pinned release/new Docker retest pending. Prior actual source-only startup/restart/rebuild and generic analysis HTTP passed on older source; neither proves pinned V8. Missing approved original and derived-only SQLite assets, Hugging Face proxy CONNECT 403 in managed Cloud. No production data writes. Render free ephemeral storage not durable.
+- T11: prior mounted cross-path HTTP test passed (141/141, c5a85383); not outstanding implementation work. Retest affected current app on new exact source. Full editable photo UI outside frozen scope.
+- T12: prior local Graphify rebuilt and operational document check passed with eight review advisories (1d083473); committed index stale, current source needs fresh graph and actual audit; protected browser 2/23 pass, 21 fail with fonts and mock route mismatch. Strict research/independent evidence remains open.
+- No callable workflow dispatch, Docker/gh/Codex/Graphify or full checkout here; no new PR-specific release authorization or production operation. Prior managed Cloud evidence retained, no repetition claimed.
+
+---
+
 # Active blockers — CI fixture compatibility and Codex handoff (2026-12-11)
 - 2026-12-10 Cloud limits verified: Docker daemon CgroupDriver=none lacks memory/swap and CFS enforcement. Container smoke passed with unconstrained effective limits; run 512 MiB/0 swap/0.1 CPU acceptance on a capable approved environment. Proxy CONNECT 403 for pinned Hugging Face weights and Google Fonts, including authorized retry of model acquisition. Frozen mock link expectation also differs from app route. No safe full hosted PR run until mixed/CI restriction and required inputs are resolved.
 
