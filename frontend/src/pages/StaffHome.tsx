@@ -29,7 +29,7 @@ function PhotoPreview({file}:{file:File}) {
  return url?<img className="care-image" src={url} alt="待上傳照片"/>:null;
 }
 
-function TaskCard({task:t,amendmentRequest,onAmendmentOpened}:{task:WeeklyTask;amendmentRequest?:string;onAmendmentOpened?:(key:string)=>void}) {
+function TaskCard({task:t,amendmentRequest,onAmendmentOpened,reportRequest,onReportOpened}:{task:WeeklyTask;amendmentRequest?:string;onAmendmentOpened?:(key:string)=>void;reportRequest?:string;onReportOpened?:(key:string)=>void}) {
  const qc=useQueryClient();
  const [reportOpen,setReportOpen]=useState(false);
  const reportDialog=useRef<HTMLFormElement>(null);
@@ -37,6 +37,7 @@ function TaskCard({task:t,amendmentRequest,onAmendmentOpened}:{task:WeeklyTask;a
  const reportTrigger=useRef<HTMLElement|null>(null);
  const amendmentButton=useRef<HTMLButtonElement>(null);
  const handledAmendmentRequest=useRef<string>();
+ const handledReportRequest=useRef<string>();
  const [choice,setChoice]=useState('');
  const [note,setNote]=useState('');
  const [files,setFiles]=useState<File[]>([]);
@@ -90,6 +91,11 @@ function TaskCard({task:t,amendmentRequest,onAmendmentOpened}:{task:WeeklyTask;a
  const cancelReport=()=>{setReportOpen(false);setChoice('');setNote('');setFiles([]);resetPhoto();setDose('');setUpload(undefined);report.reset();amendment.reset();options.reset();setAmending(false);const trigger=reportTrigger.current;reportTrigger.current=null;requestAnimationFrame(()=>{if(trigger?.isConnected)trigger.focus({preventScroll:true});});};
  const openReport=(e:React.MouseEvent<HTMLButtonElement>)=>{reportTrigger.current=e.currentTarget;resetPhoto();setAmending(false);setChoice(follow?'reported':'');setReportOpen(true);};
  const canReport=Boolean(t.day&&t.day<=taipeiToday()&&t.is_active&&['pending','in_progress'].includes(t.state));
+ useEffect(()=>{
+  if(!reportRequest||!canReport||t.report||handledReportRequest.current===reportRequest)return;
+  handledReportRequest.current=reportRequest;onReportOpened?.(reportRequest);
+  resetPhoto();setAmending(false);setChoice('');setNote('');setFiles([]);setDose('');report.reset();setReportOpen(true);
+ },[reportRequest,canReport,t.report]);
  const reportVisible=reportOpen&&Boolean(t.report||canReport);
  useModalIsolation(reportVisible,reportOverlay);
  useEffect(()=>{if(reportVisible)reportDialog.current?.focus({preventScroll:true});},[reportVisible,amending]);
@@ -196,14 +202,18 @@ export default function StaffHome({userId}:{userId:number}) {
  const calendar=useRef<HTMLElement>(null);
  const location=useLocation();
  const openedAmendmentRequest=useRef<string>();
+ const openedReportRequest=useRef<string>();
  const amendmentParams=new URLSearchParams(location.search);
  const amendmentTarget=amendmentParams.get('amendment')==='1'?amendmentParams.get('task'):null;
+ const reportTarget=amendmentParams.get('report')==='1'?amendmentParams.get('task'):null;
  useEffect(()=>{
   const params=new URLSearchParams(location.search);
-  if(params.get('amendment')!=='1')return;
+  const isAmendment=params.get('amendment')==='1';
+  if(!isAmendment&&params.get('report')!=='1')return;
   const targetDay=params.get('day');
   if(targetDay&&/^\d{4}-\d{2}-\d{2}$/.test(targetDay))setDay(targetDay);
-  setWeekly(false);setTaskFilter('done');setMobileCalendarMode('list');
+  else if(!isAmendment)setDay(taipeiToday());
+  setWeekly(false);setTaskFilter(isAmendment?'done':'pending');setMobileCalendarMode('list');
   setSelectedId(params.get('task')||undefined);
   requestAnimationFrame(()=>calendar.current?.scrollIntoView({block:'start'}));
  },[location.key,location.search]);
@@ -233,6 +243,7 @@ export default function StaffHome({userId}:{userId:number}) {
   <section ref={calendar} className="panel weekly-board-panel space-y-3" data-personal-calendar-user={userId}>
    <h2>個人日曆</h2>
    {amendmentParams.get('amendment')==='1'&&!selected&&<p role="status">請選擇已完成的任務，再點選「異常回報」。可切換日期查找原回報。</p>}
+   {amendmentParams.get('report')==='1'&&!selected&&!query.isLoading&&<p role="status">請選擇自己的待完成任務並自行填寫回報；若指定任務已完成或重新指派，請核對工作台。</p>}
    {worker&&!query.isLoading&&<div className="ux-progress-panel staff-progress-panel">
     <div className="ux-heading"><strong>{weekly?'本週':day===today?'今日':'當日'}任務進度</strong><span>{doneCount}/{periodTasks.length} 已完成</span></div>
     <progress aria-label="任務完成進度" value={doneCount} max={periodTasks.length||1}/>
@@ -254,7 +265,7 @@ export default function StaffHome({userId}:{userId:number}) {
    {selected&&<section ref={detail} tabIndex={-1} aria-label="照護任務詳細資料" className="weekly-task-detail staff-task-detail">
     <div className="weekly-detail-heading"><h3>{selected.state==='done'?'已回報任務':'照護任務'}</h3>
      <button type="button" className="secondary" onClick={()=>setSelectedId(undefined)}>關閉</button></div>
-    <TaskCard key={selected.task_id} task={selected} amendmentRequest={amendmentTarget===selected.task_id&&openedAmendmentRequest.current!==location.key?location.key:undefined} onAmendmentOpened={key=>{openedAmendmentRequest.current=key;}}/>
+    <TaskCard key={selected.task_id} task={selected} amendmentRequest={amendmentTarget===selected.task_id&&openedAmendmentRequest.current!==location.key?location.key:undefined} onAmendmentOpened={key=>{openedAmendmentRequest.current=key;}} reportRequest={reportTarget===selected.task_id&&openedReportRequest.current!==location.key?location.key:undefined} onReportOpened={key=>{openedReportRequest.current=key;}}/>
    </section>}
    {worker&&mobile&&!weekly&&<div className="ux-tabs staff-calendar-mode" role="group" aria-label="當日顯示方式">{([['list','任務清單'],['timeline','時間軸']] as const).map(([mode,label])=><button type="button" key={mode} aria-pressed={mobileCalendarMode===mode} className={mobileCalendarMode===mode?'':'secondary'} onClick={()=>{setMobileCalendarMode(mode);setSelectedId(undefined)}}>{label}</button>)}</div>}
    {worker&&(!mobile||weekly||mobileCalendarMode==='timeline')&&<ScheduleCalendar columns={days.map(date=>({day:date,sid:worker.id,title:date.slice(5)}))}

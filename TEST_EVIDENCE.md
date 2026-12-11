@@ -1459,3 +1459,7 @@ Base 9746770e350695dfe54e182ab8893e3087a9731e; intermediate 2782056abc2799c10c70
 
 ## 2026-12-11 — direct report page link refinement
 Base 40ac7c789d06ebf29c2b1fb86e8866f9328488b0 exact Render live and Vercel READY observed. Screenshot timestamp 10:38 predates 10:49 base commit. Verified actual source and stale Graphify; existing backend sends owner-scoped task/day links. Frontend adds fallback for amendment slots and user question, uses existing selected TaskCard with one-time location-key auto-open of existing report amendment form; unresolved target remains selection, no submit. Exact string replacements checked once each. No new browser/build/CI or real API execution; no claim of verification. Owner waived formal demo acceptance. No changes to backend/data/model/LLM/permissions.
+
+
+## 2026-12-11 — staff manual report navigation
+Base 92bd4d26731cbf8ef117c9efd235155e8bc7f57f. Owner screenshot shows direct staff report draft after selection; changed existing router candidate mapping and persistence boundary, cached confirmation rejection, staff report URL/form entry and chat rendering. Exact replacement anchors checked; no execution of native app, TypeScript build, browser or formal acceptance in connector session. No automatic report write, no production data mutation, no paid operation. Manager and amendment review preserved; prior evidence unchanged.

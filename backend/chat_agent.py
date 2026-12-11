@@ -51,6 +51,22 @@ def explicit_report_task_ids(subject, catalog):
     pattern=r'(?<![A-Za-z0-9_:@-])(?:carry:|followup:)*'+base+r'(?::[a-f0-9]{32})*(?![A-Za-z0-9_:@-])'
     return set(re.findall(pattern,subject))
 
+def staff_report_links(db,uid,task_ids,current):
+    """Navigation only; never trust a suggested task ID without the existing ownership checks."""
+    links=[]
+    for tid in dict.fromkeys(task_ids):
+        if not isinstance(tid,str) or not tid:
+            continue
+        try:
+            task=drafts.task(db,uid,tid,current)
+        except HTTPException:
+            continue
+        name=db.execute('SELECT name FROM animals WHERE id=?',(task['animal_id'],)).fetchone()[0]
+        links.append({'path':'/?'+urlencode({'report':'1','day':task['day'],'task':tid}),
+                      'label':'前往回報：'+name+' · '+care.display_label(task['label'])})
+    return links or [{'path':'/?report=1','label':'前往任務回報頁面'}]
+
+
 def today():
     return datetime.now(TZ).date()
 def stamp():
@@ -1181,7 +1197,9 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                                 else:
                                     answer='請先確認是哪項任務：'+'／'.join(dict.fromkeys(care.display_label(label) for label,_ in options))+'，不同任務的下一步可能不同。'
                                 # Generic rule answer only; never reveal another employee's tasks.
-                                result.append(turn(original,answer={'answer':answer,'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None}));continue
+                                with read_only_connection(legacy.connect) as db:
+                                    links=staff_report_links(db,uid,[r['task_id'] for r,_ in eligible],today()) if uid!=1 and eligible else []
+                                result.append(turn(original,answer={'answer':answer,'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},links=links));continue
                             if uid==1:
                                 result.append(message(original,'管理者不可代替員工回報；請由被指派的照護人員確認結果。'));continue
                             if len(eligible)!=1:
@@ -1367,71 +1385,12 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         item['clarification']={'code':'TASK_UNRESOLVED','slot':'task','source':'authorized_candidates','candidate_count':0}
                         result.append(item);continue
                     t=candidates[0]
-                    if re.search(r'照片|圖片|驅蟲日期',q):
-                        result.append(turn(q,command={'type':'link','path':'/','message':'請到個人工作台回報日期或上傳照片'}));continue
-                    note=re.search(r'(?:備註|說明)\s*[:：]\s*(.+)$',q)
-                    report_text=(q[:note.start()] if note else q)
-                    dose_match=re.search(r'(?:實際)?(?:施打|接種)日期\s*[:：]\s*([0-9年月日/\-]+|今天|昨天|前天|[一二三四五六七八九十\d]+天前)',report_text)
-                    dose=None
-                    if dose_match:
-                        if t['label'] not in ('更新疫苗紀錄','確認疫苗紀錄','疫苗施打'):
-                            raise ValueError('此任務不需疫苗日期')
-                        dose=normalize_date(dose_match[1],today())
-                        if dose>today():raise ValueError('實際施打日期不可晚於今日')
-                        report_text=report_text[:dose_match.start()]+report_text[dose_match.end():]
-                    if re.search(r'施打日期|接種日期',report_text):
-                        result.append(message(q,'請提供施打日期，例如「施打日期：2026-11-28」'));continue
-                    txt=report_text.replace(t['label'],'').replace(t['task_id'],'')
-                    txt=re.sub(re.escape(t['name']),'',txt,flags=re.I)
-                    explicit=re.search(r'結果\s*[:：]\s*(.+)$',txt)
-                    code=care.result_code(t['label'],explicit[1] if explicit else '')
-                    if not explicit:
-                        # Permit a short natural result only when the remaining phrase exactly matches a choice.
-                        short=re.sub(r'^(?:請|幫我|我要|我想)?回報\s*|^我(?:已經|已|剛剛)?完成\s*|^我做完\s*','',txt).strip()
-                        short=re.sub(r'#\s*\d+','',short).strip(' ，,：:。')
-                        code=care.result_code(t['label'],short)
-                        if not short and re.match(r'^我(?:已經|已|剛剛)?完成|^我做完',q) and 'done' in care.allowed(t['label']):
-                            code='done'
-                    if re.search(r'不要|取消|可能|如果|假設|不確定|不是|沒有生病|沒有受傷|無法',txt):
-                        code=None
-                    if not code and explicit and re.search(r'不要|取消|可能|如果|假設|不確定|不是|沒有生病|沒有受傷|無法',txt):
-                        item=message(q,'請明確提供本次回報結果');item['clarification']={'code':'OUTCOME_UNCERTAIN','slot':'result','source':'explicit_uncertainty'};result.append(item);continue
-                    related_observation=None
-                    if (initial_observation and initial_observation.get('animal_id')==t['animal_id']
-                            and initial_observation['workflow_supported']
-                            and initial_observation['category'] not in ('feeding','hydration')):
-                        import chat_incident as incident
-                        with read_only_connection(legacy.connect) as db:
-                            options=incident.tasks(db,uid,t['animal_id'],today(),initial_observation['category'])
-                        if any(option['task_id']==t['task_id'] for option in options):
-                            related_observation=initial_observation
-                    if not code:
-                        active=t['animal_id'];topic=None
-                        missing={'task_choice':drafts.selection_ref(t)}
-                        if related_observation:
-                            missing['incident_observation']=related_observation
-                        suggestions=[{'label':title,'ordinal':index,'question':f"回報 {t['task_id']} 結果：{title}"}
-                                     for index,(_,title,_) in enumerate(care.RULES.get(t['label'],(('done','完成',None),)),1)]
-                        result.append(turn(original,answer={'answer':'請選擇實際結果：'+care.outcomes(t['label']),'source':'rules','sources':[],'context':None,'queried_at':stamp(),'fallback_reason':None},clarification={'code':'OUTCOME_REQUIRED','slot':'result','source':'legal_outcomes','candidate_count':len(suggestions)},suggestions=suggestions));continue
-                    cmd={'type':'staff_report','task_id':t['task_id'],'animal_id':t['animal_id'],'name':t['name'],'label':t['label'],'day':t['day'],
-                         'result':code,'note':note[1].strip() if note else (related_observation or {}).get('note',''), 'administered_date':dose.isoformat() if dose else None,
-                         'next_step':care.describe_next(t['label'],code),'_selection_ref':drafts.selection_ref(t)}
-                    if active!=t['animal_id']:ctx=None;missing=None
-                    active=t['animal_id'];topic='care-result:'+t['label']+':'+code
-                    if t['label']=='更新絕育狀態' and code=='done':
-                        parent=t['task_id']
-                        while parent.startswith('carry:'):parent=parent.removeprefix('carry:')
-                        with legacy.connect() as db:
-                            from_surgery=reversal.from_surgery(db,parent)
-                        cmd['next_step']='術後健康追蹤' if from_surgery else '任務結束'
-                    if t['label']=='更新疫苗紀錄' and code=='done' and not dose:
-                        with legacy.connect() as db:
-                            known=db.execute("SELECT 1 FROM vaccination_records WHERE animal_id=? AND vaccine_type='general' AND administered_date IS NOT NULL AND next_due_date IS NOT NULL",(active,)).fetchone()
-                        if not known:
-                            missing={'staff_report':cmd,'staff_date':True}
-                            item=message(original,'缺少可信的疫苗施打日期。請輸入實際日期（例如 1128 或 2026-11-28），確認前不會送出回報。');item['clarification']={'code':'DOSE_DATE_REQUIRED','slot':'administered_date','source':'verified_record_missing'};result.append(item);continue
-                    missing=None
-                    result.append(turn(original,command=cmd));continue
+                    active=t['animal_id'];missing=None
+                    with read_only_connection(legacy.connect) as db:
+                        links=staff_report_links(db,uid,[t['task_id']],today())
+                    result.append(turn(original,intent='REPORT',command={'type':'clarify',
+                        'message':'請前往任務回報頁面，由你自行確認結果、填寫備註及送出。助理不會代為回報。'},links=links))
+                    continue
                 q_for_entity=q
                 date_missing=re.search(r'(驅蟲|疫苗(?:接種|施打)?)日期\s*(?:(?:為|是|改成|改為|[:：=])\s*)?$',q)
                 if date_missing and not QUERY.search(q) and re.search(r'[:：=]|修改|更正|登錄|更新|改成|改為',q):
@@ -1582,29 +1541,44 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                         except (ValueError,HTTPException) as exc:
                             result[pos]=message(raw,str(exc.detail) if isinstance(exc,HTTPException) else str(exc))
             if uid!=1:
-                if reset_session or cancel_requested:
+                if reset_session or cancel_requested or state['pending_draft_id']:
                     drafts.cancel_session(db,uid,sid)
-                # Do not construct multiple active report drafts from a compound turn.
-                proposed=[item for item in result if item.get('command',{}).get('type')=='staff_report']
-                if len(proposed)+(1 if missing and missing.get('staff_report') else 0)>1 or (cancel_requested and (proposed or missing)):
-                    for item in proposed:
-                        item['command']={'type':'clarify','message':'請一次確認一項回報，尚未建立草案。'}
-                    missing=None
-                # An unchanged collecting draft does not need to be recreated on a read.
+                # Staff report candidates are navigation, not executable drafts.
+                # Resolve generated suggestion IDs against the same current ownership/date/state guard.
+                navigated=False
                 for item in result:
-                    cmd=item.get('command',{})
-                    if cmd.get('type')=='staff_report':
-                        try:
-                            semantic.resolve_function('report_care_task',role)
-                            item['command']=drafts.prepare(db,uid,sid,cmd,today())
-                            handled(item,'report_care_task','draft_prepared')
-                        except HTTPException as exc:item['command']={'type':'clarify','message':str(exc.detail)}
-                if missing and missing.get('staff_report'):
-                    try:
-                        semantic.resolve_function('report_care_task',role)
-                        missing['staff_report']=drafts.prepare(db,uid,sid,missing['staff_report'],today(),collecting=True)
-                    except HTTPException as exc:
-                        missing=None;result.append(message(raw,str(exc.detail)))
+                    command=item.get('command') or {}
+                    ids=[]
+                    if command.get('type')=='staff_report':
+                        ids.append(command.get('task_id'))
+                    remaining=[]
+                    report_suggestions=False
+                    for suggestion in item.get('suggestions') or []:
+                        match=re.match(r'^回報\s+(\S+)',suggestion.get('question',''))
+                        if match:
+                            report_suggestions=True
+                            ids.append(match[1])
+                        else:
+                            remaining.append(suggestion)
+                    if command.get('type')=='staff_report' or report_suggestions:
+                        links=staff_report_links(db,uid,ids,today())
+                        item['links']=links+[l for l in item.get('links',[]) if l['path'] not in {x['path'] for x in links}]
+                        item['suggestions']=remaining
+                        if command.get('type')=='staff_report' or not item.get('answer'):
+                            item['command']={'type':'clarify','message':'請選擇對應任務並前往回報頁面，自行填寫與送出。助理不會代為回報。'}
+                        elif '草案' in item['answer'].get('answer','') or '請選擇實際結果' in item['answer'].get('answer',''):
+                            item['answer']['answer']='請選擇對應任務並前往回報頁面，自行確認結果與送出。'
+                        navigated=True
+                    elif item.get('intent')=='REPORT' and not item.get('links'):
+                        item['links']=staff_report_links(db,uid,[],today())
+                        navigated=True
+                # Old collection slots cannot resume into a new draft on later turns.
+                if missing and any(k in missing for k in ('staff_report','task_choice','task_candidates')):
+                    if missing.get('staff_report') and result and not any(l['path'].startswith('/?report=') for l in result[-1].get('links',[])):
+                        result[-1]['links']=staff_report_links(db,uid,[missing['staff_report'].get('task_id')],today())
+                        result[-1]['command']={'type':'clarify','message':'請前往回報頁面，自行填寫實際結果及日期。'}
+                    missing=None
+                initial_collecting=None;initial_choice=None;initial_candidates=None
             cmd=next((item['command'] for item in reversed(result) if item.get('command',{}).get('type')=='staff_report'),None)
             collecting=missing.get('staff_report') if missing else None
             if initial_amendment_collection and not missing and not cmd and not cancel_requested and top_intent in ('QUERY','GUIDE','HYPOTHETICAL'):
@@ -1797,6 +1771,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
     def report_draft(draft_id:str,body:ActionInput,request:Request):
         uid=request.state.user_id
         if uid==1:raise HTTPException(403,'管理者不可代替員工回報')
+        if body.decision!='cancel':raise HTTPException(409,'請前往個人工作台自行填寫並送出任務回報')
         if apply_staff_report is None:raise HTTPException(503,'回報服務尚未初始化')
         with legacy.lock,legacy.connect() as db:
             db.execute('BEGIN IMMEDIATE')
@@ -1814,18 +1789,6 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
                     dialogue_state='CANCELLED',session_version=session_version+1
                     WHERE user_id=? AND session_id=? AND pending_draft_id=?""",(uid,body.session_id,draft_id))
                 return {'message':'已取消','status':'cancelled'}
-            response,error=drafts.confirm(db,row,today(),lambda conn,tid,payload:apply_staff_report(conn,tid,payload,request))
-            # A premature confirmation of a collecting draft is rejected but
-            # must not destroy the pending slot or prevent the next reply.
-            actual_status=db.execute('SELECT status FROM ai_report_drafts WHERE draft_id=?',(draft_id,)).fetchone()[0]
-            phase={'applied':'COMPLETED','expired':'EXPIRED','invalidated':'INVALIDATED','cancelled':'CANCELLED'}.get(actual_status)
-            if phase and session['pending_draft_id']==draft_id:
-                phase=dst.draft_decision(session['dialogue_state'],actual_status)
-                db.execute("""UPDATE ai_chat_sessions SET missing_json=NULL,pending_draft_id=NULL,dialogue_state=?,
-                    session_version=session_version+1 WHERE user_id=? AND session_id=? AND pending_draft_id=?""",
-                    (phase,uid,body.session_id,draft_id))
-        if error:raise HTTPException(409,error)
-        return response
 
     @router.post('/report-drafts')
     def cancel_reports(body:ActionInput,request:Request):

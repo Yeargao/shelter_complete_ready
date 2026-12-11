@@ -1,3 +1,9 @@
+# Active blockers — staff manual report navigation (2026-12-11)
+- Implementation uses existing task ownership validation and UI form, no chat report submission. Browser/build/CI not rerun in connector environment per temporary demo scope. Previous chat draft behavior is intentionally superseded for employee regular reporting; older formal tests not updated in this narrow change.
+- Pending native deployment verification; no LLM or model settings changed.
+
+---
+
 # Active blockers — direct staff amendment navigation (2026-12-11)
 - Previous main 40ac7c789d06ebf29c2b1fb86e8866f9328488b0 observed Render live and Vercel READY. User screenshot predates that release. New direct-open form enhancement has no browser or deployment evidence yet; check exact new main deployment and reload old cached frontend.
 - Native CLIP/OPUS-MT, LLM and formal research acceptance status unchanged. No data mutation or paid operation.

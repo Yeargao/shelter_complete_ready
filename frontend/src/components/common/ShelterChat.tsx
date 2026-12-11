@@ -8,7 +8,7 @@ import {CommandPreview,SmartChart} from './SmartPanels';
 import './ShelterChat.css';
 import {aiGuidance} from './aiStatus';
 import {readChatPageContext,type PageContext} from './chatPageContext';
-import {displayTaskLabel,taskChoices} from './taskPresentation';
+import {displayTaskLabel} from './taskPresentation';
 import {formatTaipeiDateTime} from './scheduleDates';
 import {displayText} from '../../services/displayValues';
 
@@ -106,7 +106,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
  const [turns, setTurns] = useStored<Turn[]>('chat-turns',[]);
  const amendmentHints:Record<string,string>={amendment_target:'請選擇要更正的回報',amendment_result:'請輸入或選擇更正後的結果',amendment_reason:'請輸入更正原因，例如：原先誤按',amendment_date:'請輸入更正日期',amendment_evidence:'請輸入佐證紀錄編號'};
  const latestSlot=turns[turns.length-1]?.clarification?.slot;
- const composerHint=(latestSlot&&amendmentHints[latestSlot])||(manager?'例如：待指派照護任務':'例如：備註：已通知主管');
+ const composerHint=(latestSlot&&amendmentHints[latestSlot])||(manager?'例如：待指派照護任務':'例如：Tito 腳扭傷');
  const [sessionId,setSessionId]=useStored('agent-session',newId());
  const [,setResourceDay]=useStored('resource-day','');
  const [,setResourcePlans]=useStored<Record<string,Plan>>('resource-plans',{});
@@ -174,16 +174,12 @@ export default function ShelterChat({manager}:{manager:boolean}) {
   finally{if(active.current===controller){active.current=undefined;pendingQuestion.current='';setPending(false)}}
  }
  async function confirm(turn:Turn,decision:'confirm'|'cancel'='confirm'){
-  if(clearingLock.current||askClear||!turn.command||(!manager&&turn.command.type!=='staff_report')||turn.applied||active.current||confirming.current.size||(turn.actionStatus&&turn.actionStatus!=='pending'))return;
+  if(clearingLock.current||askClear||!turn.command||turn.command.type==='staff_report'||!manager||turn.applied||active.current||confirming.current.size||(turn.actionStatus&&turn.actionStatus!=='pending'))return;
   confirming.current.add(turn.id);setActions(p=>({...p,[turn.id]:true}));
   try{
    let outcome:string;
    if(turn.command.type==='animal_action'){
     const r=await agentRequest<{message:string;status:string}>('/actions/'+turn.command.action_id,{session_id:sessionId,decision});
-    outcome=r.message;
-   }else if(turn.command.type==='staff_report'){
-    if(!turn.command.draft_id)throw Error('舊版草案已失效，請重新描述回報');
-    const r=await agentRequest<{message:string;status:string}>('/report-drafts/'+encodeURIComponent(turn.command.draft_id),{session_id:sessionId,decision});
     outcome=r.message;
    }else{
     if(decision==='cancel')outcome='已取消';
@@ -239,7 +235,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
     </header>
     <div className="chat-stream" ref={scroll} tabIndex={0} role="log" aria-label="對話訊息" aria-live="polite" onScroll={e=>{const el=e.currentTarget;const near=el.scrollHeight-el.scrollTop-el.clientHeight<48;keepAtEnd.current=near;setAway(!near);}}>
      <div className="ux-chat-context"><span>{animalId?'目前查看動物 #'+animalId:pathname==='/resources'?'目前頁面：資源配置':pathname==='/health'?'目前頁面：健康行政核對':manager?'管理者工作空間':'照護工作空間'}</span><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(contextualQuestion)}>{contextualQuestion}</button></div>
-    {!turns.length&&<div className="chat-empty space-y-2"><p>第一次使用？可以詢問照護流程、動物資料及任務，也能依權限建立操作草案。</p><div className="smart-inline"><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send('第一次使用')}>新手入門</button><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(manager?'待指派照護任務':'我的照護任務回報選項')}>{manager?'查看待指派照護任務':'查看我的照護任務'}</button></div></div>}
+    {!turns.length&&<div className="chat-empty space-y-2"><p>第一次使用？可以詢問照護流程、動物資料及任務。員工可直接前往任務回報頁面自行填寫。</p><div className="smart-inline"><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send('第一次使用')}>新手入門</button><button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void send(manager?'待指派照護任務':'我的照護任務回報選項')}>{manager?'查看待指派照護任務':'查看我的照護任務'}</button></div></div>}
      {turns.map(t=><div className="chat-turn" key={t.id}>
       <p className="chat-question" aria-label={`你的問題：${t.question}`}>{t.question}</p>
       {t.answer&&<article className="chat-answer">
@@ -251,14 +247,14 @@ export default function ShelterChat({manager}:{manager:boolean}) {
         {t.answer.sources.length>0&&<ul>{t.answer.sources.map(source=><li key={source}>{source}</li>)}</ul>}
        </details>
       </article>}
-      {t.command&&<article className="chat-answer space-y-2">{t.command.type==='animal_action'?<><strong>{t.command.name} #{t.command.animal_id} · {t.command.kind==='undo'?'復原草案':'資料修改草案'}</strong><div className="chat-table-scroll" role="region" aria-label="草案修改比較表" tabIndex={0}><table className="data-table"><thead><tr><th>欄位</th><th>修改前</th><th>修改後</th></tr></thead><tbody>{t.command.changes.map((c,i)=><tr key={i}><td>{c.field}</td><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody></table></div></>:t.command.type==='staff_report'?<><strong>{t.command.name} · {displayTaskLabel(t.command.label)} · {t.command.day}</strong><p>回報結果：{taskChoices[t.command.label]?.find(([value])=>value===(t.command as StaffReport).result)?.[1]??t.command.result}</p>{t.command.note&&<p>備註：{t.command.note}</p>}{t.command.administered_date&&<p>實際施打日期：{t.command.administered_date}</p>}{t.command.next_step&&<p>依規則的後續：{t.command.next_step}{t.command.next_step!=='任務結束'?'（已存在的任務不重複建立；由管理者安排）':''}</p>}{t.applied?.startsWith('已回報')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>{const c=t.command as StaffReport;void send('我的照護任務回報選項'+(c.animal_id?' 動物 #'+c.animal_id:''));}}>查看這隻動物目前可回報的任務</button>}</>:<CommandPreview command={t.command} onNavigate={()=>dialog.current?.close()}/>}
+      {t.command&&<article className="chat-answer space-y-2">{t.command.type==='animal_action'?<><strong>{t.command.name} #{t.command.animal_id} · {t.command.kind==='undo'?'復原草案':'資料修改草案'}</strong><div className="chat-table-scroll" role="region" aria-label="草案修改比較表" tabIndex={0}><table className="data-table"><thead><tr><th>欄位</th><th>修改前</th><th>修改後</th></tr></thead><tbody>{t.command.changes.map((c,i)=><tr key={i}><td>{c.field}</td><td>{c.before}</td><td>{c.after}</td></tr>)}</tbody></table></div></>:t.command.type==='staff_report'?<><strong>{t.command.name} · {displayTaskLabel(t.command.label)} · {t.command.day}</strong><p>{t.actionStatus==='applied'||t.applied?.startsWith('已回報')?'此為已送出的歷史回報。':'請前往任務回報頁面，自行確認及送出。'}</p>{!manager&&<Link className="chat-navigation-link" to={'/?'+new URLSearchParams({report:'1',day:t.command.day,task:t.command.task_id}).toString()} onClick={()=>dialog.current?.close()}>前往任務回報頁面</Link>}</>:<CommandPreview command={t.command} onNavigate={()=>dialog.current?.close()}/>}
        {t.report&&<SmartChart report={t.report}/>}
        {t.check&&!t.check.ok&&<div className="text-red-700">{t.check.issues.map(x=><p key={x}>{x}</p>)}</div>}
-       {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||busy||askClear||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
+       {manager&&['task','animal_action'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||busy||askClear||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
       </article>}
       {t.links?.length?<div className="smart-inline" role="group" aria-label="前往相關介面">{t.links.map(l=><Link className="chat-navigation-link" key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.path.startsWith('/?amendment=1')?'前往異常回報頁面':l.label}</Link>)}</div>:(!t.links?.length&&(/異常回報|原先誤按/.test(t.answer?.answer??'')||/異常回報/.test(t.question)||t.clarification?.slot?.startsWith('amendment_')||(t.command?.type==='clarify'&&/異常回報/.test(t.command.message)))?<div className="smart-inline"><Link className="chat-navigation-link" to={manager?'/resources?amendment=1':'/?amendment=1'} onClick={()=>dialog.current?.close()}>{manager?'前往異常回報審核':'前往異常回報頁面'}</Link></div>:null)}
       {t.clarification?.model_error&&<p role="status" className="muted">{aiGuidance(t.clarification.model_error)}</p>}
-      {t.suggestions?.length?<div className="smart-inline" role="group" aria-label="候選指令（選擇後填入輸入框）">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>fillPrompt(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
+      {t.suggestions?.length?<div className="smart-inline" role="group" aria-label="候選指令（選擇後填入輸入框）">{t.suggestions.map(s=>{const target=!manager?s.question.match(/^回報\s+(\S+)/)?.[1]:undefined;return target?<Link className="chat-navigation-link" key={s.question} to={'/?'+new URLSearchParams({report:'1',task:target}).toString()} onClick={()=>dialog.current?.close()}>前往回報：{s.label}</Link>:<button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>fillPrompt(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>})}</div>:null}
       {t.error&&<p role="alert" className="text-red-700">{t.error}</p>}
      </div>)}
      {pending&&<p role="status">正在查詢…</p>}
