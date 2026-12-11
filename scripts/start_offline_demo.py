@@ -34,9 +34,19 @@ def prepare_before_start(env):
         raise ValueError('Historical release requires an independent demo destination')
     if destination.exists():
         validate_db(destination)
+        from bifor_showcase_seed import MODEL_SHA, TARGET
         with closing(readonly(destination)) as db:
+            db.execute('BEGIN')
             if not db.execute('SELECT 1 FROM sqlite_master WHERE type=\'table\' AND name=?', (TABLE,)).fetchone():
                 raise ValueError('Existing demo has no historical analysis; refuse to reseed')
+            # The source roster is fixed even when current care, intake or
+            # active status changes, or new animals are added. An empty/partial
+            # analysis table must not silently start as a historical demo.
+            source_ids = db.execute('SELECT animal_id FROM bifor_showcase_source ORDER BY animal_id').fetchall()
+            actual = db.execute(f'SELECT animal_id,status,model_sha256,reason FROM {TABLE} ORDER BY animal_id').fetchall()
+            expected = [(aid, 'analyzed', MODEL_SHA, None) for (aid,) in source_ids]
+            if len(source_ids) != TARGET or actual != expected:
+                raise ValueError('Existing demo historical analysis coverage mismatch; refuse to reseed')
             validate_analysis(db)
         return
     if env.get('SHELTER_CLIP_ENABLED') == '1':
