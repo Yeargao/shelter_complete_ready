@@ -8,6 +8,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'backend'), str(ROOT / 'scripts')]
@@ -89,6 +90,86 @@ class HistoricalAdoptionTests(unittest.TestCase):
         self.assertIsNone(item(browse=True, visual=True))
         self.assertEqual(item(browse=True)['predicted_adoption_speed'], before)
         self.assertEqual(item(browse=True)['analysis_status'], 'stale')
+
+
+class HistoricalCatalogBoundaryTests(unittest.TestCase):
+    """Isolate catalog policy from the pinned analysis-asset acceptance suite."""
+
+    def setUp(self):
+        from bifor_showcase_seed import BREED, BREED_CODE, SCHEMA
+        self.db = sqlite3.connect(':memory:')
+        self.addCleanup(self.db.close)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript('''
+            CREATE TABLE animals (id INTEGER PRIMARY KEY, name TEXT, species TEXT,
+                breed TEXT, age_months INTEGER, sex TEXT, health_status TEXT,
+                vaccinated TEXT, dewormed TEXT, sterilized TEXT,
+                intake_date TEXT, is_active INTEGER);
+            CREATE TABLE bifor_showcase_source (animal_id INTEGER PRIMARY KEY,
+                breed_code INTEGER, synthetic_rule TEXT);
+        ''')
+        self.db.executemany('INSERT INTO animals VALUES (?,?,?,?,?,?,?,?,?,?,?,?)', [
+            (1, 'unknown vaccination', 'dog', BREED, 24, 'male', 'healthy', 'unknown', 'yes', 'yes', '2026-10-23', 1),
+            (2, 'eligible', 'dog', BREED, 24, 'male', 'healthy', 'yes', 'yes', 'yes', '2026-10-23', 1),
+            (3, 'unknown deworming', 'dog', BREED, 24, 'male', 'healthy', 'yes', 'unknown', 'yes', '2026-10-23', 1),
+            (4, 'unknown sterilization', 'dog', BREED, 24, 'male', 'healthy', 'yes', 'yes', 'unknown', '2026-10-23', 1),
+            (5, 'exited', 'dog', BREED, 24, 'male', 'healthy', 'unknown', 'yes', 'yes', '2026-10-23', 0),
+        ])
+        self.db.executemany('INSERT INTO bifor_showcase_source VALUES (?,?,?)',
+                            [(aid, BREED_CODE, SCHEMA) for aid in range(1, 6)])
+        self.db.commit()
+        self.answers = dict.fromkeys(QUESTIONS, 2)
+        self.service = SavedShowcase()
+        # The historical binding and actual release rows have separate tests.
+        # Here only the saved-analysis result and showcase validation are seams.
+        saved_patch = patch('offline_adoption.saved', side_effect=lambda db, row: {
+            'status': 'analyzed' if row['id'] == 2 else 'stale',
+            'score': 2.0 if row['id'] == 2 else 3.0,
+        })
+        validation_patch = patch('bifor_showcase_seed.validate_showcase')
+        questionnaire_patch = patch.object(self.service, 'public_questionnaire', return_value={
+            'data_scope': 'bifor_synthetic_showcase', 'model_version': 'test',
+            'questionnaire_version': 'adoption-priority-v1', 'limitations': [],
+        })
+        for seam in (saved_patch, validation_patch, questionnaire_patch):
+            seam.start()
+            self.addCleanup(seam.stop)
+
+    def result(self, **kwargs):
+        return self.service.recommendations(self.db, self.answers, **kwargs)
+
+    def test_plain_catalog_keeps_stale_scores_with_unknown_care(self):
+        before = list(self.db.iterdump())
+        result = self.result(browse=True)
+        rows = result['recommendations']
+        self.assertEqual([row['animal_id'] for row in rows], [2, 1, 3, 4])
+        self.assertEqual([row['rank'] for row in rows], [1, 2, 3, 4])
+        self.assertEqual([(row['analysis_status'], row['predicted_adoption_speed']) for row in rows],
+                         [('analyzed', 2.0), ('stale', 3.0), ('stale', 3.0), ('stale', 3.0)])
+        self.assertEqual(result['needs_review_count'], 3)
+        self.assertEqual(list(self.db.iterdump()), before)
+
+    def test_unknown_care_does_not_become_recommendation_or_visual_match(self):
+        for kwargs in ({}, {'browse': True, 'visual': True}):
+            with self.subTest(kwargs=kwargs):
+                result = self.result(**kwargs)
+                self.assertEqual([row['animal_id'] for row in result['recommendations']], [2])
+                self.assertEqual(result['needs_review_count'], 3)
+
+    def test_explicit_rejection_of_known_care_fact_remains_effective(self):
+        self.db.execute("UPDATE animals SET sterilized='no' WHERE id=1")
+        self.answers['accept_unsterilized'] = 1
+        rows = self.result(browse=True)['recommendations']
+        self.assertEqual([row['animal_id'] for row in rows], [2, 3, 4])
+
+    def test_care_resolved_allows_old_score_to_rank(self):
+        self.db.execute("UPDATE animals SET vaccinated='yes' WHERE id=1")
+        for kwargs in ({}, {'browse': True, 'visual': True}):
+            with self.subTest(kwargs=kwargs):
+                rows = self.result(**kwargs)['recommendations']
+                self.assertEqual([row['animal_id'] for row in rows], [1, 2])
+                self.assertEqual(rows[0]['predicted_adoption_speed'], 3.0)
+                self.assertEqual(rows[0]['analysis_status'], 'stale')
 
 
 if __name__ == '__main__':

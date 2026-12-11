@@ -135,7 +135,10 @@ class SavedShowcase:
             candidates.append(item)
             known_care = all(item[field] in (allowed, disallowed)
                              for field, allowed, disallowed, _ in CARE_RULES)
-            if browse and (not visual or (eligible and known_care)) and (score is None or not eligible) and not any(
+            # Unknown care must not hide a historical result from the plain
+            # catalog, but it still excludes the animal from recommendations
+            # and appearance search. Mandatory care filters remain authoritative.
+            if browse and (not visual or (eligible and known_care)) and (score is None or not eligible or not known_care) and not any(
                 item[field] == disallowed and not accepted[question]
                 for field, _, disallowed, question in CARE_RULES
             ):
