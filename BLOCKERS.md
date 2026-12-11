@@ -6,6 +6,8 @@
 - T12: prior Graphify local rebuild and operational audit passed at older executable SHA; committed index stale. Current rebuild/document audit and protected browser gate pending (prior 2 passed/21 failed, fonts and route assertion mismatch). Formal research gates distinct.
 - No full checkout, Docker, Graphify or callable CI/Codex here. No PR-specific release authorization, no main merge/deployment, real Gemini, paid service or production mutation. Continue only through normally authorized environment and reuse verified evidence.
 
+- Managed Cloud 2026-12-11 update: full checkout, Docker and offline Graphify available here. Current c517fa74 local Graphify and document operational audit passed. Docker still cannot enforce container CPU/memory/swap caps. New handoff did not grant Mixed-load/CI writes or contain pinned V8/model inputs. Cloud proxy allowlist remains restricted. Hosted CI and protected browser acceptance pending.
+
 ---
 
 # Active blockers — native/Docker startup convergence (2026-12-11)
