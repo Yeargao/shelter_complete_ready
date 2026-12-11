@@ -1,3 +1,9 @@
+# Active blockers — direct staff amendment navigation (2026-12-11)
+- Previous main 40ac7c789d06ebf29c2b1fb86e8866f9328488b0 observed Render live and Vercel READY. User screenshot predates that release. New direct-open form enhancement has no browser or deployment evidence yet; check exact new main deployment and reload old cached frontend.
+- Native CLIP/OPUS-MT, LLM and formal research acceptance status unchanged. No data mutation or paid operation.
+
+---
+
 # Active blockers — mobile presentation fixes (2026-12-11)
 - Owner temporary demo scope: formal acceptance waived. New source changes for amendment navigation and parser, SHAP labels, presentation suffix removal; full actual build/mobile/CI not verified here. No actual business record submitted or changed.
 - Prior hosted native CLIP/OPUS-MT and Gemini connection remain separate; no provider environment or billing change. Preserve historical analysis and research gates.

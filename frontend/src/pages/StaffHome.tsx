@@ -29,12 +29,14 @@ function PhotoPreview({file}:{file:File}) {
  return url?<img className="care-image" src={url} alt="待上傳照片"/>:null;
 }
 
-function TaskCard({task:t}:{task:WeeklyTask}) {
+function TaskCard({task:t,amendmentRequest,onAmendmentOpened}:{task:WeeklyTask;amendmentRequest?:string;onAmendmentOpened?:(key:string)=>void}) {
  const qc=useQueryClient();
  const [reportOpen,setReportOpen]=useState(false);
  const reportDialog=useRef<HTMLFormElement>(null);
  const reportOverlay=useRef<HTMLDivElement>(null);
  const reportTrigger=useRef<HTMLElement|null>(null);
+ const amendmentButton=useRef<HTMLButtonElement>(null);
+ const handledAmendmentRequest=useRef<string>();
  const [choice,setChoice]=useState('');
  const [note,setNote]=useState('');
  const [files,setFiles]=useState<File[]>([]);
@@ -68,7 +70,11 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
   if(!options.data)throw Error('請先載入目前回報版本');
   return api.submitAmendment(t.task_id,{report_id:options.data.report_id,base_version_id:options.data.base_version_id,proposed_result:choice,proposed_note:note,proposed_date:dose&&dose!==options.data.effective_date?dose:null,reason:amendReason,evidence_reference:evidence,photos:await Promise.all(files.map(encodePhoto))});
  },onSuccess:async()=>{setAmendNotice('異常回報已送出，待管理員審核；原回報仍有效。');cancelReport();await qc.invalidateQueries({queryKey:['report-amendments']});}});
- const openAmendment=(e:React.MouseEvent<HTMLButtonElement>)=>{if(!reportOpen)reportTrigger.current=e.currentTarget;setAmending(true);setReportOpen(true);setChoice('');setNote('');setDose('');setAmendReason('');setEvidence('');options.reset();amendment.reset();options.mutate();};
+ const openAmendment=(e?:React.MouseEvent<HTMLButtonElement>)=>{if(!reportOpen)reportTrigger.current=e?.currentTarget??amendmentButton.current;setAmending(true);setReportOpen(true);setChoice('');setNote('');setDose('');setAmendReason('');setEvidence('');options.reset();amendment.reset();options.mutate();};
+ useEffect(()=>{
+  if(!amendmentRequest||!t.report||t.state!=='done'||handledAmendmentRequest.current===amendmentRequest)return;
+  handledAmendmentRequest.current=amendmentRequest;onAmendmentOpened?.(amendmentRequest);openAmendment();
+ },[amendmentRequest,t.report,t.state]);
  const report=useMutation({
   mutationFn:async(value:string)=>{
    setUpload(undefined);
@@ -112,7 +118,7 @@ function TaskCard({task:t}:{task:WeeklyTask}) {
   </div>
   </div>
   <div className="staff-care-controls staff-care-action-column">
-  {t.report?<div className="staff-report-actions"><button type="button" className="secondary" onClick={openReport}>查看回報</button><button type="button" className="secondary" onClick={openAmendment}>異常回報</button></div>:
+  {t.report?<div className="staff-report-actions"><button type="button" className="secondary" onClick={openReport}>查看回報</button><button ref={amendmentButton} type="button" className="secondary" onClick={openAmendment}>異常回報</button></div>:
    canReport?(direct?<div className="staff-report-actions">{direct.map(([value,label])=>
     <button type="button" key={value} className="secondary" disabled={report.isPending} onClick={()=>report.mutate(value)}>{label}</button>)}</div>:
     <div className="staff-report-actions"><button type="button" className="secondary" disabled={inlinePhoto||analyzing||report.isPending} onClick={openReport}>{follow?'填寫追蹤回報':'填寫回報'}</button></div>):null}
@@ -189,6 +195,9 @@ export default function StaffHome({userId}:{userId:number}) {
  const detail=useRef<HTMLElement>(null);
  const calendar=useRef<HTMLElement>(null);
  const location=useLocation();
+ const openedAmendmentRequest=useRef<string>();
+ const amendmentParams=new URLSearchParams(location.search);
+ const amendmentTarget=amendmentParams.get('amendment')==='1'?amendmentParams.get('task'):null;
  useEffect(()=>{
   const params=new URLSearchParams(location.search);
   if(params.get('amendment')!=='1')return;
@@ -223,6 +232,7 @@ export default function StaffHome({userId}:{userId:number}) {
   {corrections.error&&<ErrorView error={corrections.error}/>}{notices.error&&<ErrorView error={notices.error}/>}
   <section ref={calendar} className="panel weekly-board-panel space-y-3" data-personal-calendar-user={userId}>
    <h2>個人日曆</h2>
+   {amendmentParams.get('amendment')==='1'&&!selected&&<p role="status">請選擇已完成的任務，再點選「異常回報」。可切換日期查找原回報。</p>}
    {worker&&!query.isLoading&&<div className="ux-progress-panel staff-progress-panel">
     <div className="ux-heading"><strong>{weekly?'本週':day===today?'今日':'當日'}任務進度</strong><span>{doneCount}/{periodTasks.length} 已完成</span></div>
     <progress aria-label="任務完成進度" value={doneCount} max={periodTasks.length||1}/>
@@ -244,7 +254,7 @@ export default function StaffHome({userId}:{userId:number}) {
    {selected&&<section ref={detail} tabIndex={-1} aria-label="照護任務詳細資料" className="weekly-task-detail staff-task-detail">
     <div className="weekly-detail-heading"><h3>{selected.state==='done'?'已回報任務':'照護任務'}</h3>
      <button type="button" className="secondary" onClick={()=>setSelectedId(undefined)}>關閉</button></div>
-    <TaskCard key={selected.task_id} task={selected}/>
+    <TaskCard key={selected.task_id} task={selected} amendmentRequest={amendmentTarget===selected.task_id&&openedAmendmentRequest.current!==location.key?location.key:undefined} onAmendmentOpened={key=>{openedAmendmentRequest.current=key;}}/>
    </section>}
    {worker&&mobile&&!weekly&&<div className="ux-tabs staff-calendar-mode" role="group" aria-label="當日顯示方式">{([['list','任務清單'],['timeline','時間軸']] as const).map(([mode,label])=><button type="button" key={mode} aria-pressed={mobileCalendarMode===mode} className={mobileCalendarMode===mode?'':'secondary'} onClick={()=>{setMobileCalendarMode(mode);setSelectedId(undefined)}}>{label}</button>)}</div>}
    {worker&&(!mobile||weekly||mobileCalendarMode==='timeline')&&<ScheduleCalendar columns={days.map(date=>({day:date,sid:worker.id,title:date.slice(5)}))}
