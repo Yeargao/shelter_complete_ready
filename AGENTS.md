@@ -1,5 +1,7 @@
 # 開發與中斷恢復規則
 
+Latest owner authorization 2026-12-11 10:25 Asia/Taipei: temporary demonstration functionality, one normal main fast-forward permitted without new formal acceptance; this does not waive security, privacy, USD 0, no force-push, no production data mutation, or the separate N2/N3/NF research gates. Existing native auto-deploy only; do not claim tests that were not run or trigger duplicate deployments. Preserve prior evidence. Gemini requested last; use existing authorized key and independently verified free tier, not a new paid service.
+
 Latest owner authorization 2026-12-07 16:04 Asia/Taipei: V8 actual integrated application acceptance, necessary public standard-runner GitHub CI, then one normal main merge and native deployment verification only after the required gates and free allowance are verified. This is V8-specific operational authorization, not formal N2/N3/NF research acceptance. Keep USD 0, LLM_ENABLED=0 in production, no real LLM transport, no budget/plan/env changes, no production data mutations, no force-push or duplicate manual deployment.
 
 Latest owner authorization 2026-12-07 10:18 Asia/Taipei: continue V7 acceptance, then push to main only after verified necessary acceptance. This supersedes the old V6-specific branch scope for V7 only. Keep USD 0 hard limit, public standard free runners, no provider LLM transport, no budget/plan/environment changes, no production DB mutation, no force-push or manual repeat deployment. Strict N2/N3/NF research criteria and frozen data remain unchanged.

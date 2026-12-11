@@ -1,3 +1,11 @@
+# Active blockers — temporary main demonstration (2026-12-11)
+- Owner waives full acceptance and permits one normal main fast-forward for current demonstration, not formal research completion.
+- Bundled synthetic numerical release removes requirement to separately upload historical analysis for fresh explicitly isolated V8 DB; original source and actual SQLite remain private. Existing populated DB is never overwritten or reseeded; if prior DB lacks historical scores, a fresh isolated demo path is needed.
+- Previous managed Cloud OR-Tools real FEASIBLE and browser smoke exist. Current hosted CLIP/OPUS-MT, runtime health and Gemini still unverified. Render key name exists; cannot verify free project/billing or quota from connector. No live API calls, no paid operations, no provider env writes.
+- Prior constrained tests, CI and strict research remain outstanding, independent of owner's demo scope. No invented passes.
+
+---
+
 # Active blockers — temporary native showcase and final LLM activation (2026-12-11)
 - Basic showcase goal now includes real OR-Tools, OPUS-MT and CLIP; prior temporary native-off mode is only an explicit offline option. Launcher configuration prepared/tested; actual native model/HTTP/browser smoke still pending. Historical SQLite retrieval resolved (no new upload or prediction).
 - GitHub DNS failure; no full checkout, Docker/gh, OR-Tools, ONNX Runtime, CTranslate2 or tokenizers in current sandbox; no local native weights found. PyPI index query yielded no matching distribution, DNS unresolved. Use authorized complete Linux/WSL2 environment and previously verified native assets; rebuild only if necessary. No disabling native safety or faking scores.

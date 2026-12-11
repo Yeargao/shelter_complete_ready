@@ -393,3 +393,8 @@ VITE_API_URL=http://127.0.0.1:18101 VITE_SHELTER_DEMO=false npm --prefix fronten
 恢復同一展示工作區時帶上相同的 API 埠與 CORS 設定。
 
 用側欄或手機選單進入「健康行政核對」。現行 Vite 開發 proxy 同時使用 /health，直接重新整理該頁會到達 proxy。
+
+
+## 2026-12-11 — bundled temporary V8 release
+
+For the public synthetic demo only, fresh isolated V8 startup uses the compact historical numerical asset in backend/adoption_assets/historical_v8_scores.b64. No actual XGBoost/SHAP inference, original roster DB, accounts or images are shipped in that asset. Reconstruct using verified original seed (or pinned CLIP indexed seed); validate complete row digest and strict source identity before V8 enrichment, then publish atomically. Explicit SHELTER_OFFLINE_ANALYSIS_RELEASE continues to use fixed SQLite SHA. Existing destination is never overwritten/reseeded. Render native build retains original pinned CLIP/OPUS-MT build command. Use existing approved isolated flags and independent demo DB. Owner allows current demonstration main push without new formal acceptance; this is not evidence of current hosted operation. No paid changes or new Gemini request without confirmed free-tier budget.

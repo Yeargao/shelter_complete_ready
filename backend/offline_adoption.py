@@ -142,7 +142,7 @@ class SavedShowcase:
                 item[field] == disallowed and not accepted[question]
                 for field, _, disallowed, question in CARE_RULES
             ):
-                unranked.append(dict(detail, animal_id=aid, predicted_adoption_speed=score if status == 'stale' else None))
+                unranked.append(dict(detail, animal_id=aid, predicted_adoption_speed=score))
         ranked = rank_candidates(candidates, accepted)
         recommendations = [dict(item, **details[item['animal_id']]) for item in ranked['recommendations']]
         if browse:

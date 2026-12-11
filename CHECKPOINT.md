@@ -1,3 +1,12 @@
+# Active checkpoint — owner-authorized temporary showcase main release (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210; owner explicitly authorizes main fast-forward without formal acceptance for temporary demonstration; N2/N3/NF research gates remain pending.
+- Resumed exact d27d209ceb1e8565ba3f72d3979b824f3ebdda8d; main 51c902058b984cd9519503306c6439e3cb973255; compare ahead 44 behind 0. Prior managed Cloud OR-Tools actual FEASIBLE, health/login/catalog/SHAP/filters/desktop+mobile browser evidence preserved at original SHA. Existing verified CLIP/OPUS-MT build path retained; no new prediction.
+- Public repo contains synthetic 80-dog source seed. Publish ONLY compact derived numerical results of supplied synthetic release (not original DB, photos, names, credentials or live records). Actual private release SHA 1b77c51c8740c09f6560a2ec674b8640ab672fa1f037f7416c5104f28e00ecfa; 80 original identities and model inputs checked, exact payload blob d261ff60d527edcbc66d475cd96c08be56d7478b, complete reconstructed row digest 413926f139e021c27de54c5cce30bdee6d2b2edf77b4a87d707cc7ee7a8831a6. Fresh explicitly isolated V8 startup now reconstructs existing scores/SHAP from payload, validates against pinned original complete rows and reuses strict prepare with current verified CLIP seed (if enabled). Existing DB never reseeded; explicit historical release path remains supported. Preserve score for unranked catalog rows and remove Vite /health proxy conflicting with SPA.
+- Render current main autoDeploy commit, free plan, native build already runs clip_release.py --build; old XGBoost package in provider build command not required for new runtime. Vercel main-only automatic deployment configured. Do not manually duplicate deploy or modify existing service settings/production DB. Gemini key name present but values, billing, remaining shared free usage and live connection unverified; do not assert activation or spend. No paid change.
+- No full checkout in current sandbox (Git DNS failure), no new full acceptance as owner waived it; branch and main verification via connector only. Graphify index stale (source eb511511). Native actual on hosted new revision, CI, browser and LLM status not claimed. Existing frozen evidence retained.
+
+---
+
 # Active checkpoint — temporary native showcase, Gemini last (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none
