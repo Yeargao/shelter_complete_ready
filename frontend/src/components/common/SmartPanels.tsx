@@ -1,3 +1,4 @@
+import {displayText} from '../../services/displayValues';
 import CameraCapture,{photoFile} from './CameraCapture';
 import {displayTaskLabel} from './taskPresentation';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
@@ -34,7 +35,7 @@ export function SmartChart({report:r}:{report:Report}){
 }
 export function CommandPreview({command:c,onNavigate}:{command:Command;onNavigate?:()=>void}){
  if(c.type==='link')return <Link to={c.path} onClick={onNavigate}>{c.message}</Link>;
- if(c.type==='clarify')return <p>{c.message}</p>;
+ if(c.type==='clarify')return <p>{displayText(c.message)}</p>;
  if(c.type==='rule'||c.type==='workflow')return <p>此功能已移除</p>;
 
  if(c.type==='task')return <p>建立任務：{c.name} #{c.animal_id} · {displayTaskLabel(c.label)} · {c.earliest} 至 {c.due}</p>;

@@ -65,3 +65,7 @@
  .chat-panel>header h2{font-size:17px}
  .chat-panel>footer{padding-block:4px}
 }
+
+/* Role-scoped navigation, sized as an accessible touch target. */
+.chat-panel .chat-navigation-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:1px solid #0f766e;border-radius:10px;background:#e7f5f0;color:#115e59;font-weight:600;text-decoration:none;max-width:100%;white-space:normal}
+.chat-panel .chat-navigation-link:hover{background:#d7eee6}

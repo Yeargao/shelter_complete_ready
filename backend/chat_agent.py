@@ -1704,7 +1704,7 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
         # Correction guidance must offer a navigable UI even when the chat
         # cannot finish collection. This is navigation only, never a write.
         for item in result:
-            body_text=item.get('answer',{}).get('answer','') or item.get('command',{}).get('message','')
+            body_text=(item.get('answer') or {}).get('answer','') or (item.get('command') or {}).get('message','') or ''
             if (item.get('intent')=='CORRECT' or '異常回報' in body_text) and not item.get('links'):
                 if uid==1:
                     item['links']=[{'path':'/resources?amendment=1','label':'前往異常回報審核'}]

@@ -29,7 +29,11 @@ def contextual_result(q, previous):
     m=_CONTEXT_RESULT.fullmatch(q.strip())
     return m[1].strip() if m else None
 
-_ID=re.compile(r'(?<![A-Za-z0-9_:-])[A-Za-z0-9_:-]{6,160}(?![A-Za-z0-9_:-])')
+# Legacy generated IDs contain a literal Chinese task label and may have
+# a dated suffix. Exact ownership and report version are still checked in DB.
+_GENERATED_ID=r'(?:[A-Za-z0-9_-]+:)*[0-9]+:[\u3400-\u9fff]+(?:@\d{4}-\d{2}-\d{2})?'
+_ID=re.compile(r'(?<![A-Za-z0-9_:@-])(?:'+_GENERATED_ID+r'|[A-Za-z0-9_:@-]{6,160})(?![A-Za-z0-9_:@-])')
+_CANONICAL_ID=r'(?:'+_GENERATED_ID+r'|[A-Za-z0-9_:@-]{1,160})'
 
 
 def _staff(db,uid):
@@ -66,8 +70,8 @@ def _clinical_date(value,today):
 def parse_canonical(q):
     """One parser for the exact preview and confirmation; no hidden slots."""
     head,slots=_parts(q)
-    m=re.fullmatch(r'(確認送出)?異常回報\s+(?:任務\s*)?([A-Za-z0-9_:-]{1,160})',head)
-    if not m or not slots.get('result') or not slots.get('reason'):return None
+    m=re.fullmatch(r'(確認送出)?異常回報\s+(?:任務\s*)?('+_CANONICAL_ID+r')',head)
+    if not m or len(m[2])>160 or not slots.get('result') or not slots.get('reason'):return None
     return bool(m[1]),m[2],slots
 
 
@@ -112,7 +116,7 @@ def _resolve(db,staff,subject,today,active):
     explicit={x for x in _ID.findall(subject) if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',x)}
     exact=[r for r in rows if r['task_id'] in explicit]
     if exact:return exact
-    if re.search(r'任務\s*[A-Za-z0-9_:-]{6,}',subject):return []
+    if re.search(_GENERATED_ID,subject) or re.search(r'任務\s*[A-Za-z0-9_:@-]{6,}',subject):return []
     labels={label for label in care.RULES if label in subject or care.display_label(label) in subject}
     if not labels and ('健康回報' in subject or '健康狀況' in subject or '健康狀態' in subject):
         labels={'健康狀態待確認'}

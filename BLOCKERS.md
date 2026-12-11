@@ -1,3 +1,9 @@
+# Active blockers — mobile presentation fixes (2026-12-11)
+- Owner temporary demo scope: formal acceptance waived. New source changes for amendment navigation and parser, SHAP labels, presentation suffix removal; full actual build/mobile/CI not verified here. No actual business record submitted or changed.
+- Prior hosted native CLIP/OPUS-MT and Gemini connection remain separate; no provider environment or billing change. Preserve historical analysis and research gates.
+
+---
+
 # Active blockers — temporary main demonstration (2026-12-11)
 - Owner waives full acceptance and permits one normal main fast-forward for current demonstration, not formal research completion.
 - Bundled synthetic numerical release removes requirement to separately upload historical analysis for fresh explicitly isolated V8 DB; original source and actual SQLite remain private. Existing populated DB is never overwritten or reseeded; if prior DB lacks historical scores, a fresh isolated demo path is needed.
