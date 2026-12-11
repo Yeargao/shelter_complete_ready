@@ -350,3 +350,20 @@ Render Free Web Service 的本地檔案系統在閒置停止、重啟或重新�
 ### 歷史驗收與 CI-only fixture 分流
 
 一般匯出／prepare／mixed 測試使用 `SHELTER_TEST_ANALYSIS_DB`、`SHELTER_TEST_RELEASE_DB` 指向該次隔離且已驗證的測試資料。固定歷史分析測試 `tests/test_historical_adoption.py` 和 `tests/test_historical_prepare.py` 使用獨立 `SHELTER_TEST_HISTORICAL_ANALYSIS_DB`（SHA256 `9b08ecd3581a62341aa19c69e444e6d6a5dc0b3e8df86fe4a2ebb240ee375984`）；後者另需 `SHELTER_TEST_HISTORICAL_RELEASE_DB`（SHA256 `1b77c51c8740c09f6560a2ec674b8640ab672fa1f037f7416c5104f28e00ecfa`）。不能以本次生成的 CI 資料代替固定原始資料。完整 checkout 與授權 fixture 就緒後，明確設定上述歷史變數並分別執行 `python -m unittest discover -s tests -p test_historical_adoption.py -v`（9 項：5 項固定歷史資產與 4 項獨立名冊政策邊界）、`python -m unittest discover -s tests -p test_historical_prepare.py -v`（4 項），確認沒有跳過。未提供原始資產的 skipped 並非歷史驗收通過。
+
+
+## 2026-12-11 — 暫時展示（本機，不變更正式環境）
+
+本次展示只要求既有頁面能正常載入及讀取歷史分析，不要求重新預測或原生搜尋的效能驗收。使用已核對的 derived-only release，不再執行上方離線訓練/預測步驟。先在目前分支的完整 checkout 使用已安裝 backend/requirements.txt 與 frontend/node_modules 的環境：
+
+```powershell
+python scripts/start_temporary_demo.py "C:\path\shelter-offline-analysis-release.sqlite3"
+# 第二個終端機（同一 checkout）
+$env:VITE_API_URL=''
+$env:VITE_SHELTER_DEMO='false'
+npm.cmd --prefix frontend run dev
+```
+
+後端監聽 127.0.0.1:8001，前端 127.0.0.1:8000。每次啟動建立新的私有暫存目錄，印出 DB 路徑；原始資料、已有 DB 及正式環境不被此 launcher 修改。只在此子程序暫停 CLIP、BIFOR、LLM 及 low-memory 模式，不移除功能或依賴。前端既有 offline_browse 路徑保留目錄、照護篩選、歷史分數和 SHAP 詳情；外觀文字搜尋不顯示，不冒充 CLIP 推論。OR-Tools 既有排程保留，實際運作待測。不得使用既有 production credentials 或對外公開此本機展示。若有需要保留使用者操作資料，將該次獨立 DB 保存在使用者指定的私有位置，而非提交 Git。
+
+本機驗收：/healthz 回傳 ok，登入管理者，打開 /adoption、點選實際 /adoption/:id 詳情、確認舊分數/SHAP、照片、照護篩選、翻頁、儀表板與資源頁面；至少檢查一個桌面與一個手機寬度，不更新受保護的正式參考圖。該 launcher 的隔離環境建構與真實 release SHA 已檢查；完整啟動與瀏覽器仍須執行，不得當作通過。展示驗收不取代 N2/N3/NF、正式 CI 或 production gate。

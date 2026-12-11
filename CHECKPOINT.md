@@ -1,3 +1,19 @@
+# Active checkpoint — temporary local showcase scope (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3 (formal gates unchanged)
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+- Owner narrowed immediate goal to temporary usable frontend display. Reuse historical SQLite, no new prediction; native visual text search is optional for this local-only demo. No production configuration, main merge, deployment, research gate, protected screenshot or CI restriction changes.
+- Resumed exact remote 1e41ae5fa4dc1a56099e1533d4d2e7cebac868ed; actual graph metadata eb511511 is stale by Compare; read INDEX, frontend-backend-api and browser-acceptance topics, actual AdoptionPage.tsx, adoption_routes.py, start_offline_demo.py, adoption_only_runtime.py, LOCAL_RUNBOOK, visual fixture and route test. Source confirms questionnaire offline_browse and blank browse work without CLIP inference; existing adoption detail route /adoption/:id, not /animals/:id. Previous frozen visual test mismatch remains recorded, not altered.
+- Recovered both pinned SQLite inputs in this session; exact SHA pins, CRC and 80/80 row counts, integrity ok and no FK violations. New local-only scripts/start_temporary_demo.py (verified local Git blob 5891b744428abacf024bca2d864ff40080e75ca0) uses existing preboot, unique empty temp workspace, exact release hash, loopback, local-only flags; no model download, DB copy/initialization in this isolated test, production data, native CLIP, real LLM or external storage calls. 3/3 real-input environment checks passed (valid config overrides conflicting inherited values, nonempty rejected, wrong pin rejected); input hash unchanged.
+- Remaining immediate demo task: in managed full checkout with existing runtime dependencies and recovered release, run launcher and frozen frontend per LOCAL_RUNBOOK, inspect actual desktop/mobile browser, confirm health/login/catalog/detail/filters/photos/dashboard/resource UI, report exact results and screenshots. Actual full boot/browser not available in this sandbox: Git DNS failure, no full checkout, Docker/gh/OR-Tools unavailable; do not claim visual pass. Do not bypass prior mixed/CI write restriction. Keep prior evidence and formal gates separately; no paid operations. Codex not directly dispatched here; next executor can reuse launcher without reimplementing.
+- Retrieval: remote GitHub connector only, source files verified directly after stale Graphify; cumulative lines/tokens/time unavailable; no fabricated metrics.
+
+---
+
 # Active checkpoint — pinned historical strict merge passed (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none
