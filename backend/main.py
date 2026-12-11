@@ -19,6 +19,10 @@ from uuid import uuid4
 ROOT=Path(__file__).resolve().parent.parent
 SEED_DB=ROOT/'backend'/'showcase.sqlite3'
 from adoption_only_runtime import enabled as adoption_only_enabled, provision as provision_adoption_only, is_path as adoption_only_path
+if os.getenv('SHELTER_OFFLINE_ANALYSIS_RELEASE'):
+ sys.path.insert(0,str(ROOT/'scripts'))
+ from start_offline_demo import prepare_before_start
+ prepare_before_start(os.environ)
 DB=Path(os.environ.get('SHELTER_DB_PATH') or str(SEED_DB)).resolve()
 if adoption_only_enabled():
  if os.getenv('ADOPTION_SHOWCASE_ISOLATED_ACK')!='1' or not os.getenv('SHELTER_DB_PATH') or not adoption_only_path(DB):

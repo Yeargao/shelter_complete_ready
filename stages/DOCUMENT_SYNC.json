@@ -395,7 +395,9 @@
         "tests/test_native_queue_timing.py",
         "tests/test_resource_worker_queue.py",
         "tests/test_resource_worker_lifecycle.py",
-        "tests/test_resource_admission.py"
+        "tests/test_resource_admission.py",
+        "backend/main.py",
+        "tests/test_native_offline_boot.py"
       ],
       "authorities": [
         "scripts/deployment_gate.py",
@@ -416,7 +418,8 @@
         "tests/test_native_queue_timing.py",
         "tests/test_resource_worker_queue.py",
         "tests/test_resource_worker_lifecycle.py",
-        "tests/test_resource_admission.py"
+        "tests/test_resource_admission.py",
+        "tests/test_native_offline_boot.py"
       ],
       "references": [
         {
