@@ -1,3 +1,13 @@
+# Active blockers — historical restart coverage guard (2026-12-11)
+
+- T10: existing opt-in restart now verifies full source coverage and model/status in c26ee106; actual isolated 16/16 pass. Pinned original and derived release still absent. Exact historical scores/SHAP parity against approved release, full current app/Docker boot and restart require actual inputs. No automatic reseed; no production writes. Prior generic/source-only proof remains distinct.
+- T09/T13: prior mixed/CI write restriction persists; do not bypass. No verified cgroup-capable runner here. Required 512 MiB/no swap/0.1 CPU native mixed workload, native wait/p95/quality/OOM, CLIP/OPUS-MT acquisition, workflow integration and exact-source CI unverified.
+- T11: actual earlier mounted cross-path HTTP 141/141 passed; affected current source retest pending. Frozen UI editable-photo scope unchanged.
+- T12: prior Graphify local rebuild and operational audit passed at older executable SHA; committed index stale. Current rebuild/document audit and protected browser gate pending (prior 2 passed/21 failed, fonts and route assertion mismatch). Formal research gates distinct.
+- No full checkout, Docker, Graphify or callable CI/Codex here. No PR-specific release authorization, no main merge/deployment, real Gemini, paid service or production mutation. Continue only through normally authorized environment and reuse verified evidence.
+
+---
+
 # Active blockers — native/Docker startup convergence (2026-12-11)
 
 - T09/T13: existing mixed-load/CI write restriction remains; do not bypass. Prior managed Docker daemon CgroupDriver=none; current ChatGPT sandbox cgroup2 read-only with effective memory.max 4 GiB, unlimited swap and 4 CPU. True paired native mixed-load at 512 MiB/no swap/0.1 CPU, p95/quality/OOM, CLIP/OPUS-MT acquisition/pressure, workflow migration and exact-head hosted CI remain unverified.

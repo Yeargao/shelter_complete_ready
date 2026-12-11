@@ -1,3 +1,20 @@
+# Active checkpoint — historical restart coverage guard (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Resumed actual remote 3a8ee98f65df8d7f65eed5dfa440bc5472af059d, including direct native/Docker startup convergence a537ef73. Preserve all earlier actual managed Cloud evidence and its executable SHA; do not duplicate already verified work or count earlier proof as latest full acceptance.
+- c26ee10608a42774a75811353476d88ba087e009 strengthens the existing opt-in preboot restart path. After existing validate_db, the same read-only SQLite snapshot must contain all fixed source roster IDs and exactly one analyzed row with the original model SHA and no error reason per source animal; TARGET/MODEL_SHA reused from bifor_showcase_seed. Missing/extra/unavailable/wrong-model/wrong-source rows fail closed, never reseed. Current active flags, intake dates and new non-source animals do not change historical coverage. The existing validate_analysis structural/SHAP check remains. No new inference, data/schema or frontend changes; not a cryptographic comparison against the absent pinned release.
+- Real local isolated SQLite tests: 16/16 pass in 1.212 s, Python 3.13.5 Linux, using exact remote base source and test files reconstructed and verified by Git blob SHA. Six new rejection cases fail on original code (baseline 10 pass/6 fail, 1.471 s), then all pass on candidate. Seven additional tests include preservation after business changes. Full fixture validates same-count wrong-ID and extra non-source analysis with valid FK targets; refusal paths compare actual DB bytes. Existing tests use controlled validate_db/validate_analysis/prepare seams and actual read-only connections, not full app/model data. Candidate blobs verified and branch advanced non-force; exact digests in TEST_EVIDENCE. No new full native/Docker or pinned historical test.
+- Remaining external dependencies unchanged: mixed/CI restriction must not be bypassed; cgroup-capable free runner, approved pinned original and derived-only release assets, CLIP/OPUS-MT assets, true paired workload and hosted CI. Frozen browser gate, current Graphify/document audit, PR/deployment pending. Previous mounted chatbot HTTP and generic solver/analysis results remain evidence. Actual previous local Graphify freshness was for 1d083473; committed index remains stale. No production data, provider, model acquisition or paid service changes.
+- Retrieval: exact branch AGENTS, active checkpoint/blockers, GRAPHIFY metadata/browser/API topics, actual main/prepare/start/validate_analysis/source marker/seed and startup tests; compared stale committed source, source changes present. Token/line/time totals unknown. Resume current remote; earlier C01-C05 instructions and all prior evidence retained below.
+
+---
+
 # Active checkpoint — native/Docker startup convergence (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none

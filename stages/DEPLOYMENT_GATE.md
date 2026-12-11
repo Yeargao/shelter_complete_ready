@@ -101,3 +101,8 @@ Before any scoped release, prove full-asset preparation, actual fresh/restart/co
 ### 2026-12-11 — Native and Docker startup convergence candidate
 
 The earlier wrapper-only Docker CMD has been superseded by an opt-in call to the same preparation function at the start of backend/main.py, before ordinary DB provisioning. Both direct Uvicorn (including native Render) and Docker now share the entry point; Docker retains its original Uvicorn argv, script COPY and non-root readability fix. With no release environment setting, original provisioning is unchanged. With the setting, invalid isolation or failed pinned preparation stops before fallback; no automatic prediction or overwrite. The standalone wrapper remains available. No provider settings were changed. Actual pinned release delivery, full app and new Docker acceptance remain required; previous source-only Docker smoke is evidence for its earlier executable SHA only.
+
+
+### Historical restart coverage guard (2026-12-11)
+
+For explicit pinned-history startup, existing databases must retain exactly the fixed source roster's analyzed rows for the original model, with no error reason. The read-only coverage check is separate from current animal status/intake and permits normal new non-source animals. Missing, extra or mismatched historical rows stop startup without reseeding. Existing structural SHAP checks are retained. This is not proof of exact release value parity without the pinned asset. Local isolated regression 16/16 on c26ee106; actual current full application/Docker and constrained resource acceptance still required.
