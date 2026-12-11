@@ -1,3 +1,13 @@
+# Active blockers — historical catalog edge-case repair (2026-12-11)
+
+- T10: unknown-care catalog omission fixed c130cec13; 4 isolated policy regressions passed, original pinned analysis/release inputs and actual full V8 app/HTTP/cold rebuild still pending. Earlier actual generic Docker evidence on c517fa74 and isolated restart coverage evidence c26ee106 retained. Current eligibility and explicit filters never relaxed; no production writes.
+- T09/T13: original Mixed-load/CI write restriction still applies, no circumvention. True cgroup 512 MiB/no swap/0.1 CPU paired native workload, CLIP/OPUS-MT model acquisition, latency/quality/OOM and exact-head hosted CI not verified.
+- T11: earlier mounted cross-path HTTP passed; current affected-source full regression pending. Frontend remains frozen.
+- T12: previously local Graphify/document operational audit passed on c517fa74; committed index stale; current-source rebuild/audit and protected screenshot gate pending (font/route discrepancy). Direct source mappings already present; no fabricated review receipt.
+- Current ChatGPT sandbox lacks complete checkout (GitHub DNS), gh, Docker, OR-Tools, ONNX Runtime and Graphify; managed Cloud capabilities and limitations remain documented below. No main merge, deployment, paid service, real Gemini, or production mutation.
+
+---
+
 # Active blockers — historical restart coverage guard (2026-12-11)
 
 - T10: existing opt-in restart now verifies full source coverage and model/status in c26ee106; actual isolated 16/16 pass. Pinned original and derived release still absent. Exact historical scores/SHAP parity against approved release, full current app/Docker boot and restart require actual inputs. No automatic reseed; no production writes. Prior generic/source-only proof remains distinct.

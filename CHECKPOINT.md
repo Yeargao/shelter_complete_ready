@@ -1,3 +1,20 @@
+# Active checkpoint — historical catalog unknown-care boundary (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Resumed exact remote ac2203b9f59135d3ddad736c3ddc8c4551560fed; preserved managed Cloud actual evidence at c517fa74 (Graphify/operational document audit, source-only and generic-data Docker smoke/restart, mounted cross-path HTTP) and isolated restart guard c26ee106. Main 51c902058b984cd9519503306c6439e3cb973255. No reimplementation of those tasks.
+- c130cec13ab2c3c6164b86d0a66cf3329906e2ca repairs a real T10 catalog edge case: known synthetic source/healthy dog with an existing verified stale score but unknown vaccination/deworming/sterilization was rejected by rank_candidates and omitted from plain catalog because the unranked fallback checked only null score or ineligible identity/health. Include unknown care in plain-catalog fallback; keep current-care safety, visual/recommendation exclusion, explicit rejection and route required filters intact. No score recomputation or new writes. Four targeted regression cases appended to existing test_historical_adoption.py outside its pinned-data skip guard; exact original backend blob 04d5a163c29028a9cb63ec6c556b2c3662a7c5eb, tested/remote new blob b19263799e9d9a10d90149cfb446f39372817b33. Local actual SQLite + original SavedShowcase + source excerpt of unchanged rank_candidates, with historical result/marker/questionnaire seams: baseline 2 pass/2 fail, candidate 4/4 pass. Not full pinned-data/HTTP/CI acceptance. No frontend edits or policy ranker change.
+- Existing direct authority map covers both edited sources (care) and runtime source (deployment). CARE_WORKFLOW_GUIDE documents the new boundary; deployment startup/asset/persistence contract unaffected. No receipt generated and no Graphify full rebuild here. LOCAL_RUNBOOK test count distinguishes four independent boundary tests and five pinned cases.
+- T09/T13 existing Mixed-load/CI write restriction remains; no alternate retry or evasion. True cgroup-capable 512 MiB/no swap/0.1 CPU native paired workload, models/fixture availability, native timing/p95/quality/OOM and hosted CI blocked. T10 still needs original pinned analysis and derived-only release and real V8 replay; prior generic Docker acceptance remains valid only in its own scope. T11 previously mounted cross-path HTTP succeeded; current affected full app regression pending. T12 protected browser/font/route mismatch, generated Graphify publication and current-source audit pending. No main merge/provider changes/production data/real Gemini or paid operation. Current sandbox Git remote DNS failure, no full checkout/gh/Docker/OR-Tools/ONNX Runtime/Graphify; separate managed Cloud availability previously documented below. No callable workflow dispatch.
+- Retrieval AGENTS, CHECKPOINT/BLOCKERS, Graphify metadata/index/frontend-backend-api, source compare (300 files potentially truncated, offline_adoption changed); actual offline_adoption, adoption_priority_policy, adoption_routes, adoption_showcase, bifor_showcase_seed, adoption_only_runtime, prepare/start and targeted tests; document sync authority/runbook and care guide. Tokens/elapsed/cumulative lines unknown. Continue normally authorized independent work and exact-head verification; not a complete release or research acceptance.
+
+---
+
 # Active checkpoint — historical restart coverage guard (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none
