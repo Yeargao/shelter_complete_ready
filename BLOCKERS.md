@@ -1,3 +1,11 @@
+# Active blockers — temporary native showcase and final LLM activation (2026-12-11)
+- Basic showcase goal now includes real OR-Tools, OPUS-MT and CLIP; prior temporary native-off mode is only an explicit offline option. Launcher configuration prepared/tested; actual native model/HTTP/browser smoke still pending. Historical SQLite retrieval resolved (no new upload or prediction).
+- GitHub DNS failure; no full checkout, Docker/gh, OR-Tools, ONNX Runtime, CTranslate2 or tokenizers in current sandbox; no local native weights found. PyPI index query yielded no matching distribution, DNS unresolved. Use authorized complete Linux/WSL2 environment and previously verified native assets; rebuild only if necessary. No disabling native safety or faking scores.
+- Gemini real transport permitted in source, but final activation requires native smoke, existing key/data approval, reconciled shared free-tier budget and independent provider verification. No key displayed, real requests or billing changes in this session. New CLI flag is not billing verification or proof of successful connection.
+- Formal N2/N3/NF, exact-head CI, protected visual evidence, 512 MiB constrained test and main deployment remain separately pending. No new payment, CI bypass, production data/config changes or main merge.
+
+---
+
 # Active blockers — pinned historical assets recovered (2026-12-11)
 
 - RESOLVED ASSET RETRIEVAL: both previously provided pinned SQLite inputs recovered and verified. 80/80 exact analysis rows and SHAP arithmetic pass; V8 input projection 29 analyzed/51 stale and no new inference. No request to re-upload needed. Full V8 alias/description preparation, startup/restart and mounted HTTP still need complete checkout; separate environment must materialize same authorized assets.

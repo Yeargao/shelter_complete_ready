@@ -367,3 +367,15 @@ npm.cmd --prefix frontend run dev
 後端監聽 127.0.0.1:8001，前端 127.0.0.1:8000。每次啟動建立新的私有暫存目錄，印出 DB 路徑；原始資料、已有 DB 及正式環境不被此 launcher 修改。只在此子程序暫停 CLIP、BIFOR、LLM 及 low-memory 模式，不移除功能或依賴。前端既有 offline_browse 路徑保留目錄、照護篩選、歷史分數和 SHAP 詳情；外觀文字搜尋不顯示，不冒充 CLIP 推論。OR-Tools 既有排程保留，實際運作待測。不得使用既有 production credentials 或對外公開此本機展示。若有需要保留使用者操作資料，將該次獨立 DB 保存在使用者指定的私有位置，而非提交 Git。
 
 本機驗收：/healthz 回傳 ok，登入管理者，打開 /adoption、點選實際 /adoption/:id 詳情、確認舊分數/SHAP、照片、照護篩選、翻頁、儀表板與資源頁面；至少檢查一個桌面與一個手機寬度，不更新受保護的正式參考圖。該 launcher 的隔離環境建構與真實 release SHA 已檢查；完整啟動與瀏覽器仍須執行，不得當作通過。展示驗收不取代 N2/N3/NF、正式 CI 或 production gate。
+
+
+## 2026-12-11 — 暫時展示的原生功能恢復與最後 Gemini 啟用
+
+使用 Linux/WSL2 的完整 checkout（native CLIP/OPUS-MT 既有 supervisor 要求 Linux memory cgroup 與 flock）。只要求基本功能，不宣稱 512 MiB/0.1 CPU、正式研究或正式部署驗收。原始 release 沿用已提供的固定 SHA，不重新執行 XGBoost/SHAP。
+
+1. 在既有 venv 安裝缺少的鎖定依賴：python -m pip install -r backend/requirements.txt -r backend/requirements-low-memory.txt。前端使用既有 npm ci。不要重裝已可用依賴。
+2. 先重用先前 Windows 建置的完整 verified CLIP/OPUS-MT assets 目錄（包含 240 張索引、原始 pinned vision/text/translation、manifest），若未保留才在可正常存取 Hugging Face 的授權主機執行 python backend/clip_release.py --build --assets "$ASSETS"。既有 build 對已存在目錄只 verify；禁止修改 hash、假索引或未驗證替代模型。
+3. 設 RELEASE 與 ASSETS 為本機已核對的實際路徑，執行 python scripts/start_temporary_demo.py "$RELEASE" --clip-assets "$ASSETS"。launcher 先跑原有 native CP-SAT parent/child smoke，再檢查 native dependencies、完整 CLIP/OPUS-MT release 與 cgroup 餘裕；不自行下載模型、不呼叫 Gemini。新建隔離 DB，LLM_DISABLED。預設直接 OR-Tools CP-SAT（SHELTER_SOLVER_WORKER_ENABLED=0），CLIP/OPUS-MT 仍用原 supervisor，local-only soft memory cap 2048 MiB（實際有效上限受 cgroup 限制）。不設定虛構 solver reserve；如已有同環境量測，才加 --solver-reserve-mib N。不要同時做大量排程和外觀查詢。
+4. 前端 VITE_API_URL='' VITE_SHELTER_DEMO=false npm --prefix frontend run dev。實際登入本機 manager，檢查健康、80 筆歷史資料目錄、SHAP、照護、資源配置預覽（solver_status OPTIMAL/FEASIBLE，勿套用正式資料）、英文外觀查詢 a brown dog、繁中查詢 棕色長毛狗（translation_model_version=opus-mt，search_mode=clip_text，visual_score 有限值且在 [-1,1]），確認圖片與篩選；以桌面及手機寬度截圖。歷史 stale 合法，不能因舊 E2E 要求 analyzed 而重算或降低正式測試。
+5. 上述真實 smoke 完成，停止本機 server。獨立查核原 Gemini 專案仍為免費方案、剩餘額度及共用台帳；保留既有 model/key，使用現有安全環境注入（不輸出 key）。僅展示資料獲准時 LLM_DATA_APPROVED=1。以同一個已建立且保留 SQLite ledger 的 workspace 恢復：python scripts/start_temporary_demo.py "$RELEASE" --clip-assets "$ASSETS" --resume-workspace "$WORKSPACE" --enable-llm --free-tier-verified。此 flag 代表執行者已獨立驗證 free tier，不是程式自動查帳。若不能確認則不使用 flag、不發真實請求。既有 settings_error 先檢查模型/key/資料/本地預算；使用 /api/llm/usage 與一次獲准的合成資料真實請求檢查 connected，不以 mock 或 unverified 表示已連線，不換模型/專案/金鑰、不重複請求。保持 USD 0。
+6. 此輪未在可用完整 checkout 與真實 native 模型資產的環境執行第 1–5 步；本地測試僅證明 launcher configuration boundary。不要聲稱已啟用正在運行的模型或 Gemini。正式 main、部署環境、CI/研究門檻皆不變。

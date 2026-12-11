@@ -1,3 +1,20 @@
+# Active checkpoint — temporary native showcase, Gemini last (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3 (formal gates unchanged)
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- Owner requires basic usable OR-Tools, OPUS-MT, CLIP; enable LLM API last, no extreme capacity study for this disposable demonstration. No new paid operations, production writes or unapproved main/deploy.
+- Resumed exact remote 004cf6d3e4b4811b8e7a10da25a99677a8be12cc. Graphify source eb511511 remains stale; checked actual low_memory_runtime, clip_release, clip_translate, resource_solver_bridge/transport, weekly_schedule, llm_service, frontend API, existing native smoke and deployment authority, plus budget and frontend-backend graph topics. Direct OR-Tools path needs no reserve; native CLIP/translation still requires existing Linux worker. Prior Windows verified models/index and CP-SAT receipts retained; reuse existing artifacts instead of recomputing. Current source LLM real transport approval True, config/usage gates remain; no real API activation in this environment.
+- Extended existing launcher with --clip-assets, opt-in measured solver reserve, 2048 MiB local soft cap, safe workspace resume (no offline-to-native indexless resume) and final explicit --enable-llm with verified-free-tier attestation, existing key/data approval, same SQLite ledger. Startup preflight reuses original real solver test and verified asset functions; no auto download or live API preflight. No production/backend business logic/frontend edits.
+- Local actual tests: 7/7 configuration tests using real pinned release SHA and controlled subprocess seams, 0.014s. Tested blobs scripts/start_temporary_demo.py ce86ba9689081d6cddab43dacdf39484ac34fde5 and tests/test_temporary_demo_launcher.py 1912fdadb7f84e5866b6507d6a15b91945e4fac9. Release unchanged. Actual native runtime/HTTP/browser/LLM not executed.
+- Environment: GitHub DNS unavailable; no full checkout, Docker/gh, ortools/onnxruntime/ctranslate2/tokenizers, or local native weights; pip index ortools returned no matching distribution; HF/PyPI/GitHub DNS unresolved. No alternate fake model or bypass of previous CI restrictions. Current user request does not authorize new paid service. See LOCAL_RUNBOOK final section for exact next executable handoff.
+- Remaining: native asset retrieval/reuse in authorized Linux/WSL2 full checkout; run launcher, actual English/Chinese search, CP-SAT schedule preview, historical detail and desktop/mobile smoke, then existing verified-free Gemini connection. Real model acquisition and billing verification remain blockers. Do not redo formal benchmarks or re-predict historical data just for demo; preserve all prior formal gates. No direct Codex execution available here.
+- Retrieval: Graphify stale, verified direct source, unknown cumulative lines/tokens/time not estimated.
+
+---
+
 # Active checkpoint — temporary local showcase scope (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none
