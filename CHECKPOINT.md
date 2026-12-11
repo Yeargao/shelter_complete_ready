@@ -1,3 +1,20 @@
+# Active checkpoint — recovered pinned historical assets (2026-12-11 Asia/Taipei)
+- Active branch: handoff/cloud-acceptance-20261210
+- Active PR: none
+- Active phase: N3
+- N2 gate: IN_PROGRESS
+- N3 state: IN_PROGRESS
+- NF state: NOT_STARTED
+- N3 early-start authorization: USER_2026-11-29
+
+- Resumed exact a5aab32126469f67283fd3c84a55b32121fd3308. Owner correctly noted that historical SQLite was already supplied. Prior search failure was a retrieval problem, NOT absent user assets. Recovered original SQLite from previously uploaded shelter-handoff-20261210-231856.zip (ZIP CRC OK; database 3,796,992 bytes, SHA256 9b08ecd3581a62341aa19c69e444e6d6a5dc0b3e8df86fe4a2ebb240ee375984) and previously supplied derived-only shelter-offline-analysis-release.sqlite3 (94,208 bytes, SHA256 1b77c51c8740c09f6560a2ec674b8640ab672fa1f037f7416c5104f28e00ecfa). Both exact pins match. Do not request re-upload or publish private input DB. Retrieve via Library metadata listing and original archive, not semantic content search alone. Both are recovered in this sandbox; a different runner must independently obtain the same authorized inputs and verify digests.
+- Actual read-only SQLite audit: both integrity_check ok, foreign_key_check empty, all 80 complete analysis rows equal between original and derived-only release, 80 scores and contributions present, expected model SHA and SHAP arithmetic/feature hash checks pass. Actual current saved() implementation (remote blob b19263799e9d9a10d90149cfb446f39372817b33) on disposable copy and exact profile validator excerpt: V8 model-input projection 29 analyzed/51 stale, original 80 scores/SHAP/input digests/timestamps unchanged, changed stay refuses reuse; both input file hashes remain unchanged. No XGBoost or SHAP import/inference. Scope is real pinned data and V8 input projection, NOT full V8 alias/description application, full mounted HTTP, Docker or hosted CI. Audit code/log SHA256 in TEST_EVIDENCE.
+- Owner reiterates native prediction is unnecessary for the shelter demonstration; existing explicit offline XGBoost/SHAP policy stands: no download, install, import, training, re-prediction or runtime dependency on these models; use supplied historical SQLite. Do not treat XGBoost/SHAP availability or a new native prediction run as a current demo blocker. Earlier independent scope kept CLIP/OPUS-MT search and OR-Tools scheduling; do not silently delete/disable these existing capabilities or infer that historical research tests must be removed. Any broader retirement of live search/scheduling requires clear scope; preserve original evidence and gates separately.
+- Remaining: full real V8 preparation/boot/restart/HTTP with recovered assets; complete checkout unavailable in this sandbox (Git DNS failure). Previously managed Cloud available for ordinary authorized tests; mixed/CI write restriction still applies, do not bypass. For still-retained live native functions, prior constrained mixed workload/CI proof pending, not a blocker to reading historical scores. Prior current-care regression c130cec13 and managed Cloud HTTP/Docker/Graphify evidence preserved. Protected browser, current-source Graphify/audit, exact-head CI and scoped release gates remain outstanding. No frontend, production data, model, environment, main or deployment changes. No paid operations.
+- Retrieval: exact active remote checkpoint/blockers, earlier AGENTS/Graphify and source compare, actual adoption_speed.validate_profile, offline_analysis.validate_analysis and previous verified offline_adoption blob. Source snippets checked against current source. Unknown cumulative lines/tokens/time not invented.
+
+---
+
 # Active checkpoint — historical catalog unknown-care boundary (2026-12-11 Asia/Taipei)
 - Active branch: handoff/cloud-acceptance-20261210
 - Active PR: none

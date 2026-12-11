@@ -1,3 +1,12 @@
+# Active blockers — pinned historical assets recovered (2026-12-11)
+
+- RESOLVED ASSET RETRIEVAL: both previously provided pinned SQLite inputs recovered and verified. 80/80 exact analysis rows and SHAP arithmetic pass; V8 input projection 29 analyzed/51 stale and no new inference. No request to re-upload needed. Full V8 alias/description preparation, startup/restart and mounted HTTP still need complete checkout; separate environment must materialize same authorized assets.
+- XGBoost/SHAP native model acquisition or prediction is NOT required by current offline demonstration and must not be a blocker. Preserve historical research evidence; do not conflate live CLIP/OPUS-MT search or OR-Tools scheduling with historical adoption analysis. Retained live functions' constrained test and mixed/CI write restriction remain distinct; no circumvention.
+- T11 prior mounted cross-path HTTP passed; latest affected full app regression pending. T12 prior Graphify/operational audit passed on older SHA; current exact-source audit and protected browser gate pending. Exact-head hosted CI and scoped production release gate pending.
+- Sandbox normal Git DNS unavailable, no full checkout or Docker. Assets now available here; not automatically available in other environments. No main/deploy, production mutation, paid operation, real Gemini or frontend change.
+
+---
+
 # Active blockers — historical catalog edge-case repair (2026-12-11)
 
 - T10: unknown-care catalog omission fixed c130cec13; 4 isolated policy regressions passed, original pinned analysis/release inputs and actual full V8 app/HTTP/cold rebuild still pending. Earlier actual generic Docker evidence on c517fa74 and isolated restart coverage evidence c26ee106 retained. Current eligibility and explicit filters never relaxed; no production writes.
