@@ -397,6 +397,8 @@
         "tests/test_resource_worker_lifecycle.py",
         "tests/test_resource_admission.py",
         "backend/main.py",
+        "scripts/start_temporary_demo.py",
+        "tests/test_temporary_demo_launcher.py",
         "tests/test_native_offline_boot.py"
       ],
       "authorities": [
@@ -419,6 +421,8 @@
         "tests/test_resource_worker_queue.py",
         "tests/test_resource_worker_lifecycle.py",
         "tests/test_resource_admission.py",
+        "scripts/start_temporary_demo.py",
+        "tests/test_temporary_demo_launcher.py",
         "tests/test_native_offline_boot.py"
       ],
       "references": [

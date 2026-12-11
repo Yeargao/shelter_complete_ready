@@ -109,12 +109,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('release', type=Path, help='Previously supplied derived-only SQLite')
     parser.add_argument('--clip-assets', type=Path, help='Existing verified CLIP/OPUS-MT release directory')
+    parser.add_argument('--port', type=int, default=8001, help='Loopback API port')
     parser.add_argument('--memory-limit-mib', type=int, default=2048)
     parser.add_argument('--solver-reserve-mib', type=int, help='Optional measured worker reserve; default uses direct CP-SAT')
     parser.add_argument('--resume-workspace', type=Path, help='Previously launched private demo directory')
     parser.add_argument('--enable-llm', action='store_true', help='Final local activation after native smoke')
     parser.add_argument('--free-tier-verified', action='store_true', help='Existing provider free tier independently checked')
     args = parser.parse_args()
+    if not 1024 <= args.port <= 65535:
+        parser.error('--port must be between 1024 and 65535')
     workspace = args.resume_workspace or Path(tempfile.mkdtemp(prefix='shelter-temporary-demo-'))
     env = demo_environment(args.release, workspace, os.environ, clip_assets=args.clip_assets,
                            memory_limit_mib=args.memory_limit_mib,
@@ -127,7 +130,7 @@ def main():
     print('Gemini enabled' if env['LLM_ENABLED'] == '1' else 'Gemini disabled', flush=True)
     return subprocess.call([sys.executable, '-m', 'uvicorn', 'main:app',
                             '--app-dir', 'backend', '--host', '127.0.0.1',
-                            '--port', '8001', '--workers', '1'], cwd=ROOT, env=env)
+                            '--port', str(args.port), '--workers', '1'], cwd=ROOT, env=env)
 
 
 if __name__ == '__main__':

@@ -13,6 +13,8 @@
 - Remaining: native asset retrieval/reuse in authorized Linux/WSL2 full checkout; run launcher, actual English/Chinese search, CP-SAT schedule preview, historical detail and desktop/mobile smoke, then existing verified-free Gemini connection. Real model acquisition and billing verification remain blockers. Do not redo formal benchmarks or re-predict historical data just for demo; preserve all prior formal gates. No direct Codex execution available here.
 - Retrieval: Graphify stale, verified direct source, unknown cumulative lines/tokens/time not estimated.
 
+- Temporary-demo continuation at 415f04938677cf9e996e35d7290d92dba271fb40. Managed Cloud verified the existing Python environment already imports OR-Tools 9.15.6755, ONNX Runtime 1.23.2, CTranslate2 4.6.0, tokenizers, sentencepiece and OpenCC. Vite dependencies present. Cloud reserves port 8000 and already listens on 8001. Added an optional loopback --port to the launcher with local CORS/Vite instructions, retaining legacy defaults, runtime/pin/LLM gates and fixed frontend. Launcher configuration suite 8/8 using controlled seams. The approved pinned release and prebuilt native assets were previously retrieved/generated outside this checkout; no matching files are mounted here. Existing generic synthetic scores reused in an explicitly separate HTTP/browser probe while awaiting asset paths. No model inference to refresh scores. LLM disabled.
+
 ---
 
 # Active checkpoint — temporary local showcase scope (2026-12-11 Asia/Taipei)

@@ -82,6 +82,14 @@ class TemporaryDemoLauncherTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.env(clip_assets=self.assets, resume=True)
         with self.assertRaises(ValueError): self.env()
 
+    def test_cli_can_use_an_alternate_loopback_port(self):
+        args = ['start_temporary_demo.py', str(self.release), '--port', '18101']
+        with patch.object(launcher.sys, 'argv', args), patch.object(
+            launcher.tempfile, 'mkdtemp', return_value=str(self.workspace)
+        ), patch.object(launcher, 'preflight'), patch.object(launcher.subprocess, 'call', return_value=0) as call:
+            self.assertEqual(launcher.main(), 0)
+        self.assertEqual(call.call_args.args[0][-6:], ['--host','127.0.0.1','--port','18101','--workers','1'])
+
     def test_preflight_never_calls_llm_and_runs_native_checks_in_order(self):
         e = self.env(clip_assets=self.assets)
         with patch.object(launcher.sys, 'platform', 'linux'), patch.object(launcher.subprocess, 'run') as run:

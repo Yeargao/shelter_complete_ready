@@ -379,3 +379,15 @@ npm.cmd --prefix frontend run dev
 4. 前端 VITE_API_URL='' VITE_SHELTER_DEMO=false npm --prefix frontend run dev。實際登入本機 manager，檢查健康、80 筆歷史資料目錄、SHAP、照護、資源配置預覽（solver_status OPTIMAL/FEASIBLE，勿套用正式資料）、英文外觀查詢 a brown dog、繁中查詢 棕色長毛狗（translation_model_version=opus-mt，search_mode=clip_text，visual_score 有限值且在 [-1,1]），確認圖片與篩選；以桌面及手機寬度截圖。歷史 stale 合法，不能因舊 E2E 要求 analyzed 而重算或降低正式測試。
 5. 上述真實 smoke 完成，停止本機 server。獨立查核原 Gemini 專案仍為免費方案、剩餘額度及共用台帳；保留既有 model/key，使用現有安全環境注入（不輸出 key）。僅展示資料獲准時 LLM_DATA_APPROVED=1。以同一個已建立且保留 SQLite ledger 的 workspace 恢復：python scripts/start_temporary_demo.py "$RELEASE" --clip-assets "$ASSETS" --resume-workspace "$WORKSPACE" --enable-llm --free-tier-verified。此 flag 代表執行者已獨立驗證 free tier，不是程式自動查帳。若不能確認則不使用 flag、不發真實請求。既有 settings_error 先檢查模型/key/資料/本地預算；使用 /api/llm/usage 與一次獲准的合成資料真實請求檢查 connected，不以 mock 或 unverified 表示已連線，不換模型/專案/金鑰、不重複請求。保持 USD 0。
 6. 此輪未在可用完整 checkout 與真實 native 模型資產的環境執行第 1–5 步；本地測試僅證明 launcher configuration boundary。不要聲稱已啟用正在運行的模型或 Gemini。正式 main、部署環境、CI/研究門檻皆不變。
+
+
+### Cloud loopback 埠
+
+若預設的 8000/8001 已被環境占用，選擇兩個空閒埠。以下使用 14174 與 18101，遵守同一份隔離資料與既有資產驗證。
+
+```bash
+SHELTER_CORS_ORIGINS=http://127.0.0.1:14174 python scripts/start_temporary_demo.py "$RELEASE" --clip-assets "$ASSETS" --port 18101
+VITE_API_URL=http://127.0.0.1:18101 VITE_SHELTER_DEMO=false npm --prefix frontend run dev -- --port 14174
+```
+
+恢復同一展示工作區時帶上相同的 API 埠與 CORS 設定。
