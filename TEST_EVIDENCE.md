@@ -1463,3 +1463,7 @@ Base 40ac7c789d06ebf29c2b1fb86e8866f9328488b0 exact Render live and Vercel READY
 
 ## 2026-12-11 — staff manual report navigation
 Base 92bd4d26731cbf8ef117c9efd235155e8bc7f57f. Owner screenshot shows direct staff report draft after selection; changed existing router candidate mapping and persistence boundary, cached confirmation rejection, staff report URL/form entry and chat rendering. Exact replacement anchors checked; no execution of native app, TypeScript build, browser or formal acceptance in connector session. No automatic report write, no production data mutation, no paid operation. Manager and amendment review preserved; prior evidence unchanged.
+
+
+## 2026-12-11 — staff detail sheet hidden during report
+Base 3fb3d23360a870c5f03c300f84fedfd910b4a867. Direct source inspection confirms report form uses createPortal to document.body and staff-task-detail owns the mounted TaskCard. CSS :has rule hides only the detail while report dialog exists, without unmounting form state. Source checks only; actual browser/build/CI not run. No backend, data, permissions, model, LLM or billing changes.

@@ -1,3 +1,8 @@
+# Active blockers — overlapping staff task detail (2026-12-11)
+- Scoped CSS fix implemented; verify deployment and actual mobile rendering. No browser/build/CI run in this session. Prior native/LLM and research limitations unchanged.
+
+---
+
 # Active blockers — staff manual report navigation (2026-12-11)
 - Implementation uses existing task ownership validation and UI form, no chat report submission. Browser/build/CI not rerun in connector environment per temporary demo scope. Previous chat draft behavior is intentionally superseded for employee regular reporting; older formal tests not updated in this narrow change.
 - Pending native deployment verification; no LLM or model settings changed.

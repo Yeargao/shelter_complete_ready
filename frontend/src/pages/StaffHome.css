@@ -72,3 +72,7 @@
 @media(min-width:681px){.weekly-event--staff-inline .staff-care-card>.staff-care-action-column{align-self:center;align-content:center}.weekly-event--staff-inline .staff-care-card .staff-care-action-column>.staff-report-actions{flex-wrap:nowrap}.weekly-event--staff-inline .staff-care-card .staff-care-action-column .staff-report-actions>button{min-height:28px}}
 
 .weekly-scroll--personal-week .weekly-event--three-lines>span{white-space:nowrap;max-width:none;overflow:visible;text-overflow:clip}
+
+
+/* The report form is portaled to body; keep its owning task mounted but hide the duplicate detail sheet while reporting. */
+body:has(> [role="presentation"] .staff-report-dialog) .staff-task-detail{display:none!important}

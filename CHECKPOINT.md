@@ -1,3 +1,9 @@
+# Active checkpoint — hide overlapping staff task detail during report (2026-12-11 Asia/Taipei)
+- Owner mobile screenshot 11:18 confirms report form opens but lower task detail sheet overlaps it. Resumed main/handoff 3fb3d23360a870c5f03c300f84fedfd910b4a867; Graphify frontend-layout index stale, checked actual StaffHome.tsx, StaffHome.css, modalIsolation and CameraCapture. Report is portaled to body while selected task detail remains mounted; CSS now hides only staff-task-detail while that report portal exists. This preserves form state and camera portal, restores detail when form closes, does not change manager sheets or manual task selection. 
+- CSS-only functional change; source selector checked against actual portal and detail markup. No new browser/build/CI execution (owner temporary demo scope), no business data/LLM/model/paid settings changes. Normal main update, no manual duplicate deployment.
+
+---
+
 # Active checkpoint — staff manual report navigation (2026-12-11 Asia/Taipei)
 - Owner screenshot at 11:09 shows Tito injury assistant result suggestion leading to staff_report draft; explicitly requests employee completes report in existing UI instead. Resumed main and handoff exact 92bd4d26731cbf8ef117c9efd235155e8bc7f57f; previous amendment navigation already present. Graphify stale; verified chat_agent, chat_drafts ownership/state validation, work guide, ShelterChat, StaffHome, App routes directly.
 - Staff regular report intent and authorized candidate suggestions now produce task/day navigation links before draft persistence. No new staff report drafts; cached staff report confirmation endpoint rejects, cancellation retained. Existing staff task form opens for eligible pending/in-progress target once with no inferred result or note. Unknown/stale targets remain workbench selection, no automatic submit. Existing manager operations and amendment review path unchanged. No production data, model, LLM configuration or cost changes.
