@@ -10,6 +10,7 @@ import {aiGuidance} from './aiStatus';
 import {readChatPageContext,type PageContext} from './chatPageContext';
 import {displayTaskLabel,taskChoices} from './taskPresentation';
 import {formatTaipeiDateTime} from './scheduleDates';
+import {displayText} from '../../services/displayValues';
 
 
 const managerQuestions = [
@@ -242,8 +243,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
      {turns.map(t=><div className="chat-turn" key={t.id}>
       <p className="chat-question" aria-label={`你的問題：${t.question}`}>{t.question}</p>
       {t.answer&&<article className="chat-answer">
-       {manager&&t.schedule_preview?<><span className="sr-only">助理：</span><ScheduleCard day={t.schedule_preview.day} plan={t.schedule_preview.plan} feedback={scheduleFeedback[t.schedule_preview.plan.plan_id??'']} saved={!!savedPlans[t.schedule_preview.plan.plan_id??'']} busy={busy||askClear} onOpen={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}} onCancel={()=>void cancelSchedule(t)} onInspect={()=>{setResourceDay(t.schedule_preview!.day);dialog.current?.close();}}/><details><summary>完整計算說明</summary><p>{t.answer.answer}</p></details></>:<p className="chat-answer-text"><span className="sr-only">助理：</span>{t.answer.answer}</p>}
-       {t.links?.length? <div className="smart-inline">{t.links.map(l=><Link key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:null}
+       {manager&&t.schedule_preview?<><span className="sr-only">助理：</span><ScheduleCard day={t.schedule_preview.day} plan={t.schedule_preview.plan} feedback={scheduleFeedback[t.schedule_preview.plan.plan_id??'']} saved={!!savedPlans[t.schedule_preview.plan.plan_id??'']} busy={busy||askClear} onOpen={()=>{const proposal=t.schedule_preview!;setResourcePlans(p=>({...p,[proposal.day]:proposal.plan}));setResourceDay(proposal.day);dialog.current?.close();}} onCancel={()=>void cancelSchedule(t)} onInspect={()=>{setResourceDay(t.schedule_preview!.day);dialog.current?.close();}}/><details><summary>完整計算說明</summary><p>{displayText(t.answer.answer)}</p></details></>:<p className="chat-answer-text"><span className="sr-only">助理：</span>{displayText(t.answer.answer)}</p>}
        <small className="chat-source-label">{origins[t.answer.source]}</small>
        
        <details open={!!sourceOpen[t.id]} onToggle={e=>{if(e.currentTarget.open!==!!sourceOpen[t.id])setSourceOpen(p=>({...p,[t.id]:e.currentTarget.open}))}}><summary>資料來源</summary>
@@ -256,6 +256,7 @@ export default function ShelterChat({manager}:{manager:boolean}) {
        {t.check&&!t.check.ok&&<div className="text-red-700">{t.check.issues.map(x=><p key={x}>{x}</p>)}</div>}
        {['task','animal_action','staff_report'].includes(t.command.type)&&<div className="smart-inline"><button type="button" disabled={!!t.applied||busy||askClear||(t.actionStatus!==undefined&&t.actionStatus!=='pending')||(t.command.type==='task'&&!t.check?.ok)} onClick={()=>void confirm(t)}>{t.actionStatus==='undone'?'已復原':t.actionStatus==='cancelled'?'已取消':t.actionStatus==='expired'?'已過期':t.actionStatus==='invalidated'?'已失效':t.applied??(t.actionStatus==='applied'?'已執行':actions[t.id]?'處理中…':'確認執行')}</button>{!t.applied&&(!t.actionStatus||t.actionStatus==='pending')&&<button type="button" className="secondary" disabled={busy||askClear} onClick={()=>void confirm(t,'cancel')}>取消</button>}</div>}
       </article>}
+      {t.links?.length?<div className="smart-inline" role="group" aria-label="前往相關介面">{t.links.map(l=><Link className="secondary" key={l.path} to={l.path} onClick={()=>dialog.current?.close()}>{l.label}</Link>)}</div>:(!t.links?.length&&(/異常回報|原先誤按/.test(t.answer?.answer??'')||(t.command?.type==='clarify'&&/異常回報/.test(t.command.message)))?<div className="smart-inline"><Link className="secondary" to={manager?'/resources?amendment=1':'/?amendment=1'} onClick={()=>dialog.current?.close()}>{manager?'前往異常回報審核':'前往工作台異常回報'}</Link></div>:null)}
       {t.clarification?.model_error&&<p role="status" className="muted">{aiGuidance(t.clarification.model_error)}</p>}
       {t.suggestions?.length?<div className="smart-inline" role="group" aria-label="候選指令（選擇後填入輸入框）">{t.suggestions.map(s=><button type="button" className="secondary" key={s.question} disabled={busy||askClear} onClick={()=>fillPrompt(s.question)}>{s.ordinal ? s.ordinal + ". " : ""}{s.label}</button>)}</div>:null}
       {t.error&&<p role="alert" className="text-red-700">{t.error}</p>}

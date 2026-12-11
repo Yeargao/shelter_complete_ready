@@ -3,6 +3,7 @@ import {useStored} from '../components/common/smartState';
 import { useEffect, useRef, useState } from 'react';
 import {useChatPageContext} from '../components/common/chatPageContext';
 import { createPortal } from 'react-dom';
+import {useLocation} from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type WeeklyTask, type PhotoObservation } from '../services/api';
 import { ErrorView } from '../components/common/States';
@@ -186,7 +187,17 @@ export default function StaffHome({userId}:{userId:number}) {
  useEffect(()=>{const media=window.matchMedia('(max-width: 680px)');const update=()=>{setMobile(media.matches);setSelectedId(undefined)};media.addEventListener('change',update);return()=>media.removeEventListener('change',update)},[]);
  const [selectedId,setSelectedId]=useState<string>();
  const detail=useRef<HTMLElement>(null);
- useEffect(()=>{if(selectedId)detail.current?.focus();},[selectedId]);
+ const calendar=useRef<HTMLElement>(null);
+ const location=useLocation();
+ useEffect(()=>{
+  const params=new URLSearchParams(location.search);
+  if(params.get('amendment')!=='1')return;
+  const targetDay=params.get('day');
+  if(targetDay&&/^\d{4}-\d{2}-\d{2}$/.test(targetDay))setDay(targetDay);
+  setWeekly(false);setTaskFilter('done');setMobileCalendarMode('list');
+  setSelectedId(params.get('task')||undefined);
+  requestAnimationFrame(()=>calendar.current?.scrollIntoView({block:'start'}));
+ },[location.key,location.search]);
  const query=useQuery({queryKey:['schedule-week','staff',userId,day],queryFn:()=>api.week(day),refetchInterval:15000});
  const today=taipeiToday();
  const tasks=query.data?.tasks??[];
@@ -197,6 +208,7 @@ export default function StaffHome({userId}:{userId:number}) {
  const visibleTasks=tasks.filter(t=>taskFilter==='all'||(taskFilter==='done'?t.state==='done':t.state!=='done'&&t.state!=='cancelled'));
  const nextTask=periodTasks.filter(t=>t.state!=='done'&&t.day===today&&t.start_time).sort((a,b)=>(a.start_time??'').localeCompare(b.start_time??''))[0];
  const selected=visibleTasks.find(task=>task.task_id===selectedId&&days.includes(task.day??''));
+ useEffect(()=>{if(selected)detail.current?.focus();},[selected?.task_id]);
  useChatPageContext({page:'staff_home',selected_date:selected?.day??day,task_id:selected?.task_id,animal_id:selected?.animal_id,intake_date:selected?.intake_date??undefined,filters:{status:taskFilter}});
  const go=(date:string)=>{setDay(date);setSelectedId(undefined);};
  return <section className="space-y-4">
@@ -209,7 +221,7 @@ export default function StaffHome({userId}:{userId:number}) {
   {(corrections.data?.length??0)>0&&<details className="panel"><summary>我的更正申請</summary>{corrections.data?.map(c=><div key={c.request_id}><p>{c.label??c.task_id} · {correctionStatus(c.status)} · {c.reason} {c.decision_reason??''}</p>{c.status==='pending'&&<button type="button" className="secondary" disabled={cancelCorrection.isPending} onClick={()=>cancelCorrection.mutate(c.request_id)}>撤回申請</button>}</div>)}{cancelCorrection.error&&<ErrorView error={cancelCorrection.error}/>}</details>}
   {(notices.data?.length??0)>0&&<details className="panel" open><summary>任務更正通知</summary>{notices.data?.map(n=><p key={n.notification_id}>{n.kind.startsWith('annual_vaccine_rescheduled:')?'疫苗日期已更正，原指派已釋放':'指派已取消'}：{n.task_id} <button type="button" className="secondary" disabled={readNotice.isPending} onClick={()=>readNotice.mutate(n.notification_id)}>已讀</button></p>)}{readNotice.error&&<ErrorView error={readNotice.error}/>}</details>}
   {corrections.error&&<ErrorView error={corrections.error}/>}{notices.error&&<ErrorView error={notices.error}/>}
-  <section className="panel weekly-board-panel space-y-3" data-personal-calendar-user={userId}>
+  <section ref={calendar} className="panel weekly-board-panel space-y-3" data-personal-calendar-user={userId}>
    <h2>個人日曆</h2>
    {worker&&!query.isLoading&&<div className="ux-progress-panel staff-progress-panel">
     <div className="ux-heading"><strong>{weekly?'本週':day===today?'今日':'當日'}任務進度</strong><span>{doneCount}/{periodTasks.length} 已完成</span></div>

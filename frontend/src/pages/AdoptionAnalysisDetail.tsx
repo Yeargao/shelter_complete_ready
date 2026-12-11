@@ -2,14 +2,10 @@ import {useQuery} from '@tanstack/react-query';
 import {Link, useParams} from 'react-router-dom';
 import {api, type AnalysisStatus} from '../services/api';
 import {stayLabel} from '../services/stayDuration';
+import {displayText,analysisFeatureLabel} from '../services/displayValues';
 
 export const analysisStatusLabel: Record<AnalysisStatus,string> = {
  analyzed: '已分析', unanalysed: '尚未分析', stale: '分析已過期', unavailable: '分析不可用',
-};
-
-const names: Record<string,string> = {
- Type: '物種', Age: '年齡（月）', Breed1: '品種編碼', Gender: '性別編碼',
- Vaccinated: '疫苗編碼', Dewormed: '驅蟲編碼', Sterilized: '絕育編碼', Health: '健康編碼',
 };
 
 export default function AdoptionAnalysisDetail() {
@@ -48,7 +44,7 @@ export default function AdoptionAnalysisDetail() {
     : <div className="shelter-adoption-photo shelter-adoption-placeholder">無縮圖</div>}
    <h1>{animal.name}</h1>
    <p>{stayLabel(animal.intake_date)}</p>
-   <p>{animal.species === 'dog' ? '犬' : animal.species === 'cat' ? '貓' : '其他'} · {animal.breed || '品種未知'} · {animal.age_months ?? '未知'} 月</p>
+   <p>{animal.species === 'dog' ? '犬' : animal.species === 'cat' ? '貓' : '其他'} · {displayText(animal.breed || '品種未知')} · {animal.age_months ?? '未知'} 月</p>
    <p>{analysisStatusLabel[analysis.status]}</p>
    {analysis.status === 'stale' && <p>下列歷史結果對應舊資料。</p>}
    {analysis.score != null && <p>領養等待指數 {analysis.score.toFixed(3)} / 4</p>}
@@ -60,11 +56,11 @@ export default function AdoptionAnalysisDetail() {
    <h2>SHAP 特徵貢獻</h2>
    <p>原始模型尺度 · 基準值 {analysis.base_value?.toFixed(6)} · 加總後 {analysis.raw_margin?.toFixed(6)}</p>
    
-   {increasing && <p>主要提高因素 {names[increasing.feature] ?? increasing.feature}</p>}
-   {decreasing && <p>主要降低因素 {names[decreasing.feature] ?? decreasing.feature}</p>}
+   {increasing && <p>主要提高因素 {analysisFeatureLabel(increasing.feature,increasing.value)}</p>}
+   {decreasing && <p>主要降低因素 {analysisFeatureLabel(decreasing.feature,decreasing.value)}</p>}
    <ul className="space-y-3">
     {terms.map(({feature,value,shap}) => <li key={feature}>
-     <p>{names[feature] ?? feature} · 特徵值 {value} · 貢獻 {shap > 0 ? '+' : ''}{shap.toFixed(6)}</p>
+     <p>{analysisFeatureLabel(feature,value)} · 貢獻 {shap > 0 ? '+' : ''}{shap.toFixed(6)}</p>
      <div className="analysis-bar" aria-hidden="true">
       <span style={{width:`${Math.abs(shap)/max*50}%`, left:`${shap < 0 ? 50-Math.abs(shap)/max*50 : 50}%`}}
        className={shap < 0 ? 'analysis-bar-negative' : 'analysis-bar-positive'}/>
@@ -75,7 +71,7 @@ export default function AdoptionAnalysisDetail() {
    
    <ol className="space-y-2">
     {waterfall.map(term => <li key={term.feature}>
-     <p>{names[term.feature] ?? term.feature} · {term.from.toFixed(6)} → {term.to.toFixed(6)}</p>
+     <p>{analysisFeatureLabel(term.feature,term.value)} · {term.from.toFixed(6)} → {term.to.toFixed(6)}</p>
      <div className="analysis-waterfall-bar" aria-hidden="true">
       <span style={{left:`${position(Math.min(term.from,term.to))}%`,
         width:`${Math.abs(position(term.to)-position(term.from))}%`}}

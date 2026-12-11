@@ -1,3 +1,4 @@
+import {displayText} from '../services/displayValues';
 import {stayLabel} from '../services/stayDuration';
 import {analysisStatusLabel} from './AdoptionAnalysisDetail';
 import {useEffect,useRef,useState} from 'react';
@@ -23,16 +24,16 @@ function Questionnaire({data}:{data:AdoptionQuestionnaire}){
    <div className="panel space-y-2">
     <h2 ref={heading} tabIndex={-1}>{speed?'領養優先推薦':'媒合結果'}</h2>
     <p>候選動物：{result.candidate_count}，不符合條件：{result.excluded_count}{speed?'，待確認：'+(result.needs_review_count??0):''}{showcase?'（不適用物種：'+(result.not_applicable_count??0)+'，已計入不符合條件）':''}</p>
-    {result.limitations.map(t=><p key={t} className="muted">{t}</p>)}
+    {result.limitations.map(t=><p key={t} className="muted">{displayText(t)}</p>)}
     <button type="button" className="secondary" onClick={reset}>重新填寫</button>
    </div>
    {!result.recommendations.length&&<div role="status" className="panel">目前沒有符合條件的動物。</div>}
    {result.recommendations.map(d=><article className="panel space-y-2" key={d.animal_id}>
     <h3>第 {d.rank} 名 · <Link to={'/animals/'+d.animal_id}>{d.name}</Link></h3>
-    {speed?<><p>{d.species==='dog'?'狗':d.species==='cat'?'貓':'物種未知'} · {d.breed??'品種未知'} · {d.age_months===null?'年齡未知':d.age_months+' 個月'}</p>
-    <p>驅蟲：{d.dewormed==='yes'?'已完成':'尚未完成'} · 疫苗：{d.vaccinated==='yes'?'已接種':'尚未接種'} · 絕育：{d.sterilized==='yes'?'已絕育':'尚未絕育'} · 健康：{synthetic?(d.health==='healthy'?'健康（合成）':'傷病照護（合成）'):showcase?(d.health==='healthy'?'健康（已核對）':'傷病照護（已核對）'):(d.health==='healthy'?'歷史健康':'歷史輕微健康問題')}</p>
+    {speed?<><p>{d.species==='dog'?'狗':d.species==='cat'?'貓':'物種未知'} · {displayText(d.breed??'品種未知')} · {d.age_months===null?'年齡未知':d.age_months+' 個月'}</p>
+    <p>驅蟲：{d.dewormed==='yes'?'已完成':'尚未完成'} · 疫苗：{d.vaccinated==='yes'?'已接種':'尚未接種'} · 絕育：{d.sterilized==='yes'?'已絕育':'尚未絕育'} · 健康：{synthetic?(d.health==='healthy'?'健康':'傷病照護'):showcase?(d.health==='healthy'?'健康（已核對）':'傷病照護（已核對）'):(d.health==='healthy'?'歷史健康':'歷史輕微健康問題')}</p>
     <p className="muted">領養難度：{d.predicted_adoption_speed?.toFixed(3)??'不可用'} / 4（越高越優先，非天數）</p></>:<>
-    <p>{d.breed??'品種未知'} · {({baby:'幼犬',young:'年輕犬',adult:'成犬',senior:'高齡犬'} as Record<string,string>)[d.age_class??'']??'年齡未知'} · {({small:'小型',medium:'中型',large:'大型','extra large':'超大型'} as Record<string,string>)[d.size_class??'']??'體型未知'}</p>
+    <p>{displayText(d.breed??'品種未知')} · {({baby:'幼犬',young:'年輕犬',adult:'成犬',senior:'高齡犬'} as Record<string,string>)[d.age_class??'']??'年齡未知'} · {({small:'小型',medium:'中型',large:'大型','extra large':'超大型'} as Record<string,string>)[d.size_class??'']??'體型未知'}</p>
     <p>{d.trait_label}</p><p>{d.reason}</p>
     <p className="muted">媒合相似度：{d.similarity?.toFixed(3)??'不可用'}（非成功率）</p></>}
    </article>)}

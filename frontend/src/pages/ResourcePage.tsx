@@ -631,7 +631,14 @@ function AmendmentReviews({refresh,requests}:{refresh:()=>Promise<void>;requests
  const busy=preview.isPending||reject.isPending||apply.isPending;
  const open=(a:AmendmentRequest)=>{if(busy||opening.current)return;opening.current=true;setActive(a);setPlan(undefined);setReason('');setDecisions({});preview.reset();reject.reset();apply.reset();preview.mutate(a.request_id,{onSettled:()=>{opening.current=false;}});};
  const closeReview=()=>{if(busy||opening.current)return;setActive(undefined);setPlan(undefined);};
- return <details className="panel"><summary>異常回報審核（{requests.data?.filter(isPendingAmendment).length??0} 筆待處理）</summary>
+ const location=useLocation();
+ const reviewPanel=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{
+  if(new URLSearchParams(location.search).get('amendment')!=='1'||!reviewPanel.current)return;
+  reviewPanel.current.open=true;
+  requestAnimationFrame(()=>reviewPanel.current?.scrollIntoView({block:'start'}));
+ },[location.key,location.search]);
+ return <details ref={reviewPanel} className="panel"><summary>異常回報審核（{requests.data?.filter(isPendingAmendment).length??0} 筆待處理）</summary>
   {requests.isLoading&&<p role="status">載入異常回報中…</p>}{requests.error&&<ErrorView error={requests.error}/>}
   {requests.data?.length===0&&<p className="muted">尚無異常回報</p>}
   <div className="space-y-2">{requests.data?.map(a=><AmendmentCard key={a.request_id} request={a}>{isPendingAmendment(a)&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(a)}>審核異常回報</button>}</AmendmentCard>)}</div>

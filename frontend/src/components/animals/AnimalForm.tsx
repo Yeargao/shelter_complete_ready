@@ -1,3 +1,4 @@
+import {displayText} from '../../services/displayValues';
 import {PhotoComparison} from '../common/SmartPanels';
 import {taipeiToday} from '../common/scheduleDates';
 import { useEffect,useRef,useState } from "react";
@@ -79,7 +80,7 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId, 
       <label>名稱（必填）<input required value={values.name} onChange={(event) => update("name", event.target.value)} /></label>
       <label className="md:col-span-2">文字描述（選填）<textarea rows={3} maxLength={1000} value={values.description??""} onChange={event=>{update("description",event.target.value);setApproved(false);}} placeholder="例如：黑白短毛、左耳有缺口"/><small className="muted">可填寫辨識特徵；請勿輸入個人資料。{clipMode&&values.photo_url&&"修改描述後須重新檢查。"}</small></label>
       <label>種類<select value={values.species} onChange={(event) => update("species", event.target.value as AnimalInput["species"])}>{[["dog","犬"],["cat","貓"],["other","其他"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
-      <label>品種<input value={values.breed || ""} onChange={(event) => update("breed", event.target.value || null)} /></label>
+      <label>品種<input value={displayText(values.breed || "")} onChange={(event) => {const value=event.target.value;if(value!==displayText(values.breed||""))update("breed",value||null);}} /></label>
       <label>年齡（月）<input type="number" min="0" value={values.age_months ?? ""} onChange={(event) => update("age_months", event.target.value === "" ? null : Number(event.target.value))} /></label>
       <label>性別<select value={values.sex} onChange={(event) => update("sex", event.target.value as AnimalInput["sex"])}>{[["unknown","未知"],["male","雄性"],["female","雌性"]].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
       <label>健康狀況<select value={values.health_status} onChange={(event) => update("health_status", event.target.value)}>{[["unknown","未註明"],["healthy","健康"],["needs_review","待確認"],["serious","嚴重狀況（舊資料）"],...(["sick","injured"].includes(values.health_status)?[[values.health_status,values.health_status==="sick"?"生病":"受傷"]]:[])].map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></label>
@@ -104,7 +105,7 @@ export default function AnimalForm({ initial, onSubmit, photoCacheId, animalId, 
         </div></>}
        {photoError&&<p role="alert">{photoError}</p>}
        {analysis&&<div className="rounded-lg border p-3 space-y-2"><strong>AI 外觀建議（須人工確認）</strong>
-        <p>種類：{analysis.species} · 可能品種：{analysis.breed||'不確定'} · 毛色：{analysis.coat_color||'不確定'}</p>
+        <p>種類：{analysis.species} · 可能品種：{displayText(analysis.breed||'不確定')} · 毛色：{analysis.coat_color||'不確定'}</p>
         <p>{analysis.observation}</p><p>照片品質：{analysis.image_quality}</p>
         <button type="button" className="secondary" disabled={busy||analysis.image_quality==='unusable'} onClick={()=>{const species=analysis.species;setValues(v=>({...v,species:species==='unknown'?v.species:species,breed:analysis.breed||v.breed}));}}>套用種類與品種建議</button>
         <p className="muted">毛色僅作觀察提示；不由照片判斷健康、年齡、性別或醫療紀錄。</p>

@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import time
+from urllib.parse import urlencode
 from uuid import uuid4
 from chat_page_context import PageContext, contextualize
 from fastapi import APIRouter, HTTPException, Request
@@ -1700,7 +1701,27 @@ def mount(legacy,read_chat,smart_command,smart_check,apply_staff_report=None,che
             if position < len(result):
                 handled(result[position],'cancel_draft','cancelled_or_noop')
                 result[position]['intent']='CANCEL_DRAFT'
+        # Correction guidance must offer a navigable UI even when the chat
+        # cannot finish collection. This is navigation only, never a write.
         for item in result:
+            body_text=item.get('answer',{}).get('answer','') or item.get('command',{}).get('message','')
+            if (item.get('intent')=='CORRECT' or '異常回報' in body_text) and not item.get('links'):
+                if uid==1:
+                    item['links']=[{'path':'/resources?amendment=1','label':'前往異常回報審核'}]
+                else:
+                    params={'amendment':'1'}
+                    context=((missing or {}).get('amendment_collecting') or
+                             (missing or {}).get('amendment_confirmation') or initial_amendment_collection or initial_amendment or {})
+                    task_id=context.get('task_id')
+                    if task_id:
+                        with read_only_connection(legacy.connect) as db:
+                            target=db.execute("""SELECT t.day FROM weekly_tasks t
+                                JOIN weekly_reports w ON w.task_id=t.task_id
+                                JOIN weekly_staff_accounts a ON a.staff_id=w.staff_id
+                                WHERE a.user_id=? AND t.task_id=? AND t.state='done'""",(uid,task_id)).fetchone()
+                        if target and target['day']:
+                            params.update(day=target['day'],task=task_id)
+                    item['links']=[{'path':'/?'+urlencode(params),'label':'前往工作台異常回報'}]
             if item.get('command',{}).get('type')=='staff_report':
                 item['intent']='REPORT'
         if len(result)==1 and (cancel_requested or admin_cancel or
