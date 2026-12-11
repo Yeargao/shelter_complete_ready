@@ -391,3 +391,5 @@ VITE_API_URL=http://127.0.0.1:18101 VITE_SHELTER_DEMO=false npm --prefix fronten
 ```
 
 恢復同一展示工作區時帶上相同的 API 埠與 CORS 設定。
+
+用側欄或手機選單進入「健康行政核對」。現行 Vite 開發 proxy 同時使用 /health，直接重新整理該頁會到達 proxy。
